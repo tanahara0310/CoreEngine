@@ -5,6 +5,7 @@
 #include "GameObject/Component/Core/ComponentFactory.h"
 #include "GameObject/GameObject.h"
 #include "Graphics/Water/Ripple/WaterRippleSimulation.h"
+#include "Utility/FrameRate/Time.h"
 
 REFLECT_REGISTER(CoreEngine::WaterRippleEmitterComponent)
 COMPONENT_REGISTER(CoreEngine::WaterRippleEmitterComponent)
@@ -61,6 +62,6 @@ namespace CoreEngine
             states[i].placed = placed[i];
             states[i].water = query_->Sample(points_[i], placed[i].center);
         }
-        footprint_.Emit(*ripple, states, strength_, foamStrength_);
+        footprint_.Emit(*ripple, states, strength_, foamStrength_, Time::DeltaTime());
     }
 }

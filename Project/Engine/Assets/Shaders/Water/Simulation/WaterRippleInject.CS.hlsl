@@ -5,6 +5,7 @@
 // 全部の段を足すと元のくぼみに戻る（いちばん粗い段は引かない）。
 // くぼみは h_n と h_{n-1} の両方へ足し、止まった水面を押し下げて放した状態から波を進める。
 // グループの Z が場の番号で、場 0 へは全部の源を、場 1 へは gInjectObjectSourceBegin から後ろの源を入れる。
+// gInjectWriteShape が 1 のときは、全部の源の帯の高さの合計を段の形の板へ上書きする（状態の高さは変えない）。
 // ============================================================
 
 #include "../Common/WaterRippleGrid.hlsli"
@@ -23,7 +24,8 @@ cbuffer WaterRippleInjectConstants : register(b0)
     int2 gInjectRectMin;       // 書くマスの範囲の最小の角
     uint2 gInjectRectSize;     // 書くマスの範囲の大きさ
     uint gInjectObjectSourceBegin; // これより後ろの源は物が起こした波紋の場へも入れる
-    uint3 gInjectPadding;
+    uint gInjectWriteShape;        // 1 = 源の形の合計を段の形の板へ上書きする
+    uint2 gInjectPadding;
     float4 gInjectSources[kRippleMaxSourceCount]; // (x, z, σ [m], 深さ [m])
 };
 
@@ -46,9 +48,10 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     const int2 cell = gInjectRectMin + int2(dispatchThreadId.xy);
     const float2 positionXZ = gInjectOriginXZ + (float2(cell) + 0.5f) * gInjectCellSize;
     const uint field = dispatchThreadId.z;
+    const uint firstSource = (field == 0 || gInjectWriteShape != 0) ? 0 : gInjectObjectSourceBegin;
 
     float delta = 0.0f;
-    for (uint i = (field == 0) ? 0 : gInjectObjectSourceBegin; i < gInjectSourceCount; ++i)
+    for (uint i = firstSource; i < gInjectSourceCount; ++i)
     {
         const float4 source = gInjectSources[i];
         const float2 offset = positionXZ - source.xy;
@@ -66,6 +69,11 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         }
     }
 
+    if (gInjectWriteShape != 0)
+    {
+        gRippleState[uint3(cell, RippleShapeSlice(gInjectLevel))] = delta;
+        return;
+    }
     if (delta == 0.0f)
     {
         return;

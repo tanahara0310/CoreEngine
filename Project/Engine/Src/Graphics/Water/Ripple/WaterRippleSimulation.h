@@ -29,6 +29,7 @@ namespace CoreEngine
     ///          （WaterRipplePropagate.CS.hlsl）。源はくぼみで、段ごとに受け持つ波長の帯へ分けて入れる
     ///          （WaterRippleInject.CS.hlsl）。水面は全部の段の傾きを足して法線へ加える。
     ///          場は段ごとに 2 つあり、全部の波紋の場と、物が起こした波紋（AddObjectRipple）だけの場を同じ式で進める。
+    ///          水面が読む面は、両方の場の高さから、横へ速く動く物の盛り上がり（AddObjectShape）を引いて書く。
     ///          格子は段の 1 歩ごとにカメラの真下へマス単位で寄せる。
     ///          海の範囲マップ（SetShoreMap）があれば、陸と水の中の物の下のマスを壁にし、浅瀬で波を弱める。
     ///          しばらく源が無い段は止め、次の源で 0 から始め直す。
@@ -57,10 +58,13 @@ namespace CoreEngine
         static constexpr float kForwardShare = 0.25f;
         /// @brief 段ごとの 1 歩の時間 [s]
         static constexpr float kStepSeconds[kLevelCount] = { 1.0f / 60.0f, 1.0f / 60.0f, 1.0f / 30.0f };
+        /// @brief 波を進める重力加速度 [m/s²]
+        static constexpr float kGravity = 9.81f;
 
         struct Settings {
             bool enabled = true;
-            float dampingPerSecond = 0.4f; ///< 振幅が e 分の 1 になるまでの時間の逆数 [1/s]
+            float dampingPerSecond = 0.4f;   ///< 振幅が e 分の 1 になるまでの時間の逆数 [1/s]
+            bool subtractMovingShapes = true; ///< AddObjectShape の形を水面が読む面から引く
         };
 
         /// @brief 計算パイプラインとテクスチャを作る
@@ -80,6 +84,14 @@ namespace CoreEngine
 
         /// @brief 物が起こした波紋の源を足す（形は AddRipple と同じ。物が起こした波紋の場へも入れる）
         void AddObjectRipple(const Vector3& position, float radius, float depth);
+
+        /// @brief このフレームの間、水面が読む面の高さから引く形を足す（格子の状態は変えない）
+        /// @param position 形の中心（Y は使わない）
+        /// @param radius 形の半径 [m]（ガウスの σ の 2 倍）
+        /// @param depth 形の深さ [m]（AddRipple と同じ向き。負なら盛り上がりを引く）
+        /// @details 物が格子へ入れてある盛り上がりのうち、描かずにおく分を毎フレーム渡す。
+        ///          全部の波紋の場と物が起こした波紋の場の両方から、段ごとの帯に分けて引く。1 フレームに kMaxSourcesPerFrame 個まで
+        void AddObjectShape(const Vector3& position, float radius, float depth);
 
         /// @brief 物が水をかき回した所の泡の源を足す（次の Advance で、そのフレームの泡の源になる）
         /// @param position     中心（Y は使わない）
@@ -150,6 +162,8 @@ namespace CoreEngine
             float idleSeconds = 0.0f;               ///< 最後に源を入れてからの時間 [s]
             uint32_t pendingSteps = 0;              ///< 次の Dispatch で進める歩数
             uint32_t readPair = 0;                  ///< 今の状態の組
+            int32_t shapeRectMin[2] = { 0, 0 };     ///< 形の板に最後に形を書いたマスの範囲（最小の角）
+            int32_t shapeRectMax[2] = { 0, 0 };     ///< 同じ範囲の最大の角の次（最小以下なら空）
             bool active = false;
             bool clearPending = false;              ///< 次の Dispatch で状態を 0 にする
         };
@@ -157,7 +171,9 @@ namespace CoreEngine
         bool CreatePipelines();
         bool CreateTextures();
         void AddSource(const Vector3& position, float radius, float depth, bool fromObject);
+        static Source MakeSource(const Vector3& position, float radius, float depth, bool fromObject);
         void InjectSources(ID3D12GraphicsCommandList* cmdList, uint32_t levelIndex);
+        void WriteShapes(ID3D12GraphicsCommandList* cmdList, uint32_t levelIndex);
         void Step(ID3D12GraphicsCommandList* cmdList, uint32_t levelIndex, const int32_t shiftCells[2], bool clear);
 
         GraphicsCore* dxCommon_ = nullptr;
@@ -172,7 +188,7 @@ namespace CoreEngine
         Microsoft::WRL::ComPtr<ID3D12PipelineState> propagatePipeline_;
         BindingTable propagateBindings_;
 
-        /// @brief 段と場ごとに 2 組の (h_n, h_{n-1})（R32_FLOAT・24 枚）
+        /// @brief 段と場ごとに 2 組の (h_n, h_{n-1}) の 24 枚と、段ごとに面から引く形の 3 枚（R32_FLOAT・27 枚）
         GpuResource state_{};
         DescriptorHandle stateUav_{};
         /// @brief 段ごとの (全部の波紋の高さ, ∂h/∂x, ∂h/∂z, 物が起こした波紋の高さ)（RGBA16F・3 枚）
@@ -181,6 +197,7 @@ namespace CoreEngine
         DescriptorHandle surfaceUav_{};
 
         std::vector<Source> pendingSources_;
+        std::vector<Source> pendingShapes_;
         std::vector<FoamSource> pendingFoamSources_;
         std::vector<Vector4> foamSources_;
         std::array<Level, kLevelCount> levels_{};

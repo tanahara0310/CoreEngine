@@ -33,6 +33,7 @@ namespace CoreEngine
         WaterRippleSimulation::Settings settings{};
         settings.enabled = WaterCVars::RippleEnabled.Get();
         settings.dampingPerSecond = WaterCVars::RippleDamping.Get();
+        settings.subtractMovingShapes = WaterCVars::RippleMovingFootprint.Get();
         simulation->Advance(deltaSeconds, cameraXZ_[0], cameraXZ_[1], viewXZ_[0], viewXZ_[1], settings);
     }
 

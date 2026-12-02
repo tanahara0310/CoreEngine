@@ -9,6 +9,8 @@
 // 水深が gShoreAbsorbDepth より浅いマスでは端の帯と同じ式で弱める（緩い浜では吸い込まれる）。
 // グループの Z が場の番号で、場ごとに同じ式で進める。
 // 水面が読む面へは、場 0 のグループが場 0 の h_n とその傾きと、場 1 の h_n を書く。
+// どれからも段の形の板の値（横へ速く動く物の盛り上がり）と、その傾きを引く。
+// 形には端の帯と岸の割合を掛け、引く量は 0 と形の間でその段の高さを越えない。
 // ============================================================
 
 #include "../Common/WaterRippleGrid.hlsli"
@@ -126,6 +128,7 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
         if (field == 0)
         {
             gRippleSurface[surfaceTexel] = float4(0.0f, 0.0f, 0.0f, 0.0f);
+            gRippleState[uint3(cell, RippleShapeSlice(gPropagateLevel))] = 0.0f;
         }
         return;
     }
@@ -174,13 +177,37 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
 
     const int edgeCells = min(min(cell.x, cell.y), min(int(kRippleResolution) - 1 - cell.x, int(kRippleResolution) - 1 - cell.y));
     const float inside = saturate(1.0f - (float)edgeCells / kRippleSpongeCells);
-    const float absorb = (1.0f - kSpongeStrength * inside * inside) * EvaluateShoreFactor(cell);
+    const float shore = EvaluateShoreFactor(cell);
+    const float absorb = (1.0f - kSpongeStrength * inside * inside) * shore;
 
     gRippleState[writeHeightTexel] = next * absorb;
     gRippleState[writePreviousTexel] = height * absorb;
     if (field == 0)
     {
         const float objectHeight = LoadState(cell + gShiftCells, RippleStateSlice(gPropagateLevel, 1, gReadPair, 0));
-        gRippleSurface[surfaceTexel] = float4(height, gradient, objectHeight);
+        const uint shapeSlice = RippleShapeSlice(gPropagateLevel);
+        const float shapeWeight = (1.0f - inside) * shore;
+        const float shapeHeight = LoadState(cell, shapeSlice) * shapeWeight;
+        const float2 shapeGradient = float2(
+            LoadState(cell + int2(1, 0), shapeSlice) - LoadState(cell - int2(1, 0), shapeSlice),
+            LoadState(cell + int2(0, 1), shapeSlice) - LoadState(cell - int2(0, 1), shapeSlice))
+            * (gInvTwoCellSize * shapeWeight);
+
+        // 引く量は 0 と形の間で、この段の高さを越えない
+        float removed = 0.0f;
+        float2 removedGradient = float2(0.0f, 0.0f);
+        if (shapeHeight != 0.0f)
+        {
+            removed = clamp(height, min(shapeHeight, 0.0f), max(shapeHeight, 0.0f));
+            if (removed == height)
+            {
+                removedGradient = gradient;
+            }
+            else if (removed == shapeHeight)
+            {
+                removedGradient = shapeGradient;
+            }
+        }
+        gRippleSurface[surfaceTexel] = float4(height - removed, gradient - removedGradient, objectHeight - removed);
     }
 }
