@@ -3,8 +3,9 @@
 // カメラの前に大きさの違う 3 段の格子を置き、段ごとに分散のある波を進める。
 // 段ごとに場が 2 つあり、場 0 は全部の波紋、場 1 は物が起こした波紋だけを持つ。
 // 状態は R32_FLOAT の配列で、段 L・場 f・組 p（0/1 を交互に使う）の高さ h_n と h_{n-1} を
-// スライス (L*2 + f)*4 + p*2 + 0 と (L*2 + f)*4 + p*2 + 1 に置く。
-// 水面が読む面は RGBA16F の配列で、スライス L に (場 0 の高さ, ∂h/∂x, ∂h/∂z, 場 1 の高さ) を置く。
+// スライス (L*2 + f)*4 + p*2 + 0 と (L*2 + f)*4 + p*2 + 1 に置く。その後ろのスライス 24 + L は、
+// 段 L の面から引く形（横へ速く動く物の盛り上がりの帯）の板。
+// 水面が読む面は RGBA16F の配列で、スライス L に (場 0 の高さ, ∂h/∂x, ∂h/∂z, 場 1 の高さ) から形を引いた値を置く。
 // テクセル (i, j) は XZ = 段の最小の角 + ((i, j) + 0.5) × 1 マスの幅 の点の値。
 // ============================================================
 #ifndef WATER_RIPPLE_GRID_INCLUDED
@@ -19,6 +20,12 @@ static const float kRippleSpongeCells = 16.0f;
 uint RippleStateSlice(uint level, uint field, uint pair, uint component)
 {
     return (level * kRippleFieldCount + field) * 4 + pair * 2 + component;
+}
+
+/// @brief 段の面から引く形の板のスライス
+uint RippleShapeSlice(uint level)
+{
+    return kRippleLevelCount * kRippleFieldCount * 4 + level;
 }
 
 /// @brief 段の面を双線形で読む（範囲の外は 0）

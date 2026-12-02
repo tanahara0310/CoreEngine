@@ -556,6 +556,7 @@ bool WaterSurfaceParameterPanel::DrawRippleSection(const Target& target) {
 	ImGui::BeginDisabled(!WaterCVars::RippleEnabled.Get());
 	CVarUI::DrawRow(&WaterCVars::RippleDamping, "消える速さ（プロジェクト）", "%.2f /s");
 	CVarUI::DrawRow(&WaterCVars::RippleShore, "岸と物で跳ね返す（プロジェクト）");
+	CVarUI::DrawRow(&WaterCVars::RippleMovingFootprint, "速い物の形を除く（プロジェクト）");
 
 	const GameObject* const owner = target.water.GetOwner();
 	WaterRippleSimulation* const ripple = FindWaterRippleSimulation(owner ? owner->GetEngineSystem() : nullptr);

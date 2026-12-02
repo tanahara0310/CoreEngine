@@ -9,6 +9,7 @@
 #include "GameObject/GameObject.h"
 #include "Graphics/Water/Ripple/WaterRippleSimulation.h"
 #include "Physics/RigidbodyComponent.h"
+#include "Utility/FrameRate/Time.h"
 
 REFLECT_REGISTER(CoreEngine::BuoyancyComponent)
 COMPONENT_REGISTER(CoreEngine::BuoyancyComponent)
@@ -80,7 +81,7 @@ namespace CoreEngine
             states[i].placed = placed[i];
             states[i].water = query_->Sample(points_[i], placed[i].center);
         }
-        footprint_.Emit(*ripple, states, rippleStrength_, foamStrength_);
+        footprint_.Emit(*ripple, states, rippleStrength_, foamStrength_, Time::DeltaTime());
     }
 
     void BuoyancyComponent::ApplyForces(PhysicsKey, float deltaTime, const Vector3& gravity)

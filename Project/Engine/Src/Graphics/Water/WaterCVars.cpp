@@ -52,6 +52,8 @@ namespace CoreEngine
             "波紋の振幅が 1/e になるまでの時間の逆数 [1/s]（大きいほど早く消える）", CVarRange{ 0.0f, 5.0f } };
         CVar<bool> RippleShore{ "r.Water.Ripple.Shore", true,
             "海の範囲マップで陸と水の中の物を壁にし、波紋を跳ね返す（緩い浜では吸い込む）。地図はレイトレーシングで測る" };
+        CVar<bool> RippleMovingFootprint{ "r.Water.Ripple.MovingFootprint", true,
+            "横へ速く動く物が押しのけている形を、描く水面の高さから除く（切ると速い物の真下に盛り上がりが残る）" };
 
         // ---- コースティクス ----
         CVar<int> CausticsBackend{ "r.Water.Caustics.Backend", 0,

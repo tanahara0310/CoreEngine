@@ -1,0 +1,81 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    1.5708,
+                    0.0
+                ],
+                "scale": [
+                    1.2,
+                    1.2,
+                    1.2
+                ],
+                "translate": [
+                    -8.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "model": {
+                    "guid": "e8a79191-50ea-0673-1816-c257f280ba64",
+                    "path": "Engine/Assets/Models/Primitives/Box/cube.obj"
+                },
+                "materials": [
+                    {
+                        "color": [
+                            0.85,
+                            0.35,
+                            0.25,
+                            1.0
+                        ],
+                        "roughness": 0.6,
+                        "metallic": 0.0,
+                        "lighting": true
+                    }
+                ]
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {},
+            "type": "WaterRippleEmitter"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "speed": 6.0,
+                "distance": 16.0
+            },
+            "type": "RippleBoatProbe"
+        },
+        {
+            "enabled": false,
+            "parameters": {
+                "centerX": 0.0,
+                "centerZ": 2.0,
+                "halfWidth": 4.5,
+                "halfDepth": 2.5,
+                "minSpeed": 3.0,
+                "maxSpeed": 9.0,
+                "acceleration": 40.0,
+                "stopChance": 0.25,
+                "seed": 7
+            },
+            "type": "RippleDartProbe"
+        }
+    ],
+    "id": "fb38398a72e066d2",
+    "name": "FastBox",
+    "order": 4
+}
