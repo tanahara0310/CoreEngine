@@ -253,6 +253,7 @@ namespace CoreEngine
         status_.elapsedMs = report.elapsedMs;
         CORE_PROFILE_EVENT("スクリプト", std::format("{}（{:.1f} ms）",
             report.compiled ? "読み直した" : "組めなかったので前のまま", report.elapsedMs));
+        CORE_PROFILE_UNSTEADY_FRAME();
 
         if (!report.compiled) {
             return;

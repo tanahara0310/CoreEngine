@@ -517,8 +517,9 @@ namespace CoreEngine
         }
 
         // CPU・GPU・スクリプトの時間をまとめたプロファイラ（下段で Console と並べる）
+        spikeRecorder_.Initialize(engine_, &gpuProfiler_);
         profilerPanel_ = std::make_unique<ProfilerPanel>();
-        profilerPanel_->Initialize(engine_, &gpuProfiler_);
+        profilerPanel_->Initialize(engine_, &gpuProfiler_, &spikeRecorder_);
         AddPanel({
             .id = "Profiler",
             .placement = Editor::PanelPlacement::Window,
@@ -1019,8 +1020,14 @@ namespace CoreEngine
         // EndFrame でローテーション済みの次フレームスロットを使う
         // （スワップチェーンのインデックスはリサイズで 0 にリセットされるため使わない）
         const UINT nextFrameIndex = dx->Frame().FrameIndex();
-        CORE_PROFILE_ZONE("GpuProfiler ReadResults");
-        gpuProfiler_.ReadResults(dx->GetCommandQueue(), nextFrameIndex);
+        {
+            CORE_PROFILE_ZONE("GpuProfiler ReadResults");
+            gpuProfiler_.ReadResults(dx->GetCommandQueue(), nextFrameIndex);
+        }
+        {
+            CORE_PROFILE_ZONE("SpikeRecorder::EndFrame");
+            spikeRecorder_.EndFrame();
+        }
 
         if (auto* dockingUI = GetDockingUI()) {
             dockingUI->SetTimingData(gpuProfiler_.GetResults());

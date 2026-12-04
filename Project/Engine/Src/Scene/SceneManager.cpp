@@ -242,6 +242,7 @@ namespace CoreEngine
             }
         }
         CORE_PROFILE_EVENT("シーン", std::format("1 フレームの中で読み切った（{}）", name));
+        CORE_PROFILE_UNSTEADY_FRAME();
         return true;
     }
 
@@ -263,6 +264,7 @@ namespace CoreEngine
         pendingScene_->BuildLoadTasks(*loadSequence_, engine_);
         loadSequence_->Add("シーンの登録", [this] { AttachPendingScene(); });
         CORE_PROFILE_EVENT("シーン", std::format("読み始めた（{}）", name));
+        CORE_PROFILE_UNSTEADY_FRAME();
         return true;
     }
 
@@ -275,6 +277,7 @@ namespace CoreEngine
         if (!loadSequence_->HasNext()) {
             loadSequence_.reset();
             CORE_PROFILE_EVENT("シーン", std::format("読み終えた（{}）", currentSceneName_));
+            CORE_PROFILE_UNSTEADY_FRAME();
         }
         return result;
     }

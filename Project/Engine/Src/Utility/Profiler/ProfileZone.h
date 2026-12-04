@@ -101,14 +101,6 @@ namespace CoreEngine::ProfileDetail
 #define CORE_PROFILE_ZONE_TEXT(var, label, text) \
     ::CoreEngine::ProfileDetail::AddZoneLine((var), (label), (text))
 
-/// @brief 出来事を「group: text」で Tracy の時間軸へ残す（つないでいる間だけ text を作る）
-#define CORE_PROFILE_EVENT(group, text)                                   \
-    do {                                                                  \
-        if (TracyIsConnected) {                                           \
-            ::CoreEngine::ProfileDetail::SendEvent((group), (text));      \
-        }                                                                 \
-    } while (0)
-
 /// @brief 記録の情報（版・構成など）を残す。つなぎ直しても毎回届く
 #define CORE_PROFILE_APP_INFO(text) \
     do {                                                                  \
@@ -139,12 +131,29 @@ namespace CoreEngine::ProfileDetail
 #define CORE_PROFILE_ZONE_TRANSIENT_NAMED(var, name) ((void)0)
 #define CORE_PROFILE_ZONE_COUNT(var, label, value) ((void)sizeof(value))
 #define CORE_PROFILE_ZONE_TEXT(var, label, text) ((void)sizeof(text))
-#define CORE_PROFILE_EVENT(group, text) ((void)sizeof(text))
 #define CORE_PROFILE_APP_INFO(text) ((void)sizeof(text))
 #define CORE_PROFILE_FRAME() ((void)0)
 #define CORE_PROFILE_MESSAGE(text, size) ((void)0)
 #define CORE_PROFILE_LOG(severity, text, size) ((void)0)
 #define CORE_PROFILE_PLOT(name, value) ((void)0)
 #define CORE_PROFILE_IS_CONNECTED() (false)
+
+#endif
+
+#ifdef CORE_EDITOR
+
+#include "Utility/Profiler/ProfileEvents.h"
+
+/// @brief 出来事を「group: text」で手元の控えへ残し、Tracy がつないでいれば時間軸へも送る
+/// @details 控えは引っかかりの自動記録が読む。状態が変わるときだけ呼び、毎フレームは呼ばない。
+#define CORE_PROFILE_EVENT(group, text) ::CoreEngine::ProfileEvents::Record((group), (text))
+
+/// @brief このフレームと次のフレームを、引っかかりとして数えないフレームにする（読み込み・作り直しなど）
+#define CORE_PROFILE_UNSTEADY_FRAME() ::CoreEngine::ProfileEvents::MarkUnsteadyFrame()
+
+#else
+
+#define CORE_PROFILE_EVENT(group, text) ((void)sizeof(text))
+#define CORE_PROFILE_UNSTEADY_FRAME() ((void)0)
 
 #endif

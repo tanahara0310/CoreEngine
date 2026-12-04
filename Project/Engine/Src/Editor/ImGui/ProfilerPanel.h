@@ -10,6 +10,7 @@ namespace CoreEngine
 {
     class EngineSystem;
     class GpuTimestampProfiler;
+    class SpikeRecorder;
 
     /// @brief CPU・GPU・スクリプトの時間を 1 画面にまとめたプロファイラ
     /// @details 直近 180 フレームの時間を控え、グラフと大まかな内訳を出す。
@@ -18,7 +19,8 @@ namespace CoreEngine
     public:
         /// @param engine 計測値を引くエンジン
         /// @param gpuProfiler パス別の CPU / GPU 時間
-        void Initialize(EngineSystem* engine, GpuTimestampProfiler* gpuProfiler);
+        /// @param spikeRecorder 引っかかりの自動記録（件数と置き場を出す）
+        void Initialize(EngineSystem* engine, GpuTimestampProfiler* gpuProfiler, const SpikeRecorder* spikeRecorder);
 
         /// @brief 1 フレーム分の値を控える（描画が終わった後に 1 回呼ぶ）
         void Collect();
@@ -40,6 +42,7 @@ namespace CoreEngine
         static constexpr int kHistorySize = 180;
 
         void DrawHeader();
+        void DrawSpikeRow();
         void DrawGraph();
         void DrawFrameBreakdown();
 
@@ -49,6 +52,7 @@ namespace CoreEngine
 
         EngineSystem* engine_ = nullptr;
         GpuTimestampProfiler* gpuProfiler_ = nullptr;
+        const SpikeRecorder* spikeRecorder_ = nullptr;
 
         RingHistory<FrameSample, kHistorySize> history_;
 
@@ -57,6 +61,7 @@ namespace CoreEngine
         bool showGpu_ = true;
         bool showScript_ = true;
         bool showMemory_ = false;
+        bool showSpikeSettings_ = false;
 
         std::string lastExportPath_;
     };

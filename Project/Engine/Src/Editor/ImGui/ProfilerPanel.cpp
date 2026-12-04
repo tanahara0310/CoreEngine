@@ -4,6 +4,8 @@
 #ifdef CORE_EDITOR
 
 #include "Diagnostics/EngineStats.h"
+#include "Diagnostics/SpikeRecorder.h"
+#include "Editor/ImGui/CVarPanel.h"
 #include "Editor/External/ProfilerLauncher.h"
 #include "Editor/ImGui/EditorTheme.h"
 #include "Editor/ImGui/ImGuiAll.h"
@@ -25,6 +27,9 @@
 #include <format>
 #include <fstream>
 #include <vector>
+
+#include <Windows.h>
+#include <shellapi.h>
 
 namespace CoreEngine
 {
@@ -65,10 +70,11 @@ namespace CoreEngine
         }
     }
 
-    void ProfilerPanel::Initialize(EngineSystem* engine, GpuTimestampProfiler* gpuProfiler)
+    void ProfilerPanel::Initialize(EngineSystem* engine, GpuTimestampProfiler* gpuProfiler, const SpikeRecorder* spikeRecorder)
     {
         engine_ = engine;
         gpuProfiler_ = gpuProfiler;
+        spikeRecorder_ = spikeRecorder;
     }
 
     void ProfilerPanel::Collect()
@@ -142,6 +148,37 @@ namespace CoreEngine
             ImGui::SameLine();
             ImGui::AlignTextToFramePadding();
             ImGui::TextColored(Theme::kTextMute, "%s", lastExportPath_.c_str());
+        }
+
+        if (spikeRecorder_) {
+            DrawSpikeRow();
+        }
+    }
+
+    void ProfilerPanel::DrawSpikeRow()
+    {
+        const int count = spikeRecorder_->WrittenCount();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(count > 0 ? Theme::kText : Theme::kTextMute, "この起動の引っかかり %d 件", count);
+        ImGui::SameLine();
+        if (UI::Bar::Button("フォルダを開く", false, "跳ねたフレームの記録の置き場（Saved/Profiling/Spikes）を開く")) {
+            std::error_code ec;
+            const std::filesystem::path directory = SpikeRecorder::Directory();
+            std::filesystem::create_directories(directory, ec);
+            ::ShellExecuteW(nullptr, L"open", directory.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        }
+        ImGui::SameLine(0.0f, 4.0f);
+        if (UI::Bar::Button("条件", showSpikeSettings_, "跳ねたと見なす条件と、書き出す数の上限")) {
+            showSpikeSettings_ = !showSpikeSettings_;
+        }
+        if (!spikeRecorder_->LastFile().empty()) {
+            ImGui::SameLine();
+            ImGui::AlignTextToFramePadding();
+            const std::string name = Logger::GetInstance().PathToUtf8(spikeRecorder_->LastFile().filename());
+            ImGui::TextColored(Theme::kTextMute, "%s", name.c_str());
+        }
+        if (showSpikeSettings_) {
+            CVarUI::DrawTree("d.Spike");
         }
     }
 

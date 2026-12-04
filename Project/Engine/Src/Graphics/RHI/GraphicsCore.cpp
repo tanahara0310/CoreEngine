@@ -182,6 +182,7 @@ namespace CoreEngine
         }
 
         CORE_PROFILE_EVENT("窓", std::format("大きさを変えた（{}×{}）", width, height));
+        CORE_PROFILE_UNSTEADY_FRAME();
 
         Logger::GetInstance().Log(
             L"Window Resized: " + std::to_wstring(width) + L"x" + std::to_wstring(height),
