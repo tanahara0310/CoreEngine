@@ -118,17 +118,25 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Tools\Profiler\Src\main.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\App\CommandLine.cpp" />
     <ClCompile Include="Tools\Profiler\Src\App\ProfilerApp.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\CaptureSession.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\Capture\CompareData.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\EventTrack.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\FrameSnapshot.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\Capture\RangeAnalysis.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\Capture\RecordInfo.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\Capture\ReportWriter.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\SourceInfoCache.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\UpdateTree.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\ZoneKind.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\Capture\ZoneStats.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Platform\FileDialog.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Text\TextFormat.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Text\ZoneDescriptions.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\View\CompareView.cpp" />
     <ClCompile Include="Tools\Profiler\Src\View\FrameStripView.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\View\HeavyFramesView.cpp" />
     <ClCompile Include="Tools\Profiler\Src\View\LogView.cpp" />
     <ClCompile Include="Tools\Profiler\Src\View\TimelineView.cpp" />
     <ClCompile Include="Tools\Profiler\Src\View\UpdateTreeView.cpp" />
@@ -136,21 +144,29 @@
     <ClCompile Include="Tools\Profiler\Src\View\ZoneStatsView.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Tools\Profiler\Src\App\CommandLine.h" />
     <ClInclude Include="Tools\Profiler\Src\App\ProfilerApp.h" />
     <ClInclude Include="Tools\Profiler\Src\App\ViewState.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\CaptureSession.h" />
+    <ClInclude Include="Tools\Profiler\Src\Capture\CompareData.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\EventTrack.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\FrameFilter.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\FrameSnapshot.h" />
+    <ClInclude Include="Tools\Profiler\Src\Capture\RangeAnalysis.h" />
+    <ClInclude Include="Tools\Profiler\Src\Capture\RecordInfo.h" />
+    <ClInclude Include="Tools\Profiler\Src\Capture\ReportWriter.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\SourceInfoCache.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\TracyAccess.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\UpdateTree.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\ZoneKind.h" />
+    <ClInclude Include="Tools\Profiler\Src\Capture\ZoneStats.h" />
     <ClInclude Include="Tools\Profiler\Src\Platform\FileDialog.h" />
     <ClInclude Include="Tools\Profiler\Src\Text\TextFormat.h" />
     <ClInclude Include="Tools\Profiler\Src\Text\ZoneDescriptions.h" />
+    <ClInclude Include="Tools\Profiler\Src\View\CompareView.h" />
     <ClInclude Include="Tools\Profiler\Src\View\DrawHelpers.h" />
     <ClInclude Include="Tools\Profiler\Src\View\FrameStripView.h" />
+    <ClInclude Include="Tools\Profiler\Src\View\HeavyFramesView.h" />
     <ClInclude Include="Tools\Profiler\Src\View\LogView.h" />
     <ClInclude Include="Tools\Profiler\Src\View\TimelineView.h" />
     <ClInclude Include="Tools\Profiler\Src\View\UpdateTreeView.h" />

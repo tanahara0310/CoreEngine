@@ -3,6 +3,7 @@
 #include "App/ViewState.h"
 #include "Capture/FrameFilter.h"
 #include "Capture/ZoneKind.h"
+#include "Capture/ZoneStats.h"
 
 #include <cstdint>
 #include <string>
@@ -20,27 +21,6 @@ namespace CoreEngine::Profiler
 {
     class EventTrack;
     class FrameSnapshot;
-
-    /// @brief 表の 1 行（区間の種類 1 つ分。数える範囲の中だけを数える）
-    struct ZoneStatRow
-    {
-        int16_t srcloc = 0;      ///< 区間の場所の番号
-        std::string name;        ///< 区間の名前
-        std::string file;        ///< 場所のファイル（フルパス）
-        std::string location;    ///< 場所（ファイル名:行）
-        uint32_t line = 0;
-        ZoneKind kind = ZoneKind::Other;
-        uint64_t count = 0;
-        int64_t total = 0;       ///< 合計（ナノ秒）
-        int64_t max = 0;         ///< いちばん長い 1 回（ナノ秒）
-        double mean = 0.0;       ///< 1 回あたり（ナノ秒）
-        double perFrame = 0.0;   ///< 1 フレームあたりの平均（合計を数えるフレームの数で割る・ナノ秒）
-        double median = 0.0;     ///< 1 フレームあたりの中央値（出なかったフレームは 0 として並べる・ナノ秒）
-        double p99 = 0.0;        ///< 1 フレームあたりの、100 フレームに 1 回の重さ（ナノ秒）
-        uint64_t frames = 0;     ///< 出てきたフレームの数
-        double frameShare = 0.0; ///< 数えるフレームのうち、出てきたフレームの割合（0〜1）
-        double stddev = 0.0;     ///< 1 回ごとのばらつき（標準偏差・ナノ秒）
-    };
 
     class ZoneStatsView
     {
@@ -61,6 +41,13 @@ namespace CoreEngine::Profiler
 
         /// @brief 名前で絞り込み、種類の絞り込みを外す（gpu なら GPU の表にする）
         void ShowName(const std::string& name, bool gpu);
+
+        /// @brief 数えた行（区間の場所ごと。集計の書き出しに使う）
+        const std::vector<ZoneStatRow>& CpuRows() const { return cpuRows_; }
+        const std::vector<ZoneStatRow>& GpuRows() const { return gpuRows_; }
+
+        /// @brief CPU の行を数え終えたか
+        bool HasCounted() const { return cpuCounted_; }
 
     private:
         /// @brief 時間の分布（時間はナノ秒。横は対数）

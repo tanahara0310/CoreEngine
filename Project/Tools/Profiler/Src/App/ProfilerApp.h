@@ -5,9 +5,13 @@
 #include "Capture/EventTrack.h"
 #include "Capture/FrameFilter.h"
 #include "Capture/FrameSnapshot.h"
+#include "Capture/RangeAnalysis.h"
+#include "Capture/RecordInfo.h"
 #include "Capture/SourceInfoCache.h"
 #include "Capture/UpdateTree.h"
+#include "View/CompareView.h"
 #include "View/FrameStripView.h"
+#include "View/HeavyFramesView.h"
 #include "View/LogView.h"
 #include "View/TimelineView.h"
 #include "View/UpdateTreeView.h"
@@ -96,6 +100,18 @@ namespace CoreEngine::Profiler
         /// @brief 選んだ範囲と読み込み中の印から、数えるフレームの決まりを作る
         void UpdateFilter();
 
+        /// @brief 数える範囲のまとめ・重いフレーム・記録の情報・診断を数え直す（範囲が変わったときと、受け取りの最中は一定の間隔で）
+        void UpdateAnalysis(const tracy::Worker& worker, bool live, double now);
+
+        /// @brief 記録の名前（開いたファイルの名前か「受け取った記録」）
+        std::string RecordLabel() const;
+
+        /// @brief 今の範囲の集計の Markdown
+        std::string BuildReport() const;
+
+        /// @brief Markdown を保存の窓で選んだ所へ書き、クリップボードへも写す
+        void ExportMarkdown(HWND owner, const std::string& text, const std::wstring& defaultName, const wchar_t* title, const char* what);
+
         CaptureSession session_;
         ZoneStatsView statsView_;
         SourceInfoCache sources_;
@@ -109,6 +125,17 @@ namespace CoreEngine::Profiler
         UpdateTree updateTree_;
         UpdateTreeView updateTreeView_;
         LogView logView_;
+        HeavyFramesView heavyView_;
+        CompareView compareView_;
+        RangeAnalysis analysis_;
+        std::vector<Diagnosis> diagnosis_;
+        RecordInfo recordInfo_;
+        std::string analysisRange_;   ///< 数えた範囲の言葉
+        bool analysisValid_ = false;
+        uint64_t analysisVersion_ = 0;
+        size_t analysisFirst_ = 0;
+        size_t analysisLast_ = 0;
+        double lastAnalysis_ = -1.0;
         uint64_t seenGeneration_ = 0;
         SessionSummary summary_;
         bool hasSummary_ = false;
@@ -127,6 +154,9 @@ namespace CoreEngine::Profiler
 
         bool openDialogRequested_ = false;
         bool saveDialogRequested_ = false;
+        bool openCompareRequested_ = false;
+        bool reportRequested_ = false;
+        bool compareReportRequested_ = false;
         bool quit_ = false;
     };
 }

@@ -1,5 +1,6 @@
 #include "App/ProfilerApp.h"
 
+#include "Capture/ReportWriter.h"
 #include "Editor/ImGui/EditorTheme.h"
 #include "Platform/FileDialog.h"
 #include "Text/TextFormat.h"
@@ -21,6 +22,9 @@ namespace CoreEngine::Profiler
         namespace Theme = CoreEngine::Editor::Theme;
 
         constexpr const char* kDiscardPopupId = "保存していない記録";
+
+        /// @brief 受け取りの最中に、数える範囲のまとめと重いフレームを数え直す間隔（秒）
+        constexpr double kLiveAnalysisInterval = 1.0;
         constexpr const char* kConnectPopupId = "つなぐ";
 
         /// @brief "アドレス:ポート" か "アドレス" を分ける。ポートが無いか読めなければ port はそのまま
@@ -204,7 +208,7 @@ namespace CoreEngine::Profiler
 
     void ProfilerApp::Request(PendingAction action)
     {
-        if (session_.IsBusy() && action != PendingAction::Quit) {
+        if ((session_.IsBusy() || compareView_.IsLoading()) && action != PendingAction::Quit) {
             return;
         }
         if (session_.HasUnsavedData()) {
@@ -241,9 +245,32 @@ namespace CoreEngine::Profiler
     {
         if (openDialogRequested_) {
             openDialogRequested_ = false;
-            if (const auto path = Platform::ShowOpenTraceDialog(owner)) {
+            if (const auto path = Platform::ShowOpenTraceDialog(owner); path && !compareView_.IsLoading()) {
                 session_.Open(Text::ToUtf8(*path));
             }
+        }
+        if (openCompareRequested_) {
+            openCompareRequested_ = false;
+            if (const auto path = Platform::ShowOpenTraceDialog(owner, L"比べる記録を開く"); path && !session_.IsBusy()) {
+                compareView_.Open(Text::ToUtf8(*path));
+                RequestTab(ViewTab::Compare);
+            }
+        }
+        if (reportRequested_) {
+            reportRequested_ = false;
+            std::string stem = RecordLabel();
+            if (const size_t dot = stem.rfind('.'); dot != std::string::npos) {
+                stem.resize(dot);
+            }
+            ExportMarkdown(owner, BuildReport(), Text::ToWide(stem + "_集計.md"), L"集計を書き出す", "集計");
+        }
+        if (compareReportRequested_) {
+            compareReportRequested_ = false;
+            std::string stem = compareView_.FileName();
+            if (const size_t dot = stem.rfind('.'); dot != std::string::npos) {
+                stem.resize(dot);
+            }
+            ExportMarkdown(owner, compareView_.Markdown(), Text::ToWide("比較_" + stem + ".md"), L"比べた結果を書き出す", "比べた結果");
         }
         if (saveDialogRequested_) {
             saveDialogRequested_ = false;
@@ -253,9 +280,74 @@ namespace CoreEngine::Profiler
         }
     }
 
+    void ProfilerApp::ExportMarkdown(HWND owner, const std::string& text, const std::wstring& defaultName, const wchar_t* title, const char* what)
+    {
+        if (text.empty()) {
+            return;
+        }
+        const auto path = Platform::ShowSaveReportDialog(owner, defaultName, title);
+        if (!path) {
+            return;
+        }
+        const std::string utf8 = Text::ToUtf8(*path);
+        ImGui::SetClipboardText(text.c_str());
+        if (WriteTextFile(utf8, text)) {
+            session_.SetNotice(NoticeLevel::Info, std::format("{}を書き出しました（同じ文をクリップボードへも写しました）: {}", what, utf8));
+        } else {
+            session_.SetNotice(NoticeLevel::Error, std::format("{}を書けませんでした（クリップボードへは写しました）: {}", what, utf8));
+        }
+    }
+
+    std::string ProfilerApp::RecordLabel() const
+    {
+        if (session_.State() == SessionState::File && !session_.FilePath().empty()) {
+            return std::string(Text::FileName(session_.FilePath()));
+        }
+        return "受け取った記録";
+    }
+
+    std::string ProfilerApp::BuildReport() const
+    {
+        if (!analysisValid_) {
+            return {};
+        }
+        ReportInput input;
+        input.source = RecordLabel();
+        input.info = &recordInfo_;
+        input.rangeText = analysisRange_;
+        input.summary = &analysis_.summary;
+        input.diagnosis = &diagnosis_;
+        input.cpu = &statsView_.CpuRows();
+        input.gpu = &statsView_.GpuRows();
+        input.heavy = &analysis_.heavy;
+        return WriteReportMarkdown(input);
+    }
+
+    void ProfilerApp::UpdateAnalysis(const tracy::Worker& worker, bool live, double now)
+    {
+        const bool changed = !analysisValid_ || analysisVersion_ != filter_.version || analysisFirst_ != filter_.first;
+        bool run = changed;
+        if (!run && analysisLast_ != filter_.last) {
+            run = !live || lastAnalysis_ < 0.0 || now - lastAnalysis_ >= kLiveAnalysisInterval;
+        }
+        if (!run) {
+            return;
+        }
+        AnalyzeRange(worker, frames_, sources_, events_, filter_, kHeavyFrameLimit, analysis_);
+        recordInfo_ = ReadRecordInfo(worker, events_, frames_);
+        diagnosis_ = Diagnose(analysis_.summary, filter_, recordInfo_);
+        analysisRange_ = FilterRangeText(frames_, filter_, worker.GetFirstTime());
+        analysisValid_ = true;
+        analysisVersion_ = filter_.version;
+        analysisFirst_ = filter_.first;
+        analysisLast_ = filter_.last;
+        lastAnalysis_ = now;
+    }
+
     void ProfilerApp::Frame()
     {
         session_.Update();
+        compareView_.Update();
         if (session_.Generation() != seenGeneration_) {
             seenGeneration_ = session_.Generation();
             statsView_.Reset();
@@ -268,6 +360,12 @@ namespace CoreEngine::Profiler
             updateTree_.Reset();
             updateTreeView_.Reset();
             logView_.Reset();
+            analysis_ = RangeAnalysis{};
+            diagnosis_.clear();
+            recordInfo_ = RecordInfo{};
+            analysisRange_.clear();
+            analysisValid_ = false;
+            lastAnalysis_ = -1.0;
             ResetView();
             hasSummary_ = false;
         }
@@ -284,6 +382,7 @@ namespace CoreEngine::Profiler
             PrepareView(live);
             UpdateFilter();
             statsView_.Update(worker, frames_, filter_, live, now);
+            UpdateAnalysis(worker, live, now);
             frames_.UpdateWaits(worker, sources_, view_.stripFirst, view_.stripFirst + kStripFrames);
             if (view_.hasSelectedFrame) {
                 frames_.UpdateWaits(worker, sources_, view_.selectedFrame, view_.selectedFrame + 1);
@@ -292,6 +391,9 @@ namespace CoreEngine::Profiler
             detail_.Update(worker, frames_, sources_, view_, live, now);
             updateTree_.Update(worker, frames_, sources_, view_, filter_);
             statsView_.UpdateSelection(worker, frames_, filter_, view_, live, now);
+            if (compareView_.HasRecord() && view_.tab == ViewTab::Compare) {
+                compareView_.UpdateCurrent(worker, frames_, sources_, events_, filter_, RecordLabel(), live, now);
+            }
         });
 
         HandleShortcuts();
@@ -358,6 +460,23 @@ namespace CoreEngine::Profiler
                 saveDialogRequested_ = true;
             }
             ImGui::Separator();
+            const bool hasRecord = state == SessionState::Live || state == SessionState::Stopped || state == SessionState::File;
+            if (ImGui::MenuItem("比べる記録を開く…", nullptr, false, hasRecord && !busy && !compareView_.IsLoading())) {
+                openCompareRequested_ = true;
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+                ImGui::SetTooltip("保存した記録をもう 1 つ開き、「比べる」のタブで今の記録と並べます。");
+            }
+            if (ImGui::MenuItem("集計を書き出す…", nullptr, false, hasRecord && analysisValid_)) {
+                reportRequested_ = true;
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+                ImGui::SetTooltip("今の範囲の集計（フレーム・診断・重い区間・重いフレーム）を Markdown で保存し、同じ文をクリップボードへも写します。");
+            }
+            if (ImGui::MenuItem("比べた結果を書き出す…", nullptr, false, compareView_.IsReady())) {
+                compareReportRequested_ = true;
+            }
+            ImGui::Separator();
             if (ImGui::MenuItem("終わる")) {
                 RequestQuit();
             }
@@ -399,6 +518,12 @@ namespace CoreEngine::Profiler
             }
             if (ImGui::MenuItem("区間の統計", nullptr, view_.tab == ViewTab::Stats)) {
                 RequestTab(ViewTab::Stats);
+            }
+            if (ImGui::MenuItem("重いフレーム", nullptr, view_.tab == ViewTab::HeavyFrames)) {
+                RequestTab(ViewTab::HeavyFrames);
+            }
+            if (ImGui::MenuItem("比べる", nullptr, view_.tab == ViewTab::Compare)) {
+                RequestTab(ViewTab::Compare);
             }
             if (ImGui::MenuItem("ログ", nullptr, view_.tab == ViewTab::Log)) {
                 RequestTab(ViewTab::Log);
@@ -467,6 +592,16 @@ namespace CoreEngine::Profiler
         if (hasSummary_ && (state == SessionState::Live || state == SessionState::Stopped || state == SessionState::File)) {
             DetailText("記録 " + Text::FormatClock(summary_.span));
             DetailText(Text::FormatCount(summary_.frameCount) + " フレーム");
+            if (!recordInfo_.version.empty()) {
+                DetailText(std::format("v{}（{}）", recordInfo_.version, recordInfo_.configuration));
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
+                    ImGui::BeginTooltip();
+                    for (const std::string& line : RecordInfoLines(recordInfo_)) {
+                        ImGui::TextUnformatted(line.c_str());
+                    }
+                    ImGui::EndTooltip();
+                }
+            }
         }
 
         // 右端のボタン
@@ -554,29 +689,21 @@ namespace CoreEngine::Profiler
     void ProfilerApp::UpdateFilter()
     {
         const size_t complete = CompleteFrameCount(frames_);
-        FrameFilter filter;
-        filter.includeLoading = view_.includeLoading;
-        filter.loading = &events_.Loading();
-        filter.last = complete;
+        size_t first = 0;
+        size_t last = complete;
         if (view_.hasRange) {
-            filter.first = std::min(view_.rangeFirst, complete);
+            first = view_.rangeFirst;
             if (!view_.rangeToEnd) {
-                filter.last = std::max(filter.first, std::min(view_.rangeLast + 1, complete));
+                last = std::max(std::min(first, complete), std::min(view_.rangeLast + 1, complete));
             }
         }
-        for (size_t i = filter.first; i < filter.last; ++i) {
-            if (filter.IsLoading(i)) {
-                ++filter.loadingInRange;
-            }
-        }
-        filter.counted = filter.last - filter.first - (filter.includeLoading ? 0 : filter.loadingInRange);
-        filter.version = (view_.rangeVersion << 32) ^ events_.Version();
-        filter_ = filter;
+        filter_ = BuildFilter(frames_, events_, first, last, view_.includeLoading, (view_.rangeVersion << 32) ^ events_.Version());
     }
 
     void ProfilerApp::DrawCapture()
     {
         frameStrip_.Draw(frames_, events_, filter_, view_, session_.State() == SessionState::Live);
+        DrawDiagnosisBand(diagnosis_);
         ImGui::Spacing();
 
         if (view_.statsFilterRequested) {
@@ -611,6 +738,24 @@ namespace CoreEngine::Profiler
                 view_.tab = ViewTab::Stats;
             }
             statsView_.Draw(frames_, events_, view_);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("重いフレーム", nullptr, flagsFor(ViewTab::HeavyFrames))) {
+            if (!requested) {
+                view_.tab = ViewTab::HeavyFrames;
+            }
+            heavyView_.Draw(analysis_, frames_, analysisRange_, view_);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("比べる", nullptr, flagsFor(ViewTab::Compare))) {
+            if (!requested) {
+                view_.tab = ViewTab::Compare;
+            }
+            bool openRequested = false;
+            bool exportRequested = false;
+            compareView_.Draw(openRequested, exportRequested);
+            openCompareRequested_ = openCompareRequested_ || (openRequested && !session_.IsBusy());
+            compareReportRequested_ = compareReportRequested_ || exportRequested;
             ImGui::EndTabItem();
         }
         const std::string logLabel = logView_.TabLabel();
