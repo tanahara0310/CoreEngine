@@ -92,11 +92,21 @@ float2 ComputeWaterMotionVector(WaterPSInput input)
 
 WaterPixelOutput main(WaterPSInput input)
 {
-    // 岸の細かい格子の範囲の中は岸の格子が描くので、粗い格子の画素は描かない
-    if (gShoreMeshEnabled != 0 && input.shoreMeshVertex < 0.5f
-        && IsInsideShoreMesh(input.baseWorldXZ, gSeabedOriginXZ, 1.0f / gSeabedInvSize))
+    // 内側の段の範囲の中は内側の段が描くので、輪と粗い格子の画素は描かない
+    if (gShoreMeshEnabled != 0)
     {
-        discard;
+        const uint innerLevel = GetWaterMeshInnerLevel((uint)round(input.meshLevel), gMeshRingCount);
+        if (innerLevel < kWaterMeshLevelCoarse)
+        {
+            float2 innerOriginXZ;
+            float innerSize;
+            GetWaterMeshLevelWindow(innerLevel, gSeabedOriginXZ, 1.0f / gSeabedInvSize,
+                gMeshRingOriginsXZ01, gMeshRingOriginsXZ23, innerOriginXZ, innerSize);
+            if (IsInsideShoreMesh(input.baseWorldXZ, innerOriginXZ, innerSize))
+            {
+                discard;
+            }
+        }
     }
 
     WaterPixelOutput waterOutput;
@@ -240,6 +250,7 @@ WaterPixelOutput main(WaterPSInput input)
         debugContext.foamShoreCoverage = foam.shoreCoverage;
         debugContext.foamBubbles = foam.bubbles;
         debugContext.foamFlow = SampleObjectFoamFlow(input.baseWorldXZ);
+        debugContext.meshLevel = (uint)round(input.meshLevel);
         debugContext.rippleHeight = 0.0f;
         debugContext.rippleLevelSlope = float3(0.0f, 0.0f, 0.0f);
         if (gRippleEnabled != 0)

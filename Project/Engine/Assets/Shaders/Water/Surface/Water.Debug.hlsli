@@ -113,7 +113,31 @@ struct WaterDebugContext
     float3 rippleLevelSlope;
     // 物が起こした水の流れ（モード 28）[m/s]
     float2 foamFlow;
+    // 画素の段（モード 29。0 = 岸の格子、k = 輪 k、kWaterMeshLevelCoarse = 粗い格子）
+    uint meshLevel;
 };
+
+/// @brief 格子の段の色に、段の格子の線を暗く重ねた色
+/// @param baseXZ 画素の変位前のワールド XZ [m]
+float3 VisualizeMeshLevel(uint meshLevel, float2 baseXZ)
+{
+    static const float3 kLevelColors[kWaterMeshRingMaxCount + 2] = {
+        float3(1.0f, 0.25f, 0.2f),
+        float3(1.0f, 0.6f, 0.1f),
+        float3(0.95f, 0.9f, 0.2f),
+        float3(0.3f, 0.85f, 0.3f),
+        float3(0.2f, 0.75f, 0.95f),
+        float3(0.3f, 0.35f, 1.0f),
+    };
+    const uint level = min(meshLevel, kWaterMeshLevelCoarse);
+    const float2 cellSize = level < kWaterMeshLevelCoarse
+        ? (gShoreMeshCellSize * GetWaterMeshLevelScale(level)).xx
+        : gMeshCellSizeXZ;
+    const float2 gridCoord = (baseXZ - (level < kWaterMeshLevelCoarse ? 0.0f.xx : gMeshGridOriginXZ)) / cellSize;
+    const float2 distanceToLine = abs(frac(gridCoord + 0.5f) - 0.5f) / max(fwidth(gridCoord), 1.0e-6f);
+    const float lineWeight = 1.0f - saturate(min(distanceToLine.x, distanceToLine.y));
+    return kLevelColors[level] * (1.0f - 0.5f * lineWeight);
+}
 
 /// @brief 向きを色相、速さを明るさにした色（速さ 1 m/s で最も明るい）
 float3 VisualizeFlow(float2 flow)
@@ -345,6 +369,12 @@ float3 ResolveWaterDebugColor(WaterDebugContext ctx)
     if (gDepthDebugViewMode == 28)
     {
         return VisualizeFlow(ctx.foamFlow);
+    }
+
+    // 29: 水面メッシュの格子の段。格子の線を暗く重ねる
+    if (gDepthDebugViewMode == 29)
+    {
+        return VisualizeMeshLevel(ctx.meshLevel, ctx.worldXZ);
     }
 
     // 未知のモード（黄色）

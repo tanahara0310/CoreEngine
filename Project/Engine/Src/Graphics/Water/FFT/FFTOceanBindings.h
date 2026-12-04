@@ -6,7 +6,7 @@
 #include <iterator>
 
 /// @file
-/// @brief FFT の海の計算 CS（時間発展・IFFT・仕上げ）が要求するリソースの契約
+/// @brief FFT の海の計算 CS（時間発展・IFFT・仕上げ・法線のミップ）が要求するリソースの契約
 /// @details 添字は enum Slot、実体は FFTOceanManager が BindingTable で持ち、FFTOceanDispatchHelper へ渡す。
 
 namespace CoreEngine::FFTOceanEvolutionBind
@@ -72,6 +72,23 @@ namespace CoreEngine::FFTOceanFinalizeBind
         { "gJacobianOutput",              ShaderBindingType::UAV, BindingUsage::Required },  // u2
         // 定数のアドレスが 0 でないときだけ差す
         { "FFTOceanSimulationConstants",  ShaderBindingType::CBV, BindingUsage::Conditional }, // b0
+    };
+
+    static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+}
+
+namespace CoreEngine::FFTOceanNormalDownsampleBind
+{
+    /// @brief FFTOceanNormalDownsample.CS.hlsl の契約
+    enum Slot : size_t {
+        gSourceMip,
+        gDestMip,
+        Count
+    };
+
+    inline constexpr ShaderBindingDecl kDecls[] = {
+        { "gSourceMip", ShaderBindingType::UAV, BindingUsage::Required },  // u0
+        { "gDestMip",   ShaderBindingType::UAV, BindingUsage::Required },  // u1
     };
 
     static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");

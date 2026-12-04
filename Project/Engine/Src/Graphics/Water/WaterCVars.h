@@ -13,6 +13,7 @@ namespace CoreEngine
 
         // ---- 岸 ----
         extern CVar<bool>    ShoreFineMesh;
+        extern CVar<int>     MeshRingCount;
         extern CVar<float>   ShoreRunupHeight;
         extern CVar<float>   ShoreWaveHeight;
 

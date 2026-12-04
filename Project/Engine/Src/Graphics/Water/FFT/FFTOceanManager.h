@@ -175,6 +175,9 @@ namespace CoreEngine
             FFTOceanGpuTexture& spectrumA,
             FFTOceanGpuTexture& spectrumB);
 
+        /// @brief 法線の画像のミップ 1 以降を、1 段細かいミップから順に作る
+        void DispatchNormalMipPasses(ID3D12GraphicsCommandList* cmdList);
+
         /// @brief 現在解像度に対するIFFTステージ数(log2)を返す
         /// @return IFFTステージ数
         uint32_t GetLog2Resolution() const;
@@ -187,10 +190,12 @@ namespace CoreEngine
         CustomShaderPipeline evolutionPipeline_{};
         CustomShaderPipeline ifftPipeline_{};
         CustomShaderPipeline finalizePipeline_{};
+        CustomShaderPipeline normalDownsamplePipeline_{};
         /// @brief パイプラインを組んだときに FFTOceanBindings.h の宣言表で引いた束ねの表
         BindingTable evolutionBindings_{};
         BindingTable ifftBindings_{};
         BindingTable finalizeBindings_{};
+        BindingTable normalDownsampleBindings_{};
         /// @brief スペクトルの設定・生成・統計
         FFTOceanSpectrum spectrum_{};
         /// @brief スペクトルの版（SetSettings で波面を作り直すたびに増やす）
@@ -216,6 +221,13 @@ namespace CoreEngine
         CascadeOutputTexture displacementMap_{};
         CascadeOutputTexture normalMap_{};
         CascadeOutputTexture jacobianMap_{};
+
+        /// @brief 法線の画像のミップの段数の上限（解像度 2048 まで）
+        static constexpr uint32_t kMaxNormalMipCount = 12;
+        /// @brief 法線の画像のミップの段数（ミップ 0 を含む）
+        uint32_t normalMipCount_ = 1;
+        /// @brief 法線の画像のミップごとの UAV（全カスケードのスライスを 1 ビューで見せる）
+        std::array<DescriptorHandle, kMaxNormalMipCount> normalMipUav_{};
 
         // ──────────────────────────────────────────────────────────
         // デバッグ計測（CVar "d.FFTOcean.DebugProbe" でオプトイン。

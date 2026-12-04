@@ -17,6 +17,9 @@ namespace CoreEngine
         // ---- 岸 ----
         CVar<bool> ShoreFineMesh{ "r.Water.Shore.FineMesh", true,
             "カメラの周りの範囲（海底の高さを測る範囲）を細かい格子で描き、短い波まで形に入れる（FFTOcean 専用）" };
+        CVar<int> MeshRingCount{ "r.Water.Lod.RingCount", 4,
+            "細かい格子の外を、段ごとに 2 倍の間隔の格子の輪で囲む数（0 = 囲まない。輪の間隔が水面全体の格子の間隔に届いたら止める。カメラの近くを細かく描くときだけ）",
+            CVarRange{ 0.0f, 4.0f } };
         CVar<float> ShoreRunupHeight{ "r.Water.Shore.RunupHeight", 0.8f,
             "砕けた波が浜を駆け上がる勢いの高さの平均 [m]（急な浜で届く高さ。緩い浜は上がる時間の上限で止まり低くなる。0 = 駆け上がらない。岸の細かい格子と海の範囲マップが要る）",
             CVarRange{ 0.0f, 3.0f } };

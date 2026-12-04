@@ -91,7 +91,8 @@ struct WaterFrameConstants {
 	float refractiveIndex = CoreEngine::WaterPhysics::kRefractiveIndex; // 水の屈折率（空気 1 に対する比）
 	// 波長依存の散乱係数 σs [1/m]（RGB）。深瀬のインスキャッタ色 (σs/σt) を決める
 	float scatteringCoeff[3] = { 0.003f, 0.008f, 0.016f };
-	float scatteringPad = 0.0f;
+	// カスケードより細かい波の平均二乗傾斜（FFTOceanSpectrum::GetFineWaveMeanSquareSlope）
+	float fineWaveMeanSquareSlope = 0.0f;
 	uint32_t depthDebugViewMode = static_cast<uint32_t>(WaterDebugViewMode::None);
 	// FFT Ocean 使用時、頂点解像度に依存しないピクセル単位の法線マップ再サンプリングを行うか
 	int useFFTOceanNormalMap = 0;
@@ -127,11 +128,6 @@ struct WaterFrameConstants {
 	// 泡の寿命 τ [s]。PS 未使用だが実行時の値の単一情報源としてここに持ち、
 	// WaterSystem が毎フレーム WaterWhitecapFoam::SetSettings へ渡す
 	float foamDecaySeconds = CoreEngine::WaterFoamDefaults::kDecaySeconds;
-	// ---- 見えない細かい波のラフネス換算 ----
-	// FFT カスケードごとの平均二乗傾斜（x・z の傾きの二乗和の平均。FFTOceanManager が求める）
-	float fftCascadeMeanSquareSlope[3] = { 0.0f, 0.0f, 0.0f };
-	// カスケードより細かい波の平均二乗傾斜（FFTOceanSpectrum::GetFineWaveMeanSquareSlope）
-	float fineWaveMeanSquareSlope = 0.0f;
 	// ---- 海底の高さ（カメラの周りの範囲を RT で真上から測ったもの。gWaterSeabedHeight）----
 	float seabedOriginXZ[2] = { 0.0f, 0.0f }; // 範囲の XZ の最小の角 [m]
 	float seabedInvSize = 0.0f;                // 範囲の一辺の長さの逆数 [1/m]
@@ -183,6 +179,11 @@ struct WaterFrameConstants {
 	float objectFoamDriftOffsetXZ[2] = { 0.0f, 0.0f }; // 物の泡が風下へ流れた距離 [m]
 	float objectFoamFlowTime = 0.0f;                    // 物の泡の模様を流れでずらす時刻 [s]
 	int foamPatternMode = 0;                            // 泡の模様: 0 = ボロノイの網目・1 = 泡の模様の画像
+	// ---- 岸の細かい格子の外を囲む輪（WaterShoreMesh.hlsli）----
+	float meshRingOriginsXZ01[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // 輪 1・輪 2 の XZ の最小の角 [m]
+	float meshRingOriginsXZ23[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // 輪 3・輪 4 の XZ の最小の角 [m]
+	uint32_t meshRingCount = 0;                               // 描く輪の数（0 = 輪なし）
+	float meshRingPad[3] = { 0.0f, 0.0f, 0.0f };
 };
 
 // 全フィールドのオフセットを HLSL packing 規則から機械的に導出して検証する。
@@ -190,14 +191,14 @@ struct WaterFrameConstants {
 // （RTシャドウの cbuffer 配列ずれ事故と同型）。
 // 以前はここに「absorptionCoeff は 16B 境界」「cameraNearZ は 80」といった個別 assert を
 // 人手で並べていたが、下の表が全フィールドを検査するので不要になった。
-static_assert(sizeof(WaterFrameConstants) == 384, "WaterFrameConstants size mismatch with HLSL cbuffer");
+static_assert(sizeof(WaterFrameConstants) == 416, "WaterFrameConstants size mismatch with HLSL cbuffer");
 static constexpr Cb::Field kWaterFrameConstantsFields[] = {
     CB_FIELD(WaterFrameConstants, reflectionEnabled), CB_FIELD(WaterFrameConstants, fresnelReflectanceScale),
     CB_FIELD(WaterFrameConstants, fresnelBaseReflectance), CB_FIELD(WaterFrameConstants, depthFadeEnabled),
     CB_FIELD(WaterFrameConstants, depthFadeDebugEnabled), CB_FIELD(WaterFrameConstants, depthFadeDebugScale),
     CB_FIELD(WaterFrameConstants, skyAmbientScale), CB_FIELD(WaterFrameConstants, skyAmbientEnabled),
     CB_FIELD(WaterFrameConstants, absorptionCoeff), CB_FIELD(WaterFrameConstants, refractiveIndex),
-    CB_FIELD(WaterFrameConstants, scatteringCoeff), CB_FIELD(WaterFrameConstants, scatteringPad),
+    CB_FIELD(WaterFrameConstants, scatteringCoeff), CB_FIELD(WaterFrameConstants, fineWaveMeanSquareSlope),
     CB_FIELD(WaterFrameConstants, depthDebugViewMode), CB_FIELD(WaterFrameConstants, useFFTOceanNormalMap),
     CB_FIELD(WaterFrameConstants, aerialPerspectiveEnabled),
     CB_FIELD(WaterFrameConstants, skyEnvReflectionEnabled), CB_FIELD(WaterFrameConstants, cameraNearZ),
@@ -206,8 +207,6 @@ static constexpr Cb::Field kWaterFrameConstantsFields[] = {
     CB_FIELD(WaterFrameConstants, foamBias), CB_FIELD(WaterFrameConstants, foamGain),
     CB_FIELD(WaterFrameConstants, foamOpacity), CB_FIELD(WaterFrameConstants, foamCascadeWeights),
     CB_FIELD(WaterFrameConstants, foamDecaySeconds),
-    CB_FIELD(WaterFrameConstants, fftCascadeMeanSquareSlope),
-    CB_FIELD(WaterFrameConstants, fineWaveMeanSquareSlope),
     CB_FIELD(WaterFrameConstants, seabedOriginXZ), CB_FIELD(WaterFrameConstants, seabedInvSize),
     CB_FIELD(WaterFrameConstants, seabedEnabled),
     CB_FIELD(WaterFrameConstants, shoreFoamEnabled), CB_FIELD(WaterFrameConstants, waveGroupPhase),
@@ -228,6 +227,8 @@ static constexpr Cb::Field kWaterFrameConstantsFields[] = {
     CB_FIELD(WaterFrameConstants, objectFoamOriginXZ), CB_FIELD(WaterFrameConstants, objectFoamInvSize),
     CB_FIELD(WaterFrameConstants, objectFoamEnabled), CB_FIELD(WaterFrameConstants, objectFoamDriftOffsetXZ),
     CB_FIELD(WaterFrameConstants, objectFoamFlowTime), CB_FIELD(WaterFrameConstants, foamPatternMode),
+    CB_FIELD(WaterFrameConstants, meshRingOriginsXZ01), CB_FIELD(WaterFrameConstants, meshRingOriginsXZ23),
+    CB_FIELD(WaterFrameConstants, meshRingCount), CB_FIELD(WaterFrameConstants, meshRingPad),
 };
 CB_VERIFY_LAYOUT(WaterFrameConstants, kWaterFrameConstantsFields);
 CB_BIND_HLSL(WaterFrameConstants, kWaterFrameConstantsFields, "WaterFrameConstants");

@@ -58,6 +58,7 @@ const ViewModeItem kSurfaceViews[] = {
 	SurfaceView(WaterDebugViewMode::FoamFlow),
 	SurfaceView(WaterDebugViewMode::RippleHeight),
 	SurfaceView(WaterDebugViewMode::RippleLevelSlope),
+	SurfaceView(WaterDebugViewMode::MeshLevel),
 };
 
 constexpr ViewModeItem kRefractionViews[] = {

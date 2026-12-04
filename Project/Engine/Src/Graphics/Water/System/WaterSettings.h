@@ -71,6 +71,7 @@ namespace CoreEngine
         WaterCausticsSettings caustics{};
         float refractionMaxOffsetPixels = 0.0f;
         bool shoreFineMeshEnabled = true;
+        uint32_t meshRingCount = 4;
         float shoreRunupHeight = 0.8f;
         float shoreWaveHeight = 0.4f;
         bool seaMapEnabled = true;

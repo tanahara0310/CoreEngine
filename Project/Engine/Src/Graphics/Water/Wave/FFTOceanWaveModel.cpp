@@ -120,12 +120,7 @@ namespace CoreEngine
         binding.resources.fftDisplacementSRV = fftOcean->GetDisplacementSRVHandle();
         binding.resources.fftNormalSRV = fftOcean->GetNormalSRVHandle();
         binding.resources.fftJacobianSRV = fftOcean->GetJacobianSRVHandle();
-        const FFTOceanSpectrum& spectrum = fftOcean->GetSpectrum();
-        static_assert(FFTOceanSpectrum::kCascadeCount == 3, "fftCascadeMeanSquareSlope のカスケード数と一致させる");
-        for (uint32_t c = 0; c < FFTOceanSpectrum::kCascadeCount; ++c) {
-            binding.fftCascadeMeanSquareSlope[c] = spectrum.GetCascadeMeanSquareSlope(c);
-        }
-        binding.fineWaveMeanSquareSlope = spectrum.GetFineWaveMeanSquareSlope();
+        binding.fineWaveMeanSquareSlope = fftOcean->GetSpectrum().GetFineWaveMeanSquareSlope();
     }
 
     WaterFFTOceanInput FFTOceanWaveModel::BuildInput(RenderDomainContext& domain) const

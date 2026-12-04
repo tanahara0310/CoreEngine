@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "WaterShoreMeshDisplacement.h"
 
+#include <algorithm>
 #include <cmath>
 #include <exception>
 #include <iterator>
@@ -49,10 +50,51 @@ namespace CoreEngine
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
         }
 
+        namespace RingBind {
+            enum Slot : size_t {
+                WaterSurfaceData, gRingMeshDisplacementSource, gRingMeshDisplacementOutput, gRingMeshSurfaceOutput, Count };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "WaterSurfaceData",              ShaderBindingType::CBV, BindingUsage::Required },
+                { "gRingMeshDisplacementSource",   ShaderBindingType::SRV, BindingUsage::Required },
+                { "gRingMeshDisplacementOutput",   ShaderBindingType::UAV, BindingUsage::Required },
+                { "gRingMeshSurfaceOutput",        ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
+
         constexpr DXGI_FORMAT kFormat = DXGI_FORMAT_R32G32B32A32_FLOAT;
+        constexpr DXGI_FORMAT kRingSurfaceFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
+        constexpr uint32_t kRingCount = WaterSurfaceMeshGenerator::kMaxRingCount;
         constexpr DXGI_FORMAT kWetnessFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
         constexpr DXGI_FORMAT kFlowFormat = DXGI_FORMAT_R16G16_FLOAT;
         constexpr uint32_t kThreadGroupSize = 8;
+
+        /// @brief 輪の配列テクスチャ（kRingCount 枚）を作り、SRV と UAV を作る
+        bool CreateRingArray(
+            GraphicsCore* dxCommon, DescriptorAllocator& allocator, DXGI_FORMAT format, GpuResource& texture,
+            DescriptorHandle& srv, const char* srvName, DescriptorHandle& uav, const char* uavName)
+        {
+            constexpr uint32_t vertexCount = WaterShoreMeshDisplacement::kVertexCount;
+            D3D12_RESOURCE_DESC desc = UavTexture::MakeDesc(vertexCount, vertexCount, 1, format);
+            desc.DepthOrArraySize = static_cast<UINT16>(kRingCount);
+            if (!UavTexture::CreateResource(dxCommon->GetDevice(), texture, desc, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE)) {
+                return false;
+            }
+            D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+            srvDesc.Format = format;
+            srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2DARRAY;
+            srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+            srvDesc.Texture2DArray.MipLevels = 1;
+            srvDesc.Texture2DArray.ArraySize = kRingCount;
+            srv = allocator.CreateSRV(texture.Get(), srvDesc, srvName);
+
+            D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
+            uavDesc.Format = format;
+            uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2DARRAY;
+            uavDesc.Texture2DArray.ArraySize = kRingCount;
+            uav = allocator.CreateUAV(texture.Get(), uavDesc, uavName);
+            return srv.IsValid() && uav.IsValid();
+        }
 
         /// @brief 計算シェーダーのルートシグネチャ・結線表・パイプラインを作る（海の範囲マップなどをヒープから番号で引く cs_6_6）
         template <size_t N>
@@ -116,6 +158,10 @@ namespace CoreEngine
                 "WaterShoreMeshDisplacement", DisplacementBind::kDecls,
                 rootSignature_, bindings_, pipelineState_)
             && CreateComputePipeline(dxCommon_, shaderProgramCache_,
+                L"Engine/Assets/Shaders/Water/Simulation/WaterRingMeshDisplacement.CS.hlsl",
+                "WaterRingMeshDisplacement", RingBind::kDecls,
+                ringRootSignature_, ringBindings_, ringPipelineState_)
+            && CreateComputePipeline(dxCommon_, shaderProgramCache_,
                 L"Engine/Assets/Shaders/Water/Simulation/WaterCoarseMeshDisplacement.CS.hlsl",
                 "WaterCoarseMeshDisplacement", CoarseBind::kDecls,
                 coarseRootSignature_, coarseBindings_, coarsePipelineState_);
@@ -144,7 +190,10 @@ namespace CoreEngine
             wetnessSrv_, "WaterShoreMeshWetnessSRV", wetnessUav_, "WaterShoreMeshWetnessUAV");
         UavTexture::EnsureViews(*descriptorAllocator_, flowTexture_.Get(), flowDesc,
             flowSrv_, "WaterShoreMeshFlowSRV", flowUav_, "WaterShoreMeshFlowUAV");
-        return true;
+        return CreateRingArray(dxCommon_, *descriptorAllocator_, kFormat, ringTexture_,
+                   ringSrv_, "WaterRingMeshDisplacementSRV", ringUav_, "WaterRingMeshDisplacementUAV")
+            && CreateRingArray(dxCommon_, *descriptorAllocator_, kRingSurfaceFormat, ringSurfaceTexture_,
+                   ringSurfaceSrv_, "WaterRingMeshSurfaceSRV", ringSurfaceUav_, "WaterRingMeshSurfaceUAV");
     }
 
     bool WaterShoreMeshDisplacement::EnsureCoarseMesh(uint32_t subdivisions)
@@ -211,6 +260,31 @@ namespace CoreEngine
         if (surface.shoreMeshEnabled == 0) {
             return;
         }
+
+        // 岸の格子の外を囲む輪
+        const uint32_t ringCount = (std::min)(surface.ringCount, kRingCount);
+        if (ringCount > 0) {
+            {
+                BarrierBatch toWrite(cmdList);
+                toWrite.Transition(ringTexture_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+                toWrite.Transition(ringSurfaceTexture_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            }
+            cmdList->SetPipelineState(ringPipelineState_.Get());
+            cmdList->SetComputeRootSignature(ringRootSignature_.GetRootSignature());
+            ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+            binder.Set(ringBindings_[RingBind::WaterSurfaceData], surfaceConstants);
+            binder.Set(ringBindings_[RingBind::gRingMeshDisplacementSource], surface.fftOcean.displacementSRV);
+            binder.Set(ringBindings_[RingBind::gRingMeshDisplacementOutput], ringUav_.gpuHandle);
+            binder.Set(ringBindings_[RingBind::gRingMeshSurfaceOutput], ringSurfaceUav_.gpuHandle);
+            binder.ValidateBeforeDraw(ringBindings_);
+
+            const UINT groups = DivRoundUp(kVertexCount, kThreadGroupSize);
+            cmdList->Dispatch(groups, groups, ringCount);
+            BarrierBatch toRead(cmdList);
+            toRead.Transition(ringTexture_, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            toRead.Transition(ringSurfaceTexture_, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
+
         {
             BarrierBatch toWrite(cmdList);
             toWrite.Transition(texture_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);

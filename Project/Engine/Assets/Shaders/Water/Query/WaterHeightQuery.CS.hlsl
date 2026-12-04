@@ -51,12 +51,7 @@ float2 EvaluateQuerySurfaceOffset(float2 worldXZ)
 /// @details その点を覆う水面メッシュの頂点の間隔で、形に入る段の波紋をその点で評価する
 float EvaluateQueryRippleHeight(float2 worldXZ)
 {
-    float vertexSpacing = GetCoarseMeshVertexSpacing();
-    if (UseFFTOceanSurface() && gSurfaceShoreMeshEnabled != 0
-        && IsInsideShoreMesh(worldXZ, gSurfaceShoreMeshOriginXZ, gSurfaceShoreMeshSize))
-    {
-        vertexSpacing = gSurfaceShoreMeshCellSize;
-    }
+    const float vertexSpacing = UseFFTOceanSurface() ? GetDrawnMeshVertexSpacing(worldXZ) : GetCoarseMeshVertexSpacing();
     return EvaluateSurfaceRippleVertexHeight(worldXZ, vertexSpacing);
 }
 

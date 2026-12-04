@@ -35,7 +35,7 @@ cbuffer WaterFrameConstants : register(b5)
     float3 gAbsorptionCoeff; // 吸収係数 σa [1/m]（RGB 波長別）
     float gWaterRefractiveIndex; // 水の屈折率（空気 1 に対する比）
     float3 gScatteringCoeff; // 散乱係数 σs [1/m]（RGB 波長別）
-    float gScatteringPad;
+    float gFineWaveMeanSquareSlope; // カスケードより細かい波（さざ波）の平均二乗傾斜（ラフネスへ足す）
 
     // ---- デバッグ表示 ----
     uint gDepthDebugViewMode;
@@ -66,12 +66,6 @@ cbuffer WaterFrameConstants : register(b5)
     // 泡の寿命 τ [s]。PS では未使用（FFTOceanFoamAccumulate.CS が使う）。
     // WaterRenderFeature が毎フレーム FFTOceanManager::SetFoamSettings へ転送する。
     float gFoamDecaySeconds;
-
-    // ---- 見えない細かい波のラフネス換算 ----
-    // FFT カスケードごとの平均二乗傾斜（x・z の傾きの二乗和の平均）
-    float3 gFFTCascadeMeanSquareSlope;
-    // カスケードより細かい波（さざ波）の平均二乗傾斜
-    float gFineWaveMeanSquareSlope;
 
     // ---- 海底の高さ（カメラの周りの範囲を RT で真上から測ったもの。gWaterSeabedHeight）----
     float2 gSeabedOriginXZ; // 範囲の XZ の最小の角 [m]
@@ -133,6 +127,12 @@ cbuffer WaterFrameConstants : register(b5)
     float2 gObjectFoamDriftOffsetXZ; // 物の泡が風下へ流れた距離 [m]（模様を泡と一緒に動かす）
     float gObjectFoamFlowTime;       // 物の泡の模様を流れでずらす時刻 [s]（kObjectFoamFlowTimePeriod で巻き戻す）
     int gFoamPatternMode;            // 泡の模様: 0 = ボロノイの網目・1 = 泡の模様の画像（gWaterFoamNet・gWaterFoamGrain）
+
+    // ---- 岸の細かい格子の外を囲む輪（WaterShoreMesh.hlsli。輪 k の 1 マスと一辺の長さは岸の格子の 2^k 倍）----
+    float4 gMeshRingOriginsXZ01;     // 輪 1・輪 2 の XZ の最小の角 [m]
+    float4 gMeshRingOriginsXZ23;     // 輪 3・輪 4 の XZ の最小の角 [m]
+    uint gMeshRingCount;             // 描く輪の数（0 = 輪なし）
+    float3 gMeshRingPad;
 };
 
 #endif // WATER_FRAME_CONSTANTS_INCLUDED

@@ -20,8 +20,9 @@ static const float kFFTCascadeRotS[FFT_OCEAN_CASCADE_COUNT] = FFT_OCEAN_CASCADE_
 
 // 頂点変位にカスケードを入れる重みの定数（詳細は FFTOceanCascadeValues.hlsli）
 static const float kFFTCascadeLongestWavelength[FFT_OCEAN_CASCADE_COUNT] = FFT_OCEAN_CASCADE_LONGEST_WAVELENGTHS;
-static const float kFFTGeometryMinVerticesPerWave = FFT_OCEAN_GEOMETRY_MIN_VERTICES_PER_WAVE;
-static const float kFFTGeometryFullVerticesPerWave = FFT_OCEAN_GEOMETRY_FULL_VERTICES_PER_WAVE;
+// 1 波長あたりの頂点の数のしきい値（x で重み 0、y で重み 1）
+static const float2 kFFTGeometryVerticesPerWave = float2(
+    FFT_OCEAN_GEOMETRY_MIN_VERTICES_PER_WAVE, FFT_OCEAN_GEOMETRY_FULL_VERTICES_PER_WAVE);
 
 static const float kFFTWaveGroupStrength = FFT_OCEAN_WAVE_GROUP_STRENGTH;
 static const float kFFTWaveGroupWaveVectorX[3] = FFT_OCEAN_WAVE_GROUP_WAVE_VECTOR_X;
@@ -51,12 +52,19 @@ float2 ComputeFFTCascadeUV(float2 worldXZ, int cascade)
 }
 
 /// @brief 頂点の間隔 vertexSpacing [m] の格子で、カスケードの変位を形（頂点の変位）に入れる重み [0,1]
+/// @param verticesPerWave カスケードの帯でいちばん長い波長の 1 波長あたりの頂点の数のしきい値（x で重み 0、y で重み 1）
+float ComputeFFTGeometryCascadeWeight(int cascade, float vertexSpacing, float2 verticesPerWave)
+{
+    const float count = kFFTCascadeLongestWavelength[cascade] / max(vertexSpacing, 1.0e-4f);
+    return smoothstep(verticesPerWave.x, verticesPerWave.y, count);
+}
+
+/// @brief 頂点の間隔 vertexSpacing [m] の格子で、カスケードの変位を形（頂点の変位）に入れる重み [0,1]
 /// @details カスケードの帯でいちばん長い波長が 1 波長あたり何頂点で表せるかで決める。
 ///          頂点の変位を求める所（FFTWater.VS・RT の波面・岸の泡）は、それぞれの格子の間隔でこの重みを使う
 float ComputeFFTGeometryCascadeWeight(int cascade, float vertexSpacing)
 {
-    const float verticesPerWave = kFFTCascadeLongestWavelength[cascade] / max(vertexSpacing, 1.0e-4f);
-    return smoothstep(kFFTGeometryMinVerticesPerWave, kFFTGeometryFullVerticesPerWave, verticesPerWave);
+    return ComputeFFTGeometryCascadeWeight(cascade, vertexSpacing, kFFTGeometryVerticesPerWave);
 }
 
 /// @brief 波群エンベロープ（タイル周期を崩す空間振幅変調。波のエネルギーと一緒に群速度で進む）

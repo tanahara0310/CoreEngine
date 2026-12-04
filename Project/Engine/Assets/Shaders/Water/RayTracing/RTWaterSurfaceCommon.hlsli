@@ -67,7 +67,12 @@ cbuffer WaterSurfaceData : register(b1)
     // 粗い格子の頂点の変位（WaterCoarseMeshDisplacement.CS。頂点の数が gSurfaceMeshSubdivisions + 1 のときだけ読む）
     uint gSurfaceCoarseMeshDisplacementSrvIndex; // SRV のヒープの中の番号
     uint gSurfaceCoarseMeshVertexCount;    // 一辺の頂点の数（0 = 書いていない）
-    float gSurfacePad4;
+    // 岸の格子の外を囲む輪（WaterShoreMesh.hlsli。輪 k の 1 マスと一辺の長さは岸の格子の 2^k 倍）
+    uint gSurfaceRingCount;                // 描く輪の数（0 = 輪なし）
+    float4 gSurfaceRingOriginsXZ01;        // 輪 1・輪 2 の XZ の最小の角 [m]
+    float4 gSurfaceRingOriginsXZ23;        // 輪 3・輪 4 の XZ の最小の角 [m]
+    uint gSurfaceRingDisplacementSrvIndex; // 輪の頂点の変位（WaterRingMeshDisplacement.CS。スライス k − 1 が輪 k）の SRV のヒープの中の番号
+    float3 gSurfaceRingPad;
 };
 
 static const uint kWaterSurfaceModelTypeGerstner = 0;
@@ -280,14 +285,16 @@ float3 EvaluateWaterOffset(Texture2DArray<float4> displacementTex, float2 worldX
 
 /// @brief 水面メッシュの頂点 1 点の FFT の波の変位（格子の間隔で解像できるカスケード＋波群エンベロープ＋海の範囲マップの倍率。
 ///        沖から寄せる波と波紋は含めない）
-/// @param vertexSpacing 頂点の格子の間隔 [m]（ComputeFFTGeometryCascadeWeight）
-float3 SampleMeshVertexFFTDisplacement(Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing)
+/// @param vertexSpacing           頂点の格子の間隔 [m]
+/// @param geometryVerticesPerWave 波の帯を形に入れる重みのしきい値（ComputeFFTGeometryCascadeWeight）
+float3 SampleMeshVertexFFTDisplacement(
+    Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing, float2 geometryVerticesPerWave)
 {
     float3 disp = 0.0f.xxx;
     [unroll]
     for (int c = 0; c < kFFTCascadeCount; ++c)
     {
-        const float weight = ComputeFFTGeometryCascadeWeight(c, vertexSpacing);
+        const float weight = ComputeFFTGeometryCascadeWeight(c, vertexSpacing, geometryVerticesPerWave);
         if (weight <= 0.0f)
         {
             continue;
@@ -304,15 +311,22 @@ float3 SampleMeshVertexFFTDisplacement(Texture2DArray<float4> displacementTex, f
     return disp;
 }
 
+/// @brief SampleMeshVertexFFTDisplacement（波の帯を形に入れる重みは既定のしきい値）
+float3 SampleMeshVertexFFTDisplacement(Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing)
+{
+    return SampleMeshVertexFFTDisplacement(displacementTex, baseXZ, vertexSpacing, kFFTGeometryVerticesPerWave);
+}
+
 /// @brief 水面メッシュの頂点 1 点の波の変位（FFT の波＋沖から寄せる波。波紋は含めない）
-/// @param vertexSpacing  頂点の格子の間隔 [m]（ComputeFFTGeometryCascadeWeight）
-/// @param shoreWaveSlope 沖から寄せる波の傾き（∂高さ/∂x, ∂高さ/∂z）
-/// @param crestFoam      砕ける直前から峰の頂に出る泡の被覆率
+/// @param vertexSpacing           頂点の格子の間隔 [m]
+/// @param geometryVerticesPerWave 波の帯を形に入れる重みのしきい値（ComputeFFTGeometryCascadeWeight）
+/// @param shoreWaveSlope          沖から寄せる波の傾き（∂高さ/∂x, ∂高さ/∂z）
+/// @param crestFoam               砕ける直前から峰の頂に出る泡の被覆率
 float3 SampleMeshVertexWaveDisplacement(
-    Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing,
+    Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing, float2 geometryVerticesPerWave,
     out float2 shoreWaveSlope, out float crestFoam)
 {
-    float3 disp = SampleMeshVertexFFTDisplacement(displacementTex, baseXZ, vertexSpacing);
+    float3 disp = SampleMeshVertexFFTDisplacement(displacementTex, baseXZ, vertexSpacing, geometryVerticesPerWave);
     shoreWaveSlope = float2(0.0f, 0.0f);
     crestFoam = 0.0f;
     // 沖から寄せる波（FFTWater.VS の GetSeaMapWaveScale と同じ式）
@@ -337,6 +351,15 @@ float3 SampleMeshVertexWaveDisplacement(
         }
     }
     return disp;
+}
+
+/// @brief SampleMeshVertexWaveDisplacement（波の帯を形に入れる重みは既定のしきい値）
+float3 SampleMeshVertexWaveDisplacement(
+    Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing,
+    out float2 shoreWaveSlope, out float crestFoam)
+{
+    return SampleMeshVertexWaveDisplacement(
+        displacementTex, baseXZ, vertexSpacing, kFFTGeometryVerticesPerWave, shoreWaveSlope, crestFoam);
 }
 
 /// @brief 水面メッシュの頂点 1 点の波の変位（傾きと泡を使わない呼び出し用）
@@ -379,25 +402,44 @@ float2 EvaluateSurfaceRippleVertexHeights(float2 drawnXZ, float vertexSpacing)
 
 /// @brief 水面メッシュの頂点 1 点の変位（xyz）と、その高さに入っている物が起こした波紋の高さ（w）
 /// @details 変位は FFTWater.VS の SampleVertexDisplacement と同じ式（波の変位＋描かれる位置の波紋の高さ）
-/// @param vertexSpacing  頂点の格子の間隔 [m]
-/// @param shoreWaveSlope 沖から寄せる波の傾き（∂高さ/∂x, ∂高さ/∂z）
-/// @param crestFoam      砕ける直前から峰の頂に出る泡の被覆率
+/// @param vertexSpacing           頂点の格子の間隔 [m]
+/// @param geometryVerticesPerWave 波の帯を形に入れる重みのしきい値（ComputeFFTGeometryCascadeWeight）
+/// @param shoreWaveSlope          沖から寄せる波の傾き（∂高さ/∂x, ∂高さ/∂z）
+/// @param crestFoam               砕ける直前から峰の頂に出る泡の被覆率
 float4 SampleMeshVertexDisplacementAndObjectRipple(
-    Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing,
+    Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing, float2 geometryVerticesPerWave,
     out float2 shoreWaveSlope, out float crestFoam)
 {
-    float3 disp = SampleMeshVertexWaveDisplacement(displacementTex, baseXZ, vertexSpacing, shoreWaveSlope, crestFoam);
+    float3 disp = SampleMeshVertexWaveDisplacement(
+        displacementTex, baseXZ, vertexSpacing, geometryVerticesPerWave, shoreWaveSlope, crestFoam);
     const float2 ripple = EvaluateSurfaceRippleVertexHeights(baseXZ + disp.xz, vertexSpacing);
     disp.y += ripple.x;
     return float4(disp, ripple.y);
 }
 
+/// @brief SampleMeshVertexDisplacementAndObjectRipple（波の帯を形に入れる重みは既定のしきい値）
+float4 SampleMeshVertexDisplacementAndObjectRipple(
+    Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing,
+    out float2 shoreWaveSlope, out float crestFoam)
+{
+    return SampleMeshVertexDisplacementAndObjectRipple(
+        displacementTex, baseXZ, vertexSpacing, kFFTGeometryVerticesPerWave, shoreWaveSlope, crestFoam);
+}
+
 /// @brief 水面メッシュの頂点 1 点の変位（xyz）と、その高さに入っている物が起こした波紋の高さ（w）（傾きと泡を使わない呼び出し用）
-float4 SampleMeshVertexDisplacementAndObjectRipple(Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing)
+float4 SampleMeshVertexDisplacementAndObjectRipple(
+    Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing, float2 geometryVerticesPerWave)
 {
     float2 unusedSlope;
     float unusedFoam;
-    return SampleMeshVertexDisplacementAndObjectRipple(displacementTex, baseXZ, vertexSpacing, unusedSlope, unusedFoam);
+    return SampleMeshVertexDisplacementAndObjectRipple(
+        displacementTex, baseXZ, vertexSpacing, geometryVerticesPerWave, unusedSlope, unusedFoam);
+}
+
+/// @brief 水面メッシュの頂点 1 点の変位（xyz）と、その高さに入っている物が起こした波紋の高さ（w）（傾きと泡を使わない呼び出し用）
+float4 SampleMeshVertexDisplacementAndObjectRipple(Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing)
+{
+    return SampleMeshVertexDisplacementAndObjectRipple(displacementTex, baseXZ, vertexSpacing, kFFTGeometryVerticesPerWave);
 }
 
 /// @brief 水面メッシュの頂点 1 点の変位（FFTWater.VS の SampleVertexDisplacement と同じ式: 波の変位＋描かれる位置の波紋の高さ）
@@ -483,8 +525,83 @@ float4 SampleCoarseMeshTriangle(Texture2DArray<float4> displacementTex, float2 b
         + SampleMeshVertexDisplacementAndObjectRipple(displacementTex, tri.corner2, coarseSpacing) * tri.weights.z;
 }
 
+/// @brief 岸の格子の頂点を寄せる水面メッシュの範囲（FFTWater.VS の ClampShoreMeshVertexToSurface に渡す範囲と同じ）
+/// @details 水面メッシュの範囲が分からないときは岸の格子の範囲を返す
+void GetShoreMeshSurfaceBounds(out float2 surfaceMinXZ, out float2 surfaceMaxXZ)
+{
+    if (gSurfaceRegionValid == 0)
+    {
+        surfaceMinXZ = gSurfaceShoreMeshOriginXZ;
+        surfaceMaxXZ = gSurfaceShoreMeshOriginXZ + gSurfaceShoreMeshSize;
+        return;
+    }
+    surfaceMinXZ = gSurfaceRegionCenterXZ - gSurfaceRegionHalfExtentXZ;
+    surfaceMaxXZ = gSurfaceRegionCenterXZ + gSurfaceRegionHalfExtentXZ;
+}
+
+/// @brief 段 level（0 = 岸の格子、k = 輪 k）の 1 マスの幅 [m]
+float GetSurfaceMeshLevelCellSize(uint level)
+{
+    return gSurfaceShoreMeshCellSize * GetWaterMeshLevelScale(level);
+}
+
+/// @brief 段 level（0 = 岸の格子、k = 輪 k）の範囲の XZ の最小の角と一辺の長さ [m]
+void GetSurfaceMeshLevelWindow(uint level, out float2 originXZ, out float size)
+{
+    GetWaterMeshLevelWindow(level, gSurfaceShoreMeshOriginXZ, gSurfaceShoreMeshSize,
+        gSurfaceRingOriginsXZ01, gSurfaceRingOriginsXZ23, originXZ, size);
+}
+
+/// @brief 描く輪の数
+uint GetSurfaceRingCount()
+{
+    return gSurfaceShoreMeshEnabled != 0 && gSurfaceRegionValid != 0 ? min(gSurfaceRingCount, kWaterMeshRingMaxCount) : 0u;
+}
+
+/// @brief 段 level（0 = 岸の格子、k = 輪 k）の範囲の端から内側へ、外側の段の三角形の形から移す幅 [m]
+float GetSurfaceMeshLevelBlendWidth(uint level)
+{
+    if (level == 0u)
+    {
+        return gSurfaceShoreMeshBlendWidth;
+    }
+    if (level >= GetSurfaceRingCount())
+    {
+        return GetCoarseMeshVertexSpacing();
+    }
+    return kWaterMeshRingBlendCells * GetSurfaceMeshLevelCellSize(level + 1u);
+}
+
+/// @brief 段 level（0 = 岸の格子、k = 輪 k）の外側の段の三角形で補間した、変位前の位置の変位（xyz）と物が起こした波紋の高さ（w）
+/// @details 外側の段が輪なら、その三角形の 3 頂点（水面メッシュの範囲へ寄せる）の値をその場で評価する
+float4 SampleOuterMeshLevelTriangle(Texture2DArray<float4> displacementTex, uint level, float2 baseXZ)
+{
+    const uint outer = level + 1u;
+    if (outer > GetSurfaceRingCount())
+    {
+        return SampleCoarseMeshTriangle(displacementTex, baseXZ);
+    }
+    float2 originXZ;
+    float size;
+    GetSurfaceMeshLevelWindow(outer, originXZ, size);
+    const float cellSize = GetSurfaceMeshLevelCellSize(outer);
+    float2 surfaceMinXZ;
+    float2 surfaceMaxXZ;
+    GetShoreMeshSurfaceBounds(surfaceMinXZ, surfaceMaxXZ);
+    const WaterGridTriangle tri = FindWaterGridTriangle(baseXZ, originXZ, cellSize.xx);
+    return SampleMeshVertexDisplacementAndObjectRipple(displacementTex,
+            ClampShoreMeshVertexToSurface(tri.corner0, surfaceMinXZ, surfaceMaxXZ), cellSize,
+            kWaterMeshRingGeometryVerticesPerWave) * tri.weights.x
+        + SampleMeshVertexDisplacementAndObjectRipple(displacementTex,
+            ClampShoreMeshVertexToSurface(tri.corner1, surfaceMinXZ, surfaceMaxXZ), cellSize,
+            kWaterMeshRingGeometryVerticesPerWave) * tri.weights.y
+        + SampleMeshVertexDisplacementAndObjectRipple(displacementTex,
+            ClampShoreMeshVertexToSurface(tri.corner2, surfaceMinXZ, surfaceMaxXZ), cellSize,
+            kWaterMeshRingGeometryVerticesPerWave) * tri.weights.z;
+}
+
 /// @brief 岸の格子の頂点 1 点の変位（xyz）と、その高さに入っている物が起こした波紋の高さ（w）
-/// @details 範囲の端ほど、粗い格子の三角形で補間した値へ寄せる
+/// @details 範囲の端ほど、外側の段（輪 1 か粗い格子）の三角形で補間した値へ寄せる
 /// @param shoreWaveSlope 沖から寄せる波の傾き（岸の格子の頂点の値）
 /// @param shoreBreakFoam x = 砕けた波の泡の被覆率（峰の頂の泡と、段と浜を上がる水の泡の大きい方）、
 ///                       y = 段と浜を上がる水の泡を描く度合い（沖から寄せる波と浜を駆け上がる水があるとき、範囲の中で 1・端ほど 0）
@@ -515,7 +632,27 @@ float4 SampleShoreMeshVertexDisplacementAndObjectRipple(
     {
         return fine;
     }
-    return lerp(SampleCoarseMeshTriangle(displacementTex, baseXZ), fine, blend);
+    return lerp(SampleOuterMeshLevelTriangle(displacementTex, 0u, baseXZ), fine, blend);
+}
+
+/// @brief 輪 ring の頂点 1 点の変位（xyz）と、その高さに入っている物が起こした波紋の高さ（w）
+/// @details 範囲の端ほど、外側の段（外側の輪か粗い格子）の三角形で補間した値へ寄せる
+/// @param shoreWaveSlope 沖から寄せる波の傾き（輪の頂点の値）
+/// @param crestFoam      砕ける直前から峰の頂に出る泡の被覆率（輪の頂点の値）
+float4 SampleRingMeshVertexDisplacementAndObjectRipple(
+    Texture2DArray<float4> displacementTex, uint ring, float2 baseXZ, out float2 shoreWaveSlope, out float crestFoam)
+{
+    const float4 fine = SampleMeshVertexDisplacementAndObjectRipple(displacementTex, baseXZ,
+        GetSurfaceMeshLevelCellSize(ring), kWaterMeshRingGeometryVerticesPerWave, shoreWaveSlope, crestFoam);
+    float2 originXZ;
+    float size;
+    GetSurfaceMeshLevelWindow(ring, originXZ, size);
+    const float blend = ComputeShoreMeshBlend(baseXZ, originXZ, size, GetSurfaceMeshLevelBlendWidth(ring));
+    if (blend >= 1.0f)
+    {
+        return fine;
+    }
+    return lerp(SampleOuterMeshLevelTriangle(displacementTex, ring, baseXZ), fine, blend);
 }
 
 /// @brief 岸の格子の頂点 1 点の、浜を上がった膜の濡れ跡（x = 砂の暗さ・y = 砂のつや [0,1]、z = 今の静水面からの砂の高さ [m]）
@@ -537,20 +674,6 @@ float3 SampleShoreMeshVertexSwashWetness(float2 baseXZ)
     return wetness;
 }
 
-/// @brief 岸の格子の頂点を寄せる水面メッシュの範囲（FFTWater.VS の ClampShoreMeshVertexToSurface に渡す範囲と同じ）
-/// @details 水面メッシュの範囲が分からないときは岸の格子の範囲を返す
-void GetShoreMeshSurfaceBounds(out float2 surfaceMinXZ, out float2 surfaceMaxXZ)
-{
-    if (gSurfaceRegionValid == 0)
-    {
-        surfaceMinXZ = gSurfaceShoreMeshOriginXZ;
-        surfaceMaxXZ = gSurfaceShoreMeshOriginXZ + gSurfaceShoreMeshSize;
-        return;
-    }
-    surfaceMinXZ = gSurfaceRegionCenterXZ - gSurfaceRegionHalfExtentXZ;
-    surfaceMaxXZ = gSurfaceRegionCenterXZ + gSurfaceRegionHalfExtentXZ;
-}
-
 /// @brief 岸の格子の頂点 (i, j) の変位前の位置（FFTWater.VS と同じく水面メッシュの範囲へ寄せる）
 float2 GetShoreMeshVertexBaseXZ(uint2 vertexIndex)
 {
@@ -561,40 +684,129 @@ float2 GetShoreMeshVertexBaseXZ(uint2 vertexIndex)
         gSurfaceShoreMeshOriginXZ + float2(vertexIndex) * gSurfaceShoreMeshCellSize, surfaceMinXZ, surfaceMaxXZ);
 }
 
+/// @brief 輪 ring の頂点 (i, j) の変位前の位置（FFTWater.VS と同じく水面メッシュの範囲へ寄せる）
+float2 GetRingMeshVertexBaseXZ(uint ring, uint2 vertexIndex)
+{
+    float2 surfaceMinXZ;
+    float2 surfaceMaxXZ;
+    GetShoreMeshSurfaceBounds(surfaceMinXZ, surfaceMaxXZ);
+    float2 originXZ;
+    float size;
+    GetSurfaceMeshLevelWindow(ring, originXZ, size);
+    return ClampShoreMeshVertexToSurface(
+        originXZ + float2(vertexIndex) * GetSurfaceMeshLevelCellSize(ring), surfaceMinXZ, surfaceMaxXZ);
+}
+
 /// @brief 岸の格子で、描かれた位置から変位前の格子上の位置を求めるときに水平変位をたどり直す回数
 static const int kShoreMeshInverseIterations = 2;
 
-/// @brief 岸の格子の頂点の値を書いたテクスチャから、変位前の位置の値を三角形で補間して返す
-/// @param shoreDisplacement テクセル (i, j) が岸の格子の頂点 (i, j) の変位と物が起こした波紋の高さ（WaterShoreMeshDisplacement.CS）
+/// @brief 段の頂点の格子で、変位前の位置を含む三角形の 3 頂点の番号と重み
+struct WaterMeshVertexTriangle
+{
+    int2 vertex0;
+    int2 vertex1;
+    int2 vertex2;
+    float3 weights;
+};
+
+/// @brief 段の頂点の格子で、変位前の位置を含む三角形を返す
+/// @param originXZ 段の範囲の XZ の最小の角 [m]
+/// @param size     段の範囲の一辺の長さ [m]
+/// @param cellSize 段の 1 マスの幅 [m]
 /// @details 三角形の分け方は FindWaterGridTriangle と同じ（各マスの対角は (1,0)-(0,1)）。
 ///          頂点は水面メッシュの範囲へ寄せてあるので、範囲の端にかかるマスは範囲の中の部分へ縮めて補間する
-float4 InterpolateShoreMeshVertex(Texture2D<float4> shoreDisplacement, float2 baseXZ)
+WaterMeshVertexTriangle FindMeshLevelVertexTriangle(float2 originXZ, float size, float cellSize, float2 baseXZ)
 {
-    const float cellCount = round(gSurfaceShoreMeshSize / gSurfaceShoreMeshCellSize);
+    const float cellCount = round(size / cellSize);
 
     // 頂点を寄せた範囲（格子の座標）
     float2 surfaceMinXZ;
     float2 surfaceMaxXZ;
     GetShoreMeshSurfaceBounds(surfaceMinXZ, surfaceMaxXZ);
-    const float2 gridMin = max((surfaceMinXZ - gSurfaceShoreMeshOriginXZ) / gSurfaceShoreMeshCellSize, 0.0f);
-    const float2 gridMax = min((surfaceMaxXZ - gSurfaceShoreMeshOriginXZ) / gSurfaceShoreMeshCellSize, cellCount);
+    const float2 gridMin = max((surfaceMinXZ - originXZ) / cellSize, 0.0f);
+    const float2 gridMax = min((surfaceMaxXZ - originXZ) / cellSize, cellCount);
 
-    const float2 gridCoord = clamp((baseXZ - gSurfaceShoreMeshOriginXZ) / gSurfaceShoreMeshCellSize, gridMin, gridMax);
+    const float2 gridCoord = clamp((baseXZ - originXZ) / cellSize, gridMin, gridMax);
     const float2 cellIndex = clamp(floor(gridCoord), 0.0f, cellCount - 1.0f);
     const float2 cellMin = max(cellIndex, gridMin);
     const float2 cellMax = min(cellIndex + 1.0f, gridMax);
     const float2 f = saturate((gridCoord - cellMin) / max(cellMax - cellMin, 1.0e-6f));
     const int2 cell = int2(cellIndex);
 
-    const float4 d10 = shoreDisplacement.Load(int3(cell + int2(1, 0), 0));
-    const float4 d01 = shoreDisplacement.Load(int3(cell + int2(0, 1), 0));
+    WaterMeshVertexTriangle tri;
+    tri.vertex1 = cell + int2(1, 0);
+    tri.vertex2 = cell + int2(0, 1);
     if (f.x + f.y <= 1.0f)
     {
-        const float4 d00 = shoreDisplacement.Load(int3(cell, 0));
-        return d00 * (1.0f - f.x - f.y) + d10 * f.x + d01 * f.y;
+        tri.vertex0 = cell;
+        tri.weights = float3(1.0f - f.x - f.y, f.x, f.y);
     }
-    const float4 d11 = shoreDisplacement.Load(int3(cell + int2(1, 1), 0));
-    return d11 * (f.x + f.y - 1.0f) + d10 * (1.0f - f.y) + d01 * (1.0f - f.x);
+    else
+    {
+        tri.vertex0 = cell + int2(1, 1);
+        tri.weights = float3(f.x + f.y - 1.0f, 1.0f - f.y, 1.0f - f.x);
+    }
+    return tri;
+}
+
+/// @brief 岸の格子の頂点の値を書いたテクスチャから、変位前の位置の値を三角形で補間して返す
+/// @param shoreDisplacement テクセル (i, j) が岸の格子の頂点 (i, j) の変位と物が起こした波紋の高さ（WaterShoreMeshDisplacement.CS）
+float4 InterpolateShoreMeshVertex(Texture2D<float4> shoreDisplacement, float2 baseXZ)
+{
+    const WaterMeshVertexTriangle tri = FindMeshLevelVertexTriangle(
+        gSurfaceShoreMeshOriginXZ, gSurfaceShoreMeshSize, gSurfaceShoreMeshCellSize, baseXZ);
+    return shoreDisplacement.Load(int3(tri.vertex0, 0)) * tri.weights.x
+        + shoreDisplacement.Load(int3(tri.vertex1, 0)) * tri.weights.y
+        + shoreDisplacement.Load(int3(tri.vertex2, 0)) * tri.weights.z;
+}
+
+/// @brief 輪の頂点の値を書いたテクスチャから、変位前の位置の値を三角形で補間して返す
+/// @param ringDisplacement スライス ring − 1 のテクセル (i, j) が輪 ring の頂点 (i, j) の変位と物が起こした波紋の高さ
+///                         （WaterRingMeshDisplacement.CS）
+float4 InterpolateRingMeshVertex(Texture2DArray<float4> ringDisplacement, uint ring, float2 baseXZ)
+{
+    float2 originXZ;
+    float size;
+    GetSurfaceMeshLevelWindow(ring, originXZ, size);
+    const WaterMeshVertexTriangle tri = FindMeshLevelVertexTriangle(
+        originXZ, size, GetSurfaceMeshLevelCellSize(ring), baseXZ);
+    const int slice = (int)ring - 1;
+    return ringDisplacement.Load(int4(tri.vertex0, slice, 0)) * tri.weights.x
+        + ringDisplacement.Load(int4(tri.vertex1, slice, 0)) * tri.weights.y
+        + ringDisplacement.Load(int4(tri.vertex2, slice, 0)) * tri.weights.z;
+}
+
+/// @brief 変位前の位置を描く段（0 = 岸の格子、k = 輪 k、kWaterMeshLevelCoarse = 粗い格子）
+uint FindDrawnMeshLevel(float2 baseXZ)
+{
+    if (gSurfaceShoreMeshEnabled == 0)
+    {
+        return kWaterMeshLevelCoarse;
+    }
+    if (IsInsideShoreMesh(baseXZ, gSurfaceShoreMeshOriginXZ, gSurfaceShoreMeshSize))
+    {
+        return 0u;
+    }
+    const uint ringCount = GetSurfaceRingCount();
+    [loop]
+    for (uint ring = 1u; ring <= ringCount; ++ring)
+    {
+        float2 originXZ;
+        float size;
+        GetSurfaceMeshLevelWindow(ring, originXZ, size);
+        if (IsInsideShoreMesh(baseXZ, originXZ, size))
+        {
+            return ring;
+        }
+    }
+    return kWaterMeshLevelCoarse;
+}
+
+/// @brief 変位前の位置を描く段の頂点の間隔 [m]
+float GetDrawnMeshVertexSpacing(float2 baseXZ)
+{
+    const uint level = FindDrawnMeshLevel(baseXZ);
+    return level < kWaterMeshLevelCoarse ? GetSurfaceMeshLevelCellSize(level) : GetCoarseMeshVertexSpacing();
 }
 
 /// @brief 岸の格子の頂点の変位を書いたテクスチャから、変位前の位置の変位を三角形で補間して返す
@@ -605,7 +817,7 @@ float3 InterpolateShoreMeshDisplacement(Texture2D<float4> shoreDisplacement, flo
 
 /// @brief ラスタライザが実際に描く水面の高さ（基準面からのオフセット）と、そのうち物が起こした波紋の高さを返す
 /// @details 水面メッシュの頂点（WaterSurfaceMeshGenerator の格子）でだけ変位を評価し、
-///          ラスタライザと同じ三角形で補間する。岸の格子の範囲の中は岸の格子、外は粗い格子の三角形。
+///          ラスタライザと同じ三角形で補間する。岸の格子の範囲の中は岸の格子、その外は輪、さらに外は粗い格子の三角形。
 ///          Gerstner は波と波紋の高さをその点で評価する。x = 高さ・y = 物が起こした波紋の高さ
 float2 EvaluateDrawnSurfaceHeightAndObjectRipple(Texture2DArray<float4> displacementTex, float2 worldXZ)
 {
@@ -624,8 +836,8 @@ float2 EvaluateDrawnSurfaceHeightAndObjectRipple(Texture2DArray<float4> displace
     // 粗い格子の FFT の波の水平変位を 1 回だけ逆にたどって、変位前の格子上の位置を求める（沖から寄せる波の前へのずれはたどらない）
     float2 baseXZ = worldXZ - SampleMeshVertexFFTDisplacement(displacementTex, worldXZ, coarseSpacing).xz;
 
-    if (gSurfaceShoreMeshEnabled != 0
-        && IsInsideShoreMesh(baseXZ, gSurfaceShoreMeshOriginXZ, gSurfaceShoreMeshSize))
+    const uint level = FindDrawnMeshLevel(baseXZ);
+    if (level == 0u)
     {
         // 岸の格子は短い波の水平変位も持つので、岸の格子の変位でたどり直す
         Texture2D<float4> shoreDisplacement = ResourceDescriptorHeap[gSurfaceShoreMeshDisplacementSrvIndex];
@@ -635,6 +847,17 @@ float2 EvaluateDrawnSurfaceHeightAndObjectRipple(Texture2DArray<float4> displace
             baseXZ = worldXZ - InterpolateShoreMeshDisplacement(shoreDisplacement, baseXZ).xz;
         }
         return InterpolateShoreMeshVertex(shoreDisplacement, baseXZ).yw;
+    }
+    if (level < kWaterMeshLevelCoarse)
+    {
+        // 輪も粗い格子より短い波の水平変位を持つので、輪の変位でたどり直す
+        Texture2DArray<float4> ringDisplacement = ResourceDescriptorHeap[gSurfaceRingDisplacementSrvIndex];
+        [unroll]
+        for (int iteration = 0; iteration < kShoreMeshInverseIterations; ++iteration)
+        {
+            baseXZ = worldXZ - InterpolateRingMeshVertex(ringDisplacement, level, baseXZ).xz;
+        }
+        return InterpolateRingMeshVertex(ringDisplacement, level, baseXZ).yw;
     }
     return SampleCoarseMeshTriangle(displacementTex, baseXZ).yw;
 }

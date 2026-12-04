@@ -119,6 +119,13 @@ void WaterShaderResourceBinder::Bind(
         binder.Set(table_[WaterBind::gWaterShoreMeshSurface], renderResources.shoreMeshSurfaceSRV);
     }
 
+    // 岸の格子の外を囲む輪の頂点の値
+    // （未接続のフレームはシェーダー側の gMeshRingCount=0 で参照されない）
+    if (renderResources.HasRingMeshDisplacement()) {
+        binder.Set(table_[WaterBind::gWaterRingMeshDisplacement], renderResources.ringMeshDisplacementSRV);
+        binder.Set(table_[WaterBind::gWaterRingMeshSurface], renderResources.ringMeshSurfaceSRV);
+    }
+
     // 海の範囲マップ
     // （未接続のフレームはシェーダー側フラグ gSeaMapEnabled=0 で参照されない）
     if (renderResources.HasSeaMap()) {

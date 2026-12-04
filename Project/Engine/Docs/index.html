@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.127.1">
+<meta name="engine-version" content="0.128.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12922,6 +12922,19 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-128-0">v0.128.0 <span class="dim">（2026-12-04）</span></h3>
+  <p>FFT の海を、カメラから離れた所まで細かく描くようにした版です（<a href="#api-WaterSurface">水面</a>）。カメラのまわりの細かい格子の外を輪で囲んで遠くの波を形に入れ、中ほどから奥で細かいさざ波の陰影が途中から消えてかすんでいたのを直しました。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>中ほどから奥の細かい波</strong>：水面の陰影に使う波の向きの画像（法線の画像）は、画面の 1 画素より細かくなったカスケードを、距離に応じてまるごと弱めて消していました。そのため高い所や望遠で沖を見ると、100〜200m ほど先から細かいさざ波が消え、かすんだ見え方に切り替わっていました。法線の画像に縮小版（ミップ）を作って異方性フィルタで読むようにしたので、細かいさざ波が地平線の手前まで続きます。縮小で消えた細かい傾きのばらつきは、映り込みのぼけと太陽のきらめきの広がりに足します。</li>
+    <li><strong>遠くの波の形</strong>：カメラのまわり 256m 四方の細かい格子（0.5m 間隔）の外を、間隔を 1m・2m・4m・8m と 2 倍ずつにした 4 本の輪（一辺 512m・1024m・2048m・4096m）で囲みました。前の版は細かい格子の外が水面全体の粗い格子（十数 m 間隔）だけで、長さ 60m 以下の波と 12m 以下の波の帯が形から消えていました。輪の中では、60m の帯は 2km 先まで、12m の帯は 512m 先まで（1km 先までは半分の強さで）形に入ります。輪の間隔が水面全体の格子の間隔に届いたら、そこから外の輪は描きません。</li>
+    <li><strong>レイトレーシングと高さの問い合わせ</strong>：映り込み・屈折・コースティクス・海底の高さのパスと、<a href="#api-WaterProbe">水面の高さを調べる</a>・<a href="#api-Buoyancy">浮力</a> も、輪の中では輪の三角形で水面の形を求めます。映り込みの向きは前の版と同じく、うねりの大きさの波だけで決めます。</li>
+    <li><strong>浜の細かい物</strong>：岸の泡・浜を駆け上がる水・濡れた砂は、前の版と同じくカメラのまわり 256m 四方だけに出ます。</li>
+    <li><strong>設定</strong>：プロジェクトの CVar <code>r.Water.Lod.RingCount</code>（既定 4・0〜4）を足しました。インスペクタの水面の「形（プロジェクトの設定）」に「その外を囲む輪の数」として並び、0 にすると前の版と同じ形になります。「カメラの近くを細かく描く」（<code>r.Water.Shore.FineMesh</code>）を切っているときは、輪も描きません。法線の画像のミップには切り替えがありません。</li>
+    <li><strong>確かめ表示</strong>：水面の「デバッグ」の「表示」に「格子の段」を足しました。細かい格子・輪 1〜4・水面全体の格子を色分けし、格子の線を暗く描きます。</li>
+    <li><strong>重さ</strong>：1920×1080・輪 4 本で、輪の頂点を書く処理（<code>WaterShoreMeshDisplacementPass</code> の中）が約 0.6ms、水面の描画（<code>WaterSurface</code>）が約 0.5ms 増えます（RTX 4060 Laptop）。輪を減らすと、その分だけ軽くなります。法線のミップを作る処理（<code>FFT Normal Mips</code>）は約 0.03ms です。水面のメッシュの頂点とインデックスは、輪の分で約 70MB 増えます。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に <span class="path">Water_FarLod</span>（風速 14m/s の外洋を、高さ 6m から沖へ見る）を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-127-1">v0.127.1 <span class="dim">（2026-12-03）</span></h3>
   <p>水の中を横へ速く動かした物の体に、波紋の山がまとわりついて一緒に動いていたのを直した版です（<a href="#physics-water-ripple-objects">物から波紋を起こす</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>

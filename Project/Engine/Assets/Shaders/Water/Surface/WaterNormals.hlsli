@@ -1,7 +1,7 @@
 // ============================================================
 // 水面法線の解決（Water.PS.hlsl 専用）
 // ------------------------------------------------------------
-// ピクセル単位の面法線（FFT 3 カスケード合成＋フットプリントフェード AA）。
+// ピクセル単位の面法線（FFT 3 カスケード合成。法線の画像のミップと異方性フィルタで縮小する）。
 // ============================================================
 #ifndef WATER_NORMALS_INCLUDED
 #define WATER_NORMALS_INCLUDED
@@ -27,20 +27,12 @@ float3 ApplyRippleToNormal(WaterPSInput input, float3 normal, inout float unreso
     return AddRippleSlopeToNormal(normal, rippleSlope);
 }
 
-/// @brief ピクセル単位の法線を解決する
-/// @details Gerstner Wave は頂点シェーダーで解析的に計算した法線をそのまま補間して使えるが、
-///          FFT Ocean はテクスチャベースの法線マップであるため、頂点解像度で補間すると
-///          メッシュの三角形境界に沿った法線のファセット化（IBL 反射のギザギザ）が発生する。
-///          FFT Ocean 使用時は texcoord から法線マップを直接再サンプリングし、
-///          頂点密度に依存しない滑らかな法線を得る。
-///          サンプリングは WRAP アドレスの gSampler で行う（frac 不要でタイル境界の
-///          微分不連続が出ず、ミップチェーン＋異方性フィルタが自動LODで効くため、
-///          遠方・かすめ角で法線がピクセル毎に暴れるエイリアシングを抑制できる）。
-/// @brief カスケードごとの法線スライスを合算し、距離フェードでAAした面法線を作る
-/// @details 各カスケードの傾き（勾配 = nLocal.xz / nLocal.y）を加算してから鉛直へ再構成する。
-///          小さいパッチ（高周波）は遠方でフェードアウトさせ、法線ミップ連鎖の代わりに
-///          遠距離・かすめ角のスペックル（フレネルの高周波ノイズ）を抑える。
-/// @param unresolvedMeanSquareSlope フェードで法線から外した分の平均二乗傾斜（呼び出し側でラフネスへ足す）
+/// @brief カスケードごとの法線の画像を読んで合算し、画素ごとの面法線を作る
+/// @details FFT Ocean は法線の画像を画素ごとに読み直し、頂点の密度に依らない法線にする。
+///          各カスケードの傾き（nLocal.xz / nLocal.y）をワールドへ戻して足してから法線へ直す。
+///          法線の画像はミップを持ち、WRAP の異方性フィルタ（gSampler）で読む。画素より細かい波は
+///          ミップで平均され、平均で消えた傾きの分散（.w）を unresolvedMeanSquareSlope へ足す。
+/// @param unresolvedMeanSquareSlope 法線から外れた傾きの分散（呼び出し側でラフネスへ足す）
 float3 ResolveSurfaceNormal(WaterPSInput input, out float unresolvedMeanSquareSlope)
 {
     unresolvedMeanSquareSlope = 0.0f;
@@ -53,37 +45,21 @@ float3 ResolveSurfaceNormal(WaterPSInput input, out float unresolvedMeanSquareSl
     float3 tangent = normalize(input.tangent);
     float3 bitangent = normalize(input.bitangent);
 
-    // フェードは「1 ピクセルが覆うテクセル数」で決める。FFT の法線テクスチャはミップを持たないので、
-    // UV の画面微分から求めたフットプリントで、距離とかすめ角の両方の縮小を織り込む。
-    uint normalTexWidth = 1;
-    uint normalTexHeight = 1;
-    uint normalTexSlices = 1;
-    gFFTOceanNormal.GetDimensions(normalTexWidth, normalTexHeight, normalTexSlices);
-    const float normalTexelCount = (float)max(normalTexWidth, 1u);
-
     float2 slope = float2(0.0f, 0.0f);
     [unroll]
     for (int ci = 0; ci < kFFTCascadeCount; ++ci)
     {
         // 参照格子座標を回転格子系へ（FFTWater.VS の変位サンプリングと同一の引数）
-        float2 cuv = ComputeFFTCascadeUV(input.baseWorldXZ, ci);
-        float3 enc = gFFTOceanNormal.Sample(gSampler, float3(cuv, (float)ci)).xyz;
-        float3 nLocal = normalize(enc * 2.0f - 1.0f); // (x=+texU, y=up, z=+texV)
-
-        // このカスケードのテクセルを 1 ピクセルが何個跨ぐか（= 縮小率）。
-        // 2 テクセル/ピクセルでナイキストを割るので、そこから落として 4 で消す。
-        const float2 duvdx = ddx(cuv);
-        const float2 duvdy = ddy(cuv);
-        const float texelsPerPixel =
-            max(length(duvdx), length(duvdy)) * normalTexelCount;
-        const float fade = 1.0f - smoothstep(1.0f, 4.0f, texelsPerPixel);
+        const float2 cuv = ComputeFFTCascadeUV(input.baseWorldXZ, ci);
+        const float4 texel = gFFTOceanNormal.Sample(gSampler, float3(cuv, (float)ci));
+        const float3 nLocal = normalize(texel.xyz * 2.0f - 1.0f); // (x=+texU, y=up, z=+texV)
 
         // テクスチャ格子系の傾きをワールドへ逆回転してから合算する
-        float2 slopeTex = nLocal.xz / max(nLocal.y, 1.0e-3f);
-        slope += RotateFromFFTCascadeGrid(slopeTex, ci) * fade;
+        const float2 slopeTex = nLocal.xz / max(nLocal.y, 1.0e-3f);
+        slope += RotateFromFFTCascadeGrid(slopeTex, ci);
 
-        // 傾きを fade 倍に弱めた分の分散（全体の分散 = 残した分 fade² ＋ 外した分）
-        unresolvedMeanSquareSlope += (1.0f - fade * fade) * gFFTCascadeMeanSquareSlope[ci];
+        // ミップの平均で消えた傾きの分散
+        unresolvedMeanSquareSlope += max(texel.w, 0.0f);
     }
 
     // 波群エンベロープ: 変位（FFTWater.VS）と同じ変調を傾きへ掛け、幾何と法線を一致させる

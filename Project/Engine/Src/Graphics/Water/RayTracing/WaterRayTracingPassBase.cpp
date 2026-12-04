@@ -241,6 +241,14 @@ namespace CoreEngine
         surfaceConstants.meshSubdivisions = surfaceData.meshSubdivisions;
         surfaceConstants.coarseMeshDisplacementSrvIndex = surfaceData.coarseMeshDisplacementSrvIndex;
         surfaceConstants.coarseMeshVertexCount = surfaceData.coarseMeshVertexCount;
+        surfaceConstants.ringCount = surfaceData.ringCount;
+        for (int i = 0; i < 2; ++i) {
+            surfaceConstants.ringOriginsXZ01[i] = surfaceData.ringOriginsXZ[0][i];
+            surfaceConstants.ringOriginsXZ01[2 + i] = surfaceData.ringOriginsXZ[1][i];
+            surfaceConstants.ringOriginsXZ23[i] = surfaceData.ringOriginsXZ[2][i];
+            surfaceConstants.ringOriginsXZ23[2 + i] = surfaceData.ringOriginsXZ[3][i];
+        }
+        surfaceConstants.ringDisplacementSrvIndex = surfaceData.ringDisplacementSrvIndex;
         for (int c = 0; c < 3; ++c) {
             surfaceConstants.cascadeMeanSquareSlope[c] = fftOceanInput.cascadeMeanSquareSlope[c];
             surfaceConstants.waveGroupPhase[c] = fftOceanInput.waveGroupPhase[c];

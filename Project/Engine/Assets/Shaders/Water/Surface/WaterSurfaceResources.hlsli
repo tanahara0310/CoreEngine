@@ -94,8 +94,8 @@ struct WaterPSInput
     float3 bitangent : BINORMAL0;
     float4 clipPosCurrent : POSITION2;
     float4 clipPosPrev : POSITION3;
-    // 1 = 岸の細かい格子の画素（WaterShoreMesh.hlsli）
-    nointerpolation float shoreMeshVertex : TEXCOORD3;
+    // 画素の段（0 = 岸の格子、k = 輪 k、kWaterMeshLevelCoarse = 粗い格子。WaterShoreMesh.hlsli）
+    nointerpolation float meshLevel : TEXCOORD3;
     // 沖から寄せる波の傾き（∂高さ/∂x, ∂高さ/∂z。WaterShoreRunup.hlsli の EvaluateShoreWave）
     float2 shoreWaveSlope : TEXCOORD4;
     // 砕けた波の泡（x = 被覆率 [0,1]・y = 段と浜を上がる水の泡を描く度合い [0,1]。FFTWater.VS の SampleShoreMeshVertexDisplacement）
