@@ -2,6 +2,7 @@
 #include "PipelineStateManager.h"
 #include "Graphics/Shader/ShaderReflectionData.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 #include <cassert>
 #include <stdexcept>
@@ -299,6 +300,8 @@ bool PipelineStateBuilder::Build(
     built.reserve(targetModes.size());
 
     for (BlendMode mode : targetModes) {
+        CORE_PROFILE_ZONE_NAMED(psoZone, "CreatePSO");
+        CORE_PROFILE_ZONE_TEXT(psoZone, "名前", debugName_);
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = CreatePipelineStateDesc(vs, ps, rootSignature, mode);
 
         // 半透明ブレンドモードでは深度書き込みを無効にする。

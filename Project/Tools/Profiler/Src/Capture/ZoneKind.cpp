@@ -47,8 +47,29 @@ namespace CoreEngine::Profiler
             return ZoneKind::Frame;
         }
         if (fileName == "StartupSequence.cpp" || fileName == "ThreadPool.cpp"
-            || name.starts_with("Shader:") || name.starts_with("AssetInfo:")) {
+            || name.starts_with("Shader:") || name.starts_with("AssetInfo:")
+            || name == "SceneManager::DoChangeScene" || name == "ScriptSubsystem::ReloadScripts") {
             return ZoneKind::Load;
+        }
+        if (fileName == "DebugSubsystem.cpp" || HasFolder(file, "Editor")) {
+            return ZoneKind::Editor;
+        }
+        if (fileName == "EngineSystem.cpp") {
+            if (name == "Input" || name == "Audio") {
+                return ZoneKind::Update;
+            }
+            if (name == "Subsystems BeginFrame" || name == "Subsystems EndFrame") {
+                return ZoneKind::Frame;
+            }
+            return ZoneKind::Render;
+        }
+        if (fileName == "RayTracingSubsystem.cpp") {
+            return ZoneKind::Render;
+        }
+        if (fileName == "Scene.cpp"
+            && (name == "ResolveUILayout" || name == "PlaceOpenDropdownLists"
+                || name == "ResolveUIDrawOrder" || name == "RegisterAllToRender")) {
+            return ZoneKind::Render;
         }
         if (name == "ImGui Draw" || fileName == "RenderGraph.cpp" || HasFolder(file, "Graphics")) {
             return ZoneKind::Render;
@@ -63,7 +84,7 @@ namespace CoreEngine::Profiler
     const char* ZoneKindLabel(ZoneKind kind)
     {
         static constexpr std::array<const char*, static_cast<size_t>(ZoneKind::Count)> kLabels = {
-            "更新", "スクリプト", "描画", "待ち", "フレームの枠", "読み込み", "ほか",
+            "更新", "スクリプト", "描画", "待ち", "フレームの枠", "読み込み", "エディタ", "ほか",
         };
         const size_t index = static_cast<size_t>(kind);
         return index < kLabels.size() ? kLabels[index] : "";
@@ -78,6 +99,7 @@ namespace CoreEngine::Profiler
         case ZoneKind::Wait: return Theme::FromSrgb(138, 138, 150);
         case ZoneKind::Frame: return Theme::kActive;
         case ZoneKind::Load: return Theme::kWarn;
+        case ZoneKind::Editor: return Theme::FromSrgb(222, 118, 160);
         default: return Theme::kTextMute;
         }
     }

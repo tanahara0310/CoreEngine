@@ -9,6 +9,7 @@
 
 #include "Graphics/Pipeline/ComputePipelineUtil.h"
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
+#include "Graphics/RHI/Debug/GpuStageScope.h"
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/UavTexture.h"
@@ -407,12 +408,14 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE colorPyramidSRV = sceneColorSRV;
         D3D12_GPU_DESCRIPTOR_HANDLE skyCoveragePyramidSRV = sceneDepthSRV;
         if (colorPyramidPipelineReady_ && EnsureColorPyramid(width, height)) {
+            GpuStageScope pyramidStage(cmdList, nullptr, "WaterReflection ColorPyramid", GpuTimingCategory::Water);
             BuildColorPyramid(
                 cmdList, sceneColorSRV, sceneDepthSRV, constants.invViewProjection, surfaceData);
             colorPyramidSRV = colorPyramidFullSrv_.gpuHandle;
             skyCoveragePyramidSRV = skyCoveragePyramidFullSrv_.gpuHandle;
         }
 
+        GpuStageScope traceStage(cmdList, nullptr, "WaterReflection Trace", GpuTimingCategory::Water);
         BindAndDispatchRays(
             cmdList,
             resources,

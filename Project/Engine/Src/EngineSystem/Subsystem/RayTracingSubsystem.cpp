@@ -9,6 +9,7 @@
 #include "Graphics/Render/Pass/RenderPass.h"
 #include "Camera/View/ViewInfo.h"
 #include "Scene/SceneManager.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 namespace CoreEngine
 {
@@ -25,6 +26,7 @@ namespace CoreEngine
 
         // フレーム開始時に効果の前のフレームの状態を片付ける
         if (context.rtEffects) {
+            CORE_PROFILE_ZONE("RTEffects BeginFrame");
             context.rtEffects->BeginFrame();
         }
 

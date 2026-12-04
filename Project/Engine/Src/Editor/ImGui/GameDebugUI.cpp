@@ -1141,25 +1141,47 @@ namespace CoreEngine
     {
         HandleShortcuts();
 
-        DrawHierarchyPanel();
-        DrawInspectorPanel();
-        DrawPanelWindows();
-        projectSettings_.Draw(showProjectSettings_);
-        DrawAboutWindow();
-        DrawNewSceneDialog();
-        DrawProjectBrowser();
-        gameExportDialog_.Draw();
-        sceneResaveDialog_.Draw(sceneManager_, sceneDebugEditor_,
-            engine_ ? engine_->GetSubsystem<EditorSettingsSubsystem>() : nullptr);
-        sceneFileDialogs_.Draw(sceneDebugEditor_);
-        if (const std::string chosen = sceneQuickOpen_.Draw(); !chosen.empty()) {
-            RequestOpenScene(chosen);
+        {
+            CORE_PROFILE_ZONE("Hierarchy");
+            DrawHierarchyPanel();
         }
-        DrawUnsavedChangesDialog();
+        {
+            CORE_PROFILE_ZONE("Inspector");
+            DrawInspectorPanel();
+        }
+        {
+            CORE_PROFILE_ZONE("Panels");
+            DrawPanelWindows();
+        }
+        {
+            CORE_PROFILE_ZONE("Settings Dialogs");
+            projectSettings_.Draw(showProjectSettings_);
+            DrawAboutWindow();
+            DrawNewSceneDialog();
+        }
+        {
+            CORE_PROFILE_ZONE("ProjectBrowser");
+            DrawProjectBrowser();
+        }
+        {
+            CORE_PROFILE_ZONE("Scene Dialogs");
+            gameExportDialog_.Draw();
+            sceneResaveDialog_.Draw(sceneManager_, sceneDebugEditor_,
+                engine_ ? engine_->GetSubsystem<EditorSettingsSubsystem>() : nullptr);
+            sceneFileDialogs_.Draw(sceneDebugEditor_);
+            if (const std::string chosen = sceneQuickOpen_.Draw(); !chosen.empty()) {
+                RequestOpenScene(chosen);
+            }
+            DrawUnsavedChangesDialog();
+        }
 
-        if (showConsole_) ShowConsoleUI();
+        if (showConsole_) {
+            CORE_PROFILE_ZONE("Console");
+            ShowConsoleUI();
+        }
 
         if (dockingUI_) {
+            CORE_PROFILE_ZONE("StatusBar");
             dockingUI_->DrawStatusBar();
         }
     }
@@ -1243,6 +1265,7 @@ namespace CoreEngine
                 ImGui::SetNextWindowSize(
                     ImVec2(panel.desc.defaultWidth, panel.desc.defaultHeight),
                     ImGuiCond_FirstUseEver);
+                CORE_PROFILE_ZONE_TRANSIENT(panel.Id().c_str());
                 if (ImGui::Begin(panel.Id().c_str(), &panel.visible)) {
                     if (panel.desc.draw) panel.desc.draw();
                 }

@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ComputePipelineUtil.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 namespace CoreEngine::ComputePipelineUtil
 {
@@ -20,6 +21,8 @@ namespace CoreEngine::ComputePipelineUtil
             return nullptr;
         }
 
+        CORE_PROFILE_ZONE_NAMED(psoZone, "CreatePSO");
+        CORE_PROFILE_ZONE_TEXT(psoZone, "名前", debugName);
         D3D12_COMPUTE_PIPELINE_STATE_DESC desc{};
         desc.pRootSignature = rootSignature;
         desc.CS = { cs->GetBufferPointer(), cs->GetBufferSize() };

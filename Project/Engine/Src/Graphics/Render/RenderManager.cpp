@@ -5,6 +5,7 @@
 #include "Camera/Camera.h"
 #include "Camera/View/ViewInfo.h"
 #include "Math/MathCore.h"
+#include "Graphics/RHI/Debug/GpuStageScope.h"
 #include <algorithm>
 
 
@@ -76,7 +77,8 @@ namespace CoreEngine
         return view.isValid ? &view : nullptr;
     }
 
-    void RenderManager::DrawGBufferPass(ID3D12GraphicsCommandList* cmdList, RenderViewType viewType) {
+    void RenderManager::DrawGBufferPass(ID3D12GraphicsCommandList* cmdList, RenderViewType viewType,
+        GpuTimestampProfiler* profiler) {
         if (opaqueDrawQueue_.empty() || !cmdList) {
             return;
         }
@@ -98,44 +100,54 @@ namespace CoreEngine
             skinnedRenderer->SetCamera(currentCamera);
         }
 
-        IRenderer* activeRenderer = nullptr;
-        RenderPassType activePass = RenderPassType::Invalid;
+        const auto isSkipped = [](const RenderItem& cmd) {
+            return !cmd.object || cmd.object->IsMarkedForDestroy();
+        };
 
-        // 投入時に GBuffer 経路へ振り分けられた不透明 Model/SkinnedModel のみを描画する。
-        for (const auto& cmd : opaqueDrawQueue_) {
-            if (!cmd.object || cmd.object->IsMarkedForDestroy()) {
-                continue;
-            }
-
-            if (cmd.passType != activePass) {
-                if (activeRenderer) {
-                    activeRenderer->EndPass();
+        // [first, last) の描画を 1 つのレンダラーで記録し、描いた数を返す
+        const auto drawRun = [&](IGBufferRenderer* gbuffer, IRenderer* renderer, size_t first, size_t last) {
+            gbuffer->BeginGBufferPass(cmdList);
+            uint64_t drawn = 0;
+            for (size_t i = first; i < last; ++i) {
+                const RenderItem& cmd = opaqueDrawQueue_[i];
+                if (isSkipped(cmd)) {
+                    continue;
                 }
-
-                activePass = cmd.passType;
-                activeRenderer = nullptr;
-
-                if (cmd.passType == RenderPassType::Model && modelGBuffer) {
-                    modelGBuffer->BeginGBufferPass(cmdList);
-                    activeRenderer = modelRenderer;
-                } else if (cmd.passType == RenderPassType::SkinnedModel && skinnedGBuffer) {
-                    skinnedGBuffer->BeginGBufferPass(cmdList);
-                    activeRenderer = skinnedRenderer;
-                }
-            }
-
-            if (activeRenderer) {
                 DrawViewInfo view{};
                 view.view = currentView;
                 view.cmdList = cmdList;
                 view.viewType = viewType;
                 view.isGBufferPass = true;
                 cmd.object->Draw(view);
+                ++drawn;
             }
-        }
+            renderer->EndPass();
+            return drawn;
+        };
 
-        if (activeRenderer) {
-            activeRenderer->EndPass();
+        // 投入時に GBuffer 経路へ振り分けられた不透明 Model/SkinnedModel のみを描画する。
+        // 飛ばす物を除いて同じ passType が続く間を 1 つのまとまりとして描く。
+        const size_t count = opaqueDrawQueue_.size();
+        size_t first = 0;
+        while (first < count) {
+            if (isSkipped(opaqueDrawQueue_[first])) {
+                ++first;
+                continue;
+            }
+            const RenderPassType passType = opaqueDrawQueue_[first].passType;
+            size_t last = first + 1;
+            while (last < count && (isSkipped(opaqueDrawQueue_[last]) || opaqueDrawQueue_[last].passType == passType)) {
+                ++last;
+            }
+
+            if (passType == RenderPassType::Model && modelGBuffer) {
+                GpuStageScope stage(cmdList, profiler, "GBuffer Model", GpuTimingCategory::GBufferDetail);
+                stage.AddCount("描いた物", drawRun(modelGBuffer, modelRenderer, first, last));
+            } else if (passType == RenderPassType::SkinnedModel && skinnedGBuffer) {
+                GpuStageScope stage(cmdList, profiler, "GBuffer SkinnedModel", GpuTimingCategory::GBufferDetail);
+                stage.AddCount("描いた物", drawRun(skinnedGBuffer, skinnedRenderer, first, last));
+            }
+            first = last;
         }
     }
 
@@ -359,6 +371,7 @@ namespace CoreEngine
     }
 
     void RenderManager::SortDrawQueue() {
+        CORE_PROFILE_ZONE("SortDrawQueue");
         AssignViewDepth(transparentDrawQueue_);
         SortRenderQueue(drawQueue_);
         SortRenderQueue(opaqueDrawQueue_);

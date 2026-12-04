@@ -7,6 +7,7 @@
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 #include "Utility/FileErrorDialog/FileErrorDialog.h"
 #include "externals/DirectXTex/d3dx12.h"
 
@@ -62,8 +63,12 @@ namespace CoreEngine
                 throw std::runtime_error("TextureGpuUploader: failed to begin an upload recording");
             }
 
-            UpdateSubresources(recording.List(), result.texture.Get(), intermediate.Get(),
-                0, 0, UINT(subResources.size()), subResources.data());
+            {
+                CORE_PROFILE_ZONE_NAMED(copyZone, "CopyToUpload");
+                CORE_PROFILE_ZONE_COUNT(copyZone, "大きさ", intermediateSize);
+                UpdateSubresources(recording.List(), result.texture.Get(), intermediate.Get(),
+                    0, 0, UINT(subResources.size()), subResources.data());
+            }
 
             // テクスチャキャッシュ側は生ハンドルのまま扱うので、ここだけ一時的に追跡する
             GpuResource uploaded;

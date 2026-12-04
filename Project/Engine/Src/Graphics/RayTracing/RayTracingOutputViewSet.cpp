@@ -6,6 +6,7 @@
 #include "Graphics/RHI/Command/DeferredReleaseQueue.h"
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Graphics/RHI/Resource/UavTexture.h"
 #include "Utility/Logger/Logger.h"
 
@@ -43,6 +44,7 @@ namespace CoreEngine
         }
 
         Microsoft::WRL::ComPtr<ID3D12Resource> texture;
+        CORE_PROFILE_CREATE_RESOURCE("CreateTexture", dxCommon->GetDevice(), texDesc);
         HRESULT hr = dxCommon->GetDevice()->CreateCommittedResource(
             &heapProps,
             D3D12_HEAP_FLAG_NONE,

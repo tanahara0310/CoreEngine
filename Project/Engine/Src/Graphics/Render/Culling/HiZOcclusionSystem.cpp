@@ -14,6 +14,7 @@
 #include "Diagnostics/EngineStats.h"
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Graphics/RHI/Resource/UavTexture.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
@@ -306,6 +307,7 @@ namespace CoreEngine
                 ResourceFactory::MakeBufferDesc(sizeof(uint32_t) * kMaxQueries, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
 
             Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
+            CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device, desc);
             if (FAILED(device->CreateCommittedResource(
                     &heapProps, D3D12_HEAP_FLAG_NONE, &desc,
                     D3D12_RESOURCE_STATE_UNORDERED_ACCESS, nullptr,

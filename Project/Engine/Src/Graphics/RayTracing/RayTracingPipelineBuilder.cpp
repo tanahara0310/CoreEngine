@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "RayTracingPipelineBuilder.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 #include <cassert>
 #include <vector>
@@ -109,6 +110,8 @@ namespace CoreEngine
             return false;
         }
 
+        CORE_PROFILE_ZONE_NAMED(psoZone, "CreatePSO");
+        CORE_PROFILE_ZONE_TEXT(psoZone, "名前", "レイトレの State Object");
         hr = device5->CreateStateObject(&stateObjectDesc, IID_PPV_ARGS(&outStateObject));
         if (FAILED(hr)) {
             Logger::GetInstance().Log(

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.128.0">
+<meta name="engine-version" content="0.129.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12149,7 +12149,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   </ul>
 </article>
 
-<article class="page" id="profiling-tracy" data-group="困ったとき・資料" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング">
+<article class="page" id="profiling-tracy" data-group="困ったとき・資料" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング 出来事 イベント 数 資源 pso 記録の情報 createbuffer createtexture copytoupload gpustagescope エディタ">
   <h1>プロファイラーで処理の時間を見る</h1>
   <p class="lead">CoreEngine Profiler は、CPU と GPU の処理が「どのスレッドで・いつ・何 ms かかったか」を見る、エンジンに付いている道具です。エディタとは別の exe で、<code>Debug</code> と <code>Development</code> のエディタにつないで記録を受け取ります。エディタの Profiler パネルが直近のフレームの大まかな時間を出すのに対して、こちらは 1 フレームずつの中身と、記録の全体の数字を出します。たまにだけ重くなるフレームや、スレッドどうしの待ち合わせを調べるときに使います。記録の受け取りと保存には Tracy の部品を使っているので、保存した <span class="path">.tracy</span> は元の Tracy の画面（英語）でも開けます。</p>
 
@@ -12280,12 +12280,13 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <table>
     <thead><tr><th>種類</th><th>入る区間</th></tr></thead>
     <tbody>
-      <tr><td>更新</td><td><code>Update</code> と、シーン・オブジェクト・物理・アニメーションの更新</td></tr>
+      <tr><td>更新</td><td><code>Update</code> と、シーン・オブジェクト・物理・アニメーションの更新。<code>BeginFrame</code> の中の <code>Input</code>・<code>Audio</code></td></tr>
       <tr><td>スクリプト</td><td>スクリプトの関数（<code>Start</code>・<code>Update</code> など）</td></tr>
-      <tr><td>描画</td><td><code>Render</code>・<code>PrepareRender</code>・描画のパス・<code>ImGui Draw</code>。GPU の区間は全部ここに入ります</td></tr>
+      <tr><td>描画</td><td><code>Render</code>・<code>PrepareRender</code>・描画のパスと、パスの前後のつなぎ（<code>GraphicsCore::BeginFrame</code>・<code>Submit</code> など）。GPU の区間は全部ここに入ります</td></tr>
       <tr><td>待ち</td><td><code>Wait For Frame Slot</code>（GPU が前のフレームを終えるのを待つ）と <code>Present</code></td></tr>
       <tr><td>フレームの枠</td><td><code>BeginFrame</code>・<code>EndFrame</code> など、フレームの始めと終わりの処理</td></tr>
-      <tr><td>読み込み</td><td>起動のステップ・シェーダのコンパイル・アセットの読み込み</td></tr>
+      <tr><td>読み込み</td><td>起動のステップ・シェーダのコンパイル・アセットの読み込み・シーンをその場で読む（<code>SceneManager::DoChangeScene</code>）・スクリプトの読み直し</td></tr>
+      <tr><td>エディタ</td><td>エディタの画面とデバッグの道具（<code>ImGui Draw</code>・<code>UpdateDebugPanels</code> の下の窓ごとの区間・<code>DebugSubsystem</code> の中の処理）</td></tr>
       <tr><td>ほか</td><td>上のどれにも入らない区間</td></tr>
     </tbody>
   </table>
@@ -12296,14 +12297,14 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <p>行をクリックすると、下の欄にその区間の 1 回ごとの時間の分布が出ます。横は 0.01 ms・0.1 ms・1 ms… と 10 倍ずつの目盛りで、縦は回数です（多い所が飛び出さないよう、平方根で縮めています）。目標の時間に橙の点線を引き、左には「何回のうち半分はどこまでに収まり、いちばん長い 1 回は何 ms か」と、目標を超えた回数を出します。<span class="ui">最大のフレームを開く</span> で、いちばん長い 1 回のフレームを選び、タイムラインでその 1 回を選びます。</p>
 
   <h3 id="tracy-coreengine-profiler-log">ログ</h3>
-  <p>エンジンのログの警告とエラーを、出た時刻とフレームつきで並べます。Console に出るログのうち、警告とエラーが、つないでいる間だけプロファイラーへ届きます。タブの名前の数は、記録の全部の行の数です。</p>
+  <p>エンジンのログの警告とエラーと、出来事（再生の切り替え・シーンの読み込みなど。<a href="#tracy-events">出来事</a>）を、出た時刻とフレームつきで並べます。Console に出るログのうち、警告とエラーが、つないでいる間だけプロファイラーへ届きます。タブの名前の数は、記録の全部の行の数です。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>列</th><th>意味</th></tr></thead>
     <tbody>
       <tr><td>時刻</td><td>記録の始まりからの時刻（分:秒.ミリ秒）</td></tr>
       <tr><td>フレーム</td><td>その文が出たフレーム</td></tr>
-      <tr><td>重さ</td><td>警告（黄）かエラー（赤）。v0.122.0 までのエンジンで取った記録は重さを持たないので「—」です</td></tr>
+      <tr><td>重さ</td><td>警告（黄）かエラー（赤）。出来事の行と、v0.122.0 までのエンジンで取った記録の行は「—」です</td></tr>
       <tr><td>スレッド</td><td>文を出したスレッド</td></tr>
       <tr><td>文</td><td>ログのカテゴリの名前と文（<code>System: …</code> の形）</td></tr>
     </tbody>
@@ -12313,6 +12314,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li>行をクリックすると、そのフレームを選びます（フレームの帯とタイムラインもそのフレームになります）。ダブルクリックで <span class="ui">タイムライン</span> のタブを開きます。</li>
     <li>上の <span class="ui">警告</span>・<span class="ui">エラー</span> で重さを絞り、右の欄に文字を入れると、文かスレッドにその文字を含む行だけになります。行を右クリックすると文をコピーできます。</li>
     <li>受け取っている間は、表のいちばん下を見ていれば、増えた行に合わせて下へ送ります。</li>
+    <li>出来事は「群: 文」の形の行です。右の欄に <code>海のマップ</code> や <code>シーン</code> と入れると、その群の行だけになります。</li>
   </ul>
 
   <h2 id="profiler-averages">平均の数え方</h2>
@@ -12361,16 +12363,36 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <thead><tr><th>行</th><th>区間</th></tr></thead>
     <tbody>
       <tr><td>フレーム</td><td>メインの窓の Present ごとに 1 フレーム</td></tr>
-      <tr><td>CoreEngine Main</td><td><code>BeginFrame</code>・<code>Update</code>（スクリプトとシーンの更新）・<code>PrepareRender</code>・<code>Render</code>・<code>EndFrame</code>。<code>Render</code> の中に描画のパスの名前（Profiler パネルと同じ名前）・<code>ImGui Draw</code>・<code>Present</code>・<code>Wait For Frame Slot</code>（GPU が前のフレームを終えるのを待つ時間）</td></tr>
+      <tr><td>CoreEngine Main</td><td><code>BeginFrame</code>・<code>Update</code>（スクリプトとシーンの更新）・<code>PrepareRender</code>・<code>Render</code>・<code>EndFrame</code></td></tr>
+      <tr><td>CoreEngine Main の <code>BeginFrame</code>・<code>EndFrame</code>・<code>PrepareRender</code> の中</td><td><code>BeginFrame</code> に <code>Input</code>・<code>Audio</code>・<code>Subsystems BeginFrame</code>、<code>EndFrame</code> に <code>Subsystems EndFrame</code>。<code>Subsystems …</code> の中はサブシステムごとの区間（<code>DebugSubsystem</code>・<code>RayTracingSubsystem</code> など）です。エディタの画面は <code>DebugSubsystem</code> の中の <code>UpdateDebugPanels</code> に、窓ごと（<code>Hierarchy</code>・<code>Inspector</code>・<code>Panels</code> の下に窓の名前など）に出ます。<code>PrepareRender</code> に <code>ResolveUILayout</code>・<code>PlaceOpenDropdownLists</code>・<code>ResolveUIDrawOrder</code>・<code>RegisterAllToRender</code></td></tr>
+      <tr><td>CoreEngine Main の <code>Render</code> の中</td><td>上から順に <code>GraphicsCore::BeginFrame</code>・<code>PopulateRenderContext</code>・<code>PrepareFrameViews</code>・<code>PostEffect PrepareFrame</code>・<code>Subsystems BeginRender</code>・<code>HiZOcclusion BeginFrame</code>・<code>RenderPipeline::PrepareFrame</code>（中に <code>ConfigureForView</code>・<code>BuildRenderGraph</code>・<code>RenderGraph::Compile</code>）・描画のパス（Profiler パネルと同じ名前）・<code>RenderDomain EndFrame</code>・<code>FinalizeRenderFrame</code>・<code>Subsystems EndRender</code>（中に <code>ImGui Draw</code> など）・<code>Render::FinalizeFrame</code>・<code>Submit</code>（命令を GPU へ送る）・<code>Present</code>・<code>Wait For Frame Slot</code>（GPU が前のフレームを終えるのを待つ時間）・<code>MoveRetiredResources</code>・<code>Subsystems AfterPresent</code>。パスの中には、<code>GBuffer</code> の <code>GBuffer Model</code>・<code>GBuffer SkinnedModel</code>、<code>ASBuild</code> の <code>RTScene Sources</code>・<code>BuildTLAS</code>・<code>BuildDynamicShapes</code> などが出ます</td></tr>
+      <tr><td>資源と PSO</td><td>どのスレッドでも、GPU のバッファと画像を作る所が <code>CreateBuffer</code>・<code>CreateTexture</code>、GPU へ送る中身を写す所が <code>CopyToUpload</code>、GPU から戻った中身を写す所が <code>CopyFromReadback</code>、描き方の設定（パイプライン）を作る所が <code>CreatePSO</code> の区間になります。区間の文に大きさ（バイト）・形・名前が付きます</td></tr>
       <tr><td>CoreEngine Main の <code>Update</code> の中</td><td>シーンの更新の段（<code>FrameStart</code>・<code>PreObjectUpdate</code>・<code>BetweenObjectUpdates</code>・<code>PostObjectUpdate</code>・<code>PostLogic</code>）と、段の中の Feature ごとの区間（<code>CameraFeature</code>・<code>PhysicsFeature</code> など）。<code>PreObjectUpdate</code> の後に <code>GameObject Update</code>（コンポーネントの Start と Update）・<code>BetweenObjectUpdates</code>・<code>SyncTransforms</code>・<code>GameObject LateUpdate</code> が並びます。オブジェクトの区間の中に、スクリプトの関数の呼び出し（<code>Spinner::Update</code> のように「クラス名::関数名」）と <code>AnimatorComponent::Update</code> が出ます</td></tr>
       <tr><td>CoreEngine … Worker N</td><td>スレッドプールの仕事 1 つずつ（読み込み・変換など。名前は仕事を頼んだ所が付けた名前）</td></tr>
-      <tr><td>Direct Queue（GPU）</td><td>描画のパスと、パスの中の細かい段（水面の FFT など）・<code>ImGui Draw</code> の GPU の時間</td></tr>
-      <tr><td>メッセージ</td><td>ログの警告とエラー（カテゴリの名前付き）。CoreEngine Profiler ではログのタブに出ます</td></tr>
+      <tr><td>Direct Queue（GPU）</td><td>描画のパスと、パスの中の細かい段（水面の FFT・<code>GBuffer Model</code>・ライトごとの影 <code>RTShadow Light 0</code>・岸の格子の <code>ShoreMesh Coarse</code>・<code>ShoreMesh Rings</code>・<code>ShoreMesh Shore</code>・映り込みの <code>WaterReflection ColorPyramid</code>・<code>WaterReflection Trace</code> など）・<code>ImGui Draw</code> の GPU の時間</td></tr>
+      <tr><td>メッセージ</td><td>ログの警告とエラー（カテゴリの名前付き）と、出来事（<a href="#tracy-events">出来事</a>）。CoreEngine Profiler ではログのタブに出ます</td></tr>
       <tr><td>グラフ</td><td><code>TextureLoader: 待ち</code>・<code>TextureLoader: 実行中</code>・<code>ModelLoader: 待ち</code>・<code>ModelLoader: 実行中</code>（読み込みのスレッドプールの、待っている仕事と動いている仕事の数）。元の Tracy の画面だけに出ます</td></tr>
     </tbody>
   </table>
   </div>
   <p>起動のステップ（ローディング画面の間の処理）も区間になっています。起動から測るときは、先にプロファイラーの <span class="ui">記録 &gt; 起動を待つ</span> を押してからエディタを起動します（<a href="#profiler-open">開き方</a>）。</p>
+  <p>区間の文（描いた物の数・資源の大きさなど）は、今は元の Tracy の画面の区間の欄（Zone info の User text）だけに出ます。エンジンの版・構成・プロジェクトの名前・GPU の名前・画面の大きさとコマの枠の数は、つないだときに記録の情報として送ります（元の Tracy の画面の Trace information に出ます）。</p>
+
+  <h3 id="tracy-events">出来事</h3>
+  <p>状態が変わった所を、つないでいる間だけ「群: 文」のメッセージで送ります。CoreEngine Profiler ではログのタブに、重さ「—」の行で並びます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>群</th><th>出来事</th></tr></thead>
+    <tbody>
+      <tr><td>再生</td><td>始めた・止めた・一時停止した・再開した・一時停止のまま始めた・1 コマ進めた・始める前の控えを取った（かかった時間）</td></tr>
+      <tr><td>シーン</td><td>読み始めた・読み終えた（シーンの名前）・1 フレームの中で読み切った（停止で再生前へ戻すときなど）</td></tr>
+      <tr><td>海のマップ</td><td>測り始めた・読み戻して組み立てを始めた（大きさ）・載せた（大きさ・MB・組み立てにかかった時間）</td></tr>
+      <tr><td>シェーダ</td><td>ファイルの変更を見つけた</td></tr>
+      <tr><td>スクリプト</td><td>読み直した・組めなかったので前のまま（かかった時間）</td></tr>
+      <tr><td>窓</td><td>大きさを変えた（新しい大きさ）・前面になった・背面になった</td></tr>
+    </tbody>
+  </table>
+  </div>
 
   <h2 id="tracy-add">区間を足す（エンジンの C++）</h2>
   <p>描画のパス（RenderGraph に登録したもの）は、足さなくても CPU と GPU の両方に出ます。それ以外の処理を測るときは、<span class="path">Utility/Profiler/ProfileZone.h</span> を読み込んで、測りたいスコープの頭に書きます。</p>
@@ -12385,10 +12407,49 @@ python Tools/OkinawaBeach/bake_araha_walk.py
         GpuProfileZone gpuZone(cmdList, "Foo Draw");   // GPU。同じスコープで cmdList に積んだ分
     }
   </script>
+  <p>区間に数や文を添えるときは、区間を変数で指せる版を使います。状態が変わった所には出来事を 1 つ送ります。</p>
+  <script type="text/x-code" data-lang="text" data-file="C++">
+    #include "Utility/Profiler/ProfileZone.h"
+    #include "Graphics/RHI/Resource/ResourceProfileZone.h"
+    #include "Graphics/RHI/Debug/GpuStageScope.h"
+
+    void Foo::Rebuild(ID3D12Device* device, const D3D12_RESOURCE_DESC& desc)
+    {
+        CORE_PROFILE_ZONE_NAMED(rebuildZone, "Foo::Rebuild");
+        CORE_PROFILE_ZONE_COUNT(rebuildZone, "物", objects_.size());   // 文に「物=12」
+        CORE_PROFILE_ZONE_TEXT(rebuildZone, "名前", name_);            // 文に「名前=…」
+        {
+            CORE_PROFILE_CREATE_RESOURCE("CreateTexture", device, desc); // 区間＋大きさと形
+            // CreateCommittedResource …
+        }
+        CORE_PROFILE_EVENT("Foo", std::format("作り直した（{} 個）", objects_.size()));
+    }
+
+    void FooPass::Execute(const RenderContext& context)
+    {
+        for (uint32_t i = 0; i < count; ++i) {
+            const std::string name = std::format("Foo Draw {}", i);
+            GpuStageScope stage(context.cmdList, nullptr, name.c_str(), GpuTimingCategory::Water);
+            stage.AddCount("描いた物", drawn);                            // CPU の区間の文へ
+            // 描画 …
+        }
+    }
+  </script>
   <ul>
     <li><code>Release</code> では、どれも何もしないものになります。<code>#ifdef</code> で囲む必要はありません。</li>
     <li>1 つのスコープに <code>CORE_PROFILE_ZONE</code> は 1 つだけです。分けたいときは <code>{ }</code> でスコープを分けます。</li>
-    <li>水面の FFT のように 1 つのパスの中を分けて測る <code>GpuStageScope</code> は、PIX のマーカー・Profiler パネル・Tracy の GPU の区間を一緒に積みます。</li>
+    <li>区間の文の 1 行は、つないでいる間だけ作ります。ただし渡す値そのもの（<code>CORE_PROFILE_ZONE_COUNT</code>・<code>CORE_PROFILE_ZONE_TEXT</code> の引数）は毎回求めるので、重い計算を渡さないでください。<code>CORE_PROFILE_EVENT</code> の文は、つないでいる間だけ求めます。</li>
+    <li><code>CORE_PROFILE_CREATE_RESOURCE</code> は、その行からスコープの終わりまでを区間にします。作る所だけを <code>{ }</code> で囲みます。</li>
+    <li>1 つのパスの中を分けて測る <code>GpuStageScope</code> は、PIX のマーカー・Tracy の CPU と GPU の区間（同じ名前）を一緒に積みます。2 つ目の引数に <code>context.gpuProfiler</code> を渡すと Profiler パネルと Engine Stats にも出ます。<code>nullptr</code> なら Tracy と PIX だけです。Profiler パネルへ出すときは、同じ名前を 1 フレームに 2 回使わないでください（最後の 1 回だけが残ります）。</li>
+  </ul>
+
+  <h3 id="tracy-add-rules">区間と出来事を付けるときの決まり</h3>
+  <ul>
+    <li>0.05 ms を超えそうな段や、ループ全体に区間を付けます。ループの 1 周ごと・物 1 個ごとには付けません。</li>
+    <li>名前はコードの名前（関数名・型名）にします。説明はプロファイラーの辞書に 1 行足します（<a href="#tracy-coreengine-profiler-descriptions">区間の説明を足す</a>）。</li>
+    <li>数は <code>CORE_PROFILE_ZONE_COUNT</code> で添えます。大きな資源を作る所・写す所には大きさを添えます。</li>
+    <li>状態が変わる所（作り直した・読み直した・切り替えた）には <code>CORE_PROFILE_EVENT</code> を 1 つ送ります。毎フレームは送りません。</li>
+    <li>GPU で 2 回以上描く・撃つパスは、<code>GpuStageScope</code> で段に分けます。レイトレースを 1 回撃つだけのパスは時刻では分けられないので、中は PIX や Nsight で見ます。</li>
   </ul>
 
   <h2 id="tracy-original">元の Tracy を使う</h2>
@@ -12922,6 +12983,22 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-129-0">v0.129.0 <span class="dim">（2026-12-04）</span></h3>
+  <p>Tracy の記録で、<code>Render</code> の中のパスの前後・<code>GBuffer</code>・<code>ASBuild</code>・<code>BeginFrame</code>・<code>PrepareRender</code>・<code>EndFrame</code> の中を細かい区間に分け、数と出来事も残すようにした版です（<a href="#tracy-zones">見える区間</a>）。前の版ではこれらの帯に中の区間が無く、どこで時間を使っているのかを見分けられませんでした。Tracy につないでいないときの動き、書き出したゲーム、シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>Render の中</strong>：パスの前後の処理（<code>GraphicsCore::BeginFrame</code>・<code>PrepareFrameViews</code>・<code>RenderPipeline::PrepareFrame</code> の中の <code>BuildRenderGraph</code> と <code>RenderGraph::Compile</code>・<code>Subsystems EndRender</code>・命令を GPU へ送る <code>Submit</code> など）が区間になりました。<code>Subsystems …</code> の中には、サブシステムごとの区間が出ます。</li>
+    <li><strong>G バッファ</strong>：<code>GBuffer</code> の中を、骨の無いモデル（<code>GBuffer Model</code>）と骨で動くモデル（<code>GBuffer SkinnedModel</code>）に分けました。CPU と GPU の両方に出て、区間の文に描いた物の数が付きます。Engine Stats の <span class="ui">パフォーマンス</span> タブにも「G-Buffer (内訳)」の組で出ます。</li>
+    <li><strong>ASBuild</strong>：レイトレースの相手の形を作る処理を、各部の物を足す所（<code>RTScene Sources</code>）・全体の形（<code>BuildTLAS</code>）・揺れる物と形を変えた物（<code>BuildDynamicShapes</code>）などに分けました。</li>
+    <li><strong>BeginFrame・EndFrame・PrepareRender</strong>：入力（<code>Input</code>）・音（<code>Audio</code>）・サブシステムごとの処理と、UI の配置・描く予定に積む処理（<code>RegisterAllToRender</code>）が区間になりました。エディタの画面は、窓ごとの区間（<code>Hierarchy</code>・<code>Inspector</code>・<code>Panels</code> の下に窓の名前など）に分かれます。</li>
+    <li><strong>GPU の段</strong>：レイトレースの影はライトごと（<code>RTShadow Light 0</code> など）、岸の格子を動かすパスは 3 段（<code>ShoreMesh Coarse</code>・<code>ShoreMesh Rings</code>・<code>ShoreMesh Shore</code>）、映り込みは縮小画像を作る所と光を飛ばす所の 2 段に分かれます。</li>
+    <li><strong>資源と PSO</strong>：GPU のバッファと画像を作る所（<code>CreateBuffer</code>・<code>CreateTexture</code>）、GPU へ送る中身を写す所（<code>CopyToUpload</code>・<code>CopyFromReadback</code>）、描き方の設定を作る所（<code>CreatePSO</code>）が区間になり、大きさ・形・名前が区間の文に付きます。海のマップを作り直すフレームの止まりの中に、どの資源を作ったかが出ます。</li>
+    <li><strong>出来事</strong>：再生の切り替え・シーンの読み込み・海のマップの作り直し・シェーダのファイルの変更・スクリプトの読み直し・窓の大きさと前面の切り替えを、「群: 文」のメッセージで送ります（<a href="#tracy-events">出来事</a>）。CoreEngine Profiler ではログのタブに、重さ「—」の行で並びます。</li>
+    <li><strong>記録の情報</strong>：エンジンの版と構成・プロジェクトの名前・GPU の名前・画面の大きさとコマの枠の数を、つないだときに送ります（元の Tracy の画面の Trace information に出ます）。</li>
+    <li><strong>CoreEngine Profiler</strong>：区間の種類に「エディタ」（エディタの画面とデバッグの道具）を足しました。<code>Render</code> のつなぎの区間は「描画」、<code>Input</code>・<code>Audio</code> は「更新」、<code>PrepareRender</code> の中の 4 本は「描画」になります。足した区間の説明を辞書に入れました。</li>
+    <li><strong>区間を足すマクロ</strong>：<code>CORE_PROFILE_ZONE_NAMED</code>・<code>CORE_PROFILE_ZONE_COUNT</code>・<code>CORE_PROFILE_ZONE_TEXT</code>・<code>CORE_PROFILE_EVENT</code>・<code>CORE_PROFILE_CREATE_RESOURCE</code> を足し、<code>GpuStageScope</code> が Tracy の CPU の区間も同じ名前で積むようにしました。付けるときの決まりを書きました（<a href="#tracy-add">区間を足す</a>）。</li>
+    <li><strong>重さ</strong>：区間の文と出来事の文は、Tracy につないでいる間だけ作ります。アラハの海の構図（1920×1080）でつないで 75 秒記録して、CPU の <code>GBuffer</code>・<code>ASBuild</code>・<code>BeginFrame</code>・<code>PrepareRender</code>・<code>Update</code> の時間は v0.125.0 で測ったときと同じでした。</li>
+  </ul>
 
   <h3 id="changelog-v0-128-0">v0.128.0 <span class="dim">（2026-12-04）</span></h3>
   <p>FFT の海を、カメラから離れた所まで細かく描くようにした版です（<a href="#api-WaterSurface">水面</a>）。カメラのまわりの細かい格子の外を輪で囲んで遠くの波を形に入れ、中ほどから奥で細かいさざ波の陰影が途中から消えてかすんでいたのを直しました。シーンとプロジェクトの保存の形は前の版と同じです。</p>

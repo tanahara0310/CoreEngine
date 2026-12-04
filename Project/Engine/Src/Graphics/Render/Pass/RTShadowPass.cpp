@@ -6,6 +6,7 @@
 
 #include "Camera/View/ViewInfo.h"
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/RHI/Debug/GpuStageScope.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RayTracing/Debug/RTDebugRegistry.h"
 #include "Graphics/RayTracing/Effect/RTEffectRegistry.h"
@@ -297,6 +298,8 @@ namespace CoreEngine
         // 水面を渡すのも 0 番だけ
         const RayTracingShadowWaterSurface waterSurface = BuildShadowWaterSurface(context);
         ForEachShadowCastingLight(context, [&](uint32_t li, const Light& light) {
+            const std::string stageName = std::format("RTShadow Light {}", li);
+            GpuStageScope lightStage(stage.cmdList, nullptr, stageName.c_str(), GpuTimingCategory::PreLighting);
             stage.rtShadow->Dispatch(
                 stage.cmdList,
                 stage.guides.sceneDepthSRV,
@@ -317,6 +320,8 @@ namespace CoreEngine
             if (!localSlot.active) {
                 continue;
             }
+            const std::string stageName = std::format("RTShadow Local {}", local);
+            GpuStageScope localStage(stage.cmdList, nullptr, stageName.c_str(), GpuTimingCategory::PreLighting);
             stage.rtShadow->Dispatch(
                 stage.cmdList,
                 stage.guides.sceneDepthSRV,

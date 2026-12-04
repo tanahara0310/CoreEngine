@@ -19,6 +19,7 @@ namespace CoreEngine::Profiler
         Wait,    ///< GPU や垂直同期を待っている間
         Frame,   ///< フレームの大きな枠（BeginFrame・EndFrame）
         Load,    ///< 起動と読み込み（シェーダ・アセット）
+        Editor,  ///< エディタの画面と、その下ごしらえ
         Other,   ///< どれにも当たらないもの
         Count,
     };

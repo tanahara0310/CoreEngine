@@ -4,6 +4,7 @@
 #include "Graphics/Pipeline/ComputePipelineUtil.h"
 #include "Editor/ImGui/ImguiManager.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/Shader/ShaderReflectionData.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
@@ -216,6 +217,7 @@ namespace CoreEngine
             const D3D12_RESOURCE_DESC desc =
                 ResourceFactory::MakeBufferDesc(sizeof(float) * 4, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
             Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
+            CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", graphicsCore_->GetDevice(), desc);
             if (FAILED(graphicsCore_->GetDevice()->CreateCommittedResource(
                     &heapProps, D3D12_HEAP_FLAG_NONE, &desc,
                     D3D12_RESOURCE_STATE_UNORDERED_ACCESS, nullptr,

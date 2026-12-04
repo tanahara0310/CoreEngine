@@ -52,6 +52,7 @@ namespace CoreEngine
             case GpuTimingCategory::Setup:           return IM_COL32(90, 90, 105, 255);
             case GpuTimingCategory::Shadow:          return IM_COL32(70, 70, 130, 255);
             case GpuTimingCategory::GBuffer:         return IM_COL32(140, 95, 40, 255);
+            case GpuTimingCategory::GBufferDetail:   return IM_COL32(120, 85, 45, 255);
             case GpuTimingCategory::PreLighting:     return IM_COL32(120, 70, 130, 255);
             case GpuTimingCategory::Lighting:        return IM_COL32(150, 120, 40, 255);
             case GpuTimingCategory::PostLighting:    return IM_COL32(110, 110, 45, 255);

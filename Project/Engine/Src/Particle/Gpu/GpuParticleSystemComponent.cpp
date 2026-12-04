@@ -12,6 +12,7 @@
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Particle/Core/ParticleResourceManager.h" // ParticleForGPU（インスタンスデータレイアウト共有）
 #include "Particle/ParticleBillboardNames.h"
@@ -139,6 +140,7 @@ namespace CoreEngine
             heapProps.Type = D3D12_HEAP_TYPE_DEFAULT;
             const D3D12_RESOURCE_DESC desc = ResourceFactory::MakeBufferDesc(256); // D3D12_DRAW_ARGUMENTS(16B) を256バイトアライン
             Microsoft::WRL::ComPtr<ID3D12Resource> args;
+            CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device, desc);
             if (FAILED(device->CreateCommittedResource(
                     &heapProps, D3D12_HEAP_FLAG_NONE, &desc,
                     D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&args)))) {
@@ -211,6 +213,7 @@ namespace CoreEngine
             ResourceFactory::MakeBufferDesc(alignedSize, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
 
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
+        CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device, resourceDesc);
         if (FAILED(device->CreateCommittedResource(
                 &heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
                 D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&buffer)))) {

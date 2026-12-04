@@ -907,15 +907,20 @@ namespace CoreEngine
             }
             gameOutputWindow_.RequestVisible(gameDebugUI_->IsStandaloneGameWindowVisible());
         }
-        gameOutputWindow_.ApplyPendingRequests();
+        {
+            CORE_PROFILE_ZONE("GameOutputWindow Apply");
+            gameOutputWindow_.ApplyPendingRequests();
+        }
 
         // 上下のバーが同じ値を出せるよう、描き始める前に状態を集める
         if (gameDebugUI_) {
+            CORE_PROFILE_ZONE("RefreshEditorStatus");
             gameDebugUI_->RefreshEditorStatus();
         }
 
         // ImGuiの開始（PostEffectManagerとGameDebugUIを渡す）
         if (auto* postEffect = engine_->GetService<PostEffectManager>()) {
+            CORE_PROFILE_ZONE("ImGuiManager::Begin");
             imGui_->Begin(postEffect, gameDebugUI_.get());
         }
 
@@ -923,9 +928,13 @@ namespace CoreEngine
         //（表示状態の判定は ImGuiManager::Begin がキー入力を処理した後に行うこと）
         if (imGui_->IsEditorUiVisible()) {
             //メニューバーを最初に描画（ドッキングスペースより前）
-            gameDebugUI_->ShowMainMenuBar();
+            {
+                CORE_PROFILE_ZONE("ShowMainMenuBar");
+                gameDebugUI_->ShowMainMenuBar();
+            }
 
             // その他のデバッグUIの更新（メニューバー以外）
+            CORE_PROFILE_ZONE("UpdateDebugPanels");
             gameDebugUI_->UpdateDebugPanels();
         }
     }
@@ -955,12 +964,17 @@ namespace CoreEngine
     {
         // 全描画完了後に統計を収集（ドローコール数等が確定した後）
         if (engineStatsWindow_) {
+            CORE_PROFILE_ZONE("EngineStatsWindow::Collect");
             engineStatsWindow_->Collect();
         }
         if (profilerPanel_) {
+            CORE_PROFILE_ZONE("ProfilerPanel::Collect");
             profilerPanel_->Collect();
         }
-        PlotThreadPools();
+        {
+            CORE_PROFILE_ZONE("PlotThreadPools");
+            PlotThreadPools();
+        }
 
         {
             EngineProfileScope scope(engine_, GpuTimestampSlot::ImGuiDraw, frame.cmdList);
@@ -976,18 +990,27 @@ namespace CoreEngine
         }
 
         // ゲーム映像専用ウィンドウへ、ImGui を描いた後の映像を転写するコマンドを積む
-        gameOutputWindow_.RecordDrawCommands();
+        {
+            CORE_PROFILE_ZONE("GameOutputWindow Record");
+            gameOutputWindow_.RecordDrawCommands();
+        }
 
         // フレーム全体の計測を閉じ、今フレームの計測結果を読み出し用に解決する
         gpuProfiler_.EndCpuTimestamp(GpuTimestampSlot::Total);
         gpuProfiler_.EndGpuTimestamp(GpuTimestampSlot::Total, frame.cmdList);
-        gpuProfiler_.ResolveAll(frame.cmdList, frame.frameIndex);
+        {
+            CORE_PROFILE_ZONE("GpuProfiler Resolve");
+            gpuProfiler_.ResolveAll(frame.cmdList, frame.frameIndex);
+        }
     }
 
     void DebugSubsystem::AfterPresent()
     {
         // メインの Present が済んだので、ゲーム映像専用ウィンドウを Present する
-        gameOutputWindow_.Present();
+        {
+            CORE_PROFILE_ZONE("GameOutputWindow Present");
+            gameOutputWindow_.Present();
+        }
 
         auto* dx = engine_ ? engine_->GetService<GraphicsCore>() : nullptr;
         if (!dx) {
@@ -996,6 +1019,7 @@ namespace CoreEngine
         // EndFrame でローテーション済みの次フレームスロットを使う
         // （スワップチェーンのインデックスはリサイズで 0 にリセットされるため使わない）
         const UINT nextFrameIndex = dx->Frame().FrameIndex();
+        CORE_PROFILE_ZONE("GpuProfiler ReadResults");
         gpuProfiler_.ReadResults(dx->GetCommandQueue(), nextFrameIndex);
 
         if (auto* dockingUI = GetDockingUI()) {

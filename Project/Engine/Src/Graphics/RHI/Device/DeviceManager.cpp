@@ -2,6 +2,7 @@
 #include "Graphics/RHI/Device/DeviceManager.h"
 #include "Graphics/RHI/Device/DeviceRemovedHandler.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 #include <iostream>
 #include <cassert>
@@ -78,6 +79,7 @@ void DeviceManager::InitializeDXGIDevice()
         // ソフトウェアアダプタで無ければ採用
         if (!(adapterDesc.Flags & DXGI_ADAPTER_FLAG3_SOFTWARE)) {
             logger.Log(std::format(L"Use Adapater:{}", adapterDesc.Description), LogLevel::INFO, LogCategory::System);
+            CORE_PROFILE_APP_INFO("GPU: " + logger.WideToUtf8(adapterDesc.Description));
             break;
         }
 

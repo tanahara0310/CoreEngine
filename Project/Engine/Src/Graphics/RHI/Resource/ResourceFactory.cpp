@@ -7,6 +7,7 @@
 #include <vector>
 #include <dxgi.h>
 
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Utility/Logger/Logger.h"
 
 
@@ -40,6 +41,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceFactory::CreateBufferResource(
     // 256バイトアライメント（D3D12の要件）
     const size_t alignedSize = (sizeInBytes + 255) & ~static_cast<size_t>(0xFF);
     const D3D12_RESOURCE_DESC resourceDesc = MakeBufferDesc(alignedSize);
+    CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device, resourceDesc);
 
     // READBACKヒープはCOPY_DEST、それ以外はGENERIC_READ
     const D3D12_RESOURCE_STATES initialState = (heapType == D3D12_HEAP_TYPE_READBACK)
@@ -98,6 +100,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceFactory::CreateTextureResource(
     D3D12_RESOURCE_STATES initialState,
     const D3D12_CLEAR_VALUE* clearValue)
 {
+    CORE_PROFILE_CREATE_RESOURCE("CreateTexture", device, desc);
     D3D12_HEAP_PROPERTIES heapProperties {};
     heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
     heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;

@@ -5,6 +5,7 @@
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/Light/LightManager.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Graphics/RHI/Resource/UavTexture.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Shader/ShaderCompiler.h"
@@ -373,6 +374,7 @@ namespace CoreEngine
                 kCoeffStride * kSkyIrradianceSHCoeffCount, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
 
             Microsoft::WRL::ComPtr<ID3D12Resource> shBuffer;
+            CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device, bufferDesc);
             if (FAILED(device->CreateCommittedResource(
                     &heapProps, D3D12_HEAP_FLAG_NONE, &bufferDesc,
                     D3D12_RESOURCE_STATE_UNORDERED_ACCESS, nullptr,

@@ -14,6 +14,8 @@
 #include "GameObject/GameObjectManager.h"
 #include "EngineSystem/Startup/StartupSequence.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
+#include <format>
 #include <thread>
 
 
@@ -227,6 +229,7 @@ namespace CoreEngine
     }
 
     bool SceneManager::DoChangeScene(const std::string& name, std::shared_ptr<const SceneSnapshot> snapshot) {
+        CORE_PROFILE_ZONE("SceneManager::DoChangeScene");
         if (!BeginSceneLoad(name, std::move(snapshot))) {
             return false;
         }
@@ -238,6 +241,7 @@ namespace CoreEngine
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
         }
+        CORE_PROFILE_EVENT("シーン", std::format("1 フレームの中で読み切った（{}）", name));
         return true;
     }
 
@@ -258,6 +262,7 @@ namespace CoreEngine
         loadSequence_->Add("旧シーンの解放", [this] { ReleaseCurrentScene(); });
         pendingScene_->BuildLoadTasks(*loadSequence_, engine_);
         loadSequence_->Add("シーンの登録", [this] { AttachPendingScene(); });
+        CORE_PROFILE_EVENT("シーン", std::format("読み始めた（{}）", name));
         return true;
     }
 
@@ -269,6 +274,7 @@ namespace CoreEngine
         const StartupTaskResult result = loadSequence_->Step();
         if (!loadSequence_->HasNext()) {
             loadSequence_.reset();
+            CORE_PROFILE_EVENT("シーン", std::format("読み終えた（{}）", currentSceneName_));
         }
         return result;
     }

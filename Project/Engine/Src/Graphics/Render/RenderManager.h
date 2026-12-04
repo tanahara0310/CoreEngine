@@ -16,6 +16,7 @@
 namespace CoreEngine {
     class Camera;
     class FrameViews;
+    class GpuTimestampProfiler;
     struct ViewInfo;
 }
 
@@ -62,7 +63,9 @@ namespace CoreEngine
     // 省略時は GameView（RenderGraph を経由しないレガシー呼び出し向け）。
 
     /// @brief G-Bufferパスのみ描画（不透明 Model / SkinnedModel を蓄積）
-    void DrawGBufferPass(ID3D12GraphicsCommandList* cmdList, RenderViewType viewType = RenderViewType::GameView);
+    /// @param profiler モデルの種類ごとの時間を測る計測器（nullptr なら Tracy の区間と PIX マーカーだけ）
+    void DrawGBufferPass(ID3D12GraphicsCommandList* cmdList, RenderViewType viewType = RenderViewType::GameView,
+        GpuTimestampProfiler* profiler = nullptr);
 
     /// @brief 通常 RenderItem キューのみ描画する
     void DrawMainQueuePass(ID3D12GraphicsCommandList* cmdList, RenderViewType viewType = RenderViewType::GameView);

@@ -33,6 +33,50 @@
 #include "Externals/tracy/public/tracy/Tracy.hpp"
 #pragma warning(pop)
 
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <string>
+#include <string_view>
+
+namespace CoreEngine::ProfileDetail
+{
+    /// @brief 出来事のメッセージの色（0xRRGGBB）
+    inline constexpr uint32_t kEventColor = 0x58A6FF;
+
+    /// @brief 区間の文へ「label=value」の 1 行を足す（記録していない区間では何もしない）
+    inline void AddZoneLine(tracy::ScopedZone& zone, const char* label, std::string_view value)
+    {
+        if (!zone.IsActive()) {
+            return;
+        }
+        std::string line(label);
+        line += '=';
+        line.append(value.data(), value.size());
+        zone.Text(line.data(), line.size());
+    }
+
+    /// @brief 区間の文へ「label=数」の 1 行を足す
+    inline void AddZoneCount(tracy::ScopedZone& zone, const char* label, uint64_t value)
+    {
+        if (!zone.IsActive()) {
+            return;
+        }
+        char digits[24];
+        const int length = std::snprintf(digits, sizeof(digits), "%llu", static_cast<unsigned long long>(value));
+        AddZoneLine(zone, label, std::string_view(digits, static_cast<size_t>((std::max)(length, 0))));
+    }
+
+    /// @brief 「group: text」を重さ Info・出来事の色のメッセージとして送る
+    inline void SendEvent(std::string_view group, std::string_view text)
+    {
+        std::string message(group);
+        message += ": ";
+        message.append(text.data(), text.size());
+        TracyMessageC(message.data(), message.size(), kEventColor);
+    }
+}
+
 #define CORE_PROFILE_CONCAT_INNER(a, b) a##b
 #define CORE_PROFILE_CONCAT(a, b) CORE_PROFILE_CONCAT_INNER(a, b)
 
@@ -42,6 +86,35 @@
 /// @brief CORE_PROFILE_ZONE の、名前が実行時に決まる版（const char*。区間の間だけ生きていればよい）
 #define CORE_PROFILE_ZONE_TRANSIENT(name) \
     ZoneTransientN(CORE_PROFILE_CONCAT(coreProfileZone_, __LINE__), (name), true)
+
+/// @brief CORE_PROFILE_ZONE の、区間を変数 var で指せる版（CORE_PROFILE_ZONE_COUNT・CORE_PROFILE_ZONE_TEXT で使う）
+#define CORE_PROFILE_ZONE_NAMED(var, name) ZoneNamedN(var, name, true)
+
+/// @brief CORE_PROFILE_ZONE_TRANSIENT の、区間を変数 var で指せる版
+#define CORE_PROFILE_ZONE_TRANSIENT_NAMED(var, name) ZoneTransientN(var, (name), true)
+
+/// @brief 区間 var の文へ「label=数」の 1 行を足す（記録している間だけ。label は文字列リテラル）
+#define CORE_PROFILE_ZONE_COUNT(var, label, value) \
+    ::CoreEngine::ProfileDetail::AddZoneCount((var), (label), static_cast<uint64_t>(value))
+
+/// @brief 区間 var の文へ「label=文字列」の 1 行を足す（記録している間だけ）
+#define CORE_PROFILE_ZONE_TEXT(var, label, text) \
+    ::CoreEngine::ProfileDetail::AddZoneLine((var), (label), (text))
+
+/// @brief 出来事を「group: text」で Tracy の時間軸へ残す（つないでいる間だけ text を作る）
+#define CORE_PROFILE_EVENT(group, text)                                   \
+    do {                                                                  \
+        if (TracyIsConnected) {                                           \
+            ::CoreEngine::ProfileDetail::SendEvent((group), (text));      \
+        }                                                                 \
+    } while (0)
+
+/// @brief 記録の情報（版・構成など）を残す。つなぎ直しても毎回届く
+#define CORE_PROFILE_APP_INFO(text) \
+    do {                                                                  \
+        const std::string_view coreProfileAppInfo_(text);                 \
+        TracyAppInfo(coreProfileAppInfo_.data(), coreProfileAppInfo_.size()); \
+    } while (0)
 
 /// @brief 1 フレームの区切り（Present の後で 1 回）
 #define CORE_PROFILE_FRAME() FrameMark
@@ -62,6 +135,12 @@
 
 #define CORE_PROFILE_ZONE(name) ((void)0)
 #define CORE_PROFILE_ZONE_TRANSIENT(name) ((void)0)
+#define CORE_PROFILE_ZONE_NAMED(var, name) ((void)0)
+#define CORE_PROFILE_ZONE_TRANSIENT_NAMED(var, name) ((void)0)
+#define CORE_PROFILE_ZONE_COUNT(var, label, value) ((void)sizeof(value))
+#define CORE_PROFILE_ZONE_TEXT(var, label, text) ((void)sizeof(text))
+#define CORE_PROFILE_EVENT(group, text) ((void)sizeof(text))
+#define CORE_PROFILE_APP_INFO(text) ((void)sizeof(text))
 #define CORE_PROFILE_FRAME() ((void)0)
 #define CORE_PROFILE_MESSAGE(text, size) ((void)0)
 #define CORE_PROFILE_LOG(severity, text, size) ((void)0)
