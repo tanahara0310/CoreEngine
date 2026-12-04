@@ -11,13 +11,15 @@
 namespace CoreEngine::Profiler
 {
     class EventTrack;
+    class FrameImageCache;
 
     class FrameStripView
     {
     public:
         /// @brief 帯を描き、クリック・ドラッグ・ホイールで選んだフレームと範囲と帯の位置を view へ書く
         /// @param live 受け取りの最中なら true（「最新へ」のボタンを出す）
-        void Draw(const FrameSnapshot& frames, const EventTrack& events, const FrameFilter& filter, ViewState& view, bool live);
+        /// @param images 棒に重ねたときの吹き出しに出す画面写真
+        void Draw(const FrameSnapshot& frames, const EventTrack& events, const FrameFilter& filter, ViewState& view, bool live, FrameImageCache& images);
 
     private:
         void DrawHeader(const FrameSnapshot& frames, ViewState& view, bool live);
@@ -34,5 +36,6 @@ namespace CoreEngine::Profiler
         size_t dragCurrent_ = 0;        ///< ドラッグの今のフレーム
         float dragStartX_ = 0.0f;
         bool barsPressed_ = false;      ///< 棒の上で押した（離したときにクリックかドラッグかを決める）
+        FrameImageCache* images_ = nullptr; ///< Draw の間だけ指す
     };
 }

@@ -5,11 +5,13 @@
 #include "Capture/EventTrack.h"
 #include "Capture/FrameFilter.h"
 #include "Capture/FrameSnapshot.h"
+#include "Capture/PlotTrack.h"
 #include "Capture/RangeAnalysis.h"
 #include "Capture/RecordInfo.h"
 #include "Capture/SourceInfoCache.h"
 #include "Capture/UpdateTree.h"
 #include "View/CompareView.h"
+#include "View/FrameImageCache.h"
 #include "View/FrameStripView.h"
 #include "View/HeavyFramesView.h"
 #include "View/LogView.h"
@@ -117,6 +119,8 @@ namespace CoreEngine::Profiler
         SourceInfoCache sources_;
         FrameSnapshot frames_;
         EventTrack events_;
+        PlotTrack plots_;
+        FrameImageCache images_;
         FrameFilter filter_;
         ViewState view_;
         FrameStripView frameStrip_;
@@ -129,6 +133,7 @@ namespace CoreEngine::Profiler
         CompareView compareView_;
         RangeAnalysis analysis_;
         std::vector<Diagnosis> diagnosis_;
+        PlotSummary plotSummary_;
         RecordInfo recordInfo_;
         std::string analysisRange_;   ///< 数えた範囲の言葉
         bool analysisValid_ = false;

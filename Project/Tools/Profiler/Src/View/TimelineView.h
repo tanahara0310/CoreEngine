@@ -15,6 +15,7 @@ namespace CoreEngine::Profiler
 {
     class EventTrack;
     class FrameSnapshot;
+    class PlotTrack;
     class SourceInfoCache;
     struct ProfileEvent;
 
@@ -27,8 +28,8 @@ namespace CoreEngine::Profiler
         /// @brief 鍵をかけた受け取り役から、見ている範囲に入る区間を写す
         void Update(const tracy::Worker& worker, const FrameSnapshot& frames, SourceInfoCache& sources, const ViewState& view);
 
-        /// @brief タイムラインを描き、拡大・移動・選んだ区間を view へ書く
-        void Draw(const FrameSnapshot& frames, const SourceInfoCache& sources, const EventTrack& events, ViewState& view);
+        /// @brief タイムラインを描き、拡大・移動・選んだ区間を view へ書く。GPU の行の下に、たためるグラフの行を描く
+        void Draw(const FrameSnapshot& frames, const SourceInfoCache& sources, const EventTrack& events, const PlotTrack& plots, ViewState& view);
 
     private:
         /// @brief 行（スレッドか GPU のキュー 1 つ）
@@ -106,5 +107,7 @@ namespace CoreEngine::Profiler
         int16_t hoverSrcloc_ = 0;
         bool hoverGpu_ = false;
         bool hasHover_ = false;
+
+        bool plotsOpen_ = false;    ///< グラフの行を開いている
     };
 }

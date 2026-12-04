@@ -3,6 +3,7 @@
 #include "Capture/EventTrack.h"
 #include "Text/TextFormat.h"
 #include "View/DrawHelpers.h"
+#include "View/FrameImageCache.h"
 
 #include <imgui.h>
 
@@ -82,8 +83,9 @@ namespace CoreEngine::Profiler
         }
     }
 
-    void FrameStripView::Draw(const FrameSnapshot& frames, const EventTrack& events, const FrameFilter& filter, ViewState& view, bool live)
+    void FrameStripView::Draw(const FrameSnapshot& frames, const EventTrack& events, const FrameFilter& filter, ViewState& view, bool live, FrameImageCache& images)
     {
+        images_ = &images;
         DrawHeader(frames, view, live);
         if (frames.Count() == 0) {
             ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
@@ -623,6 +625,9 @@ namespace CoreEngine::Profiler
             if (ImGui::BeginTooltip()) {
                 ImGui::Text("フレーム %s　%s ms", Text::FormatCount(frames.Number(index)).c_str(),
                     Text::FormatMs(static_cast<double>(frame.Duration())).c_str());
+                if (images_) {
+                    images_->Image(index, ImGui::GetTextLineHeight() * 16.0f);
+                }
                 ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
                 if (frame.wait >= 0) {
                     ImGui::Text("仕事 %s ms・待ち %s ms", Text::FormatMs(static_cast<double>(frame.Work())).c_str(),

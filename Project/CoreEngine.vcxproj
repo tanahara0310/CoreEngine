@@ -472,6 +472,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\RHI\Debug\GpuTimestampProfiler.cpp" />
     <ClCompile Include="Engine\Src\Diagnostics\GpuTimingStatsCollector.cpp" />
     <ClCompile Include="Engine\Src\Diagnostics\SpikeRecorder.cpp" />
+    <ClCompile Include="Engine\Src\Diagnostics\FrameImageCapture.cpp" />
+    <ClCompile Include="Engine\Src\Diagnostics\ProfilePlots.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Barrier\BarrierBatch.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\GpuResource.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Material\MaterialInstance.cpp" />
@@ -1771,6 +1773,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\RHI\Debug\GpuTimestampProfiler.h" />
     <ClInclude Include="Engine\Src\Diagnostics\GpuTimingStatsCollector.h" />
     <ClInclude Include="Engine\Src\Diagnostics\SpikeRecorder.h" />
+    <ClInclude Include="Engine\Src\Diagnostics\FrameImageCapture.h" />
+    <ClInclude Include="Engine\Src\Diagnostics\ProfilePlots.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\IResizable.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Barrier\BarrierBatch.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\GpuResource.h" />

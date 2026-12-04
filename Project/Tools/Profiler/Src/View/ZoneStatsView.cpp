@@ -426,8 +426,9 @@ namespace CoreEngine::Profiler
         distribution_ = std::move(distribution);
     }
 
-    void ZoneStatsView::Draw(const FrameSnapshot& frames, const EventTrack& events, ViewState& view)
+    void ZoneStatsView::Draw(const FrameSnapshot& frames, const EventTrack& events, ViewState& view, const PlotTrack& plots)
     {
+        plots_ = &plots;
         if (needsSort_) {
             SortRows(cpuRows_);
             SortRows(gpuRows_);
@@ -761,6 +762,39 @@ namespace CoreEngine::Profiler
             return;
         }
 
+        const PlotSeries* overlay = nullptr;
+        if (plots_ && !plots_->Series().empty()) {
+            overlay = overlay_.empty() ? nullptr : plots_->Find(overlay_);
+            ImGui::SetNextItemWidth(ImGui::GetTextLineHeight() * 16.0f);
+            const std::string preview = overlay ? "右の軸：" + overlay->name : std::string("右の軸に重ねる：なし");
+            if (ImGui::BeginCombo("##trendOverlay", preview.c_str())) {
+                if (ImGui::Selectable("なし", overlay == nullptr)) {
+                    overlay_.clear();
+                }
+                for (const PlotSeries& s : plots_->Series()) {
+                    if (ImGui::Selectable(s.name.c_str(), overlay_ == s.name)) {
+                        overlay_ = s.name;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("エンジンが送ったグラフの行を 1 本、フレームの終わりの値で右の軸に重ねます。");
+            overlay = overlay_.empty() ? nullptr : plots_->Find(overlay_);
+        }
+        const double overlayScale = overlay && overlay->bytes ? 1.0 / (1024.0 * 1024.0) : 1.0;
+        if (overlay) {
+            overlayY_.assign(static_cast<size_t>(count), std::nan(""));
+            for (int k = 0; k < count; ++k) {
+                const size_t frame = distribution.trendFirst + static_cast<size_t>(k);
+                if (frame >= frames.Count()) {
+                    break;
+                }
+                if (const std::optional<double> value = overlay->ValueAt(frames.At(frame).end)) {
+                    overlayY_[static_cast<size_t>(k)] = *value * overlayScale;
+                }
+            }
+        }
+
         ImPlot::PushStyleColor(ImPlotCol_PlotBg, Theme::kField);
         ImPlot::PushStyleColor(ImPlotCol_FrameBg, Theme::WithAlpha(Theme::kField, 0.0f));
         const ImPlotFlags plotFlags = ImPlotFlags_NoLegend | ImPlotFlags_NoMenus | ImPlotFlags_NoBoxSelect | ImPlotFlags_NoMouseText;
@@ -768,6 +802,10 @@ namespace CoreEngine::Profiler
             ImPlot::SetupAxes(nullptr, nullptr, ImPlotAxisFlags_AutoFit | ImPlotAxisFlags_NoMenus, ImPlotAxisFlags_AutoFit | ImPlotAxisFlags_NoMenus);
             ImPlot::SetupAxisFormat(ImAxis_X1, "%.0f");
             ImPlot::SetupAxisFormat(ImAxis_Y1, "%g ms");
+            if (overlay) {
+                ImPlot::SetupAxis(ImAxis_Y2, nullptr, ImPlotAxisFlags_AuxDefault | ImPlotAxisFlags_AutoFit | ImPlotAxisFlags_NoMenus);
+                ImPlot::SetupAxisFormat(ImAxis_Y2, overlay->bytes ? "%g MB" : "%g");
+            }
 
             // 出来事の縦の線（群ごとに色を分ける）
             const double firstX = distribution.trendX.front();
@@ -812,6 +850,14 @@ namespace CoreEngine::Profiler
             line.LineColor = distribution.gpu ? ZoneKindColor(ZoneKind::Render) : Theme::kAccentHover;
             line.Flags = ImPlotLineFlags_SkipNaN;
             ImPlot::PlotLine("##trend", distribution.trendX.data(), distribution.trendY.data(), count, line);
+            if (overlay) {
+                ImPlot::SetAxes(ImAxis_X1, ImAxis_Y2);
+                ImPlotSpec overlayLine;
+                overlayLine.LineColor = Theme::WithAlpha(Draw::PlotColor(overlay->group), 0.9f);
+                overlayLine.Flags = ImPlotLineFlags_SkipNaN;
+                ImPlot::PlotLine("##overlay", distribution.trendX.data(), overlayY_.data(), count, overlayLine);
+                ImPlot::SetAxes(ImAxis_X1, ImAxis_Y1);
+            }
 
             if (ImPlot::IsPlotHovered()) {
                 const ImPlotPoint mouse = ImPlot::GetPlotMousePos();
@@ -825,6 +871,11 @@ namespace CoreEngine::Profiler
                     ImGui::TextColored(Theme::kTextDim, "数えていないフレーム");
                 } else {
                     ImGui::Text("%s ms", Text::FormatMs(distribution.trendY[k] * 1'000'000.0).c_str());
+                }
+                if (overlay && frame < frames.Count()) {
+                    if (const std::optional<double> value = overlay->ValueAt(frames.At(frame).end)) {
+                        ImGui::TextColored(Draw::PlotColor(overlay->group), "%s: %s", overlay->name.c_str(), FormatPlotValue(*overlay, *value).c_str());
+                    }
                 }
                 for (const ProfileEvent& event : events.Events()) {
                     if (event.frame == frame) {

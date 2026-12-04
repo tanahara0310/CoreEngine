@@ -4,6 +4,7 @@
 #include "Capture/CompareData.h"
 #include "Capture/EventTrack.h"
 #include "Capture/FrameSnapshot.h"
+#include "Capture/PlotTrack.h"
 #include "Capture/RangeAnalysis.h"
 #include "Capture/RecordInfo.h"
 #include "Capture/ReportWriter.h"
@@ -127,6 +128,7 @@ namespace CoreEngine::Profiler::CommandLine
             std::string reportOut;             ///< --capture と一緒の --report
             RangeSpec range;
             bool whole = false;                ///< --whole（記録の全部を範囲にする）
+            bool frameImages = false;          ///< --frame-images（受け取る間、画面写真を撮らせる）
             std::string address = "127.0.0.1";
             int port = 8086;
         };
@@ -228,6 +230,8 @@ namespace CoreEngine::Profiler::CommandLine
                     options.range.includeLoading = true;
                 } else if (argument == L"--whole") {
                     options.whole = true;
+                } else if (argument == L"--frame-images") {
+                    options.frameImages = true;
                 } else if (argument == L"--connect") {
                     const std::optional<std::string> endpoint = value(i, L"--connect");
                     if (!endpoint) {
@@ -281,7 +285,7 @@ namespace CoreEngine::Profiler::CommandLine
         {
             console.Line("使い方:");
             console.Line("  CoreEngineProfiler.exe --report 記録.tracy [--from 10s] [--to 70s] [--whole] [--include-loading] [--out 集計.md]");
-            console.Line("  CoreEngineProfiler.exe --capture 75 --out 記録.tracy [--report 集計.md] [--connect 127.0.0.1:8086]");
+            console.Line("  CoreEngineProfiler.exe --capture 75 --out 記録.tracy [--report 集計.md] [--frame-images] [--connect 127.0.0.1:8086]");
             console.Line("  CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--from 10s] [--to 70s] [--whole] [--include-loading] [--out 比較.md]");
             console.Line("範囲の既定は、最初の読み込みが終わった次のフレームから記録の終わりまで。--whole で記録の全部、--from と --to で記録の始まりからの秒。");
         }
@@ -351,13 +355,17 @@ namespace CoreEngine::Profiler::CommandLine
             std::vector<ZoneStatRow> gpu;
             CountZoneStats(record, frames, filter, ZoneStatsOptions{}, cpu, gpu);
             const RecordInfo info = ReadRecordInfo(record, events, frames);
-            const std::vector<Diagnosis> diagnosis = Diagnose(analysis.summary, filter, info);
+            PlotTrack plots;
+            plots.Update(record);
+            const PlotSummary plotSummary = SummarizePlots(plots, frames, filter);
+            const std::vector<Diagnosis> diagnosis = Diagnose(analysis.summary, filter, info, plotSummary);
 
             ReportInput input;
             input.source = source;
             input.info = &info;
             input.rangeText = FilterRangeText(frames, filter, record.GetFirstTime());
             input.summary = &analysis.summary;
+            input.plots = &plotSummary;
             input.diagnosis = &diagnosis;
             input.cpu = &cpu;
             input.gpu = &gpu;
@@ -380,6 +388,26 @@ namespace CoreEngine::Profiler::CommandLine
             auto lock = worker.ObtainLockForMainThread();
             const tracy::FrameData* frames = worker.GetFramesBase();
             return frames ? worker.GetFrameCount(*frames) : 0;
+        }
+
+        uint64_t FrameImageCount(tracy::Worker& worker)
+        {
+            auto lock = worker.ObtainLockForMainThread();
+            return worker.GetFrameImages().size();
+        }
+
+        /// @brief つないだ相手の Tracy のパラメータ「画面写真を撮る」が届いていれば入れる
+        /// @return 入れたら true（まだ届いていなければ false）
+        bool TryEnableFrameImages(Console& console, tracy::Worker& worker)
+        {
+            auto lock = worker.ObtainLockForMainThread();
+            const std::optional<size_t> index = FindParameterIndex(worker, kFrameImageParameter);
+            if (!index) {
+                return false;
+            }
+            worker.SetParameter(*index, 1);
+            console.Line("画面写真を撮ります。");
+            return true;
         }
 
         int RunCapture(Console& console, const Options& options)
@@ -409,10 +437,14 @@ namespace CoreEngine::Profiler::CommandLine
             }
 
             console.Line(std::format("つながりました（{}）。{:g} 秒受け取ります。", worker->GetCaptureProgram(), options.captureSeconds));
+            bool frameImagesOn = false;
             const auto start = std::chrono::steady_clock::now();
             double nextProgress = 10.0;
             for (;;) {
                 const double elapsed = SecondsSince(start);
+                if (options.frameImages && !frameImagesOn) {
+                    frameImagesOn = TryEnableFrameImages(console, *worker);
+                }
                 if (elapsed >= options.captureSeconds) {
                     break;
                 }
@@ -430,6 +462,9 @@ namespace CoreEngine::Profiler::CommandLine
                 }
                 std::this_thread::sleep_for(std::chrono::milliseconds(50));
             }
+            if (options.frameImages && !frameImagesOn) {
+                console.Line("相手に「画面写真を撮る」が届きませんでした（v0.133.0 からのエディタにあります）。写真なしで受け取りました。");
+            }
             worker->Disconnect();
             const auto disconnectStart = std::chrono::steady_clock::now();
             while (worker->IsConnected() && SecondsSince(disconnectStart) < 10.0) {
@@ -440,7 +475,9 @@ namespace CoreEngine::Profiler::CommandLine
                 console.Line("記録を保存できませんでした: " + options.out);
                 return kWriteFailed;
             }
-            console.Line(std::format("記録を保存しました: {}（{} フレーム）", options.out, Text::FormatCount(FrameCount(*worker))));
+            const uint64_t images = FrameImageCount(*worker);
+            console.Line(std::format("記録を保存しました: {}（{} フレーム{}）", options.out, Text::FormatCount(FrameCount(*worker)),
+                images > 0 ? std::format("・写真 {} 枚", Text::FormatCount(images)) : std::string()));
 
             if (options.reportOut.empty()) {
                 return kSuccess;
@@ -464,9 +501,11 @@ namespace CoreEngine::Profiler::CommandLine
             SourceInfoCache sources;
             CopyWholeRecord(record, frames, events, sources);
             const FrameFilter filter = MakeFilter(record, frames, events, spec);
+            PlotTrack plots;
+            plots.Update(record);
             CompareSide side;
             side.label = std::string(Text::FileName(path));
-            BuildCompareSide(record, frames, sources, events, filter, side);
+            BuildCompareSide(record, frames, sources, events, plots, filter, side);
             return side;
         }
 

@@ -5,6 +5,7 @@
 #include "Editor/ImGui/EditorTheme.h"
 #include "Text/TextFormat.h"
 #include "View/DrawHelpers.h"
+#include "View/FrameImageCache.h"
 
 #include <imgui.h>
 
@@ -20,6 +21,7 @@ namespace CoreEngine::Profiler
         enum Column : int
         {
             kColumnFrame,
+            kColumnImage,
             kColumnTime,
             kColumnDuration,
             kColumnDiff,
@@ -85,7 +87,7 @@ namespace CoreEngine::Profiler
         });
     }
 
-    void HeavyFramesView::Draw(const RangeAnalysis& analysis, const FrameSnapshot& frames, const std::string& rangeText, ViewState& view)
+    void HeavyFramesView::Draw(const RangeAnalysis& analysis, const FrameSnapshot& frames, const std::string& rangeText, ViewState& view, FrameImageCache& images)
     {
         const FrameSummary& summary = analysis.summary;
         ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
@@ -107,7 +109,10 @@ namespace CoreEngine::Profiler
         }
         const float em = ImGui::GetTextLineHeight();
         ImGui::TableSetupScrollFreeze(0, 1);
+        const bool withImages = images.HasImages();
+        const float imageWidth = em * 6.4f;
         ImGui::TableSetupColumn("フレーム", ImGuiTableColumnFlags_PreferSortDescending, em * 5.0f, kColumnFrame);
+        ImGui::TableSetupColumn("写真", ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_NoResize, imageWidth, kColumnImage);
         ImGui::TableSetupColumn("時刻", ImGuiTableColumnFlags_PreferSortDescending, em * 4.5f, kColumnTime);
         ImGui::TableSetupColumn("時間（ms）", ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending, em * 7.0f, kColumnDuration);
         ImGui::TableSetupColumn("いつもとの差", ImGuiTableColumnFlags_PreferSortDescending, em * 9.0f, kColumnDiff);
@@ -116,6 +121,7 @@ namespace CoreEngine::Profiler
         ImGui::TableSetupColumn("いちばん長かった区間", ImGuiTableColumnFlags_PreferSortDescending, em * 19.0f, kColumnZone);
         ImGui::TableSetupColumn("いちばん長かった GPU のパス", ImGuiTableColumnFlags_PreferSortDescending, em * 18.0f, kColumnGpu);
         ImGui::TableSetupColumn("出来事", ImGuiTableColumnFlags_PreferSortDescending | ImGuiTableColumnFlags_WidthStretch, 0.0f, kColumnEvents);
+        ImGui::TableSetColumnEnabled(kColumnImage, withImages);
         ImGui::TableHeadersRow();
 
         if (ImGuiTableSortSpecs* specs = ImGui::TableGetSortSpecs(); specs && specs->SpecsCount > 0) {
@@ -143,6 +149,12 @@ namespace CoreEngine::Profiler
                     if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
                         view.tab = ViewTab::Timeline;
                         view.tabRequested = true;
+                    }
+                }
+
+                if (withImages && ImGui::TableSetColumnIndex(kColumnImage)) {
+                    if (!images.Image(heavy.frame, imageWidth)) {
+                        ImGui::Dummy(ImVec2(imageWidth, imageWidth * FrameImageCache::kHeight / FrameImageCache::kWidth));
                     }
                 }
 

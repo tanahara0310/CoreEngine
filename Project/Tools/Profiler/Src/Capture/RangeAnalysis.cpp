@@ -194,7 +194,7 @@ namespace CoreEngine::Profiler
         }
     }
 
-    std::vector<Diagnosis> Diagnose(const FrameSummary& summary, const FrameFilter& filter, const RecordInfo& info)
+    std::vector<Diagnosis> Diagnose(const FrameSummary& summary, const FrameFilter& filter, const RecordInfo& info, const PlotSummary& plots)
     {
         std::vector<Diagnosis> out;
         if (summary.waitFrames > 0 && summary.workMedian > 0.0 && summary.waitMedian > summary.workMedian) {
@@ -203,9 +203,20 @@ namespace CoreEngine::Profiler
                 std::format("メインスレッドの待ちの中央値 {} ms が、仕事の中央値 {} ms より長いフレームの並びです。CPU の処理を速くしてもフレームは縮みません。GPU のパスを見てください。",
                     Text::FormatMs(summary.waitMedian), Text::FormatMs(summary.workMedian)) });
         }
-        if (summary.counted > 0) {
+        if (plots.hasForeground && plots.BackgroundFrames() > 0) {
+            out.push_back(Diagnosis{ DiagnosisLevel::Warning,
+                std::format("エディタが背面だった時間がある（{} フレーム）", Text::FormatCount(plots.BackgroundFrames())),
+                std::format("数えるフレームのうち {} フレーム（{:.0f} %）は、エディタの窓が前面ではありませんでした。背面のエディタは CPU が最大 3 倍遅く出ます。タイムラインのグラフの行「窓: 前面」で、いつ背面だったかを見られます。",
+                    Text::FormatCount(plots.BackgroundFrames()), (1.0 - plots.ForegroundShare()) * 100.0) });
+        } else if (!plots.hasForeground && summary.counted > 0) {
             out.push_back(Diagnosis{ DiagnosisLevel::Note, "前面かどうかは分からない記録",
                 "この記録には、エディタが前面だったかの印がありません。背面のエディタは CPU が最大 3 倍遅く出ます。測るときはエディタを前面に置きます。" });
+        }
+        if (plots.hasMemoryClock && plots.memoryClockChanges > 0) {
+            out.push_back(Diagnosis{ DiagnosisLevel::Warning,
+                std::format("GPU のメモリのクロックが {} 回切り替わった（{:.0f}〜{:.0f} MHz）", plots.memoryClockChanges, plots.memoryClockMin,
+                    plots.memoryClockMax),
+                "数える範囲の中で GPU のメモリのクロックが変わりました。GPU の時間はクロックで変わります。タイムラインのグラフの行「GPU: メモリのクロック（MHz）」で、いつ変わったかを見られます。比べるときは、クロックが同じ所どうしで比べます。" });
         }
         if (summary.spikes > 0) {
             out.push_back(Diagnosis{ DiagnosisLevel::Warning,

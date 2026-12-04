@@ -51,7 +51,8 @@ namespace CoreEngine::Profiler
             || name == "SceneManager::DoChangeScene" || name == "ScriptSubsystem::ReloadScripts") {
             return ZoneKind::Load;
         }
-        if (fileName == "DebugSubsystem.cpp" || fileName == "SpikeRecorder.cpp" || HasFolder(file, "Editor")) {
+        if (fileName == "DebugSubsystem.cpp" || fileName == "SpikeRecorder.cpp" || fileName == "ProfilePlots.cpp" || fileName == "FrameImageCapture.cpp"
+            || HasFolder(file, "Editor")) {
             return ZoneKind::Editor;
         }
         if (fileName == "EngineSystem.cpp") {

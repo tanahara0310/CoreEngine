@@ -2,6 +2,7 @@
 
 #include "Capture/CaptureSession.h"
 #include "Capture/CompareData.h"
+#include "Capture/PlotTrack.h"
 #include "Capture/EventTrack.h"
 #include "Capture/FrameSnapshot.h"
 #include "Capture/SourceInfoCache.h"
@@ -46,7 +47,7 @@ namespace CoreEngine::Profiler
         /// @brief 鍵をかけた受け取り役から、今の記録の側を数える（範囲が変わったときと、受け取りの最中は一定の間隔で）
         /// @param label 記録のファイル名か「受け取った記録」
         void UpdateCurrent(const tracy::Worker& worker, FrameSnapshot& frames, SourceInfoCache& sources, const EventTrack& events,
-            const FrameFilter& filter, const std::string& label, bool live, double now);
+            const PlotTrack& plots, const FrameFilter& filter, const std::string& label, bool live, double now);
 
         /// @brief タブの中身を描く
         /// @param openRequested 「比べる記録を開く…」を押したら true にする
@@ -72,6 +73,7 @@ namespace CoreEngine::Profiler
         FrameSnapshot frames_;
         EventTrack events_;
         SourceInfoCache sources_;
+        PlotTrack plots_;
         uint64_t seenGeneration_ = 0;
         bool copied_ = false;
         std::string fileName_;

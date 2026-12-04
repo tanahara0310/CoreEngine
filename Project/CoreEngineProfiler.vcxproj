@@ -124,6 +124,7 @@
     <ClCompile Include="Tools\Profiler\Src\Capture\CompareData.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\EventTrack.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\FrameSnapshot.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\Capture\PlotTrack.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\RangeAnalysis.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\RecordInfo.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\ReportWriter.cpp" />
@@ -135,6 +136,7 @@
     <ClCompile Include="Tools\Profiler\Src\Text\TextFormat.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Text\ZoneDescriptions.cpp" />
     <ClCompile Include="Tools\Profiler\Src\View\CompareView.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\View\FrameImageCache.cpp" />
     <ClCompile Include="Tools\Profiler\Src\View\FrameStripView.cpp" />
     <ClCompile Include="Tools\Profiler\Src\View\HeavyFramesView.cpp" />
     <ClCompile Include="Tools\Profiler\Src\View\LogView.cpp" />
@@ -152,6 +154,7 @@
     <ClInclude Include="Tools\Profiler\Src\Capture\EventTrack.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\FrameFilter.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\FrameSnapshot.h" />
+    <ClInclude Include="Tools\Profiler\Src\Capture\PlotTrack.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\RangeAnalysis.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\RecordInfo.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\ReportWriter.h" />
@@ -165,6 +168,7 @@
     <ClInclude Include="Tools\Profiler\Src\Text\ZoneDescriptions.h" />
     <ClInclude Include="Tools\Profiler\Src\View\CompareView.h" />
     <ClInclude Include="Tools\Profiler\Src\View\DrawHelpers.h" />
+    <ClInclude Include="Tools\Profiler\Src\View\FrameImageCache.h" />
     <ClInclude Include="Tools\Profiler\Src\View\FrameStripView.h" />
     <ClInclude Include="Tools\Profiler\Src\View\HeavyFramesView.h" />
     <ClInclude Include="Tools\Profiler\Src\View\LogView.h" />

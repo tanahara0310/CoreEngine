@@ -43,6 +43,12 @@ namespace CoreEngine
         if (!owner_ || !resource) {
             return;
         }
+        const D3D12_RESOURCE_DESC desc = resource->GetDesc();
+        D3D12_HEAP_PROPERTIES heap{};
+        if (desc.Dimension == D3D12_RESOURCE_DIMENSION_BUFFER && SUCCEEDED(resource->GetHeapProperties(&heap, nullptr))
+            && heap.Type == D3D12_HEAP_TYPE_UPLOAD) {
+            owner_->uploadedBytes_.fetch_add(desc.Width, std::memory_order_relaxed);
+        }
         // ロックは BeginRecording から継続保持しているので、ここでの追加は安全。
         owner_->batches_[batchIndex_].keepAlive.push_back(std::move(resource));
     }

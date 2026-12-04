@@ -2,22 +2,26 @@
 
 #include "Capture/EventTrack.h"
 #include "Capture/SourceInfoCache.h"
+#include "Text/TextFormat.h"
 #include "TracyWorker.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <format>
 #include <map>
 #include <utility>
 
 namespace CoreEngine::Profiler
 {
     void BuildCompareSide(const tracy::Worker& worker, FrameSnapshot& frames, SourceInfoCache& sources, const EventTrack& events,
-        const FrameFilter& filter, CompareSide& side)
+        const PlotTrack& plots, const FrameFilter& filter, CompareSide& side)
     {
         side.info = ReadRecordInfo(worker, events, frames);
         side.rangeText = FilterRangeText(frames, filter, worker.GetFirstTime());
         RangeAnalysis analysis;
         AnalyzeRange(worker, frames, sources, events, filter, 0, analysis);
         side.summary = analysis.summary;
+        side.plots = SummarizePlots(plots, frames, filter);
         ZoneStatsOptions options;
         options.groupByName = true;
         CountZoneStats(worker, frames, filter, options, side.cpu, side.gpu);
@@ -64,5 +68,26 @@ namespace CoreEngine::Profiler
             return a.name < b.name;
         });
         return rows;
+    }
+
+    std::vector<std::string> CompareConditions(const CompareSide& before, const CompareSide& after)
+    {
+        std::vector<std::string> out = ConditionDifferences(before.info, after.info);
+        const PlotSummary& a = before.plots;
+        const PlotSummary& b = after.plots;
+        const auto differs = [](double x, double y, double tolerance) { return std::abs(x - y) > std::max(x, y) * tolerance; };
+        if (a.hasCoreClock && b.hasCoreClock && differs(a.coreClockMedian, b.coreClockMedian, kCoreClockTolerance)) {
+            out.push_back(std::format("GPU のコアのクロックの中央値が違う（前 {:.0f} MHz・後 {:.0f} MHz）", a.coreClockMedian, b.coreClockMedian));
+        }
+        if (a.hasMemoryClock && b.hasMemoryClock && differs(a.memoryClockMedian, b.memoryClockMedian, kMemoryClockTolerance)) {
+            out.push_back(std::format("GPU のメモリのクロックの中央値が違う（前 {:.0f} MHz・後 {:.0f} MHz）", a.memoryClockMedian, b.memoryClockMedian));
+        }
+        if (a.hasForeground && a.BackgroundFrames() > 0) {
+            out.push_back(std::format("前の記録にエディタが背面だったフレームがある（{} フレーム）", Text::FormatCount(a.BackgroundFrames())));
+        }
+        if (b.hasForeground && b.BackgroundFrames() > 0) {
+            out.push_back(std::format("後の記録にエディタが背面だったフレームがある（{} フレーム）", Text::FormatCount(b.BackgroundFrames())));
+        }
+        return out;
     }
 }

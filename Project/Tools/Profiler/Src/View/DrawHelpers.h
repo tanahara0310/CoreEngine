@@ -46,6 +46,30 @@ namespace CoreEngine::Profiler::Draw
         return Theme::FromSrgb(88, 166, 255);
     }
 
+    /// @brief グラフの行の群の色
+    inline ImVec4 PlotColor(std::string_view group)
+    {
+        if (group == "GPU") {
+            return Theme::FromSrgb(240, 140, 90);
+        }
+        if (group == "VRAM") {
+            return Theme::FromSrgb(186, 140, 230);
+        }
+        if (group == "転送") {
+            return Theme::FromSrgb(110, 190, 120);
+        }
+        if (group == "読み込み" || group == "TextureLoader" || group == "ModelLoader") {
+            return Theme::FromSrgb(226, 176, 74);
+        }
+        if (group == "窓") {
+            return Theme::FromSrgb(160, 160, 176);
+        }
+        if (group == "CPU") {
+            return Theme::FromSrgb(100, 200, 200);
+        }
+        return Theme::FromSrgb(88, 166, 255);
+    }
+
     /// @brief 読み込み中のフレームの斜線の下地と線の色
     inline ImU32 LoadingBase()
     {

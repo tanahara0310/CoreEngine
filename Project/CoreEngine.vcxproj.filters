@@ -793,6 +793,12 @@
     <ClCompile Include="Engine\Src\Diagnostics\SpikeRecorder.cpp">
       <Filter>Engine\Src\Diagnostics</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Diagnostics\FrameImageCapture.cpp">
+      <Filter>Engine\Src\Diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Diagnostics\ProfilePlots.cpp">
+      <Filter>Engine\Src\Diagnostics</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RHI\Barrier\BarrierBatch.cpp">
       <Filter>Engine\Src\Graphics\RHI\Barrier</Filter>
     </ClCompile>
@@ -3067,6 +3073,12 @@
       <Filter>Engine\Src\Diagnostics</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Diagnostics\SpikeRecorder.h">
+      <Filter>Engine\Src\Diagnostics</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Diagnostics\FrameImageCapture.h">
+      <Filter>Engine\Src\Diagnostics</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Diagnostics\ProfilePlots.h">
       <Filter>Engine\Src\Diagnostics</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RHI\IResizable.h">

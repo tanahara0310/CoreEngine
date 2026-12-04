@@ -5,7 +5,9 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 
 /// @file CaptureSession.h
@@ -13,6 +15,12 @@
 
 namespace CoreEngine::Profiler
 {
+    /// @brief エンジンが登録する Tracy のパラメータ「画面写真を撮る」（0 か 1）
+    inline constexpr std::string_view kFrameImageParameter = "画面写真を撮る";
+
+    /// @brief 鍵をかけた受け取り役から、名前で Tracy のパラメータの番号を引く（無ければ空）
+    std::optional<size_t> FindParameterIndex(const tracy::Worker& worker, std::string_view name);
+
     /// @brief 記録の今の状態
     enum class SessionState
     {
@@ -112,6 +120,14 @@ namespace CoreEngine::Profiler
         /// @brief 記録の要約を鍵をかけて写す
         /// @return 写せなかったら false
         bool ReadSummary(SessionSummary& out);
+
+        /// @brief つないで受け取っている相手の Tracy のパラメータ name の今の値を value へ入れる
+        /// @return 受け取りの最中で、相手がそのパラメータを登録していれば true
+        bool FindParameter(std::string_view name, int32_t& value);
+
+        /// @brief つないで受け取っている相手の Tracy のパラメータ name を value にする
+        /// @return 受け取りの最中で、相手がそのパラメータを登録していて送れたら true
+        bool SetParameter(std::string_view name, int32_t value);
 
     private:
         void ReleaseWorker();
