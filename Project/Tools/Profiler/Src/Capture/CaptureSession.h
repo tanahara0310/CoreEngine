@@ -43,6 +43,14 @@ namespace CoreEngine::Profiler
         uint64_t zoneCount = 0;
     };
 
+    /// @brief .tracy を開いて受け取り役を作る（読み終えるまで戻らない。path は UTF-8）
+    /// @return 開けなければ nullptr（理由は error に入る）
+    std::unique_ptr<tracy::Worker> LoadTraceFile(const std::string& path, std::string& error);
+
+    /// @brief 受け取り役の記録を .tracy へ書く（隣の .tmp へ書いて閉じてから、本来の名前へ付け替える。path は UTF-8）
+    /// @return 書けたら true
+    bool WriteTraceFile(tracy::Worker& worker, const std::string& path);
+
     class CaptureSession
     {
     public:
@@ -85,6 +93,9 @@ namespace CoreEngine::Profiler
         NoticeLevel NoticeLevelOf() const { return noticeLevel_; }
         void ClearNotice() { notice_.clear(); }
 
+        /// @brief 接続の帯の下へお知らせを出す
+        void SetNotice(NoticeLevel level, std::string text);
+
         /// @brief 鍵をかけて受け取り役の記録を読む
         /// @return 記録が無い・読み込み中・保存中のときは読まずに false
         template<class Func>
@@ -104,7 +115,6 @@ namespace CoreEngine::Profiler
 
     private:
         void ReleaseWorker();
-        void SetNotice(NoticeLevel level, std::string text);
         void FinishLoad();
         void FinishSave();
 

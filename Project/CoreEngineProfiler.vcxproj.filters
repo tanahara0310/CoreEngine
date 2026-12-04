@@ -4,16 +4,31 @@
     <ClCompile Include="Tools\Profiler\Src\main.cpp">
       <Filter>Tools\Profiler\Src</Filter>
     </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\App\CommandLine.cpp">
+      <Filter>Tools\Profiler\Src\App</Filter>
+    </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\App\ProfilerApp.cpp">
       <Filter>Tools\Profiler\Src\App</Filter>
     </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\Capture\CaptureSession.cpp">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\Capture\CompareData.cpp">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\Capture\EventTrack.cpp">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\Capture\FrameSnapshot.cpp">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\Capture\RangeAnalysis.cpp">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\Capture\RecordInfo.cpp">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\Capture\ReportWriter.cpp">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\Capture\SourceInfoCache.cpp">
@@ -25,6 +40,9 @@
     <ClCompile Include="Tools\Profiler\Src\Capture\ZoneKind.cpp">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\Capture\ZoneStats.cpp">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\Platform\FileDialog.cpp">
       <Filter>Tools\Profiler\Src\Platform</Filter>
     </ClCompile>
@@ -34,7 +52,13 @@
     <ClCompile Include="Tools\Profiler\Src\Text\ZoneDescriptions.cpp">
       <Filter>Tools\Profiler\Src\Text</Filter>
     </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\View\CompareView.cpp">
+      <Filter>Tools\Profiler\Src\View</Filter>
+    </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\View\FrameStripView.cpp">
+      <Filter>Tools\Profiler\Src\View</Filter>
+    </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\View\HeavyFramesView.cpp">
       <Filter>Tools\Profiler\Src\View</Filter>
     </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\View\LogView.cpp">
@@ -201,6 +225,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Tools\Profiler\Src\App\CommandLine.h">
+      <Filter>Tools\Profiler\Src\App</Filter>
+    </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\App\ProfilerApp.h">
       <Filter>Tools\Profiler\Src\App</Filter>
     </ClInclude>
@@ -210,6 +237,9 @@
     <ClInclude Include="Tools\Profiler\Src\Capture\CaptureSession.h">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\Capture\CompareData.h">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\Capture\EventTrack.h">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClInclude>
@@ -217,6 +247,15 @@
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\Capture\FrameSnapshot.h">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\Capture\RangeAnalysis.h">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\Capture\RecordInfo.h">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\Capture\ReportWriter.h">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\Capture\SourceInfoCache.h">
@@ -231,6 +270,9 @@
     <ClInclude Include="Tools\Profiler\Src\Capture\ZoneKind.h">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\Capture\ZoneStats.h">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\Platform\FileDialog.h">
       <Filter>Tools\Profiler\Src\Platform</Filter>
     </ClInclude>
@@ -240,10 +282,16 @@
     <ClInclude Include="Tools\Profiler\Src\Text\ZoneDescriptions.h">
       <Filter>Tools\Profiler\Src\Text</Filter>
     </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\View\CompareView.h">
+      <Filter>Tools\Profiler\Src\View</Filter>
+    </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\View\DrawHelpers.h">
       <Filter>Tools\Profiler\Src\View</Filter>
     </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\View\FrameStripView.h">
+      <Filter>Tools\Profiler\Src\View</Filter>
+    </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\View\HeavyFramesView.h">
       <Filter>Tools\Profiler\Src\View</Filter>
     </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\View\LogView.h">

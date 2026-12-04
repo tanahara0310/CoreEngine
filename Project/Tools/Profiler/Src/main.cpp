@@ -1,3 +1,4 @@
+#include "App/CommandLine.h"
 #include "App/ProfilerApp.h"
 #include "Editor/ImGui/EditorStyle.h"
 #include "Launch/AppResource.h"
@@ -276,6 +277,11 @@ namespace
 int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
 {
     const std::vector<std::wstring> arguments = CommandLineArguments();
+
+    // コマンド（--report・--capture・--compare）なら窓を作らずに走らせて終わる
+    if (CoreEngine::Profiler::CommandLine::IsCommand(arguments)) {
+        return CoreEngine::Profiler::CommandLine::Run(arguments);
+    }
 
     // 先に開いているプロファイラーがあれば、引数を渡して前へ出し、こちらは終わる
     const HANDLE instanceMutex = ::CreateMutexW(nullptr, FALSE, kSingleInstanceMutexName);

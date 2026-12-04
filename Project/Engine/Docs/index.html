@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.131.0">
+<meta name="engine-version" content="0.132.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12149,14 +12149,14 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   </ul>
 </article>
 
-<article class="page" id="profiling-tracy" data-group="困ったとき・資料" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング 出来事 イベント 数 資源 pso 記録の情報 createbuffer createtexture copytoupload gpustagescope エディタ 引っかかり スパイク spike 自動記録 跳ねた 止まる カクつく saved/profiling/spikes d.spike 数える範囲 範囲 読み込み中 読み込みの後 p99 根 render 出たフレーム">
+<article class="page" id="profiling-tracy" data-group="困ったとき・資料" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング 出来事 イベント 数 資源 pso 記録の情報 createbuffer createtexture copytoupload gpustagescope エディタ 引っかかり スパイク spike 自動記録 跳ねた 止まる カクつく saved/profiling/spikes d.spike 数える範囲 範囲 読み込み中 読み込みの後 p99 根 render 出たフレーム 重いフレーム 比べる 比較 前後 差 効き目 診断 診断の帯 gpu が重い 集計 書き出し markdown .md クリップボード コマンド コマンドライン 端末 --report --capture --compare --whole --from --to --include-loading 熱">
   <h1>プロファイラーで処理の時間を見る</h1>
   <p class="lead">CoreEngine Profiler は、CPU と GPU の処理が「どのスレッドで・いつ・何 ms かかったか」を見る、エンジンに付いている道具です。エディタとは別の exe で、<code>Debug</code> と <code>Development</code> のエディタにつないで記録を受け取ります。エディタの Profiler パネルが直近のフレームの大まかな時間を出すのに対して、こちらは 1 フレームずつの中身と、記録の全体の数字を出します。たまにだけ重くなるフレームや、スレッドどうしの待ち合わせを調べるときに使います。記録の受け取りと保存には Tracy の部品を使っているので、保存した <span class="path">.tracy</span> は元の Tracy の画面（英語）でも開けます。</p>
 
   <h2 id="profiler-open">開き方</h2>
   <ol class="steps">
     <li><strong>エディタから開く</strong>：<span class="ui">Window ▸ Analysis ▸ プロファイラーを開く</span>（<kbd>Ctrl</kbd>+<kbd>7</kbd>）を選びます。エディタの下の Profiler パネルの <span class="ui">詳しく見る</span> でも同じです。エディタの隣の <span class="path">CoreEngineProfiler.exe</span> が起動して、そのエディタ（<code>127.0.0.1:8086</code>）へつなぎます。</li>
-    <li><strong>見る</strong>つながると上の帯が <span class="ui">接続中</span> になり、そこから記録が始まります。受け取りながら、下の 4 つのタブを見られます（<a href="#tracy-coreengine-profiler">画面の見方</a>）。</li>
+    <li><strong>見る</strong>つながると上の帯が <span class="ui">接続中</span> になり、そこから記録が始まります。受け取りながら、下の 6 つのタブを見られます（<a href="#tracy-coreengine-profiler">画面の見方</a>）。</li>
     <li><strong>止めて保存する</strong><span class="ui">記録を止める</span> で受け取りを止め、<span class="ui">保存…</span>（<kbd>Ctrl</kbd>+<kbd>S</kbd>）で <span class="path">.tracy</span> に書きます。エディタを閉じたときも受け取りは止まり、それまでの分はプロファイラーに残ります。保存していない記録があるまま窓を閉じようとすると、確かめる窓が出ます。</li>
   </ol>
   <div class="table-wrap">
@@ -12167,14 +12167,14 @@ python Tools/OkinawaBeach/bake_araha_walk.py
       <tr><td>保存した記録を見る</td><td>エディタの <span class="ui">Window ▸ Analysis ▸ 記録を開く…</span> で <span class="path">.tracy</span> を選ぶと、プロファイラーで開きます。プロファイラーの <span class="ui">ファイル &gt; 開く…</span>（<kbd>Ctrl</kbd>+<kbd>O</kbd>）か、<span class="path">.tracy</span> を窓へドラッグしても開けます。<span class="path">tracy-capture.exe</span> で取った記録も開けます</td></tr>
       <tr><td>起動から測る</td><td>先にプロファイラーを開いて <span class="ui">記録 &gt; 起動を待つ</span> を押し、それからエディタを起動します。起動の直後からつながるので、ローディング画面の間の読み込みも取れます。もう動いているエディタがあれば、すぐにつながってそこから受け取ります</td></tr>
       <tr><td>プロファイラーだけ起動する</td><td><span class="path">CoreEngineProfiler.exe</span> は、ソリューション（<span class="path">CoreEngine.slnx</span>）をビルドするとエディタの隣にできます（<span class="path">generated/CoreEngine/outputs/&lt;構成&gt;/</span>）。記録の無い画面の <span class="ui">127.0.0.1:8086 につなぐ</span> でつなぎます。ほかのアドレスやポートは <span class="ui">記録 &gt; つなぐ…</span> で入れます</td></tr>
-      <tr><td>起動の引数</td><td><code>--connect [アドレス[:ポート]]</code> は起動してすぐにつなぎ、<code>--open &lt;ファイル&gt;</code> はその記録を開きます。エディタのメニューは、この 2 つを付けてプロファイラーを起動しています</td></tr>
+      <tr><td>起動の引数</td><td><code>--connect [アドレス[:ポート]]</code> は起動してすぐにつなぎ、<code>--open &lt;ファイル&gt;</code> はその記録を開きます。エディタのメニューは、この 2 つを付けてプロファイラーを起動しています。窓を出さずに集計・受け取り・比べるだけをする引数もあります（<a href="#profiler-command">コマンドで使う</a>）</td></tr>
     </tbody>
   </table>
   </div>
   <div class="callout note"><p>つないでいない間は記録しません。区間ごとに「つないでいるか」を確かめるだけなので、ふだんのエディタの重さはほとんど変わりません。つなげるのは同じ PC からだけで、1 つのエディタにつなげる画面は 1 つだけです（元の Tracy の画面とは同時につなげません）。書き出したゲームは <code>Release</code> の exe なので、測る仕組みが入っていません。ゲームを測るときは、<code>Development</code> のエディタで再生して測ります。</p></div>
 
   <h2 id="tracy-coreengine-profiler">画面の見方</h2>
-  <p>窓の上に接続の帯とフレームの帯、下に <span class="ui">タイムライン</span>・<span class="ui">内訳</span>・<span class="ui">区間の統計</span>・<span class="ui">ログ</span> の 4 つのタブがあります（<span class="ui">表示</span> のメニューでも切り替えられます）。接続の帯には、今の状態（記録なし・つないでいます・起動を待っています・接続中・止めた・ファイル）と、相手の exe・記録の長さ・フレーム数が出ます。</p>
+  <p>窓の上に接続の帯・フレームの帯・診断の帯、下に <span class="ui">タイムライン</span>・<span class="ui">内訳</span>・<span class="ui">区間の統計</span>・<span class="ui">重いフレーム</span>・<span class="ui">比べる</span>・<span class="ui">ログ</span> の 6 つのタブがあります（<span class="ui">表示</span> のメニューでも切り替えられます）。接続の帯には、今の状態（記録なし・つないでいます・起動を待っています・接続中・止めた・ファイル）と、相手の exe・記録の長さ・フレーム数・記録したエンジンの版と構成（<code>v0.132.0（Development）</code> の形）が出ます。版にマウスを重ねると、プロジェクト・シーン・画面の大きさ・GPU など、記録の情報が出ます。</p>
 
   <h3 id="tracy-coreengine-profiler-frames">フレームの帯</h3>
   <p>窓の上に、記録したフレームを棒で並べます。重いフレームを見つけて選ぶための帯です。</p>
@@ -12196,6 +12196,21 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li><strong>読み込み中のフレーム</strong>：出来事の「シーン: 読み始めた」から「読み終えた」まで（両端のフレームも入る）と、「1 フレームの中で読み切った」のフレームです。<span class="ui">読み込み中も数える</span> を入れない限り、範囲の中にあっても数えません。出来事の無い古い記録では、メインスレッドに読み込みの種類の区間があるフレームを読み込み中とみなします。</li>
     <li>数えるのは、範囲のフレームの中で始まった区間です。GPU の区間は、GPU で始まった時刻のフレームに数えます。最初のフレームより前に始まった区間（起動の途中など）は入りません。</li>
   </ul>
+
+  <h3 id="tracy-coreengine-profiler-diagnosis">診断の帯</h3>
+  <p>フレームの帯のすぐ下に、数える範囲のフレームから分かることを 1 行で並べます。黄色の ▲ は気にした方がよいこと、灰色は数字を読むときの注意です。文にマウスを重ねると、どう数えたかと、次に見る所が出ます。範囲を変えると数え直します。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>出る文</th><th>出る条件と意味</th></tr></thead>
+    <tbody>
+      <tr><td>▲ GPU が重い：待ちが仕事の n 倍</td><td>メインスレッドの待ち（<code>Wait For Frame Slot</code> と <code>Present</code>）の中央値が、仕事（フレームの時間から待ちを引いたもの）の中央値より長いとき。CPU の処理を速くしてもフレームは縮まないので、GPU のパスを見ます</td></tr>
+      <tr><td>前面かどうかは分からない記録</td><td>記録に、エディタが前面だったかの印が無いとき。背面のエディタは CPU が最大 3 倍遅く出るので、測るときはエディタを前面に置きます</td></tr>
+      <tr><td>▲ 引っかかり n 回（最大 x ms）</td><td>範囲のフレームの中央値の 2 倍と 33.3 ms の両方を超えたフレームの数（エディタの <a href="#profiler-spikes">引っかかりの自動記録</a> と同じ決め方）。中身は <span class="ui">重いフレーム</span> のタブで見ます</td></tr>
+      <tr><td>読み込み中の n フレームを外して数えています</td><td>範囲の中に読み込み中のフレームがあり、<span class="ui">読み込み中も数える</span> を入れていないとき</td></tr>
+      <tr><td>▲ Debug 版の記録</td><td><code>Debug</code> のエディタで取った記録のとき。数字は <code>Development</code> より大きく出るので、重さを比べるときは <code>Development</code> で測ります</td></tr>
+    </tbody>
+  </table>
+  </div>
 
   <h3 id="tracy-coreengine-profiler-timeline">タイムライン</h3>
   <p>選んだフレームの中で、何がいつ動いたかを横の時間軸に並べます。上の目盛りは、選んだフレームの始まりからの ms です。選んだフレームの間は少し青い下地になり、フレームの境目には縦の線を引きます。</p>
@@ -12324,6 +12339,42 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li><strong>分布</strong>：右上の <span class="ui">1 回ごと</span> と <span class="ui">1 フレームごと</span> で切り替えます。1 回ごとは 1 回ずつの時間、1 フレームごとは出てきたフレームごとの合計の分布です（出てこなかったフレームは入れません）。横は 0.01 ms・0.1 ms・1 ms… と 10 倍ずつの目盛りで、縦は数です（多い所が飛び出さないよう、平方根で縮めています）。目標の時間に橙の点線を引きます。</li>
   </ul>
 
+  <h3 id="tracy-coreengine-profiler-heavy">重いフレーム</h3>
+  <p>数える範囲の中で長かったフレームを、長い順に 100 まで並べます。たまにだけ重くなるフレームが、どの処理で長くなったかを 1 行ずつ見るためのタブです。表の上に、範囲のフレームの中央値・p99・最大が出ます。見出しを押すと並べ替えます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>列</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><td>フレーム・時刻</td><td>フレームの番号と、記録の始まりからの秒</td></tr>
+      <tr><td>時間（ms）</td><td>フレームの長さ。目標を超えると橙、2 倍を超えると赤です</td></tr>
+      <tr><td>いつもとの差</td><td>範囲のフレームの中央値との差と、中央値の何倍か（<code>+35.78 ms（×3.0）</code> の形）</td></tr>
+      <tr><td>仕事・待ち（ms）</td><td>メインスレッドが動いていた時間と、待ちの区間（<code>Wait For Frame Slot</code>・<code>Present</code>）の時間。待ちが長いフレームは GPU か画面の切り替えで止まっています</td></tr>
+      <tr><td>いちばん長かった区間</td><td>メインスレッドで、自分だけの時間（中の区間の時間を引いた残り）がいちばん長かった区間と、その時間。待ちの区間とその中は入れません。同じ名前の区間が何回も出たときは足します</td></tr>
+      <tr><td>いちばん長かった GPU のパス</td><td>そのフレームで始まった GPU のパス（いちばん外の区間）のうち、いちばん長かった 1 回</td></tr>
+      <tr><td>出来事</td><td>そのフレームの出来事の文（<a href="#tracy-events">出来事</a>）。海のマップを作り直したフレームなどが分かります</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>行を押すとそのフレームを選び（フレームの帯もそのフレームになります）、もう一度押すと <span class="ui">タイムライン</span> のタブでそのフレームを開きます。</li>
+    <li>受け取っている間は、1 秒ごとに数え直します。</li>
+  </ul>
+
+  <h3 id="tracy-coreengine-profiler-compare">比べる</h3>
+  <p>保存した記録をもう 1 つ開き、今の記録と区間の名前で突き合わせて、1 フレームあたりの時間の差を並べます。処理を変える前に測った記録を開いておくと、変えた後の記録で効き目が分かります。</p>
+  <ol class="steps">
+    <li><strong>前の記録を開く</strong>：<span class="ui">ファイル &gt; 比べる記録を開く…</span> か、<span class="ui">比べる</span> のタブの <span class="ui">比べる記録を開く…</span> で <span class="path">.tracy</span> を選びます。開いた記録が「前」、今の記録が「後」になります。<span class="ui">前と後を入れ替える</span> で逆にできます。</li>
+    <li><strong>範囲を合わせる</strong>：今の記録の範囲はフレームの帯の「数える範囲」で、比べる記録の範囲はタブの中の <span class="ui">全体</span>・<span class="ui">読み込みの後から全部</span>（はじめはこれ）・<span class="ui">秒で選ぶ</span>（記録の始まりからの秒）と <span class="ui">読み込み中も数える</span> で選びます。</li>
+    <li><strong>見る</strong>：上に両方の記録の情報（ファイル・エンジンの版・シーン・画面の大きさ・GPU・範囲）、その下にフレームの表と区間の表が出ます。</li>
+  </ol>
+  <ul>
+    <li><strong>フレームの表</strong>：フレームの中央値・p99・平均、仕事と待ちの中央値、待ちの割合、GPU のパスの合計（1 フレームあたり）を前・後・差で並べます。差は、前の値の 2 % と 0.02 ms の大きい方を超えて増えたら橙、減ったら緑です。</li>
+    <li><strong>区間の表</strong>：同じ名前の区間を 1 行にまとめ、前と後の 1 フレームあたりの中央値と平均、平均の差（ms と %）を、差の大きい順に並べます。片方にしか無い区間は「前だけ」「後だけ」になります。上の札で CPU と GPU を絞り、右の欄に文字を入れると名前で絞れます。</li>
+    <li><strong>条件の違い</strong>：構成（Debug・Development）・画面の大きさ・シーン・GPU・プロジェクトが前と後で違うと、黄色の ▲ で出ます。数字の差は、変えたこと以外からも出ます。</li>
+    <li>同じ PC で続けて測ると、熱で後の方が遅く出ます（30 % ほど遅くなったことがあります）。冷ましてから、前と後を交互に何回か測ります。</li>
+    <li><span class="ui">書き出す…</span> で、比べた結果を Markdown で保存します（<a href="#profiler-export">集計を書き出す</a>）。<span class="ui">閉じる</span> で比べる記録を捨てます。</li>
+  </ul>
+
   <h3 id="tracy-coreengine-profiler-log">ログ</h3>
   <p>エンジンのログの警告とエラーと、出来事（再生の切り替え・シーンの読み込みなど。<a href="#tracy-events">出来事</a>）を、出た時刻とフレームつきで並べます。Console に出るログのうち、警告とエラーが、つないでいる間だけプロファイラーへ届きます。タブの名前の数は、記録の全部の行の数です。</p>
   <div class="table-wrap">
@@ -12363,6 +12414,38 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li>1 フレームに 3 回通り、1 回が 0.2 ms の区間は、平均 ms が 0.2、1 フレーム ms が 0.6 です。</li>
     <li>停止中のフレームが混ざった記録では、再生中にだけ動く区間の 1 フレーム ms は、停止中のフレームの分だけ小さく出ます。再生中の重さは、内訳の平均で見ます。</li>
     <li>最大は、どこでも「いちばん長かった 1 回」です。</li>
+  </ul>
+
+  <h2 id="profiler-export">集計を書き出す</h2>
+  <p>今の範囲の数字を Markdown の文にして保存します。Issue やチャットに貼ったり、前の集計と並べたりするときに使います。保存した文は、クリップボードにも写します。</p>
+  <ul>
+    <li><span class="ui">ファイル &gt; 集計を書き出す…</span>：記録の情報、範囲、フレームの表（中央値・p99・最大・平均・仕事と待ち・GPU のパスの合計）、診断の帯の文、1 フレームあたりの平均の上位 15 の区間（CPU と GPU）、重いフレームの上位 10 を書きます。名前の既定は <span class="path">&lt;記録の名前&gt;_集計.md</span> です。</li>
+    <li><span class="ui">ファイル &gt; 比べた結果を書き出す…</span>：比べる記録を開いているときに使えます。両方の記録の情報と範囲、条件の違い、フレームの表、差の大きい順の 30 の区間（CPU と GPU）を書きます。名前の既定は <span class="path">比較_&lt;記録の名前&gt;.md</span> です。</li>
+  </ul>
+
+  <h2 id="profiler-command">コマンドで使う</h2>
+  <p><span class="path">CoreEngineProfiler.exe</span> に次の引数を付けると、窓を出さずに集計・受け取り・比べるだけをして終わります。測る手順を台本にしたいときや、同じ範囲で何回も数えたいときに使います。数字の数え方は画面と同じです。</p>
+  <pre><code>CoreEngineProfiler.exe --report 記録.tracy [--out 集計.md]
+CoreEngineProfiler.exe --capture 75 --out 記録.tracy [--report 集計.md] [--connect 127.0.0.1:8086]
+CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></pre>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>引数</th><th>すること</th></tr></thead>
+    <tbody>
+      <tr><td><code>--report 記録.tracy</code></td><td>記録を開いて集計し、<a href="#profiler-export">集計を書き出す</a> と同じ文を出します</td></tr>
+      <tr><td><code>--capture 秒</code></td><td>エディタを待ってつなぎ、その秒だけ受け取って <code>--out</code> の <span class="path">.tracy</span> へ保存します。先にこれを走らせてからエディタを起動すると、起動の直後から取れます。10 秒ごとに進み具合を出します。<kbd>Ctrl</kbd>+<kbd>C</kbd> か、エディタを閉じると、そこまでの分を保存します。<code>--report 集計.md</code> を添えると、保存した後に集計も書きます</td></tr>
+      <tr><td><code>--compare 前 後</code></td><td>2 つの記録を同じ範囲で数え、<a href="#tracy-coreengine-profiler-compare">比べる</a> と同じ表を出します</td></tr>
+      <tr><td><code>--out ファイル</code></td><td>集計と比べた結果の書き先。無ければ端末へ出します</td></tr>
+      <tr><td><code>--from 秒</code>・<code>--to 秒</code></td><td>数える範囲を、記録の始まりからの秒で選びます（<code>75</code>・<code>75s</code>・<code>1.5s</code>・<code>2m</code>・<code>500ms</code> の形）</td></tr>
+      <tr><td><code>--whole</code></td><td>記録の全部のフレームを数えます。付けないときは、最初の読み込みが終わった次のフレームから数えます（画面の <span class="ui">読み込みの後から全部</span> と同じ）</td></tr>
+      <tr><td><code>--include-loading</code></td><td>範囲の中の読み込み中のフレームも数えます</td></tr>
+      <tr><td><code>--connect アドレス:ポート</code></td><td><code>--capture</code> でつなぐ相手（既定は <code>127.0.0.1:8086</code>）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>終わりの番号は、0 が終えた、1 が引数の誤り、2 が記録を開けない・つなげない、3 が書けない、4 がつながる前にやめた、です。</li>
+    <li>プロファイラーの窓がエディタにつないでいる間は、<code>--capture</code> はつなげません（1 つのエディタにつなげる画面は 1 つだけです）。</li>
   </ul>
 
   <h2 id="profiler-spikes">引っかかりの自動記録</h2>
@@ -13066,6 +13149,17 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-132-0">v0.132.0 <span class="dim">（2026-12-04）</span></h3>
+  <p>CoreEngine Profiler に、長かったフレームを並べるタブ、2 つの記録を比べるタブ、範囲のフレームから分かることを出す帯と、数字を Markdown で書き出す機能を足し、窓を出さずに集計・受け取り・比べるコマンドを足した版です（<a href="#tracy-coreengine-profiler">プロファイラーの画面の見方</a>）。前の版では、処理を変えた前と後の重さを比べるのに、2 つの画面の数字を手で書き写す必要がありました。エンジン・エディタ・書き出したゲームの動きと、シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>重いフレーム</strong>：数える範囲の長いフレームを上位 100 まで、いつもとの差・仕事と待ち・いちばん長かった区間・いちばん長かった GPU のパス・出来事つきで並べるタブを足しました（<a href="#tracy-coreengine-profiler-heavy">重いフレーム</a>）。</li>
+    <li><strong>比べる</strong>：保存した記録をもう 1 つ開き、今の記録とフレームの数字と区間ごとの 1 フレームあたりの時間を前・後・差で並べるタブを足しました。構成・画面の大きさ・シーン・GPU が違うと注意を出します（<a href="#tracy-coreengine-profiler-compare">比べる</a>）。</li>
+    <li><strong>診断の帯</strong>：フレームの帯の下に、GPU が重いか・引っかかりの回数・読み込み中を外したか・Debug 版の記録か、を出すようにしました（<a href="#tracy-coreengine-profiler-diagnosis">診断の帯</a>）。</li>
+    <li><strong>書き出し</strong>：<span class="ui">ファイル &gt; 集計を書き出す…</span> と <span class="ui">比べた結果を書き出す…</span> を足しました。Markdown で保存し、クリップボードにも写します（<a href="#profiler-export">集計を書き出す</a>）。</li>
+    <li><strong>コマンド</strong>：<code>--report</code>・<code>--capture</code>・<code>--compare</code> の引数を足しました（<a href="#profiler-command">コマンドで使う</a>）。</li>
+    <li><strong>接続の帯</strong>：記録したエンジンの版と構成を出し、マウスを重ねると記録の情報が出るようにしました。</li>
+  </ul>
 
   <h3 id="changelog-v0-131-0">v0.131.0 <span class="dim">（2026-12-04）</span></h3>
   <p>CoreEngine Profiler で、数えるフレームの範囲を選べるようにし、出来事を画面に出し、内訳の根を <code>Update</code> のほかからも選べるようにした版です（<a href="#tracy-coreengine-profiler">プロファイラーの画面の見方</a>）。前の版では、起動やシーンの読み込みの重いフレームも平均に入り、ふだんのフレームの重さが見えにくくなっていました。エンジン・エディタ・書き出したゲームの動きと、シーンとプロジェクトの保存の形は前の版と同じです。</p>

@@ -58,6 +58,9 @@ namespace CoreEngine::Profiler
         /// @brief 読み込み中の印が、前に決めたフレームの所で変わると増える
         uint64_t Version() const { return version_; }
 
+        /// @brief 終わったフレームの全部について、読み込み中の印を決め終えたか（読み込みの種類の区間は 1 回に 2000 フレームずつ探す）
+        bool Settled(const FrameSnapshot& frames) const { return hasEvents_ || checkedZones_ >= CompleteFrameCount(frames); }
+
         /// @brief エンジンの出来事のメッセージか（重さ Info・出来事の色）
         static bool IsEventMessage(const tracy::MessageData& message);
 

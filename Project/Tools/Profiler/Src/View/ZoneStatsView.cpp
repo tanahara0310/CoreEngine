@@ -3,6 +3,7 @@
 #include "Editor/ImGui/EditorTheme.h"
 #include "Capture/EventTrack.h"
 #include "Capture/FrameSnapshot.h"
+#include "Capture/RangeAnalysis.h"
 #include "Capture/TracyAccess.h"
 #include "Text/TextFormat.h"
 #include "Text/ZoneDescriptions.h"
@@ -138,20 +139,6 @@ namespace CoreEngine::Profiler
                 ++histogram.bins[static_cast<size_t>(bin)];
             }
         }
-
-        /// @brief 数える範囲の言葉
-        std::string RangeText(const FrameSnapshot& frames, const FrameFilter& filter)
-        {
-            if (filter.last <= filter.first) {
-                return "数える終わったフレームがまだありません";
-            }
-            std::string text = std::format("フレーム {}〜{} の {} フレーム", Text::FormatCount(frames.Number(filter.first)),
-                Text::FormatCount(frames.Number(filter.last - 1)), Text::FormatCount(filter.counted));
-            if (filter.loadingInRange > 0 && !filter.includeLoading) {
-                text += std::format("（読み込み中の {} フレームは外す）", Text::FormatCount(filter.loadingInRange));
-            }
-            return text;
-        }
     }
 
     void ZoneStatsView::Reset()
@@ -193,126 +180,18 @@ namespace CoreEngine::Profiler
         CountRows(worker, frames, filter, cpuReady, gpuReady);
         counted_ = CountedRange{ true, filter.version, filter.first, filter.last };
         countedFrames_ = filter.counted;
-        rangeText_ = RangeText(frames, filter);
+        rangeText_ = FilterRangeText(frames, filter);
         lastCountTime_ = now;
     }
 
     void ZoneStatsView::CountRows(const tracy::Worker& worker, const FrameSnapshot& frames, const FrameFilter& filter, bool countCpu, bool countGpu)
     {
-        const size_t length = filter.last > filter.first ? filter.last - filter.first : 0;
-        const double frameDivisor = filter.counted > 0 ? static_cast<double>(filter.counted) : 1.0;
-        std::vector<int64_t> frameSums(length, 0);
-        std::vector<uint8_t> frameTouched(length, 0);
-        std::vector<uint32_t> touched;
-        std::vector<int64_t> values;
-
-        // 1 つの区間の場所について、数えるフレームに始まった回だけを足す
-        struct Sum
-        {
-            uint64_t count = 0;
-            int64_t total = 0;
-            int64_t max = 0;
-            double sumSq = 0.0;
-        };
-        const auto add = [&](Sum& sum, int64_t start, int64_t time) {
-            const size_t frame = FrameContaining(frames, start);
-            if (frame == kNoFrame || !filter.Counts(frame)) {
-                return;
-            }
-            ++sum.count;
-            sum.total += time;
-            sum.max = std::max(sum.max, time);
-            sum.sumSq += static_cast<double>(time) * static_cast<double>(time);
-            const size_t slot = frame - filter.first;
-            frameSums[slot] += time;
-            if (frameTouched[slot] == 0) {
-                frameTouched[slot] = 1;
-                touched.push_back(static_cast<uint32_t>(slot));
-            }
-        };
-        const auto makeRow = [&](int16_t srcloc, const Sum& sum) {
-            const tracy::SourceLocation& location = worker.GetSourceLocation(srcloc);
-            ZoneStatRow row;
-            row.srcloc = srcloc;
-            row.name = worker.GetString(location.name.active ? location.name : location.function);
-            row.file = worker.GetString(location.file);
-            row.line = location.line;
-            row.location = std::format("{}:{}", Text::FileName(row.file), row.line);
-            row.kind = ClassifyZone(row.name, row.file);
-            row.count = sum.count;
-            row.total = sum.total;
-            row.max = sum.max;
-            const double n = static_cast<double>(sum.count);
-            row.mean = static_cast<double>(sum.total) / n;
-            row.perFrame = static_cast<double>(sum.total) / frameDivisor;
-            if (sum.count > 1) {
-                const double squares = sum.sumSq - 2.0 * static_cast<double>(sum.total) * row.mean + row.mean * row.mean * n;
-                row.stddev = std::sqrt(std::max(0.0, squares / (n - 1.0)));
-            }
-            values.clear();
-            for (const uint32_t slot : touched) {
-                values.push_back(frameSums[slot]);
-                frameSums[slot] = 0;
-                frameTouched[slot] = 0;
-            }
-            touched.clear();
-            std::sort(values.begin(), values.end());
-            const size_t zeros = filter.counted > values.size() ? filter.counted - values.size() : 0;
-            row.median = Percentile(values, zeros, 0.5);
-            row.p99 = Percentile(values, zeros, 0.99);
-            row.frames = values.size();
-            row.frameShare = static_cast<double>(values.size()) / frameDivisor;
-            return row;
-        };
-
-        if (countCpu) {
-            cpuRows_.clear();
-            for (const auto& [srcloc, zones] : worker.GetSourceLocationZones()) {
-                Sum sum;
-                for (const auto& entry : zones.zones) {
-                    const tracy::ZoneEvent* event = entry.Zone();
-                    if (!event->IsEndValid()) {
-                        continue;
-                    }
-                    add(sum, event->Start(), event->End() - event->Start());
-                }
-                if (sum.count == 0) {
-                    for (const uint32_t slot : touched) {
-                        frameSums[slot] = 0;
-                        frameTouched[slot] = 0;
-                    }
-                    touched.clear();
-                    continue;
-                }
-                cpuRows_.push_back(makeRow(srcloc, sum));
-            }
-            cpuCounted_ = true;
-        }
-        if (countGpu) {
-            gpuRows_.clear();
-            for (const auto& [srcloc, zones] : worker.GetGpuSourceLocationZones()) {
-                Sum sum;
-                for (const auto& entry : zones.zones) {
-                    const tracy::GpuEvent* event = entry.Zone();
-                    if (event->GpuStart() < 0 || event->GpuEnd() < 0) {
-                        continue;
-                    }
-                    add(sum, event->GpuStart(), event->GpuEnd() - event->GpuStart());
-                }
-                if (sum.count == 0) {
-                    for (const uint32_t slot : touched) {
-                        frameSums[slot] = 0;
-                        frameTouched[slot] = 0;
-                    }
-                    touched.clear();
-                    continue;
-                }
-                ZoneStatRow row = makeRow(srcloc, sum);
-                row.kind = ZoneKind::Render;
-                gpuRows_.push_back(std::move(row));
-            }
-            gpuCounted_ = true;
-        }
+        ZoneStatsOptions options;
+        options.cpu = countCpu;
+        options.gpu = countGpu;
+        CountZoneStats(worker, frames, filter, options, cpuRows_, gpuRows_);
+        cpuCounted_ = cpuCounted_ || countCpu;
+        gpuCounted_ = gpuCounted_ || countGpu;
         needsSort_ = true;
     }
 

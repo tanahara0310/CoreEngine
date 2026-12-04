@@ -38,6 +38,8 @@ namespace CoreEngine::Profiler
         Timeline,
         UpdateTree,
         Stats,
+        HeavyFrames,
+        Compare,
         Log,
     };
 

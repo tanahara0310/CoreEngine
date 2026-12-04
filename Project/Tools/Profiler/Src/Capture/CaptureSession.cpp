@@ -19,32 +19,55 @@ namespace CoreEngine::Profiler
         {
             return std::format("{}.{}.{}", version >> 16, (version >> 8) & 0xFF, version & 0xFF);
         }
+    }
 
-        /// @brief .tracy を開いて受け取り役を作る。失敗したら error に理由を入れて nullptr を返す
-        std::unique_ptr<tracy::Worker> LoadWorker(const std::string& path, std::string& error)
-        {
-            try {
-                std::unique_ptr<tracy::FileRead> file(tracy::FileRead::Open(path.c_str()));
-                if (!file) {
-                    error = "ファイルを開けませんでした。";
-                    return nullptr;
-                }
-                return std::make_unique<tracy::Worker>(*file);
-            } catch (const tracy::UnsupportedVersion& e) {
-                error = std::format("新しい版の Tracy（{}）で作られた記録なので開けません。", VersionText(e.version));
-            } catch (const tracy::LegacyVersion& e) {
-                error = std::format("古い版の Tracy（{}）で作られた記録なので開けません。", VersionText(e.version));
-            } catch (const tracy::NotTracyDump&) {
-                error = "Tracy の記録のファイルではありません。";
-            } catch (const tracy::FileReadError&) {
-                error = "ファイルの途中で読めなくなりました。";
-            } catch (const tracy::LoadFailure& e) {
-                error = "読み込めませんでした（" + e.msg + "）。";
-            } catch (const std::exception& e) {
-                error = std::string("読み込めませんでした（") + e.what() + "）。";
+    std::unique_ptr<tracy::Worker> LoadTraceFile(const std::string& path, std::string& error)
+    {
+        try {
+            std::unique_ptr<tracy::FileRead> file(tracy::FileRead::Open(path.c_str()));
+            if (!file) {
+                error = "ファイルを開けませんでした。";
+                return nullptr;
             }
-            return nullptr;
+            return std::make_unique<tracy::Worker>(*file);
+        } catch (const tracy::UnsupportedVersion& e) {
+            error = std::format("新しい版の Tracy（{}）で作られた記録なので開けません。", VersionText(e.version));
+        } catch (const tracy::LegacyVersion& e) {
+            error = std::format("古い版の Tracy（{}）で作られた記録なので開けません。", VersionText(e.version));
+        } catch (const tracy::NotTracyDump&) {
+            error = "Tracy の記録のファイルではありません。";
+        } catch (const tracy::FileReadError&) {
+            error = "ファイルの途中で読めなくなりました。";
+        } catch (const tracy::LoadFailure& e) {
+            error = "読み込めませんでした（" + e.msg + "）。";
+        } catch (const std::exception& e) {
+            error = std::string("読み込めませんでした（") + e.what() + "）。";
         }
+        return nullptr;
+    }
+
+    bool WriteTraceFile(tracy::Worker& worker, const std::string& path)
+    {
+        const std::string tempPath = path + ".tmp";
+        std::unique_ptr<tracy::FileWrite> file(tracy::FileWrite::Open(tempPath.c_str(), tracy::FileCompression::Zstd, 3, 4));
+        if (!file) {
+            return false;
+        }
+        {
+            auto lock = worker.ObtainLockForMainThread();
+            worker.Write(*file, false);
+        }
+        file.reset();
+
+        const std::filesystem::path from(Text::ToWide(tempPath));
+        std::error_code error;
+        std::filesystem::rename(from, std::filesystem::path(Text::ToWide(path)), error);
+        if (error) {
+            std::error_code ignored;
+            std::filesystem::remove(from, ignored);
+            return false;
+        }
+        return true;
     }
 
     CaptureSession::~CaptureSession()
@@ -100,7 +123,7 @@ namespace CoreEngine::Profiler
         state_ = SessionState::Loading;
         loadThread_ = std::thread([this, path]() {
             std::string error;
-            std::unique_ptr<tracy::Worker> worker = LoadWorker(path, error);
+            std::unique_ptr<tracy::Worker> worker = LoadTraceFile(path, error);
             loadedWorker_ = std::move(worker);
             loadError_ = std::move(error);
             loadDone_.store(true, std::memory_order_release);
@@ -151,33 +174,12 @@ namespace CoreEngine::Profiler
             }
             return false;
         }
-        // 隣の .tmp へ書いて閉じてから、本来の名前へ付け替える（失敗したら .tmp を消す）
-        const std::string tempPath = path + ".tmp";
-        std::unique_ptr<tracy::FileWrite> file(tracy::FileWrite::Open(tempPath.c_str(), tracy::FileCompression::Zstd, 3, 4));
-        if (!file) {
-            SetNotice(NoticeLevel::Error, "保存するファイルを作れませんでした: " + path);
-            return false;
-        }
-
         saving_ = true;
         saveDone_.store(false, std::memory_order_relaxed);
         savePath_ = path;
         tracy::Worker* worker = worker_.get();
-        saveThread_ = std::thread([this, worker, file = std::move(file), tempPath, path]() mutable {
-            {
-                auto lock = worker->ObtainLockForMainThread();
-                worker->Write(*file, false);
-            }
-            file.reset();
-
-            const std::filesystem::path from(Text::ToWide(tempPath));
-            std::error_code error;
-            std::filesystem::rename(from, std::filesystem::path(Text::ToWide(path)), error);
-            if (error) {
-                std::error_code ignored;
-                std::filesystem::remove(from, ignored);
-            }
-            saveSucceeded_ = !error;
+        saveThread_ = std::thread([this, worker, path]() {
+            saveSucceeded_ = WriteTraceFile(*worker, path);
             saveDone_.store(true, std::memory_order_release);
         });
         return true;
