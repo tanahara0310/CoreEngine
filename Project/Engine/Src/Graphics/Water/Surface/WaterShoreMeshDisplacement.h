@@ -17,10 +17,12 @@ namespace CoreEngine
     class ShaderProgramCache;
     struct WaterSurfaceData;
 
-    /// @brief 水面メッシュの頂点の変位を GPU で書き出す（岸の細かい格子と粗い格子）
+    /// @brief 水面メッシュの頂点の変位を GPU で書き出す（岸の細かい格子と、その外を囲む輪と、粗い格子）
     /// @details 岸の格子の頂点 (i, j) の変位と、沖から寄せる波の傾き・砕けた波の泡・浜を上がった膜の濡れ跡・
     ///          浜を上がる膜が運ぶ水の粒のずれをテクセル (i, j) に書く
     ///          （WaterShoreMeshDisplacement.CS.hlsl）。FFTWater.VS は岸の格子の頂点をこの値で動かす。
+    ///          輪 k の頂点 (i, j) の変位と、沖から寄せる波の傾き・峰の頂の泡は配列のスライス k − 1 のテクセル (i, j) に書く
+    ///          （WaterRingMeshDisplacement.CS.hlsl）。
     ///          粗い格子の頂点 (i, j) の変位はテクセル (i, j) に書く（WaterCoarseMeshDisplacement.CS.hlsl）。
     ///          RT の水面パスと水面の高さの問い合わせは、描かれた水面の高さをこれらの値の三角形補間で求める。
     class WaterShoreMeshDisplacement {
@@ -52,6 +54,15 @@ namespace CoreEngine
         /// @brief 岸の格子の浜を上がる膜が運ぶ水の粒の水平のずれ（x, z）[m] のテクスチャの SRV
         D3D12_GPU_DESCRIPTOR_HANDLE GetFlowSRV() const { return flowSrv_.gpuHandle; }
 
+        /// @brief 輪の変位（xyz）と物が起こした波紋の高さ（w）のテクスチャ（Texture2DArray。スライス k − 1 が輪 k）の SRV
+        D3D12_GPU_DESCRIPTOR_HANDLE GetRingDisplacementSRV() const { return ringSrv_.gpuHandle; }
+
+        /// @brief 輪の変位のテクスチャの SRV の、シェーダーから見えるヒープの中の番号
+        uint32_t GetRingSrvHeapIndex() const { return ringSrv_.index; }
+
+        /// @brief 輪の沖から寄せる波の傾き（xy）と峰の頂の泡（z）のテクスチャ（Texture2DArray）の SRV
+        D3D12_GPU_DESCRIPTOR_HANDLE GetRingSurfaceSRV() const { return ringSurfaceSrv_.gpuHandle; }
+
         /// @brief 粗い格子の一辺の分割数に合わせて、粗い格子の変位を書くテクスチャを用意する
         /// @details 大きさが変わるときは GPU の処理を待ってから作り直す
         /// @return テクスチャがあれば true
@@ -63,9 +74,9 @@ namespace CoreEngine
         /// @brief 粗い格子の変位を書くテクスチャの一辺の頂点の数（0 = テクスチャなし）
         uint32_t GetCoarseVertexCount() const { return coarseVertexCount_; }
 
-        /// @brief 粗い格子と岸の格子の範囲の頂点の変位を書く（FFT の波面と波紋を計算した後、読む側より前に呼ぶ）
+        /// @brief 粗い格子と岸の格子と輪の頂点の変位を書く（FFT の波面と波紋を計算した後、読む側より前に呼ぶ）
         /// @param surface 格子の範囲と波の状態（粗い格子は水面メッシュの範囲と同じ分割数のテクスチャがあるとき、
-        ///                岸の格子は shoreMeshEnabled が 1 のときだけ書く）
+        ///                岸の格子は shoreMeshEnabled が 1 のとき、輪はそのうえで ringCount 本だけ書く）
         /// @param frameNumber 同じフレームで 2 回書かないための番号
         void Dispatch(ID3D12GraphicsCommandList* cmdList, const WaterSurfaceData& surface, uint64_t frameNumber);
 
@@ -81,6 +92,10 @@ namespace CoreEngine
         RootSignatureManager rootSignature_;
         Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_;
         BindingTable bindings_;
+
+        RootSignatureManager ringRootSignature_;
+        Microsoft::WRL::ComPtr<ID3D12PipelineState> ringPipelineState_;
+        BindingTable ringBindings_;
 
         RootSignatureManager coarseRootSignature_;
         Microsoft::WRL::ComPtr<ID3D12PipelineState> coarsePipelineState_;
@@ -105,6 +120,16 @@ namespace CoreEngine
         GpuResource flowTexture_{};
         DescriptorHandle flowSrv_{};
         DescriptorHandle flowUav_{};
+
+        /// @brief 輪の頂点ごとの変位（x, y, z）と物が起こした波紋の高さ（w）[m]（スライス k − 1 が輪 k）
+        GpuResource ringTexture_{};
+        DescriptorHandle ringSrv_{};
+        DescriptorHandle ringUav_{};
+
+        /// @brief 輪の頂点ごとの沖から寄せる波の傾き（x, y）と峰の頂の泡（z）
+        GpuResource ringSurfaceTexture_{};
+        DescriptorHandle ringSurfaceSrv_{};
+        DescriptorHandle ringSurfaceUav_{};
 
         /// @brief 粗い格子の頂点ごとの変位（x, y, z）と物が起こした波紋の高さ（w）[m]
         GpuResource coarseTexture_{};

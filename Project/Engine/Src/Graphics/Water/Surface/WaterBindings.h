@@ -34,6 +34,8 @@ namespace CoreEngine::WaterBind
         gWaterFoamGrain,
         gWaterShoreMeshDisplacement,
         gWaterShoreMeshSurface,
+        gWaterRingMeshDisplacement,
+        gWaterRingMeshSurface,
         Count
     };
 
@@ -98,6 +100,11 @@ namespace CoreEngine::WaterBind
         // FFTWater.VS だけが読む）
         { "gWaterShoreMeshDisplacement", kSRV, kOpt },
         { "gWaterShoreMeshSurface",      kSRV, kOpt },
+
+        // 岸の格子の外を囲む輪の頂点の変位と、沖から寄せる波の傾き・峰の頂の泡（WaterRingMeshDisplacement.CS の出力。
+        // FFTWater.VS だけが読む）
+        { "gWaterRingMeshDisplacement",  kSRV, kOpt },
+        { "gWaterRingMeshSurface",       kSRV, kOpt },
     };
 
     static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");

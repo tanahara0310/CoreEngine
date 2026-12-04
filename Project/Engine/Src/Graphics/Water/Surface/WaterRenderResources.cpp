@@ -24,6 +24,10 @@ namespace CoreEngine
         return shoreMeshDisplacementSRV.ptr != 0 && shoreMeshSurfaceSRV.ptr != 0;
     }
 
+    bool WaterRenderResources::HasRingMeshDisplacement() const {
+        return ringMeshDisplacementSRV.ptr != 0 && ringMeshSurfaceSRV.ptr != 0;
+    }
+
     bool WaterRenderResources::HasSeaMap() const {
         return seaMapSRV.ptr != 0;
     }

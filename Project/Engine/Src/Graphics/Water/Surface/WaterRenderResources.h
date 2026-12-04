@@ -47,6 +47,11 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE shoreMeshDisplacementSRV = { 0 };
         D3D12_GPU_DESCRIPTOR_HANDLE shoreMeshSurfaceSRV = { 0 };
 
+        // ---- 岸の格子の外を囲む輪の頂点の値（WaterShoreMeshDisplacement が書く。スライス k − 1 が輪 k の
+        //      (変位 xyz, 物が起こした波紋の高さ) と (沖から寄せる波の傾き xy, 峰の頂の泡 z)）----
+        D3D12_GPU_DESCRIPTOR_HANDLE ringMeshDisplacementSRV = { 0 };
+        D3D12_GPU_DESCRIPTOR_HANDLE ringMeshSurfaceSRV = { 0 };
+
         // ---- 海の範囲マップ（水面の範囲全体。(水深, 上の物までの高さ, 粗い格子用の 2 つ)）----
         D3D12_GPU_DESCRIPTOR_HANDLE seaMapSRV = { 0 };
 
@@ -75,6 +80,7 @@ namespace CoreEngine
 
         /// @brief 岸の格子の頂点の値が接続済みか返す
         bool HasShoreMeshDisplacement() const;
+        bool HasRingMeshDisplacement() const;
 
         /// @brief 海の範囲マップが接続済みか返す
         bool HasSeaMap() const;
@@ -114,9 +120,6 @@ namespace CoreEngine
         /// @brief 空アンビエント（Sky Irradiance SH）の輝度スケール
         float skyAmbientScale = 0.3f;
 
-        /// @brief FFT カスケードごとの平均二乗傾斜（FFT を使わないときは 0）
-        float fftCascadeMeanSquareSlope[3] = { 0.0f, 0.0f, 0.0f };
-
         /// @brief カスケードより細かい波の平均二乗傾斜（FFT を使わないときは 0）
         float fineWaveMeanSquareSlope = 0.0f;
 
@@ -146,6 +149,10 @@ namespace CoreEngine
 
         /// @brief 海底の高さの範囲を岸の細かい格子で描くか
         bool shoreMeshEnabled = false;
+
+        /// @brief 岸の格子の外を囲む輪の数（0 = 輪なし）と、輪ごとの範囲の XZ の最小の角 [m]
+        uint32_t meshRingCount = 0;
+        float meshRingOriginsXZ[4][2] = {};
 
         /// @brief 水際が上がる高さの平均 [m]（0 = 遡上なし）と、その時刻 [s]
         float shoreRunupHeight = 0.0f;

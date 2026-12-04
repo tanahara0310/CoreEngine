@@ -24,6 +24,11 @@ Texture2DArray<float4> gWaterRipple : register(t30);
 Texture2D<float4> gWaterShoreMeshDisplacement : register(t35);
 // 沖から寄せる波の傾き（xy）と砕けた波の泡（zw）
 Texture2D<float4> gWaterShoreMeshSurface : register(t36);
+// 岸の格子の外を囲む輪の頂点の値（WaterRingMeshDisplacement.CS。スライス k − 1 が輪 k。gMeshRingCount = 0 のときは読まない）
+// 変位（xyz）と物が起こした波紋の高さ（w）
+Texture2DArray<float4> gWaterRingMeshDisplacement : register(t37);
+// 沖から寄せる波の傾き（xy）と峰の頂の泡（z）
+Texture2DArray<float4> gWaterRingMeshSurface : register(t38);
 
 struct FFTWaterVSOutput
 {
@@ -44,8 +49,8 @@ struct FFTWaterVSOutput
     float3 bitangent : BINORMAL0;
     float4 clipPosCurrent : POSITION2;
     float4 clipPosPrev : POSITION3;
-    // 1 = 岸の細かい格子の頂点（Water.PS は粗い格子の範囲の中の画素を描かない）
-    nointerpolation float shoreMeshVertex : TEXCOORD3;
+    // 頂点の段（0 = 岸の格子、k = 輪 k、kWaterMeshLevelCoarse = 粗い格子。Water.PS は内側の段の範囲の中の画素を描かない）
+    nointerpolation float meshLevel : TEXCOORD3;
     // 沖から寄せる波の傾き（∂高さ/∂x, ∂高さ/∂z。Water.PS が FFT の傾きへ足す）
     float2 shoreWaveSlope : TEXCOORD4;
     // 砕けた波の泡（x = 被覆率 [0,1]・y = 段と浜を上がる水の泡を描く度合い [0,1]。Water.PS が岸の泡へ重ねる）
@@ -136,26 +141,48 @@ float3 LoadShoreMeshVertexDisplacement(float2 gridUV, out float2 shoreWaveSlope,
     return gWaterShoreMeshDisplacement.Load(int3(texel, 0)).xyz;
 }
 
+/// @brief 輪の頂点の変位（WaterRingMeshDisplacement.CS が頂点ごとに書いた値。範囲の端ほど外側の段の形へ寄せてある）
+/// @param ring           輪の番号（1..）
+/// @param gridUV         輪の中の頂点の位置（animData.xy。0..1）
+/// @param shoreWaveSlope 沖から寄せる波の傾き（輪の頂点の値）
+/// @param crestFoam      峰の頂の泡の被覆率（輪の頂点の値）
+float3 LoadRingMeshVertexDisplacement(uint ring, float2 gridUV, out float2 shoreWaveSlope, out float crestFoam)
+{
+    uint width;
+    uint height;
+    uint slices;
+    gWaterRingMeshDisplacement.GetDimensions(width, height, slices);
+    const int4 texel = int4(round(gridUV * float2(width - 1u, height - 1u)), (int)ring - 1, 0);
+    const float4 surface = gWaterRingMeshSurface.Load(texel);
+    shoreWaveSlope = surface.xy;
+    crestFoam = surface.z;
+    return gWaterRingMeshDisplacement.Load(texel).xyz;
+}
+
 FFTWaterVSOutput main(VertexShaderInput input, uint instanceID : SV_InstanceID)
 {
     TransformationMatrix mtx = gInstanceData[instanceID];
     float3x3 invWorld3 = transpose((float3x3)mtx.WorldInversTranspose);
 
-    // 岸の格子の頂点は、範囲の中の位置を水面メッシュの範囲へ寄せて静止水面の高さへ置く（範囲が無いときは描かない）
+    // 岸の格子と輪の頂点は、段の範囲の中の位置を水面メッシュの範囲へ寄せて静止水面の高さへ置く（段を描かないときは描かない）
     const bool shoreMeshVertex = IsShoreMeshVertex(input.animData);
+    const uint meshLevel = shoreMeshVertex ? GetShoreMeshVertexLevel(input.animData) : kWaterMeshLevelCoarse;
     float4 localPosition = input.position;
     float3 baseWorldPos;
     if (shoreMeshVertex)
     {
-        if (gShoreMeshEnabled == 0)
+        if (gShoreMeshEnabled == 0 || meshLevel > gMeshRingCount)
         {
             FFTWaterVSOutput culled = (FFTWaterVSOutput)0;
             culled.position = float4(0.0f, 0.0f, -1.0f, 1.0f);
             return culled;
         }
         const float3 meshOrigin = mul(float4(0.0f, 0.0f, 0.0f, 1.0f), mtx.World).xyz;
+        const float2 levelOriginXZ = meshLevel == 0u
+            ? gSeabedOriginXZ : SelectWaterMeshRingOrigin(meshLevel, gMeshRingOriginsXZ01, gMeshRingOriginsXZ23);
         const float2 baseXZ = ClampShoreMeshVertexToSurface(
-            gSeabedOriginXZ + input.animData.xy / gSeabedInvSize, gMeshGridOriginXZ, gMeshGridOriginXZ + gMeshGridSizeXZ);
+            levelOriginXZ + input.animData.xy / (gSeabedInvSize / GetWaterMeshLevelScale(meshLevel)),
+            gMeshGridOriginXZ, gMeshGridOriginXZ + gMeshGridSizeXZ);
         baseWorldPos = float3(baseXZ.x, meshOrigin.y, baseXZ.y);
         localPosition = float4(mul(baseWorldPos - meshOrigin, invWorld3), 1.0f);
     }
@@ -167,9 +194,15 @@ FFTWaterVSOutput main(VertexShaderInput input, uint instanceID : SV_InstanceID)
     float2 shoreWaveSlope;
     float2 shoreBreakFoam = float2(0.0f, 0.0f);
     float3 displacement;
-    if (shoreMeshVertex)
+    if (shoreMeshVertex && meshLevel == 0u)
     {
         displacement = LoadShoreMeshVertexDisplacement(input.animData.xy, shoreWaveSlope, shoreBreakFoam);
+    }
+    else if (shoreMeshVertex)
+    {
+        float crestFoam;
+        displacement = LoadRingMeshVertexDisplacement(meshLevel, input.animData.xy, shoreWaveSlope, crestFoam);
+        shoreBreakFoam.x = crestFoam;
     }
     else
     {
@@ -218,7 +251,7 @@ FFTWaterVSOutput main(VertexShaderInput input, uint instanceID : SV_InstanceID)
     float4 basePrevClip = mul(localPosition, mtx.PrevWVP);
     float4 offsetPrevClip = mul(float4(offsetLS, 0.0f), mtx.PrevWVP);
     output.clipPosPrev = basePrevClip + offsetPrevClip;
-    output.shoreMeshVertex = shoreMeshVertex ? 1.0f : 0.0f;
+    output.meshLevel = (float)meshLevel;
     output.shoreWaveSlope = shoreWaveSlope;
     output.shoreBreakFoam = shoreBreakFoam;
     return output;

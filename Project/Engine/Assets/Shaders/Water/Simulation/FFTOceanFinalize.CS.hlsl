@@ -107,6 +107,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     const float detJ = (1.0f + dDx_dx) * (1.0f + dDz_dz) - dDx_dz * dDz_dx;
 
     gDisplacementOutput[uint3(coord, 0)] = float4(displacementX, height, displacementZ, 1.0f);
-    gNormalOutput[uint3(coord, 0)] = float4(normalize(normal) * 0.5f + 0.5f, 1.0f);
+    // 法線の .w はこのテクセルより細かくて消えた傾きの分散（ミップ 0 は 0。粗いミップは FFTOceanNormalDownsample が作る）
+    gNormalOutput[uint3(coord, 0)] = float4(normalize(normal) * 0.5f + 0.5f, 0.0f);
     gJacobianOutput[uint3(coord, 0)] = float4(dDx_dx, dDz_dz, jacobianXY, detJ);
 }

@@ -117,6 +117,12 @@ namespace CoreEngine
         float shoreRunupHeight = 0.0f;               ///< 水際が上がる高さの平均 [m]（0 = 遡上なし。WaterShoreRunup.hlsli）
         uint32_t shoreMeshDisplacementSrvIndex = 0;  ///< 岸の格子の頂点の変位（WaterShoreMeshDisplacement）の SRV のヒープの中の番号
 
+        // 岸の格子の外を囲む輪（WaterSurfaceMeshGenerator）。輪 k の 1 マスと一辺の長さは岸の格子の 2^k 倍で、
+        // 輪 k の範囲の中で輪 k − 1（輪 0 は岸の格子）の範囲の外を輪 k の三角形で描く
+        uint32_t ringCount = 0;                       ///< 描く輪の数（0 = 輪なし。岸の格子を描くときだけ）
+        float ringOriginsXZ[4][2] = {};               ///< 輪ごとの範囲の XZ の最小の角 [m]
+        uint32_t ringDisplacementSrvIndex = 0;        ///< 輪の頂点の変位（Texture2DArray。スライス k − 1 が輪 k）の SRV のヒープの中の番号
+
         /// 沖から岸へ寄せる波の、水深 12m での高さの平均 [m]（0 = 寄せる波なし。WaterShoreRunup.hlsli の EvaluateShoreWave）
         float shoreWaveHeight = 0.0f;
 

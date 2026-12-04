@@ -97,10 +97,15 @@ namespace CoreEngine
             // ---- 粗い格子の頂点の変位（WaterSurfaceData の同名の値）----
             uint32_t coarseMeshDisplacementSrvIndex = 0;
             uint32_t coarseMeshVertexCount = 0;
-            float pad4 = 0.0f;
+            // ---- 岸の格子の外を囲む輪（WaterSurfaceData の同名の値）----
+            uint32_t ringCount = 0;
+            float ringOriginsXZ01[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; ///< 輪 1・輪 2 の XZ の最小の角 [m]
+            float ringOriginsXZ23[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; ///< 輪 3・輪 4 の XZ の最小の角 [m]
+            uint32_t ringDisplacementSrvIndex = 0;
+            float ringPad[3] = { 0.0f, 0.0f, 0.0f };
         };
 
-        static_assert(sizeof(WaterSurfaceConstants) == 16 + 32 * kMaxWaterSurfaceWaveCount + 192,
+        static_assert(sizeof(WaterSurfaceConstants) == 16 + 32 * kMaxWaterSurfaceWaveCount + 240,
             "WaterSurfaceConstants layout mismatch with RTWaterSurfaceCommon.hlsli cbuffer");
 
         static constexpr Cb::Field kWaterSurfaceConstantsFields[] = {
@@ -124,7 +129,9 @@ namespace CoreEngine
             CB_FIELD(WaterSurfaceConstants, rippleInvSizes), CB_FIELD(WaterSurfaceConstants, rippleEnabled),
             CB_FIELD(WaterSurfaceConstants, shoreWaveHeight),
             CB_FIELD(WaterSurfaceConstants, coarseMeshDisplacementSrvIndex),
-            CB_FIELD(WaterSurfaceConstants, coarseMeshVertexCount), CB_FIELD(WaterSurfaceConstants, pad4),
+            CB_FIELD(WaterSurfaceConstants, coarseMeshVertexCount), CB_FIELD(WaterSurfaceConstants, ringCount),
+            CB_FIELD(WaterSurfaceConstants, ringOriginsXZ01), CB_FIELD(WaterSurfaceConstants, ringOriginsXZ23),
+            CB_FIELD(WaterSurfaceConstants, ringDisplacementSrvIndex), CB_FIELD(WaterSurfaceConstants, ringPad),
         };
         CB_VERIFY_LAYOUT(WaterSurfaceConstants, kWaterSurfaceConstantsFields);
         CB_BIND_HLSL(WaterSurfaceConstants, kWaterSurfaceConstantsFields, "WaterSurfaceData");

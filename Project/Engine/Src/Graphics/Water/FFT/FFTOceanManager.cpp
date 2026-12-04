@@ -11,11 +11,13 @@
 #include "Graphics/RHI/Debug/GpuTimestampProfiler.h"
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/Resource/UavTexture.h"
+#include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Shader/ShaderCompiler.h"
 #include "Graphics/Shader/ShaderReflectionBuilder.h"
 #include "Graphics/Water/FFT/FFTOceanBindings.h"
 #include "Graphics/Water/FFT/FFTOceanDispatchHelper.h"
 #include "Graphics/Water/FFT/FFTOceanResourceFactory.h"
+#include "Math/IntegerMath.h"
 #include "Utility/Logger/Logger.h"
 
 namespace CoreEngine
@@ -34,6 +36,7 @@ namespace CoreEngine
         constexpr const char* kFinalizeStageNames[FFTOceanManager::kCascadeCount] = {
             "FFT C0 Finalize", "FFT C1 Finalize", "FFT C2 Finalize",
         };
+        constexpr const char* kNormalMipStageName = "FFT Normal Mips";
         // Readback は 1 フレームに 3 箇所ある。同一スロットへまとめると
         // 最後の 1 回で上書きされてしまうため、箇所ごとに別スロットにする。
         constexpr const char* kEvolutionReadbackStageName = "FFT Debug Readback (Evolution)";
@@ -127,7 +130,8 @@ namespace CoreEngine
             return;
         }
 
-        if (!evolutionPipeline_.HasComputePSO() || !ifftPipeline_.HasComputePSO() || !finalizePipeline_.HasComputePSO()) {
+        if (!evolutionPipeline_.HasComputePSO() || !ifftPipeline_.HasComputePSO() || !finalizePipeline_.HasComputePSO()
+            || !normalDownsamplePipeline_.HasComputePSO()) {
             return;
         }
 
@@ -210,6 +214,11 @@ namespace CoreEngine
             Barrier::UAV(cmdList, jacobianMap_);
         }
 
+        {
+            GpuStageScope stage(cmdList, profiler, kNormalMipStageName, GpuTimingCategory::WaterSimulation);
+            DispatchNormalMipPasses(cmdList);
+        }
+
         // 後段シェーダー参照用にSRV状態へ戻す。変位は VS と DXR、法線とヤコビアンは水面の PS も読む
         constexpr D3D12_RESOURCE_STATES kAnyShaderResource =
             D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
@@ -240,6 +249,8 @@ namespace CoreEngine
             device, shaderCompiler, reflectionBuilder, L"FFTOceanIFFT.CS.hlsl");
         const bool finalizeBuilt = finalizePipeline_.BuildCompute(
             device, shaderCompiler, reflectionBuilder, L"FFTOceanFinalize.CS.hlsl");
+        const bool normalDownsampleBuilt = normalDownsamplePipeline_.BuildCompute(
+            device, shaderCompiler, reflectionBuilder, L"FFTOceanNormalDownsample.CS.hlsl");
 
         if (!evolutionBuilt) {
             Logger::GetInstance().Errorf(LogCategory::Graphics, LogSubCategory::Pipeline,
@@ -259,11 +270,19 @@ namespace CoreEngine
             return false;
         }
 
+        if (!normalDownsampleBuilt) {
+            Logger::GetInstance().Errorf(LogCategory::Graphics, LogSubCategory::Pipeline,
+                "FFTOceanManager: failed to build normal downsample compute pipeline.");
+            return false;
+        }
+
         return evolutionPipeline_.ResolveComputeBindings(
                 FFTOceanEvolutionBind::kDecls, "FFTOceanTimeEvolution", evolutionBindings_)
             && ifftPipeline_.ResolveComputeBindings(FFTOceanIFFTBind::kDecls, "FFTOceanIFFT", ifftBindings_)
             && finalizePipeline_.ResolveComputeBindings(
-                FFTOceanFinalizeBind::kDecls, "FFTOceanFinalize", finalizeBindings_);
+                FFTOceanFinalizeBind::kDecls, "FFTOceanFinalize", finalizeBindings_)
+            && normalDownsamplePipeline_.ResolveComputeBindings(
+                FFTOceanNormalDownsampleBind::kDecls, "FFTOceanNormalDownsample", normalDownsampleBindings_);
     }
 
     bool FFTOceanManager::CreateOutputTextures()
@@ -272,19 +291,19 @@ namespace CoreEngine
             return false;
         }
 
-        // カスケードをスライスに持つ配列テクスチャを作る。法線ミップ連鎖は廃止済み
-        // （AAは水面シェーダ側の距離フェード＋大カスケードで代替）、常にミップ0のみ。
+        // カスケードをスライスに持つ配列テクスチャを作る。変位とヤコビアンはミップ 0 のみ、
+        // 法線は水面の画素シェーダがミップと異方性フィルタで読むので、1×1 までのミップを持つ。
         Microsoft::WRL::ComPtr<ID3D12Device> device = dxCommon_->GetDevice();
         const DXGI_FORMAT format = DXGI_FORMAT_R16G16B16A16_FLOAT;
-
-        D3D12_RESOURCE_DESC desc =
-            UavTexture::MakeDesc(GetSettings().resolution, GetSettings().resolution, 1, format);
-        desc.DepthOrArraySize = static_cast<UINT16>(kCascadeCount);
+        const uint32_t resolution = GetSettings().resolution;
+        normalMipCount_ = UavTexture::ClampMipLevels(resolution, kMaxNormalMipCount);
 
         // 出力 1 本分の生成（リソース＋配列SRV＋スライスUAV）。
-        // 配列SRVは全スライスを1ビューで見せる（名前ベースのバインドで水面/RTが参照）。
-        // スライスUAVは Finalize が各カスケードのスライスへ書き込むために使う。
-        auto createOutput = [&](CascadeOutputTexture& out, const std::string& name) -> bool {
+        // 配列SRVは全スライス・全ミップを1ビューで見せる（名前ベースのバインドで水面/RTが参照）。
+        // スライスUAVは Finalize が各カスケードのスライスのミップ 0 へ書き込むために使う。
+        auto createOutput = [&](CascadeOutputTexture& out, const std::string& name, uint32_t mipCount) -> bool {
+            D3D12_RESOURCE_DESC desc = UavTexture::MakeDesc(resolution, resolution, 1, format, mipCount);
+            desc.DepthOrArraySize = static_cast<UINT16>(kCascadeCount);
             if (!UavTexture::CreateResource(device, out, desc)) {
                 return false;
             }
@@ -294,7 +313,7 @@ namespace CoreEngine
             s.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2DARRAY;
             s.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
             s.Texture2DArray.MostDetailedMip = 0;
-            s.Texture2DArray.MipLevels = 1;
+            s.Texture2DArray.MipLevels = mipCount;
             s.Texture2DArray.FirstArraySlice = 0;
             s.Texture2DArray.ArraySize = kCascadeCount;
             out.srv = descriptorAllocator_->CreateSRV(out.Get(), s, "FFTOcean" + name + "ArraySRV");
@@ -313,9 +332,24 @@ namespace CoreEngine
             return true;
         };
 
-        return createOutput(displacementMap_, "Displacement")
-            && createOutput(normalMap_, "Normal")
-            && createOutput(jacobianMap_, "Jacobian");
+        if (!createOutput(displacementMap_, "Displacement", 1)
+            || !createOutput(normalMap_, "Normal", normalMipCount_)
+            || !createOutput(jacobianMap_, "Jacobian", 1)) {
+            return false;
+        }
+
+        // 法線のミップを作るパスが使う、ミップごとの UAV（全スライス）
+        for (uint32_t mip = 0; mip < normalMipCount_; ++mip) {
+            D3D12_UNORDERED_ACCESS_VIEW_DESC u{};
+            u.Format = format;
+            u.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2DARRAY;
+            u.Texture2DArray.MipSlice = mip;
+            u.Texture2DArray.FirstArraySlice = 0;
+            u.Texture2DArray.ArraySize = kCascadeCount;
+            normalMipUav_[mip] = descriptorAllocator_->CreateUAV(
+                normalMap_.Get(), u, "FFTOceanNormalMipUAV_" + std::to_string(mip));
+        }
+        return true;
     }
 
     bool FFTOceanManager::CreateIntermediateTextures()
@@ -499,6 +533,25 @@ namespace CoreEngine
             jacobianMap_.sliceUav[cascadeIndex].gpuHandle,
             GetSimulationConstantsAddress(cascadeIndex),
             GetSettings().resolution);
+    }
+
+    void FFTOceanManager::DispatchNormalMipPasses(ID3D12GraphicsCommandList* cmdList)
+    {
+        cmdList->SetPipelineState(normalDownsamplePipeline_.GetComputePSO());
+        cmdList->SetComputeRootSignature(normalDownsamplePipeline_.GetComputeRootSignature());
+
+        namespace B = FFTOceanNormalDownsampleBind;
+        ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+        for (uint32_t mip = 1; mip < normalMipCount_; ++mip) {
+            binder.Set(normalDownsampleBindings_[B::gSourceMip], normalMipUav_[mip - 1].gpuHandle);
+            binder.Set(normalDownsampleBindings_[B::gDestMip], normalMipUav_[mip].gpuHandle);
+            binder.ValidateBeforeDraw(normalDownsampleBindings_);
+            const uint32_t mipSize = (std::max)(GetSettings().resolution >> mip, 1u);
+            cmdList->Dispatch(DivRoundUp(mipSize, 8u), DivRoundUp(mipSize, 8u), kCascadeCount);
+
+            // 次の段はこの段を読むので UAV バリアで区切る
+            Barrier::UAV(cmdList, normalMap_);
+        }
     }
 
     uint32_t FFTOceanManager::GetLog2Resolution() const

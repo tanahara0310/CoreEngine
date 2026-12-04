@@ -60,6 +60,7 @@ namespace CoreEngine
 
         settings.refractionMaxOffsetPixels = WaterCVars::RefractionMaxOffsetPixels.Get();
         settings.shoreFineMeshEnabled = WaterCVars::ShoreFineMesh.Get();
+        settings.meshRingCount = static_cast<uint32_t>((std::max)(WaterCVars::MeshRingCount.Get(), 0));
         settings.shoreRunupHeight = WaterCVars::ShoreRunupHeight.Get();
         settings.shoreWaveHeight = WaterCVars::ShoreWaveHeight.Get();
         settings.seaMapEnabled = WaterCVars::SeaMapEnabled.Get();

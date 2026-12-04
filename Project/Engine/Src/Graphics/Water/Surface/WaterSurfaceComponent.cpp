@@ -270,6 +270,16 @@ namespace CoreEngine
         frameCB_.shoreRunupHeight = (frameCB_.shoreMeshEnabled != 0) ? binding.shoreRunupHeight : 0.0f;
         frameCB_.shoreRunupTime = binding.shoreRunupTime;
 
+        // 岸の格子の外を囲む輪
+        frameCB_.meshRingCount = (frameCB_.shoreMeshEnabled != 0 && renderResources_.HasRingMeshDisplacement())
+            ? (std::min)(binding.meshRingCount, WaterSurfaceMeshGenerator::kMaxRingCount) : 0u;
+        for (int i = 0; i < 2; ++i) {
+            frameCB_.meshRingOriginsXZ01[i] = binding.meshRingOriginsXZ[0][i];
+            frameCB_.meshRingOriginsXZ01[2 + i] = binding.meshRingOriginsXZ[1][i];
+            frameCB_.meshRingOriginsXZ23[i] = binding.meshRingOriginsXZ[2][i];
+            frameCB_.meshRingOriginsXZ23[2 + i] = binding.meshRingOriginsXZ[3][i];
+        }
+
         // 海の範囲マップ
         const WaterSeaMapBinding& seaMap = binding.seaMap;
         frameCB_.seaMapEnabled = (renderResources_.HasSeaMap() && seaMap.resolution[0] > 0 && seaMap.resolution[1] > 0) ? 1 : 0;
@@ -310,9 +320,6 @@ namespace CoreEngine
         frameCB_.objectFoamFlowTime = objectFoam.flowTime;
 
         frameCB_.skyAmbientScale = binding.skyAmbientScale;
-        for (int c = 0; c < 3; ++c) {
-            frameCB_.fftCascadeMeanSquareSlope[c] = binding.fftCascadeMeanSquareSlope[c];
-        }
         frameCB_.fineWaveMeanSquareSlope = binding.fineWaveMeanSquareSlope;
 
         // 不正なクリップ距離（0 や逆転）はシェーダーの LinearizeDepth を破綻させるため、
@@ -509,6 +516,6 @@ namespace CoreEngine
     }
 
     std::unique_ptr<IPrimitiveMeshGenerator> WaterSurfaceComponent::CreateMeshGenerator() const {
-        return std::make_unique<WaterSurfaceMeshGenerator>(size_, resolution_);
+        return std::make_unique<WaterSurfaceMeshGenerator>(size_, resolution_, WaterSurfaceMeshGenerator::kMaxRingCount);
     }
 }

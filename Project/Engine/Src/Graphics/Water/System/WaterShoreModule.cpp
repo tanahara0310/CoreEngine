@@ -2,6 +2,7 @@
 #include "WaterShoreModule.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "Camera/Camera.h"
 #include "Graphics/Render/RenderDomainContext.h"
@@ -55,6 +56,37 @@ namespace CoreEngine
             && frame.settings.shoreFineMeshEnabled
             && overlapsSurface;
 
+        // 岸の格子の外を囲む輪。輪 k の範囲は一辺が岸の格子の 2^k 倍で、角を輪の 2 マスの格子に揃える。
+        // 輪の間隔が粗い格子の間隔に届くか、内側の段の範囲が水面メッシュを覆う所で止める
+        if (window_.shoreMeshEnabled) {
+            const Vector2 coarseCellSize = frame.waterPlane.GetMeshCellSizeXZ();
+            const float coarseCell = (std::max)(coarseCellSize.x, coarseCellSize.y);
+            const float shoreCell = window.size / static_cast<float>(WaterSurfaceMeshGenerator::kShoreSubdivisions);
+            const uint32_t requested = (std::min)(frame.settings.meshRingCount, WaterSurfaceMeshGenerator::kMaxRingCount);
+            float innerOriginX = window.originX;
+            float innerOriginZ = window.originZ;
+            float innerSize = window.size;
+            for (uint32_t ring = 1; ring <= requested; ++ring) {
+                const float scale = static_cast<float>(1u << ring);
+                const float ringCell = shoreCell * scale;
+                const bool innerCoversSurface =
+                    innerOriginX <= surfaceOrigin.x && surfaceOrigin.x + surfaceSize.x <= innerOriginX + innerSize
+                    && innerOriginZ <= surfaceOrigin.y && surfaceOrigin.y + surfaceSize.y <= innerOriginZ + innerSize;
+                if (!(ringCell < coarseCell) || innerCoversSurface) {
+                    break;
+                }
+                const float ringSize = window.size * scale;
+                const float snap = 2.0f * ringCell;
+                float* const origin = window_.ringOriginsXZ[ring - 1];
+                origin[0] = std::floor((cameraPosition.x - 0.5f * ringSize) / snap) * snap;
+                origin[1] = std::floor((cameraPosition.z - 0.5f * ringSize) / snap) * snap;
+                innerOriginX = origin[0];
+                innerOriginZ = origin[1];
+                innerSize = ringSize;
+                window_.ringCount = ring;
+            }
+        }
+
         // 岸の泡。同じフレームの WaterShoreFoamPass が同じ範囲で書く
         if (const WaterShoreFoam* foam = frame.domain.GetWaterShoreFoam(); foam && foam->IsActive()) {
             window_.shoreFoamSRV = foam->GetSRVHandle();
@@ -67,6 +99,9 @@ namespace CoreEngine
             window_.shoreMeshDisplacementSrvIndex = displacement->GetSrvHeapIndex();
             window_.shoreMeshDisplacementSRV = displacement->GetDisplacementSRV();
             window_.shoreMeshSurfaceSRV = displacement->GetSurfaceSRV();
+            window_.ringDisplacementSrvIndex = displacement->GetRingSrvHeapIndex();
+            window_.ringDisplacementSRV = displacement->GetRingDisplacementSRV();
+            window_.ringSurfaceSRV = displacement->GetRingSurfaceSRV();
         }
     }
 
@@ -81,8 +116,17 @@ namespace CoreEngine
         snapshot.shoreMeshOriginXZ[1] = window_.originXZ[1];
         snapshot.shoreMeshSize = window_.size;
         snapshot.shoreMeshCellSize = window_.size / static_cast<float>(WaterSurfaceMeshGenerator::kShoreSubdivisions);
+        snapshot.ringCount = snapshot.shoreMeshEnabled != 0 ? window_.ringCount : 0u;
+        for (uint32_t ring = 0; ring < WaterSurfaceMeshGenerator::kMaxRingCount; ++ring) {
+            snapshot.ringOriginsXZ[ring][0] = window_.ringOriginsXZ[ring][0];
+            snapshot.ringOriginsXZ[ring][1] = window_.ringOriginsXZ[ring][1];
+        }
+        snapshot.ringDisplacementSrvIndex = window_.ringDisplacementSrvIndex;
+        // 岸の格子の端は、外側の段（輪 1 か粗い格子）の三角形の形へ寄せる
         const Vector2 coarseCellSize = waterPlane.GetMeshCellSizeXZ();
-        snapshot.shoreMeshBlendWidth = (std::max)(coarseCellSize.x, coarseCellSize.y);
+        snapshot.shoreMeshBlendWidth = snapshot.ringCount > 0
+            ? WaterSurfaceMeshGenerator::kRingBlendCells * 2.0f * snapshot.shoreMeshCellSize
+            : (std::max)(coarseCellSize.x, coarseCellSize.y);
     }
 
     void WaterShoreModule::Bind(WaterFrameBinding& binding) const
@@ -100,6 +144,15 @@ namespace CoreEngine
         if (binding.shoreMeshEnabled) {
             binding.resources.shoreMeshDisplacementSRV = window_.shoreMeshDisplacementSRV;
             binding.resources.shoreMeshSurfaceSRV = window_.shoreMeshSurfaceSRV;
+            binding.meshRingCount = window_.ringCount;
+            for (uint32_t ring = 0; ring < WaterSurfaceMeshGenerator::kMaxRingCount; ++ring) {
+                binding.meshRingOriginsXZ[ring][0] = window_.ringOriginsXZ[ring][0];
+                binding.meshRingOriginsXZ[ring][1] = window_.ringOriginsXZ[ring][1];
+            }
+            if (window_.ringCount > 0) {
+                binding.resources.ringMeshDisplacementSRV = window_.ringDisplacementSRV;
+                binding.resources.ringMeshSurfaceSRV = window_.ringSurfaceSRV;
+            }
         }
     }
 }
