@@ -8,6 +8,7 @@
 #include "Utility/Algorithm/AssignIfChanged.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 #include <system_error>
 #include <vector>
@@ -110,6 +111,7 @@ namespace CoreEngine
         }
         if (changed) {
             ++shaderRevision_;
+            CORE_PROFILE_EVENT("シェーダ", "ファイルの変更を見つけた");
         }
     }
 

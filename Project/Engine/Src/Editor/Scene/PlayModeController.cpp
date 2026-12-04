@@ -16,8 +16,10 @@
 #include "Editor/ImGui/GameDebugUI.h"
 #include "Utility/FrameRate/Time.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 #include <chrono>
+#include <format>
 #include <optional>
 #include <utility>
 
@@ -123,6 +125,7 @@ namespace CoreEngine::Editor
         }
         sceneDirty_ = editor && editor->IsSceneDirty();
         captureSeconds_ = SecondsSince(started);
+        CORE_PROFILE_EVENT("再生", std::format("始める前の控えを取った（{:.1f} ms）", captureSeconds_ * 1000.0));
 
         // 再生中の操作は別の履歴に積み、停止したら再生前の履歴へ戻す
         EditorCommandStack::Get().BeginPlaySession();

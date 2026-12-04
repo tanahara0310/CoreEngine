@@ -8,6 +8,7 @@
 
 #include "Graphics/Pipeline/ComputePipelineUtil.h"
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
+#include "Graphics/RHI/Debug/GpuStageScope.h"
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/UavTexture.h"
@@ -243,6 +244,7 @@ namespace CoreEngine
             && surface.coarseMeshVertexCount == coarseVertexCount_
             && coarseVertexCount_ == static_cast<uint32_t>(std::lround(surface.meshSubdivisions)) + 1;
         if (writeCoarse) {
+            GpuStageScope coarseStage(cmdList, nullptr, "ShoreMesh Coarse", GpuTimingCategory::Water);
             Barrier::Transition(cmdList, coarseTexture_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             cmdList->SetPipelineState(coarsePipelineState_.Get());
             cmdList->SetComputeRootSignature(coarseRootSignature_.GetRootSignature());
@@ -264,6 +266,7 @@ namespace CoreEngine
         // 岸の格子の外を囲む輪
         const uint32_t ringCount = (std::min)(surface.ringCount, kRingCount);
         if (ringCount > 0) {
+            GpuStageScope ringStage(cmdList, nullptr, "ShoreMesh Rings", GpuTimingCategory::Water);
             {
                 BarrierBatch toWrite(cmdList);
                 toWrite.Transition(ringTexture_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
@@ -285,6 +288,7 @@ namespace CoreEngine
             toRead.Transition(ringSurfaceTexture_, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         }
 
+        GpuStageScope shoreStage(cmdList, nullptr, "ShoreMesh Shore", GpuTimingCategory::Water);
         {
             BarrierBatch toWrite(cmdList);
             toWrite.Transition(texture_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);

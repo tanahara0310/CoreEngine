@@ -15,6 +15,7 @@
 #include "Utility/Profiler/CpuProfiler.h"
 #include "Utility/Profiler/ProfileZone.h"
 #include "Diagnostics/EngineStats.h"
+#include "EngineSystem/EngineVersion.h"
 #include "EngineSystem/Relaunch.h"
 #include "EngineSystem/Settings/ProjectSettings.h"
 #ifdef CORE_EDITOR
@@ -23,6 +24,7 @@
 #endif
 #include <chrono>
 #include <cwchar>
+#include <format>
 
 
 namespace CoreEngine
@@ -202,6 +204,13 @@ namespace CoreEngine
         });
 
         RunStartupSequence(sequence);
+
+#if defined(_DEBUG)
+        CORE_PROFILE_APP_INFO(std::format("CoreEngine v{}（Debug 版の記録。数字は Development より大きく出る）", kEngineVersion));
+#else
+        CORE_PROFILE_APP_INFO(std::format("CoreEngine v{}（Development）", kEngineVersion));
+#endif
+        CORE_PROFILE_APP_INFO("プロジェクト: " + ProjectSettings::Get().GetProjectName());
 
         // 窓のタイトルを、開いているプロジェクトの名前にする（エディタでは頭にエンジンの名前を付ける）
         const std::wstring projectName = Logger::GetInstance().Utf8ToWide(ProjectSettings::Get().GetProjectName());

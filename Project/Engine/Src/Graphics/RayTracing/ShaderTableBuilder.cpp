@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ShaderTableBuilder.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Math/IntegerMath.h"
 #include "Utility/Logger/Logger.h"
 
@@ -71,6 +72,7 @@ namespace CoreEngine
 
         const D3D12_RESOURCE_DESC bufDesc = ResourceFactory::MakeBufferDesc(totalSize);
 
+        CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device, bufDesc);
         HRESULT hr = device->CreateCommittedResource(
             &heapProps, D3D12_HEAP_FLAG_NONE, &bufDesc,
             D3D12_RESOURCE_STATE_GENERIC_READ,

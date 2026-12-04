@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <format>
 
 #include "Graphics/RayTracing/AccelerationStructureManager.h"
 #include "Graphics/RayTracing/RTInstanceMask.h"
@@ -17,6 +18,7 @@
 #include "Graphics/Shader/CBufferReflectionCheck.h"
 #include "Graphics/Water/WaterCVars.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 namespace CoreEngine
 {
@@ -188,6 +190,7 @@ namespace CoreEngine
         pendingKey_ = key;
         readbackFrame_ = dxCommon_->Frame().FrameNumber();
         stage_ = Stage::WaitingReadback;
+        CORE_PROFILE_EVENT("海のマップ", std::format("測り始めた（{}×{}）", key.width, key.height));
     }
 
     void WaterSeaMapRayTracingManager::StartBuild()
@@ -204,12 +207,16 @@ namespace CoreEngine
             readback_.Reset();
             return;
         }
-        const auto* rows = static_cast<const uint8_t*>(mapped) + readbackLayout_.Offset;
-        for (uint32_t z = 0; z < height; ++z) {
-            std::memcpy(
-                measured.data() + static_cast<size_t>(z) * width * 2,
-                rows + static_cast<size_t>(z) * readbackLayout_.Footprint.RowPitch,
-                static_cast<size_t>(width) * kMeasuredTexelBytes);
+        {
+            CORE_PROFILE_ZONE_NAMED(copyZone, "CopyFromReadback");
+            CORE_PROFILE_ZONE_COUNT(copyZone, "大きさ", readRange.End);
+            const auto* rows = static_cast<const uint8_t*>(mapped) + readbackLayout_.Offset;
+            for (uint32_t z = 0; z < height; ++z) {
+                std::memcpy(
+                    measured.data() + static_cast<size_t>(z) * width * 2,
+                    rows + static_cast<size_t>(z) * readbackLayout_.Footprint.RowPitch,
+                    static_cast<size_t>(width) * kMeasuredTexelBytes);
+            }
         }
         const D3D12_RANGE writtenRange{ 0, 0 };
         readback_->Unmap(0, &writtenRange);
@@ -237,10 +244,12 @@ namespace CoreEngine
             return result;
         });
         stage_ = Stage::Building;
+        CORE_PROFILE_EVENT("海のマップ", std::format("読み戻して組み立てを始めた（{}×{}）", width, height));
     }
 
     void WaterSeaMapRayTracingManager::Upload(ID3D12GraphicsCommandList* cmdList, BuildResult&& result)
     {
+        CORE_PROFILE_ZONE("WaterSeaMap Upload");
         ID3D12Device* device = dxCommon_->GetDevice();
         const BakeKey& key = result.key;
 
@@ -270,12 +279,16 @@ namespace CoreEngine
         if (!upload || FAILED(upload->Map(0, nullptr, &mapped)) || !mapped) {
             return;
         }
-        auto* rows = static_cast<uint8_t*>(mapped) + layout.Offset;
-        for (uint32_t z = 0; z < textureRows; ++z) {
-            std::memcpy(
-                rows + static_cast<size_t>(z) * layout.Footprint.RowPitch,
-                result.texels.data() + static_cast<size_t>(z) * key.width * 4,
-                static_cast<size_t>(key.width) * kMapTexelBytes);
+        {
+            CORE_PROFILE_ZONE_NAMED(copyZone, "CopyToUpload");
+            CORE_PROFILE_ZONE_COUNT(copyZone, "大きさ", totalBytes);
+            auto* rows = static_cast<uint8_t*>(mapped) + layout.Offset;
+            for (uint32_t z = 0; z < textureRows; ++z) {
+                std::memcpy(
+                    rows + static_cast<size_t>(z) * layout.Footprint.RowPitch,
+                    result.texels.data() + static_cast<size_t>(z) * key.width * 4,
+                    static_cast<size_t>(key.width) * kMapTexelBytes);
+            }
         }
         upload->Unmap(0, nullptr);
 
@@ -328,6 +341,8 @@ namespace CoreEngine
         view_.waterHeight = key.waterHeight;
         view_.hasOpenSea = result.stats.hasOpenSea;
         view_.valid = true;
+        CORE_PROFILE_EVENT("海のマップ", std::format("載せた（{}×{}・{:.1f} MB・組み立て {:.1f} ms）",
+            key.width, textureRows, static_cast<double>(totalBytes) / (1024.0 * 1024.0), result.milliseconds));
 
         Logger::GetInstance().Infof(
             LogCategory::Graphics,

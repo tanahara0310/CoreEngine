@@ -19,6 +19,7 @@
 #include "Utility/Profiler/ProfileZone.h"
 
 #include <algorithm>
+#include <format>
 #include <stdexcept>
 #include <utility>
 
@@ -96,6 +97,9 @@ namespace CoreEngine
                 swapChainDesc)) {
             throw std::runtime_error("GraphicsCore: failed to create the main swap chain");
         }
+
+        CORE_PROFILE_APP_INFO(std::format("画面: {}×{}・コマの枠 {}",
+            desc.clientWidth, desc.clientHeight, frameSync_->FramesInFlight()));
     }
 
     void GraphicsCore::Shutdown()
@@ -152,6 +156,7 @@ namespace CoreEngine
 
     void GraphicsCore::OnWindowResize(int32_t width, int32_t height)
     {
+        CORE_PROFILE_ZONE("GraphicsCore::OnWindowResize");
         // 通知先が GetClientWidth() を読むので、先に更新しておく
         clientWidth_ = width;
         clientHeight_ = height;
@@ -175,6 +180,8 @@ namespace CoreEngine
                 resizable->OnWindowResize(width, height);
             }
         }
+
+        CORE_PROFILE_EVENT("窓", std::format("大きさを変えた（{}×{}）", width, height));
 
         Logger::GetInstance().Log(
             L"Window Resized: " + std::to_wstring(width) + L"x" + std::to_wstring(height),
@@ -240,17 +247,20 @@ namespace CoreEngine
 
     void GraphicsCore::EndFrame(UINT syncInterval)
     {
-        // 記録終了 → 投入
-        if (!commandContext_->Close()) {
-            return;
+        {
+            CORE_PROFILE_ZONE("Submit");
+            // 記録終了 → 投入
+            if (!commandContext_->Close()) {
+                return;
+            }
+            commandQueue_->Execute(commandContext_->List());
+
+            // 現在のフレームの完了をシグナル（非ブロッキング）
+            frameSync_->SignalCurrentFrame();
+
+            // 記録中に預けた解放予約は、このフレームの GPU 作業が終わってから解放する
+            deferredRelease_->SealFrame(frameSync_->LastSignaledValue());
         }
-        commandQueue_->Execute(commandContext_->List());
-
-        // 現在のフレームの完了をシグナル（非ブロッキング）
-        frameSync_->SignalCurrentFrame();
-
-        // 記録中に預けた解放予約は、このフレームの GPU 作業が終わってから解放する
-        deferredRelease_->SealFrame(frameSync_->LastSignaledValue());
 
         // Present。GPU クラッシュを最初に報告してくる場所なので戻り値を捨てない
         static constexpr UINT kPresentFlags = 0;

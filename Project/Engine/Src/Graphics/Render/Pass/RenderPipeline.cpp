@@ -26,6 +26,7 @@
 #include "Graphics/PostEffect/Effect/PostEffectManager.h"
 #include "Graphics/PostEffect/Effect/PostEffectNames.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 #include <unordered_set>
 #include "Graphics/Render/RenderingTechnique/RenderingTechniqueManager.h"
 #include "Graphics/Render/RenderingTechnique/RenderingTechniqueNames.h"
@@ -309,11 +310,15 @@ namespace CoreEngine
 
     void RenderPipeline::PrepareFrame(const RenderContext& context)
     {
+        CORE_PROFILE_ZONE("RenderPipeline::PrepareFrame");
         RegisterFrameResources(context);
 
         // 各パス自身の View 依存設定（出力先ターゲット名など）を反映する。
-        for (auto& entry : passes_) {
-            entry.pass->ConfigureForView(context);
+        {
+            CORE_PROFILE_ZONE("ConfigureForView");
+            for (auto& entry : passes_) {
+                entry.pass->ConfigureForView(context);
+            }
         }
 
         // Deferred / Forward 境界の暫定連携（Phase F で投入時キュー振り分けへ移行し削除予定）。
@@ -330,7 +335,10 @@ namespace CoreEngine
             context.renderManager->SetDeferredLightingActive(deferredEnabled);
         }
 
-        BuildRenderGraph(context);
+        {
+            CORE_PROFILE_ZONE("BuildRenderGraph");
+            BuildRenderGraph(context);
+        }
     }
 
     void RenderPipeline::RegisterFrameResources(const RenderContext& context)
@@ -577,6 +585,7 @@ namespace CoreEngine
                 }, entry.timingCategoryOverride.value_or(ToGpuTimingCategory(entry.phase)));
         }
 
+        CORE_PROFILE_ZONE("RenderGraph::Compile");
         renderGraph_.Compile(context);
     }
 
@@ -751,6 +760,7 @@ namespace CoreEngine
 
         // 実行後に取る。実行フラグ・発行済みバリア・未解決リソースまで含めるため。
         if (graphCaptureEnabled_ && !graphCapturePaused_) {
+            CORE_PROFILE_ZONE("CaptureGraphSnapshot");
             CaptureGraphSnapshot(context);
         }
     }

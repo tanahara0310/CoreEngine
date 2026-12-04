@@ -24,6 +24,7 @@
 // ユーティリティ
 #include "Utility/Random/RandomGenerator.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 #include "Graphics/Asset/AssetDatabase.h"
 #include "Graphics/Texture/Derived/TextureDerivedData.h"
 
@@ -347,6 +348,7 @@ namespace CoreEngine
         //  ウィンドウメッセージとして処理する。DirectInput は DISCL_FOREGROUND で
         //  本体ウィンドウに結び付いており、別ウィンドウにフォーカスがある間は拾えないため）
         if (auto* inputManager = GetService<InputManager>()) {
+            CORE_PROFILE_ZONE("Input");
             inputManager->Update();
 
             // ゲーム画面の上のポインタを決める（UI の当たり判定より前）
@@ -362,21 +364,27 @@ namespace CoreEngine
         // オーディオの更新（フェードの進行と、鳴り終わった再生スロットの回収）。
         // ポーズ中もフェードは進めたいので UnscaledDeltaTime を渡す
         if (auto* audioSystem = GetService<AudioSystem>()) {
+            CORE_PROFILE_ZONE("Audio");
             audioSystem->Update(Time::UnscaledDeltaTime());
         }
 
         // 全サブシステムのフレーム開始処理
+        CORE_PROFILE_ZONE("Subsystems BeginFrame");
         for (auto& sys : subsystems_) {
+            CORE_PROFILE_ZONE_TRANSIENT(sys->GetName());
             sys->BeginFrame();
         }
-
     }
 
     void EngineSystem::EndFrame()
     {
         // 全サブシステムのフレーム終了処理（登録の逆順）
-        for (auto it = subsystems_.rbegin(); it != subsystems_.rend(); ++it) {
-            (*it)->EndFrame();
+        {
+            CORE_PROFILE_ZONE("Subsystems EndFrame");
+            for (auto it = subsystems_.rbegin(); it != subsystems_.rend(); ++it) {
+                CORE_PROFILE_ZONE_TRANSIENT((*it)->GetName());
+                (*it)->EndFrame();
+            }
         }
 
         // コマ送りで進めた 1 フレームをここで閉じ、一時停止へ戻す
@@ -405,7 +413,10 @@ namespace CoreEngine
         // 以降は RenderContext 経由で配る
         // 各パス／レンダラーが dxCommon->GetCommandList() を呼ぶと供給点がその数だけ増え、
         // コマンドリストを複数化したときに全箇所を直す羽目になる。
-        const FrameContext frame = dx ? dx->BeginFrame() : FrameContext{};
+        const FrameContext frame = [dx] {
+            CORE_PROFILE_ZONE("GraphicsCore::BeginFrame");
+            return dx ? dx->BeginFrame() : FrameContext{};
+        }();
         ID3D12GraphicsCommandList* cmdList = frame.cmdList;
 
         // レンダリングコンテキストの構築
@@ -427,6 +438,7 @@ namespace CoreEngine
         // ここへ個別の代入を書き戻すと、ドメインマネージャを 1 つ増やすたびに
         // EngineSystem の編集が必要になる
         if (renderDomainContext_) {
+            CORE_PROFILE_ZONE("PopulateRenderContext");
             renderDomainContext_->PopulateRenderContext(context);
         }
 
@@ -442,7 +454,10 @@ namespace CoreEngine
         // ここで作った ViewInfo が「フレーム内の唯一の真実」になる。以降、描画・カリング・
         // 深度復元・RT はカメラを直接読まず frameViews から行列を取る。
         FrameViews frameViews;
-        renderPipeline_->PrepareFrameViews(context, frameViews);
+        {
+            CORE_PROFILE_ZONE("PrepareFrameViews");
+            renderPipeline_->PrepareFrameViews(context, frameViews);
+        }
         context.frameViews = &frameViews;
         if (renderManager) {
             renderManager->SetFrameViews(&frameViews);
@@ -450,6 +465,7 @@ namespace CoreEngine
 
         // ポストエフェクトへ今フレームの文脈を配る。ビュー確定後のここが唯一の呼び出し点
         if (context.postEffectManager) {
+            CORE_PROFILE_ZONE("PostEffect PrepareFrame");
             PostEffectFrameContext postEffectContext;
             postEffectContext.view = &frameViews.GameView();
             postEffectContext.deltaTime = Time::DeltaTime();
@@ -469,15 +485,22 @@ namespace CoreEngine
         }
 
         // サブシステムへ描画の開始を伝える（計測器を文脈へ入れるなど）
-        for (const auto& subsystem : subsystems_) {
-            subsystem->BeginRender(context, frame);
+        {
+            CORE_PROFILE_ZONE("Subsystems BeginRender");
+            for (const auto& subsystem : subsystems_) {
+                CORE_PROFILE_ZONE_TRANSIENT(subsystem->GetName());
+                subsystem->BeginRender(context, frame);
+            }
         }
 
         // Hi-Z オクルージョンカリング: 完了済みリングスロットの可視性 Readback を反映する。
         // AABB 収集と遮蔽スキップの適用は GameView の構築中だけ有効にする
         HiZOcclusionSystem* hiZOcclusion = hiZOcclusionSystem_.get();
         assert(hiZOcclusion && "HiZOcclusionSystem must be created by GraphicsComponentFactory");
-        hiZOcclusion->BeginFrame(frame.frameIndex);
+        {
+            CORE_PROFILE_ZONE("HiZOcclusion BeginFrame");
+            hiZOcclusion->BeginFrame(frame.frameIndex);
+        }
 
         // DXR BLAS / TLAS 構築は ASBuildPass（FrameSetup フェーズ）として
         // GameView の RenderGraph 内で行われる。
@@ -493,21 +516,28 @@ namespace CoreEngine
         // ドメインマネージャのフレーム状態を後始末させる。
         // 個別機能（大気・雲）の都合はマネージャ側が持つ。ここへ機能名の分岐を書き戻さないこと
         if (renderDomainContext_) {
+            CORE_PROFILE_ZONE("RenderDomain EndFrame");
             renderDomainContext_->EndFrame(context.lightManager);
         }
 
         if (sceneManager) {
+            CORE_PROFILE_ZONE("FinalizeRenderFrame");
             sceneManager->FinalizeRenderFrame();
         }
 
         // サブシステムへ描画の終わりを伝える（登録の逆順・コマンドリストを閉じる前）
-        for (auto it = subsystems_.rbegin(); it != subsystems_.rend(); ++it) {
-            (*it)->EndRender(frame);
+        {
+            CORE_PROFILE_ZONE("Subsystems EndRender");
+            for (auto it = subsystems_.rbegin(); it != subsystems_.rend(); ++it) {
+                CORE_PROFILE_ZONE_TRANSIENT((*it)->GetName());
+                (*it)->EndRender(frame);
+            }
         }
 
         // ===== フレーム終了 =====
         // バックバッファを PRESENT へ戻し、Close / Execute / Signal / Present / 次フレーム準備を行う
         if (render) {
+            CORE_PROFILE_ZONE("Render::FinalizeFrame");
             render->FinalizeFrame();
         }
         if (dx) {
@@ -517,12 +547,17 @@ namespace CoreEngine
         // DXR の退避リソースを遅延解放キューへ預ける
         // （EndFrame() で今フレームを Signal した後に呼ぶこと。前だとフェンス値がずれる）
         if (auto* asMgr = context.accelerationStructureManager; asMgr && dx) {
+            CORE_PROFILE_ZONE("MoveRetiredResources");
             asMgr->MoveRetiredResourcesTo(dx->DeferredRelease(), dx->Frame().LastSignaledValue());
         }
 
         // サブシステムへフレームの提示が済んだことを伝える
-        for (const auto& subsystem : subsystems_) {
-            subsystem->AfterPresent();
+        {
+            CORE_PROFILE_ZONE("Subsystems AfterPresent");
+            for (const auto& subsystem : subsystems_) {
+                CORE_PROFILE_ZONE_TRANSIENT(subsystem->GetName());
+                subsystem->AfterPresent();
+            }
         }
 
         // frameViews はこの関数のローカル。フレーム外から参照されないよう参照を切る。

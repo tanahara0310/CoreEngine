@@ -14,9 +14,11 @@
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Utility/CVar/CVar.h"
 #include "Utility/Hash/Fnv1a.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 namespace CoreEngine
 {
@@ -265,30 +267,46 @@ namespace CoreEngine
 
         const std::vector<SourceEntry>& sources = Sources();
         sourceStats_.resize(sources.size());
-        for (size_t i = 0; i < sources.size(); ++i) {
-            const size_t before = tlasInstances_.size();
-            currentSource_ = static_cast<uint32_t>(i);
-            sources[i].function(builder);
-            sourceStats_[i].name = sources[i].name;
-            sourceStats_[i].instanceCount = static_cast<uint32_t>(tlasInstances_.size() - before);
+        {
+            CORE_PROFILE_ZONE("RTScene Sources");
+            for (size_t i = 0; i < sources.size(); ++i) {
+                CORE_PROFILE_ZONE_TRANSIENT_NAMED(sourceZone, sources[i].name);
+                const size_t before = tlasInstances_.size();
+                currentSource_ = static_cast<uint32_t>(i);
+                sources[i].function(builder);
+                sourceStats_[i].name = sources[i].name;
+                sourceStats_[i].instanceCount = static_cast<uint32_t>(tlasInstances_.size() - before);
+                CORE_PROFILE_ZONE_COUNT(sourceZone, "足した物", sourceStats_[i].instanceCount);
+            }
         }
 
         BuildDynamicShapes(input, animParams, asMgr);
-        staticSolidSignature_ = ComputeStaticSolidSignature();
+        {
+            CORE_PROFILE_ZONE("StaticSolidSignature");
+            staticSolidSignature_ = ComputeStaticSolidSignature();
+        }
 
         // 物が 0 個のフレームも組む（下で回収する動的 BLAS を前の TLAS から撃たせない）
-        asMgr.BuildTLAS(input.cmdList, tlasInstances_);
+        {
+            CORE_PROFILE_ZONE_NAMED(tlasZone, "BuildTLAS");
+            CORE_PROFILE_ZONE_COUNT(tlasZone, "TLAS の物", tlasInstances_.size());
+            asMgr.BuildTLAS(input.cmdList, tlasInstances_);
+        }
         if (!tlasInstances_.empty() && asMgr.IsTLASReady()) {
+            CORE_PROFILE_ZONE("UploadHitTables");
             UploadHitTables(graphics, asMgr);
         }
 
         // 使われなくなったモデルの BLAS と、消えた・動かなくなった持ち主の動的 BLAS と頂点バッファを捨てる
         // （GPU が使い終わってから解放）
-        asMgr.RetireUnusedStaticBLAS(input.frame);
-        asMgr.RetireUnusedDynamicBLAS(input.frame);
-        RetireUnusedSolidMotion(input.frame);
-        if (input.deformer) {
-            input.deformer->RetireUnused(input.frame);
+        {
+            CORE_PROFILE_ZONE("RetireUnused");
+            asMgr.RetireUnusedStaticBLAS(input.frame);
+            asMgr.RetireUnusedDynamicBLAS(input.frame);
+            RetireUnusedSolidMotion(input.frame);
+            if (input.deformer) {
+                input.deformer->RetireUnused(input.frame);
+            }
         }
 
         hasLastBuild_ = true;
@@ -309,6 +327,8 @@ namespace CoreEngine
         if (dynamicShapes_.empty()) {
             return;
         }
+        CORE_PROFILE_ZONE_NAMED(dynamicZone, "BuildDynamicShapes");
+        CORE_PROFILE_ZONE_COUNT(dynamicZone, "揺れる物", dynamicShapes_.size());
 
         // 変形を掛ける形をまとめて 1 回で変形する
         std::vector<VertexAnimationDeformer::Request> requests;
@@ -319,10 +339,15 @@ namespace CoreEngine
                 requests.push_back(*dynamicShapes_[i].shape.deform);
             }
         }
-        const std::vector<VertexAnimationDeformer::Output> deformed = (input.deformer && !requests.empty())
-            ? input.deformer->DeformBatch(input.cmdList, requests, animParams, input.frame)
-            : std::vector<VertexAnimationDeformer::Output>(requests.size());
+        CORE_PROFILE_ZONE_COUNT(dynamicZone, "形を変えた物", requests.size());
+        const std::vector<VertexAnimationDeformer::Output> deformed = [&] {
+            CORE_PROFILE_ZONE("VertexAnimationDeformer");
+            return (input.deformer && !requests.empty())
+                ? input.deformer->DeformBatch(input.cmdList, requests, animParams, input.frame)
+                : std::vector<VertexAnimationDeformer::Output>(requests.size());
+        }();
 
+        CORE_PROFILE_ZONE("Dynamic BLAS");
         if (!asMgr.BeginDynamicBLASBatch(input.cmdList)) {
             return;
         }
@@ -434,6 +459,7 @@ namespace CoreEngine
             const D3D12_RESOURCE_DESC resDesc =
                 ResourceFactory::MakeBufferDesc(static_cast<UINT64>(capacity) * elementStride);
 
+            CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device_, resDesc);
             HRESULT hr = device_->CreateCommittedResource(
                 &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
                 D3D12_RESOURCE_STATE_GENERIC_READ,

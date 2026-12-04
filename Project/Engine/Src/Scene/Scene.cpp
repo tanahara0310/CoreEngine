@@ -424,15 +424,26 @@ namespace CoreEngine
         }
 
         // UI を並べる部品・大きさを合わせる部品を効かせる
-        ResolveUILayout(gameObjectManager_);
+        {
+            CORE_PROFILE_ZONE("ResolveUILayout");
+            ResolveUILayout(gameObjectManager_);
+        }
 
         // 開いたばかりのドロップダウンの一覧を、並べた行に合わせて置く
-        PlaceOpenDropdownLists(gameObjectManager_);
+        {
+            CORE_PROFILE_ZONE("PlaceOpenDropdownLists");
+            PlaceOpenDropdownLists(gameObjectManager_);
+        }
 
         // 親子のある UI は、親のすぐ後に子を描くよう描画順を振り直す
-        ResolveUIDrawOrder(gameObjectManager_, uiDrawOrderResolved_);
+        {
+            CORE_PROFILE_ZONE("ResolveUIDrawOrder");
+            ResolveUIDrawOrder(gameObjectManager_, uiDrawOrderResolved_);
+        }
 
         // 全てのゲームオブジェクトを描画キューに追加
+        CORE_PROFILE_ZONE_NAMED(registerZone, "RegisterAllToRender");
+        CORE_PROFILE_ZONE_COUNT(registerZone, "オブジェクト", gameObjectManager_.GetObjectCount());
         gameObjectManager_.RegisterAllToRender(renderManager);
     }
 

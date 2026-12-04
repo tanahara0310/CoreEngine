@@ -629,6 +629,8 @@ namespace CoreEngine::Profiler
         ImGui::SameLine(0.0f, gap);
         Draw::LegendItem(ZoneKindColor(ZoneKind::Load), "読み込み");
         ImGui::SameLine(0.0f, gap);
+        Draw::LegendItem(ZoneKindColor(ZoneKind::Editor), "エディタ");
+        ImGui::SameLine(0.0f, gap);
         Draw::LegendItem(ZoneKindColor(ZoneKind::Other), "ほか");
         ImGui::SameLine(0.0f, gap);
         Draw::LegendItem(Theme::WithAlpha(ZoneKindColor(ZoneKind::Update), 0.45f), "細かい区間をまとめたもの");

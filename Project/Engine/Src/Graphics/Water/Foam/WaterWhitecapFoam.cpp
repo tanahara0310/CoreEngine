@@ -11,6 +11,7 @@
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Graphics/RHI/Resource/UavTexture.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
@@ -230,6 +231,7 @@ namespace CoreEngine
 
         // 毎フレームの最初は 0 を写し込むので、写し先の状態で作る
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
+        CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device, desc);
         if (FAILED(device->CreateCommittedResource(
                 &heapProps, D3D12_HEAP_FLAG_NONE, &desc,
                 D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&buffer)))) {

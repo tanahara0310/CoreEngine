@@ -10,11 +10,13 @@
 #include "Script/ScriptHost.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 #include <string>
 
 #ifdef CORE_EDITOR
 #include <chrono>
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <vector>
@@ -232,6 +234,7 @@ namespace CoreEngine
 #ifdef CORE_EDITOR
     void ScriptSubsystem::ReloadScripts()
     {
+        CORE_PROFILE_ZONE("ScriptSubsystem::ReloadScripts");
         // 生成の登録は型ごと作り直すので、先に外す（読み直せなかったときは前の型で登録し直す）
         ComponentFactory::Get().UnregisterRuntimeTypes();
         const ScriptHost::ReloadReport report = host_->Reload(scriptRoot_);
@@ -248,6 +251,8 @@ namespace CoreEngine
         status_.restored = report.restored;
         status_.orphaned = report.orphaned;
         status_.elapsedMs = report.elapsedMs;
+        CORE_PROFILE_EVENT("スクリプト", std::format("{}（{:.1f} ms）",
+            report.compiled ? "読み直した" : "組めなかったので前のまま", report.elapsedMs));
 
         if (!report.compiled) {
             return;

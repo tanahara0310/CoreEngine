@@ -4,6 +4,7 @@
 #include "Graphics/RHI/Command/DeferredReleaseQueue.h"
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
+#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Graphics/Model/ModelResource.h"
 #include "Graphics/Model/VertexData.h"
 #include "Math/IntegerMath.h"
@@ -315,6 +316,7 @@ namespace CoreEngine
 
             const D3D12_RESOURCE_DESC resDesc = ResourceFactory::MakeBufferDesc(instanceBufferSize);
 
+            CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device5_, resDesc);
             HRESULT hr = device5_->CreateCommittedResource(
                 &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
                 D3D12_RESOURCE_STATE_GENERIC_READ,
@@ -453,6 +455,7 @@ namespace CoreEngine
             ResourceFactory::MakeBufferDesc(size, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
 
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
+        CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device5_, resDesc);
         const HRESULT hr = device5_->CreateCommittedResource(
             &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
             D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE,
@@ -659,6 +662,7 @@ namespace CoreEngine
             ResourceFactory::MakeBufferDesc(size, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
 
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
+        CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device5_, resDesc);
         device5_->CreateCommittedResource(
             &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
             D3D12_RESOURCE_STATE_COMMON,

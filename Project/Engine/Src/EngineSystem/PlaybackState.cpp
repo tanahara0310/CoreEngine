@@ -2,6 +2,7 @@
 #include "EngineSystem/PlaybackState.h"
 
 #include "Utility/FrameRate/Time.h"
+#include "Utility/Profiler/ProfileZone.h"
 
 #include <utility>
 
@@ -159,6 +160,30 @@ namespace CoreEngine
 
     void PlaybackStateManager::TransitionTo(Mode next)
     {
+        // 切り替えを出来事として残す（1 コマ進めた後に一時停止へ戻るのは残さない）
+        const char* event = nullptr;
+        switch (next) {
+        case Mode::Editing:
+            event = "止めた";
+            break;
+        case Mode::Playing:
+            event = (mode_ == Mode::Paused) ? "再開した" : "始めた";
+            break;
+        case Mode::Paused:
+            if (mode_ == Mode::Editing) {
+                event = "一時停止のまま始めた";
+            } else if (mode_ != Mode::Stepping) {
+                event = "一時停止した";
+            }
+            break;
+        case Mode::Stepping:
+            event = "1 コマ進めた";
+            break;
+        }
+        if (event && next != mode_) {
+            CORE_PROFILE_EVENT("再生", event);
+        }
+
         mode_ = next;
         SyncTime();
     }
