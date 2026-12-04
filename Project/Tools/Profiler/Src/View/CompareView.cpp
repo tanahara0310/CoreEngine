@@ -105,6 +105,7 @@ namespace CoreEngine::Profiler
             frames_.Reset();
             events_.Reset();
             sources_.Reset();
+            plots_.Reset();
             copied_ = false;
             other_ = CompareSide{};
             otherDirty_ = true;
@@ -117,6 +118,7 @@ namespace CoreEngine::Profiler
                 }
                 if (!copied_) {
                     CopyWholeRecord(worker, frames_, events_, sources_);
+                    plots_.Update(worker);
                     copied_ = true;
                     fromSeconds_ = 0.0f;
                     toSeconds_ = static_cast<float>(static_cast<double>(worker.GetLastTime() - worker.GetFirstTime()) / 1e9);
@@ -131,7 +133,7 @@ namespace CoreEngine::Profiler
                 const FrameFilter filter = MakeFilter(worker, frames_, events_, spec);
                 CompareSide side;
                 side.label = fileName_;
-                BuildCompareSide(worker, frames_, sources_, events_, filter, side);
+                BuildCompareSide(worker, frames_, sources_, events_, plots_, filter, side);
                 other_ = std::move(side);
                 otherDirty_ = false;
                 rowsDirty_ = true;
@@ -145,7 +147,7 @@ namespace CoreEngine::Profiler
     }
 
     void CompareView::UpdateCurrent(const tracy::Worker& worker, FrameSnapshot& frames, SourceInfoCache& sources, const EventTrack& events,
-        const FrameFilter& filter, const std::string& label, bool live, double now)
+        const PlotTrack& plots, const FrameFilter& filter, const std::string& label, bool live, double now)
     {
         if (!worker.AreSourceLocationZonesReady()) {
             return;
@@ -161,7 +163,7 @@ namespace CoreEngine::Profiler
         }
         CompareSide side;
         side.label = label;
-        BuildCompareSide(worker, frames, sources, events, filter, side);
+        BuildCompareSide(worker, frames, sources, events, plots, filter, side);
         current_ = std::move(side);
         currentCounted_ = true;
         currentVersion_ = filter.version;
@@ -276,7 +278,7 @@ namespace CoreEngine::Profiler
         }
 
         if (current_.valid) {
-            const std::vector<std::string> differences = ConditionDifferences(Before().info, After().info);
+            const std::vector<std::string> differences = CompareConditions(Before(), After());
             for (const std::string& difference : differences) {
                 ImGui::PushStyleColor(ImGuiCol_Text, Theme::kWarn);
                 ImGui::TextUnformatted(("▲ " + difference + "。数字の差は変えたこと以外からも出ます").c_str());
@@ -367,6 +369,32 @@ namespace CoreEngine::Profiler
             Draw::TextRight(std::format("{:+.0f} ポイント", (b.waitShare - a.waitShare) * 100.0).c_str(), Theme::kTextDim);
         }
         line("GPU のパスの合計", a.gpuPerFrame, b.gpuPerFrame, a.hasGpu && b.hasGpu);
+
+        const PlotSummary& pa = Before().plots;
+        const PlotSummary& pb = After().plots;
+        const auto textLine = [](const char* label, const std::string& before, const std::string& after, const std::string& diff) {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::TextUnformatted(label);
+            ImGui::TableSetColumnIndex(1);
+            Draw::TextRight(before.c_str(), Theme::kText);
+            ImGui::TableSetColumnIndex(2);
+            Draw::TextRight(after.c_str(), Theme::kText);
+            ImGui::TableSetColumnIndex(3);
+            Draw::TextRight(diff.c_str(), Theme::kTextDim);
+        };
+        if (pa.hasCoreClock && pb.hasCoreClock) {
+            textLine("GPU のコアのクロック", std::format("{:.0f} MHz", pa.coreClockMedian), std::format("{:.0f} MHz", pb.coreClockMedian),
+                std::format("{:+.0f} MHz", pb.coreClockMedian - pa.coreClockMedian));
+        }
+        if (pa.hasMemoryClock && pb.hasMemoryClock) {
+            textLine("GPU のメモリのクロック", std::format("{:.0f} MHz", pa.memoryClockMedian), std::format("{:.0f} MHz", pb.memoryClockMedian),
+                std::format("{:+.0f} MHz", pb.memoryClockMedian - pa.memoryClockMedian));
+        }
+        if (pa.hasForeground && pb.hasForeground && pa.sampledFrames > 0 && pb.sampledFrames > 0) {
+            textLine("エディタが前面だった割合", std::format("{:.0f} %", pa.ForegroundShare() * 100.0), std::format("{:.0f} %", pb.ForegroundShare() * 100.0),
+                std::format("{:+.0f} ポイント", (pb.ForegroundShare() - pa.ForegroundShare()) * 100.0));
+        }
         ImGui::EndTable();
     }
 

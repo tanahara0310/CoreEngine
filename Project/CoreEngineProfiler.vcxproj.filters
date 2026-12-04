@@ -22,6 +22,9 @@
     <ClCompile Include="Tools\Profiler\Src\Capture\FrameSnapshot.cpp">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\Capture\PlotTrack.cpp">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\Capture\RangeAnalysis.cpp">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClCompile>
@@ -53,6 +56,9 @@
       <Filter>Tools\Profiler\Src\Text</Filter>
     </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\View\CompareView.cpp">
+      <Filter>Tools\Profiler\Src\View</Filter>
+    </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\View\FrameImageCache.cpp">
       <Filter>Tools\Profiler\Src\View</Filter>
     </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\View\FrameStripView.cpp">
@@ -249,6 +255,9 @@
     <ClInclude Include="Tools\Profiler\Src\Capture\FrameSnapshot.h">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\Capture\PlotTrack.h">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\Capture\RangeAnalysis.h">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClInclude>
@@ -286,6 +295,9 @@
       <Filter>Tools\Profiler\Src\View</Filter>
     </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\View\DrawHelpers.h">
+      <Filter>Tools\Profiler\Src\View</Filter>
+    </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\View\FrameImageCache.h">
       <Filter>Tools\Profiler\Src\View</Filter>
     </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\View\FrameStripView.h">

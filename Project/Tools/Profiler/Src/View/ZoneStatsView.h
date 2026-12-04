@@ -2,6 +2,7 @@
 
 #include "App/ViewState.h"
 #include "Capture/FrameFilter.h"
+#include "Capture/PlotTrack.h"
 #include "Capture/ZoneKind.h"
 #include "Capture/ZoneStats.h"
 
@@ -37,7 +38,7 @@ namespace CoreEngine::Profiler
             bool live, double now);
 
         /// @brief 表と、選んだ行の推移と分布を描く。「最大のフレームを開く」とグラフのクリックは view へ書く
-        void Draw(const FrameSnapshot& frames, const EventTrack& events, ViewState& view);
+        void Draw(const FrameSnapshot& frames, const EventTrack& events, ViewState& view, const PlotTrack& plots);
 
         /// @brief 名前で絞り込み、種類の絞り込みを外す（gpu なら GPU の表にする）
         void ShowName(const std::string& name, bool gpu);
@@ -133,5 +134,9 @@ namespace CoreEngine::Profiler
         CountedRange distributionRange_;
         double lastDistribution_ = -1.0;
         float infoHeight_ = 0.0f; ///< 分布の欄の左側の中身の高さ（前のフレームで測った値）
+
+        const PlotTrack* plots_ = nullptr; ///< Draw の間だけ指す
+        std::string overlay_;              ///< 推移のグラフの右の軸に重ねるグラフの行（空なら重ねない）
+        std::vector<double> overlayY_;
     };
 }

@@ -30,6 +30,7 @@ namespace CoreEngine::Profiler
         const RecordInfo* info = nullptr;
         std::string rangeText;
         const FrameSummary* summary = nullptr;
+        const PlotSummary* plots = nullptr;              ///< GPU のクロックと前面だった割合（無ければ空）
         const std::vector<Diagnosis>* diagnosis = nullptr;
         const std::vector<ZoneStatRow>* cpu = nullptr;   ///< 区間の場所ごとの行（並びはどれでもよい）
         const std::vector<ZoneStatRow>* gpu = nullptr;

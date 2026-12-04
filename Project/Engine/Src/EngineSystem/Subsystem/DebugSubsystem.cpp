@@ -518,6 +518,7 @@ namespace CoreEngine
 
         // CPU・GPU・スクリプトの時間をまとめたプロファイラ（下段で Console と並べる）
         spikeRecorder_.Initialize(engine_, &gpuProfiler_);
+        profilePlots_.Initialize(engine_);
         profilerPanel_ = std::make_unique<ProfilerPanel>();
         profilerPanel_->Initialize(engine_, &gpuProfiler_, &spikeRecorder_);
         AddPanel({
@@ -708,6 +709,9 @@ namespace CoreEngine
         gameOutputWindow_.Initialize(dx, engine_->GetService<PostEffectManager>(),
             engine_->GetWinApp() ? engine_->GetWinApp()->GetHwnd() : nullptr);
 
+        // プロファイラーが頼んだときだけ、ゲームの画面の小さな写真を Tracy へ送る
+        frameImageCapture_.Initialize(dx, engine_->GetService<PostEffectManager>());
+
         // RenderGraph ノードエディタ（imnodes）。
         // パスの依存・実行順・GPU 時間・バリアを 1 枚のグラフとして見せ、
         // ノードから直接パスの有効/無効を切り替えられるようにする。
@@ -847,6 +851,8 @@ namespace CoreEngine
 
         // ゲーム映像専用ウィンドウ（GPU 待ちを含むので ImGui / プロファイラより先に畳む）
         gameOutputWindow_.Finalize();
+        frameImageCapture_.Finalize();
+        profilePlots_.Finalize();
 
         // RenderGraph エディタの終了処理（imnodes コンテキストは ImGui より先に解放する）。
         // パスの有効状態を上書きしたまま終わらないよう、ここで元へ戻す。
@@ -957,6 +963,9 @@ namespace CoreEngine
         gpuProfiler_.BeginCpuTimestamp(GpuTimestampSlot::Total);
         gpuProfiler_.BeginGpuTimestamp(GpuTimestampSlot::Total, frame.cmdList);
 
+        // このコマの枠が前に撮った画面の写真を Tracy へ送る
+        frameImageCapture_.SendCompleted(frame.frameIndex);
+
         // シェーダーグラフの窓が頼んだプレビューを描く
         Editor::ShaderGraph::ShaderGraphEditor::Get().RecordPreview(frame.cmdList);
     }
@@ -975,6 +984,10 @@ namespace CoreEngine
         {
             CORE_PROFILE_ZONE("PlotThreadPools");
             PlotThreadPools();
+        }
+        {
+            CORE_PROFILE_ZONE("ProfilePlots");
+            profilePlots_.EndRender();
         }
 
         {
@@ -995,6 +1008,9 @@ namespace CoreEngine
             CORE_PROFILE_ZONE("GameOutputWindow Record");
             gameOutputWindow_.RecordDrawCommands();
         }
+
+        // プロファイラーが頼んでいれば、ゲームの画面を縮めて読み戻しへ写す
+        frameImageCapture_.Record(frame.cmdList, frame.frameIndex);
 
         // フレーム全体の計測を閉じ、今フレームの計測結果を読み出し用に解決する
         gpuProfiler_.EndCpuTimestamp(GpuTimestampSlot::Total);

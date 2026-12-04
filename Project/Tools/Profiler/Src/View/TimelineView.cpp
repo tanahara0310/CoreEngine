@@ -2,6 +2,7 @@
 
 #include "Capture/EventTrack.h"
 #include "Capture/FrameSnapshot.h"
+#include "Capture/PlotTrack.h"
 #include "Capture/SourceInfoCache.h"
 #include "Capture/TracyAccess.h"
 #include "Text/TextFormat.h"
@@ -41,6 +42,81 @@ namespace CoreEngine::Profiler
             const double mantissa = raw / exponent;
             const double nice = mantissa <= 1.0 ? 1.0 : (mantissa <= 2.0 ? 2.0 : (mantissa <= 5.0 ? 5.0 : 10.0));
             return nice * exponent;
+        }
+
+        /// @brief 見ている範囲のグラフの値の最小と最大（範囲の直前の値も入れる）
+        struct PlotRange
+        {
+            double min = 0.0;
+            double max = 0.0;
+            bool any = false;
+        };
+
+        PlotRange VisiblePlotRange(const PlotSeries& series, int64_t start, int64_t end)
+        {
+            PlotRange range;
+            size_t i = series.LowerBound(start);
+            if (i > 0) {
+                --i;
+            }
+            for (; i < series.points.size() && series.points[i].time <= end; ++i) {
+                const double value = series.points[i].value;
+                range.min = range.any ? std::min(range.min, value) : value;
+                range.max = range.any ? std::max(range.max, value) : value;
+                range.any = true;
+            }
+            return range;
+        }
+
+        /// @brief グラフの行を段の線で描く（同じ画素の列に入る点は縦の線 1 本にまとめる）
+        void DrawPlotLine(ImDrawList* drawList, const PlotSeries& series, int64_t start, int64_t end, float left, float right, double pixelsPerNs,
+            float top, float bottom, const PlotRange& range, ImU32 color)
+        {
+            double low = range.min;
+            double high = range.max;
+            if (high - low < 1e-9) {
+                low -= 1.0;
+                high += 1.0;
+            }
+            const auto toY = [&](double value) { return bottom - static_cast<float>((value - low) / (high - low)) * (bottom - top); };
+            size_t i = series.LowerBound(start);
+            if (i > 0) {
+                --i;
+            }
+            bool hasPrevious = false;
+            float previousX = 0.0f;
+            float previousY = 0.0f;
+            float columnMin = 0.0f;
+            float columnMax = 0.0f;
+            for (; i < series.points.size(); ++i) {
+                const PlotPoint& point = series.points[i];
+                const float x = std::clamp(left + static_cast<float>(static_cast<double>(point.time - start) * pixelsPerNs), left, right);
+                const float y = toY(point.value);
+                if (hasPrevious && std::floor(x) == std::floor(previousX)) {
+                    columnMin = std::min(columnMin, y);
+                    columnMax = std::max(columnMax, y);
+                    previousY = y;
+                } else {
+                    if (hasPrevious) {
+                        if (columnMax - columnMin >= 1.0f) {
+                            drawList->AddLine(ImVec2(previousX, columnMin), ImVec2(previousX, columnMax), color);
+                        }
+                        drawList->AddLine(ImVec2(previousX, previousY), ImVec2(x, previousY), color);
+                        drawList->AddLine(ImVec2(x, previousY), ImVec2(x, y), color);
+                    }
+                    previousX = x;
+                    previousY = y;
+                    columnMin = y;
+                    columnMax = y;
+                    hasPrevious = true;
+                }
+                if (point.time > end) {
+                    break;
+                }
+            }
+            if (hasPrevious && columnMax - columnMin >= 1.0f) {
+                drawList->AddLine(ImVec2(previousX, columnMin), ImVec2(previousX, columnMax), color);
+            }
         }
 
         /// @brief 目盛りの数字（ミリ秒。間隔に合わせて小数の桁を決める）
@@ -268,7 +344,7 @@ namespace CoreEngine::Profiler
         }
     }
 
-    void TimelineView::Draw(const FrameSnapshot& frames, const SourceInfoCache& sources, const EventTrack& events, ViewState& view)
+    void TimelineView::Draw(const FrameSnapshot& frames, const SourceInfoCache& sources, const EventTrack& events, const PlotTrack& plots, ViewState& view)
     {
         DrawHeader(frames, view);
 
@@ -296,6 +372,13 @@ namespace CoreEngine::Profiler
             const float body = rows_[r].lanes > 0 ? static_cast<float>(rows_[r].lanes) * laneHeight : lineHeight * 1.2f;
             y += std::max(body, lineHeight * 2.2f) + rowPadding * 2.0f;
         }
+        const std::vector<PlotSeries>& series = plots.Series();
+        const float plotsHeaderTop = y;
+        const float plotsHeaderHeight = series.empty() ? 0.0f : std::floor(lineHeight * 1.7f);
+        const float plotRowHeight = std::floor(lineHeight * 2.6f);
+        const size_t plotRows = (plotsOpen_ && !series.empty()) ? series.size() : 0;
+        const float plotRowsTop = plotsHeaderTop + plotsHeaderHeight;
+        y = plotRowsTop + plotRowHeight * static_cast<float>(plotRows);
         const float contentTop = origin.y + rulerHeight;
         const float contentBottom = y;
         const float right = left + width;
@@ -344,8 +427,48 @@ namespace CoreEngine::Profiler
                 const char* message = row.kind == RowKind::Worker ? "この範囲の仕事はありません" : "この範囲の区間はありません";
                 drawList->AddText(ImVec2(left + lineHeight * 0.4f, top), dimColor, message);
             }
-            const float bottom = (r + 1 < rows_.size()) ? rowTop[r + 1] : contentBottom;
+            const float bottom = (r + 1 < rows_.size()) ? rowTop[r + 1] : plotsHeaderTop;
             drawList->AddLine(ImVec2(origin.x, bottom), ImVec2(right, bottom), ImGui::GetColorU32(Theme::kBorder));
+        }
+
+        // グラフの行（たたんだ見出しと、開いたときの 1 行 1 本）
+        int hoveredPlot = -1;
+        const ImVec2 plotMouse = ImGui::GetIO().MousePos;
+        if (!series.empty()) {
+            const std::string header = std::format("{} グラフ（{} 本）", plotsOpen_ ? "▾" : "▸", series.size());
+            drawList->AddText(ImVec2(origin.x, plotsHeaderTop + (plotsHeaderHeight - lineHeight) * 0.5f), textColor, header.c_str());
+            if (!plotsOpen_) {
+                drawList->AddText(ImVec2(left + lineHeight * 0.4f, plotsHeaderTop + (plotsHeaderHeight - lineHeight) * 0.5f), dimColor,
+                    "GPU のクロック・VRAM・描画の数など。左の見出しを押すと開きます");
+            }
+            drawList->AddLine(ImVec2(origin.x, plotRowsTop), ImVec2(right, plotRowsTop), ImGui::GetColorU32(Theme::kBorder));
+            for (size_t p = 0; p < plotRows; ++p) {
+                const PlotSeries& s = series[p];
+                const float top = plotRowsTop + plotRowHeight * static_cast<float>(p);
+                const float bottom = top + plotRowHeight;
+                const ImVec4 color = Draw::PlotColor(s.group);
+                drawList->PushClipRect(ImVec2(origin.x, top), ImVec2(left - lineHeight * 0.4f, bottom), true);
+                drawList->AddText(ImVec2(origin.x, top + (plotRowHeight - lineHeight) * 0.5f), ImGui::GetColorU32(color),
+                    s.group.empty() ? "グラフ" : s.group.c_str());
+                drawList->PopClipRect();
+
+                const PlotRange range = VisiblePlotRange(s, view.viewStart, view.viewEnd);
+                drawList->PushClipRect(ImVec2(left, top), ImVec2(right, bottom), true);
+                if (range.any) {
+                    DrawPlotLine(drawList, s, view.viewStart, view.viewEnd, left, right, pixelsPerNs, top + rowPadding + lineHeight * 0.6f,
+                        bottom - rowPadding, range, ImGui::GetColorU32(color));
+                }
+                const std::string caption = range.any
+                    ? std::format("{}　{}〜{}", s.label, FormatPlotValue(s, range.min), FormatPlotValue(s, range.max))
+                    : s.label + "　この範囲の値はありません";
+                drawList->AddText(ImVec2(left + lineHeight * 0.3f, top + rowPadding * 0.5f), dimColor, caption.c_str());
+                drawList->PopClipRect();
+                drawList->AddLine(ImVec2(origin.x, bottom), ImVec2(right, bottom), ImGui::GetColorU32(Theme::kBorder));
+                if (ImGui::IsWindowHovered() && plotMouse.x >= left && plotMouse.x < right && plotMouse.y >= top && plotMouse.y < bottom) {
+                    hoveredPlot = static_cast<int>(p);
+                    drawList->AddLine(ImVec2(plotMouse.x, top), ImVec2(plotMouse.x, bottom), ImGui::GetColorU32(Theme::WithAlpha(Theme::kText, 0.5f)));
+                }
+            }
         }
 
         // 区間
@@ -454,6 +577,28 @@ namespace CoreEngine::Profiler
         HandleInput(frames, view, left, width, hovered);
         if (hoveredEvent && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
             DrawEventTooltip(*hoveredEvent, frames);
+        } else if (hoveredPlot >= 0 && !hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+            const PlotSeries& s = series[static_cast<size_t>(hoveredPlot)];
+            const int64_t time = view.viewStart + static_cast<int64_t>(static_cast<double>(plotMouse.x - left) / pixelsPerNs);
+            ImGui::BeginTooltip();
+            ImGui::TextColored(Draw::PlotColor(s.group), "%s", s.name.c_str());
+            if (const std::optional<double> value = s.ValueAt(time)) {
+                ImGui::Text("%s", FormatPlotValue(s, *value).c_str());
+            } else {
+                ImGui::TextColored(Theme::kTextDim, "この時刻の値はありません");
+            }
+            ImGui::TextColored(Theme::kTextDim, "記録の全体：%s〜%s", FormatPlotValue(s, s.min).c_str(), FormatPlotValue(s, s.max).c_str());
+            ImGui::EndTooltip();
+        }
+        if (!series.empty()) {
+            ImGui::SetCursorScreenPos(ImVec2(origin.x, plotsHeaderTop));
+            if (ImGui::InvisibleButton("##plotsToggle", ImVec2(std::max(1.0f, labelWidth - lineHeight * 0.4f), plotsHeaderHeight))) {
+                plotsOpen_ = !plotsOpen_;
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                ImGui::SetTooltip(plotsOpen_ ? "グラフの行をたたみます。" : "エンジンが送ったグラフの行を開きます（1 行 1 本・重ねると値）。");
+            }
         }
         if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
             DrawTooltip(*hovered, sources, frames);

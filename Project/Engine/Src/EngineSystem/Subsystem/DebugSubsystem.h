@@ -19,6 +19,8 @@
 #include "Editor/ImGui/EngineStatsWindow.h"
 #include "Editor/ImGui/ProfilerPanel.h"
 #include "Diagnostics/SpikeRecorder.h"
+#include "Diagnostics/FrameImageCapture.h"
+#include "Diagnostics/ProfilePlots.h"
 #include "Editor/ImGui/RenderPassDebugPanel.h"
 #include "Editor/ImGui/RenderGraphEditorPanel.h"
 #include "Editor/ImGui/RayTracingDebugPanel.h"
@@ -107,6 +109,8 @@ namespace CoreEngine
 
         GpuTimestampProfiler gpuProfiler_;
         SpikeRecorder spikeRecorder_;
+        ProfilePlots profilePlots_;
+        FrameImageCapture frameImageCapture_;
         std::unique_ptr<EngineStatsWindow> engineStatsWindow_;
         std::unique_ptr<ProfilerPanel> profilerPanel_;
         KeyConfigUI keyConfigUI_;

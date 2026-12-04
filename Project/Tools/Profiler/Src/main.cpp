@@ -3,6 +3,7 @@
 #include "Editor/ImGui/EditorStyle.h"
 #include "Launch/AppResource.h"
 #include "Text/TextFormat.h"
+#include "View/FrameImageCache.h"
 
 #include <imgui.h>
 #include <imgui_impl_dx11.h>
@@ -325,6 +326,7 @@ int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In
 
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(g_device.Get(), g_context.Get());
+    CoreEngine::Profiler::FrameImageCache::SetDevice(g_device.Get());
 
     {
         ProfilerApp app(arguments);

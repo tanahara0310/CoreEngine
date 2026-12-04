@@ -269,4 +269,43 @@ namespace CoreEngine::Profiler
             out.zoneCount = worker.GetZoneCount();
         });
     }
+
+    std::optional<size_t> FindParameterIndex(const tracy::Worker& worker, std::string_view name)
+    {
+        const auto& parameters = worker.GetParameters();
+        for (size_t i = 0; i < parameters.size(); ++i) {
+            if (std::string_view(worker.GetString(parameters[i].name)) == name) {
+                return i;
+            }
+        }
+        return std::nullopt;
+    }
+
+    bool CaptureSession::FindParameter(std::string_view name, int32_t& value)
+    {
+        if (!worker_ || state_ != SessionState::Live || loading_ || saving_) {
+            return false;
+        }
+        auto lock = worker_->ObtainLockForMainThread();
+        const std::optional<size_t> index = FindParameterIndex(*worker_, name);
+        if (!index) {
+            return false;
+        }
+        value = worker_->GetParameters()[*index].val;
+        return true;
+    }
+
+    bool CaptureSession::SetParameter(std::string_view name, int32_t value)
+    {
+        if (!worker_ || state_ != SessionState::Live || loading_ || saving_ || !worker_->IsConnected()) {
+            return false;
+        }
+        auto lock = worker_->ObtainLockForMainThread();
+        const std::optional<size_t> index = FindParameterIndex(*worker_, name);
+        if (!index) {
+            return false;
+        }
+        worker_->SetParameter(*index, value);
+        return true;
+    }
 }

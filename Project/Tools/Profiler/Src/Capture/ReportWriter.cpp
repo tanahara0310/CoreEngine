@@ -155,6 +155,23 @@ namespace CoreEngine::Profiler
         return static_cast<bool>(file);
     }
 
+    namespace
+    {
+        /// @brief GPU のクロックと前面だった割合を、フレームの表の行にする
+        void AppendPlotRows(std::string& out, const PlotSummary& plots)
+        {
+            if (plots.hasCoreClock) {
+                out += std::format("| GPU のコアのクロックの中央値 | {:.0f} MHz |\n", plots.coreClockMedian);
+            }
+            if (plots.hasMemoryClock) {
+                out += std::format("| GPU のメモリのクロックの中央値 | {:.0f} MHz |\n", plots.memoryClockMedian);
+            }
+            if (plots.hasForeground && plots.sampledFrames > 0) {
+                out += std::format("| エディタが前面だった割合 | {} |\n", Share(plots.ForegroundShare()));
+            }
+        }
+    }
+
     std::string WriteReportMarkdown(const ReportInput& input)
     {
         const RecordInfo& info = *input.info;
@@ -180,6 +197,9 @@ namespace CoreEngine::Profiler
             }
             if (summary.hasGpu) {
                 out += std::format("| GPU のパスの合計（1 フレームあたり） | {} |\n", Ms(summary.gpuPerFrame));
+            }
+            if (input.plots) {
+                AppendPlotRows(out, *input.plots);
             }
         }
 
@@ -240,7 +260,7 @@ namespace CoreEngine::Profiler
         line("GPU", before.info.gpu, after.info.gpu);
         line("範囲", before.rangeText, after.rangeText);
 
-        const std::vector<std::string> differences = ConditionDifferences(before.info, after.info);
+        const std::vector<std::string> differences = CompareConditions(before, after);
         if (!differences.empty()) {
             out += "\n**条件が違います**：";
             for (size_t i = 0; i < differences.size(); ++i) {
@@ -264,6 +284,20 @@ namespace CoreEngine::Profiler
                 (b.waitShare - a.waitShare) * 100.0);
         }
         CompareLine(out, "GPU のパスの合計（1 フレームあたり）", a.gpuPerFrame, b.gpuPerFrame, a.hasGpu && b.hasGpu);
+        const PlotSummary& pa = before.plots;
+        const PlotSummary& pb = after.plots;
+        if (pa.hasCoreClock && pb.hasCoreClock) {
+            out += std::format("| GPU のコアのクロックの中央値 | {:.0f} MHz | {:.0f} MHz | {:+.0f} MHz |\n", pa.coreClockMedian, pb.coreClockMedian,
+                pb.coreClockMedian - pa.coreClockMedian);
+        }
+        if (pa.hasMemoryClock && pb.hasMemoryClock) {
+            out += std::format("| GPU のメモリのクロックの中央値 | {:.0f} MHz | {:.0f} MHz | {:+.0f} MHz |\n", pa.memoryClockMedian, pb.memoryClockMedian,
+                pb.memoryClockMedian - pa.memoryClockMedian);
+        }
+        if (pa.hasForeground && pb.hasForeground && pa.sampledFrames > 0 && pb.sampledFrames > 0) {
+            out += std::format("| エディタが前面だった割合 | {} | {} | {:+.0f} ポイント |\n", Share(pa.ForegroundShare()), Share(pb.ForegroundShare()),
+                (pb.ForegroundShare() - pa.ForegroundShare()) * 100.0);
+        }
 
         out += "\n## 区間（1 フレームあたりの平均の差の大きい順）\n";
         WriteCompareTable(out, "CPU", rows, false);

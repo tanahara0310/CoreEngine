@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Capture/FrameFilter.h"
+#include "Capture/PlotTrack.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -93,7 +94,7 @@ namespace CoreEngine::Profiler
         const FrameFilter& filter, size_t heavyLimit, RangeAnalysis& out);
 
     /// @brief 診断の帯の文（範囲で数える）
-    std::vector<Diagnosis> Diagnose(const FrameSummary& summary, const FrameFilter& filter, const RecordInfo& info);
+    std::vector<Diagnosis> Diagnose(const FrameSummary& summary, const FrameFilter& filter, const RecordInfo& info, const PlotSummary& plots);
 
     /// @brief [first, last) を範囲にして数えるフレームの決まりを作る
     FrameFilter BuildFilter(const FrameSnapshot& frames, const EventTrack& events, size_t first, size_t last, bool includeLoading,

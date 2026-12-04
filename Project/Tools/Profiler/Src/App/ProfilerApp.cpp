@@ -316,6 +316,7 @@ namespace CoreEngine::Profiler
         input.info = &recordInfo_;
         input.rangeText = analysisRange_;
         input.summary = &analysis_.summary;
+        input.plots = &plotSummary_;
         input.diagnosis = &diagnosis_;
         input.cpu = &statsView_.CpuRows();
         input.gpu = &statsView_.GpuRows();
@@ -335,7 +336,8 @@ namespace CoreEngine::Profiler
         }
         AnalyzeRange(worker, frames_, sources_, events_, filter_, kHeavyFrameLimit, analysis_);
         recordInfo_ = ReadRecordInfo(worker, events_, frames_);
-        diagnosis_ = Diagnose(analysis_.summary, filter_, recordInfo_);
+        plotSummary_ = SummarizePlots(plots_, frames_, filter_);
+        diagnosis_ = Diagnose(analysis_.summary, filter_, recordInfo_, plotSummary_);
         analysisRange_ = FilterRangeText(frames_, filter_, worker.GetFirstTime());
         analysisValid_ = true;
         analysisVersion_ = filter_.version;
@@ -353,6 +355,8 @@ namespace CoreEngine::Profiler
             statsView_.Reset();
             frames_.Reset();
             events_.Reset();
+            plots_.Reset();
+            images_.Reset();
             filter_ = FrameFilter{};
             sources_.Reset();
             timeline_.Reset();
@@ -362,6 +366,7 @@ namespace CoreEngine::Profiler
             logView_.Reset();
             analysis_ = RangeAnalysis{};
             diagnosis_.clear();
+            plotSummary_ = PlotSummary{};
             recordInfo_ = RecordInfo{};
             analysisRange_.clear();
             analysisValid_ = false;
@@ -379,6 +384,8 @@ namespace CoreEngine::Profiler
             frames_.UpdateFrames(worker, live);
             events_.Update(worker, frames_, sources_);
             logView_.Update(worker, frames_);
+            plots_.Update(worker);
+            images_.Update(worker);
             PrepareView(live);
             UpdateFilter();
             statsView_.Update(worker, frames_, filter_, live, now);
@@ -392,7 +399,7 @@ namespace CoreEngine::Profiler
             updateTree_.Update(worker, frames_, sources_, view_, filter_);
             statsView_.UpdateSelection(worker, frames_, filter_, view_, live, now);
             if (compareView_.HasRecord() && view_.tab == ViewTab::Compare) {
-                compareView_.UpdateCurrent(worker, frames_, sources_, events_, filter_, RecordLabel(), live, now);
+                compareView_.UpdateCurrent(worker, frames_, sources_, events_, plots_, filter_, RecordLabel(), live, now);
             }
         });
 
@@ -496,6 +503,16 @@ namespace CoreEngine::Profiler
             if (ImGui::MenuItem(connecting ? "探すのをやめる" : "記録を止める", nullptr, false,
                 connecting || state == SessionState::Live)) {
                 session_.Stop();
+            }
+            int32_t frameImages = 0;
+            const bool canCapture = state == SessionState::Live && session_.FindParameter(kFrameImageParameter, frameImages);
+            if (ImGui::MenuItem("画面写真を撮る", nullptr, canCapture && frameImages != 0, canCapture)) {
+                session_.SetParameter(kFrameImageParameter, frameImages != 0 ? 0 : 1);
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayNormal)) {
+                ImGui::SetTooltip("%s", canCapture
+                    ? "受け取っている間、フレームごとにゲームの画面の小さな写真（320×180）を撮らせます。フレームの帯・選んだフレームの欄・重いフレームの一覧に出ます。"
+                    : "v0.133.0 からのエディタにつないで受け取っている間だけ選べます。");
             }
             ImGui::Separator();
             if (ImGui::BeginMenu("目標")) {
@@ -702,7 +719,7 @@ namespace CoreEngine::Profiler
 
     void ProfilerApp::DrawCapture()
     {
-        frameStrip_.Draw(frames_, events_, filter_, view_, session_.State() == SessionState::Live);
+        frameStrip_.Draw(frames_, events_, filter_, view_, session_.State() == SessionState::Live, images_);
         DrawDiagnosisBand(diagnosis_);
         ImGui::Spacing();
 
@@ -737,14 +754,14 @@ namespace CoreEngine::Profiler
             if (!requested) {
                 view_.tab = ViewTab::Stats;
             }
-            statsView_.Draw(frames_, events_, view_);
+            statsView_.Draw(frames_, events_, view_, plots_);
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("重いフレーム", nullptr, flagsFor(ViewTab::HeavyFrames))) {
             if (!requested) {
                 view_.tab = ViewTab::HeavyFrames;
             }
-            heavyView_.Draw(analysis_, frames_, analysisRange_, view_);
+            heavyView_.Draw(analysis_, frames_, analysisRange_, view_, images_);
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("比べる", nullptr, flagsFor(ViewTab::Compare))) {
@@ -778,12 +795,16 @@ namespace CoreEngine::Profiler
 
         ImGui::BeginChild("##timelineSide", ImVec2(std::max(1.0f, available - panelWidth - style.ItemSpacing.x), 0.0f),
             ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-        timeline_.Draw(frames_, sources_, events_, view_);
+        timeline_.Draw(frames_, sources_, events_, plots_, view_);
         ImGui::EndChild();
 
         ImGui::SameLine();
         ImGui::PushStyleColor(ImGuiCol_ChildBg, Theme::kWindow);
         ImGui::BeginChild("##detail", ImVec2(0.0f, 0.0f), ImGuiChildFlags_AlwaysUseWindowPadding);
+        if (view_.hasSelectedFrame && images_.HasImage(view_.selectedFrame)) {
+            images_.Image(view_.selectedFrame, std::min(ImGui::GetContentRegionAvail().x, FrameImageCache::kWidth));
+            ImGui::Spacing();
+        }
         detail_.Draw(frames_, view_);
         ImGui::EndChild();
         ImGui::PopStyleColor();

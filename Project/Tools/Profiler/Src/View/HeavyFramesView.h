@@ -13,6 +13,7 @@
 
 namespace CoreEngine::Profiler
 {
+    class FrameImageCache;
     class FrameSnapshot;
 
     class HeavyFramesView
@@ -20,13 +21,14 @@ namespace CoreEngine::Profiler
     public:
         /// @brief 一覧を描く。行を押すとそのフレームを選び、2 回押すとタイムラインのタブへ移る
         /// @param rangeText 数えた範囲の言葉
-        void Draw(const RangeAnalysis& analysis, const FrameSnapshot& frames, const std::string& rangeText, ViewState& view);
+        /// @param images 写真の列に出す画面写真（写真のある記録だけ列を出す）
+        void Draw(const RangeAnalysis& analysis, const FrameSnapshot& frames, const std::string& rangeText, ViewState& view, FrameImageCache& images);
 
     private:
         void SortRows(const RangeAnalysis& analysis);
 
         std::vector<size_t> order_; ///< analysis.heavy の番号を、選んだ列の順に並べたもの
-        int sortColumn_ = 2;        ///< 並べている列（既定は時間）
+        int sortColumn_ = 3;        ///< 並べている列（既定は時間）
         bool sortAscending_ = false;
     };
 

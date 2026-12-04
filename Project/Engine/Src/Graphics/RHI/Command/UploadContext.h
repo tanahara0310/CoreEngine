@@ -2,6 +2,7 @@
 
 #include <d3d12.h>
 #include <wrl.h>
+#include <atomic>
 #include <cstdint>
 #include <mutex>
 #include <vector>
@@ -72,6 +73,9 @@ namespace CoreEngine
         /// @brief 初期化済みかを返す
         bool IsInitialized() const { return device_ != nullptr && queue_ != nullptr; }
 
+        /// @brief 前に呼んでから預けたアップロード用のバッファの大きさの合計を返し、0 に戻す
+        std::uint64_t TakeUploadedBytes() noexcept { return uploadedBytes_.exchange(0, std::memory_order_relaxed); }
+
     private:
         /// @brief アロケータ 1 本 + そこへ積んだ作業のフェンス値 + 生存させるリソース
         struct Batch {
@@ -102,6 +106,9 @@ namespace CoreEngine
         std::uint64_t nextFenceValue_ = 0;
 
         std::vector<Batch> batches_;
+
+        /// @brief 預けたアップロード用のバッファの大きさの合計（TakeUploadedBytes で 0 に戻る）
+        std::atomic<std::uint64_t> uploadedBytes_{ 0 };
 
         /// @brief バッチ数の上限。これを超える場合は最古の完了を待って再利用する
         static constexpr size_t kMaxBatches = 8;

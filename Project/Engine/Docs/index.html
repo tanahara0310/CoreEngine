@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.132.0">
+<meta name="engine-version" content="0.133.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12185,6 +12185,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li><strong>選ぶフレーム</strong>：つないで受け取っている間は、いちばん新しいフレームを追いかけます。帯やタイムラインを触ると追いかけるのをやめ、右上の <span class="ui">最新へ</span> で戻ります。ファイルを開いたときは、最後の 300 フレームでいちばん長いフレームを選んだところから始まります。</li>
     <li><strong>出来事</strong>：棒の上の行に、出来事（<a href="#tracy-events">出来事</a>）のあったフレームへ ▼ の印を出します。色は群ごと（シーンは緑・再生は琥珀・窓は灰・シェーダは紫・スクリプトは紫寄りの色・引っかかりは赤・ほかは青）です。全体の帯では短い縦の線で出ます。棒や帯にマウスを重ねると、そのフレームの出来事の文が出ます。</li>
     <li><strong>読み込み中</strong>：シーンを読み込んでいるフレームは斜線で塗り、棒を薄くします（下の「数える範囲」）。</li>
+    <li><strong>写真</strong>：画面写真を撮った記録では、棒にマウスを重ねると、そのフレームのゲームの画面の小さな写真が出ます（<a href="#profiler-frame-images">画面写真</a>）。</li>
   </ul>
 
   <h3 id="tracy-coreengine-profiler-range">数える範囲</h3>
@@ -12204,7 +12205,9 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <thead><tr><th>出る文</th><th>出る条件と意味</th></tr></thead>
     <tbody>
       <tr><td>▲ GPU が重い：待ちが仕事の n 倍</td><td>メインスレッドの待ち（<code>Wait For Frame Slot</code> と <code>Present</code>）の中央値が、仕事（フレームの時間から待ちを引いたもの）の中央値より長いとき。CPU の処理を速くしてもフレームは縮まないので、GPU のパスを見ます</td></tr>
-      <tr><td>前面かどうかは分からない記録</td><td>記録に、エディタが前面だったかの印が無いとき。背面のエディタは CPU が最大 3 倍遅く出るので、測るときはエディタを前面に置きます</td></tr>
+      <tr><td>▲ エディタが背面だった時間がある（n フレーム）</td><td>数えるフレームの中に、エディタの窓が前面でなかったフレームがあるとき。背面のエディタは CPU が最大 3 倍遅く出ます。タイムラインのグラフの行 <code>窓: 前面</code> で、いつ背面だったかを見ます</td></tr>
+      <tr><td>前面かどうかは分からない記録</td><td>記録に、エディタが前面だったかのグラフの行（<code>窓: 前面</code>）が無いとき（v0.132.0 までのエディタの記録）。測るときはエディタを前面に置きます</td></tr>
+      <tr><td>▲ GPU のメモリのクロックが n 回切り替わった（a〜b MHz）</td><td>数える範囲の中で、GPU のメモリのクロック（NVIDIA の GPU だけ）が変わったとき。ノートの GPU は負荷が軽い間クロックを下げるので、同じ処理でも GPU の時間が変わります。タイムラインのグラフの行 <code>GPU: メモリのクロック（MHz）</code> で、いつ変わったかを見ます。比べるときは、クロックが同じ所どうしで比べます</td></tr>
       <tr><td>▲ 引っかかり n 回（最大 x ms）</td><td>範囲のフレームの中央値の 2 倍と 33.3 ms の両方を超えたフレームの数（エディタの <a href="#profiler-spikes">引っかかりの自動記録</a> と同じ決め方）。中身は <span class="ui">重いフレーム</span> のタブで見ます</td></tr>
       <tr><td>読み込み中の n フレームを外して数えています</td><td>範囲の中に読み込み中のフレームがあり、<span class="ui">読み込み中も数える</span> を入れていないとき</td></tr>
       <tr><td>▲ Debug 版の記録</td><td><code>Debug</code> のエディタで取った記録のとき。数字は <code>Development</code> より大きく出るので、重さを比べるときは <code>Development</code> で測ります</td></tr>
@@ -12221,6 +12224,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
       <tr><td>メインスレッド</td><td>エンジンのメインスレッドの区間。中の区間ほど下の段に出ます（<code>Update</code> の中の段や、<code>Render</code> の中の描画のパスなど）</td></tr>
       <tr><td>ワーカー</td><td>スレッドプールなど、メインスレッドのほかのスレッドをまとめた 1 行。見ている範囲に仕事のあるスレッドだけが段を取ります。「×N」は区間のあるスレッドの数です</td></tr>
       <tr><td>GPU</td><td>GPU のキュー（描画のキュー）で、描画のパスが GPU で動いた時間。CPU が命令を積んだ後に動くので、CPU の区間より右にずれます。上の <span class="ui">GPU</span> の数字は、選んだフレームの間に始まった GPU の区間の合計です</td></tr>
+      <tr><td>グラフ</td><td>エディタが送ったグラフの行（<a href="#profiler-plots">グラフの行</a>）。はじめはたたんであり、左の <span class="ui">▸ グラフ（n 本）</span> を押すと開きます。1 行に 1 本を段の線で描き、左に群、線の上に名前と見ている時間の中の最小〜最大を出します。線にマウスを重ねると、その時刻の値と、記録の全体の最小〜最大が出ます</td></tr>
     </tbody>
   </table>
   </div>
@@ -12255,6 +12259,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li><strong>中身（選んだ 1 回）</strong>：選んだ 1 回のすぐ中の区間を、名前ごとに足して長い順に並べます。上の帯はその割合です。「自分だけ」は、どの中の区間にも入らない時間です。</li>
     <li><span class="ui">統計で見る</span> で、区間の統計のタブを、その名前で絞り込んで開きます。</li>
     <li>フレームを選び直したとき、同じ区間がそのフレームにもあれば、それを選び直します。</li>
+    <li><strong>写真</strong>：画面写真を撮った記録では、欄のいちばん上に、選んだフレームのゲームの画面の写真が出ます（<a href="#profiler-frame-images">画面写真</a>）。</li>
   </ul>
 
   <h3 id="tracy-coreengine-profiler-update">内訳</h3>
@@ -12335,7 +12340,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <p>行をクリックすると、下の欄に左から、数字の文・フレームごとの推移・分布が出ます。</p>
   <ul>
     <li><strong>左</strong>：「何回のうち半分はどこまでに収まり、いちばん長い 1 回は何 ms か」と、目標を超えた回数を出します。<span class="ui">最大のフレームを開く</span> で、いちばん長い 1 回のフレームを選び、タイムラインでその 1 回を選びます。</li>
-    <li><strong>推移</strong>：数える範囲のフレームごとの、その区間の合計（ms）を線で出します。横はフレームの番号で、数えないフレーム（読み込み中など）では線を切ります。点線は 1 フレームあたりの平均、縦の線は出来事（群の色）です。線にマウスを重ねるとそのフレームの値が出て、クリックするとそのフレームを選びます。</li>
+    <li><strong>推移</strong>：数える範囲のフレームごとの、その区間の合計（ms）を線で出します。横はフレームの番号で、数えないフレーム（読み込み中など）では線を切ります。点線は 1 フレームあたりの平均、縦の線は出来事（群の色）です。線にマウスを重ねるとそのフレームの値が出て、クリックするとそのフレームを選びます。上の <span class="ui">右の軸に重ねる</span> でグラフの行（<a href="#profiler-plots">グラフの行</a>）を 1 本選ぶと、フレームの終わりの値を右の軸に重ねます。GPU のパスの時間と GPU のクロックを並べて、遅くなったのがクロックのせいかを見るときなどに使います。</li>
     <li><strong>分布</strong>：右上の <span class="ui">1 回ごと</span> と <span class="ui">1 フレームごと</span> で切り替えます。1 回ごとは 1 回ずつの時間、1 フレームごとは出てきたフレームごとの合計の分布です（出てこなかったフレームは入れません）。横は 0.01 ms・0.1 ms・1 ms… と 10 倍ずつの目盛りで、縦は数です（多い所が飛び出さないよう、平方根で縮めています）。目標の時間に橙の点線を引きます。</li>
   </ul>
 
@@ -12346,6 +12351,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <thead><tr><th>列</th><th>意味</th></tr></thead>
     <tbody>
       <tr><td>フレーム・時刻</td><td>フレームの番号と、記録の始まりからの秒</td></tr>
+      <tr><td>写真</td><td>そのフレームのゲームの画面の小さな写真。画面写真を撮った記録だけに出る列です（<a href="#profiler-frame-images">画面写真</a>）</td></tr>
       <tr><td>時間（ms）</td><td>フレームの長さ。目標を超えると橙、2 倍を超えると赤です</td></tr>
       <tr><td>いつもとの差</td><td>範囲のフレームの中央値との差と、中央値の何倍か（<code>+35.78 ms（×3.0）</code> の形）</td></tr>
       <tr><td>仕事・待ち（ms）</td><td>メインスレッドが動いていた時間と、待ちの区間（<code>Wait For Frame Slot</code>・<code>Present</code>）の時間。待ちが長いフレームは GPU か画面の切り替えで止まっています</td></tr>
@@ -12368,9 +12374,9 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li><strong>見る</strong>：上に両方の記録の情報（ファイル・エンジンの版・シーン・画面の大きさ・GPU・範囲）、その下にフレームの表と区間の表が出ます。</li>
   </ol>
   <ul>
-    <li><strong>フレームの表</strong>：フレームの中央値・p99・平均、仕事と待ちの中央値、待ちの割合、GPU のパスの合計（1 フレームあたり）を前・後・差で並べます。差は、前の値の 2 % と 0.02 ms の大きい方を超えて増えたら橙、減ったら緑です。</li>
+    <li><strong>フレームの表</strong>：フレームの中央値・p99・平均、仕事と待ちの中央値、待ちの割合、GPU のパスの合計（1 フレームあたり）を前・後・差で並べます。両方の記録にグラフの行があれば、GPU のコアとメモリのクロックの中央値と、エディタが前面だった割合も並べます。差は、前の値の 2 % と 0.02 ms の大きい方を超えて増えたら橙、減ったら緑です。</li>
     <li><strong>区間の表</strong>：同じ名前の区間を 1 行にまとめ、前と後の 1 フレームあたりの中央値と平均、平均の差（ms と %）を、差の大きい順に並べます。片方にしか無い区間は「前だけ」「後だけ」になります。上の札で CPU と GPU を絞り、右の欄に文字を入れると名前で絞れます。</li>
-    <li><strong>条件の違い</strong>：構成（Debug・Development）・画面の大きさ・シーン・GPU・プロジェクトが前と後で違うと、黄色の ▲ で出ます。数字の差は、変えたこと以外からも出ます。</li>
+    <li><strong>条件の違い</strong>：構成（Debug・Development）・画面の大きさ・シーン・GPU・プロジェクトが前と後で違うとき、GPU のクロックの中央値が違うとき（コアは 5 %・メモリは 1 % を超えたとき）、エディタが背面だったフレームがあるときに、黄色の ▲ で出ます。数字の差は、変えたこと以外からも出ます。</li>
     <li>同じ PC で続けて測ると、熱で後の方が遅く出ます（30 % ほど遅くなったことがあります）。冷ましてから、前と後を交互に何回か測ります。</li>
     <li><span class="ui">書き出す…</span> で、比べた結果を Markdown で保存します（<a href="#profiler-export">集計を書き出す</a>）。<span class="ui">閉じる</span> で比べる記録を捨てます。</li>
   </ul>
@@ -12396,6 +12402,33 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li>出来事は「群: 文」の形の行です。右の欄に <code>海のマップ</code> や <code>シーン</code> と入れると、その群の行だけになります。</li>
   </ul>
 
+  <h2 id="profiler-plots">グラフの行</h2>
+  <p>エディタは、つないでいる間、次の値をグラフの行で送ります。CoreEngine Profiler では、タイムラインの GPU の行の下（<a href="#tracy-coreengine-profiler-timeline">タイムライン</a>）と、区間の統計の推移の右の軸（<a href="#tracy-coreengine-profiler-stats">区間の統計</a>）で見られます。GPU のクロックと前面かどうかは、診断の帯と、比べるタブの条件の違いにも使います。元の Tracy の画面ではグラフの欄に出ます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>群</th><th>行</th><th>中身</th><th>間隔</th></tr></thead>
+    <tbody>
+      <tr><td>GPU</td><td>コアのクロック（MHz）・メモリのクロック（MHz）・温度（°C）・電力（W）・P ステート</td><td>ドライバに入っている <span class="path">nvml.dll</span> から読む値です。NVIDIA の GPU だけで、ほかの GPU では出ません。値を聞くのに時間がかかることがあるので、つないでいる間だけ動く別のスレッドで聞きます。<code>nvidia-smi</code> で見る値と同じです</td><td>0.1 秒</td></tr>
+      <tr><td>VRAM</td><td>使用（ローカル）・予算（ローカル）・使用（ノンローカル）・予算（ノンローカル）</td><td>GPU のメモリを使っている量と、OS がこのアプリに使わせてよいとする量（予算）。ローカルは GPU のメモリ、ノンローカルは GPU から使う CPU 側のメモリです</td><td>0.1 秒</td></tr>
+      <tr><td>描画</td><td>描画の数（モデル）・三角形の数（モデル）</td><td>モデルの描画の数と三角形の数。スプライト・パーティクル・UI などは入りません</td><td>毎フレーム</td></tr>
+      <tr><td>転送</td><td>毎フレームの定数など・読み込みの写し</td><td>毎フレーム GPU へ送る定数などの量と、読み込みなどで GPU へ写すために作った転送用のバッファの量（バイト）</td><td>毎フレーム</td></tr>
+      <tr><td>読み込み</td><td>読み込み中の数</td><td>読み込み中の資源の数。シーンを読み込んでいる間は 1 を足します</td><td>毎フレーム</td></tr>
+      <tr><td>窓</td><td>前面</td><td>エディタの窓が前面なら 1、背面なら 0</td><td>毎フレーム</td></tr>
+      <tr><td>TextureLoader・ModelLoader</td><td>待ち・実行中</td><td>読み込みのスレッドプールの、待っている仕事と動いている仕事の数</td><td>毎フレーム</td></tr>
+      <tr><td>CPU</td><td>使用率（%）</td><td>PC 全体の CPU の使用率（Tracy が取る値）</td><td>Tracy が決める</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>値を集めて送る処理は、エディタの <code>ProfilePlots</code> の区間です。つないでいない間は何もしません。</p>
+
+  <h3 id="profiler-frame-images">画面写真</h3>
+  <p>プロファイラーの <span class="ui">記録 &gt; 画面写真を撮る</span> を入れると、受け取っている間、エディタがフレームごとにゲームの画面（エディタの UI を除いた絵）を 320×180 の小さな写真にして送ります。写真は、フレームの帯の吹き出し・選んだ区間の欄の上・重いフレームの表の <span class="ui">写真</span> の列に出ます。引っかかったときに画面で何が起きていたかを見るためのものです。</p>
+  <ul>
+    <li>はじめは撮りません。つなぎ直すと切れるので、つなぐたびに入れます。v0.132.0 までのエディタにつないでいる間は選べません。コマンドでは <code>--capture</code> に <code>--frame-images</code> を添えます（<a href="#profiler-command">コマンドで使う</a>）。</li>
+    <li>写真は記録（<span class="path">.tracy</span>）に縮めて保存し、元の Tracy の画面でも見られます。</li>
+    <li>撮っている間の重さは、CPU が 1 フレームあたり 0.1 ms ほど（写す命令を積む <code>FrameImageCapture::Record</code> と、送る <code>FrameImageCapture::Send</code>）、GPU が 0.03 ms ほど（<code>FrameImageCapture</code>）です。アラハのシーンで撮った記録と撮らない記録を交互に取って比べると、フレームの時間の差はふだんの揺れの中でした。</li>
+  </ul>
+
   <h2 id="profiler-averages">平均の数え方</h2>
   <p>「平均」は、出る所によって割る数が違います。1 回あたりの重さを見るのか、毎フレームどれだけ使っているかを見るのかで、見る列を選びます。</p>
   <div class="table-wrap">
@@ -12419,14 +12452,14 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <h2 id="profiler-export">集計を書き出す</h2>
   <p>今の範囲の数字を Markdown の文にして保存します。Issue やチャットに貼ったり、前の集計と並べたりするときに使います。保存した文は、クリップボードにも写します。</p>
   <ul>
-    <li><span class="ui">ファイル &gt; 集計を書き出す…</span>：記録の情報、範囲、フレームの表（中央値・p99・最大・平均・仕事と待ち・GPU のパスの合計）、診断の帯の文、1 フレームあたりの平均の上位 15 の区間（CPU と GPU）、重いフレームの上位 10 を書きます。名前の既定は <span class="path">&lt;記録の名前&gt;_集計.md</span> です。</li>
+    <li><span class="ui">ファイル &gt; 集計を書き出す…</span>：記録の情報、範囲、フレームの表（中央値・p99・最大・平均・仕事と待ち・GPU のパスの合計。グラフの行のある記録では、GPU のクロックの中央値とエディタが前面だった割合も）、診断の帯の文、1 フレームあたりの平均の上位 15 の区間（CPU と GPU）、重いフレームの上位 10 を書きます。名前の既定は <span class="path">&lt;記録の名前&gt;_集計.md</span> です。</li>
     <li><span class="ui">ファイル &gt; 比べた結果を書き出す…</span>：比べる記録を開いているときに使えます。両方の記録の情報と範囲、条件の違い、フレームの表、差の大きい順の 30 の区間（CPU と GPU）を書きます。名前の既定は <span class="path">比較_&lt;記録の名前&gt;.md</span> です。</li>
   </ul>
 
   <h2 id="profiler-command">コマンドで使う</h2>
   <p><span class="path">CoreEngineProfiler.exe</span> に次の引数を付けると、窓を出さずに集計・受け取り・比べるだけをして終わります。測る手順を台本にしたいときや、同じ範囲で何回も数えたいときに使います。数字の数え方は画面と同じです。</p>
   <pre><code>CoreEngineProfiler.exe --report 記録.tracy [--out 集計.md]
-CoreEngineProfiler.exe --capture 75 --out 記録.tracy [--report 集計.md] [--connect 127.0.0.1:8086]
+CoreEngineProfiler.exe --capture 75 --out 記録.tracy [--report 集計.md] [--frame-images] [--connect 127.0.0.1:8086]
 CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></pre>
   <div class="table-wrap">
   <table>
@@ -12439,6 +12472,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td><code>--from 秒</code>・<code>--to 秒</code></td><td>数える範囲を、記録の始まりからの秒で選びます（<code>75</code>・<code>75s</code>・<code>1.5s</code>・<code>2m</code>・<code>500ms</code> の形）</td></tr>
       <tr><td><code>--whole</code></td><td>記録の全部のフレームを数えます。付けないときは、最初の読み込みが終わった次のフレームから数えます（画面の <span class="ui">読み込みの後から全部</span> と同じ）</td></tr>
       <tr><td><code>--include-loading</code></td><td>範囲の中の読み込み中のフレームも数えます</td></tr>
+      <tr><td><code>--frame-images</code></td><td><code>--capture</code> の間、エディタに画面写真を撮らせます（<a href="#profiler-frame-images">画面写真</a>）。エディタが写真の仕組みを用意したところで入れ、保存したときに写真の枚数を出します</td></tr>
       <tr><td><code>--connect アドレス:ポート</code></td><td><code>--capture</code> でつなぐ相手（既定は <code>127.0.0.1:8086</code>）</td></tr>
     </tbody>
   </table>
@@ -12535,7 +12569,8 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td>CoreEngine … Worker N</td><td>スレッドプールの仕事 1 つずつ（読み込み・変換など。名前は仕事を頼んだ所が付けた名前）</td></tr>
       <tr><td>Direct Queue（GPU）</td><td>描画のパスと、パスの中の細かい段（水面の FFT・<code>GBuffer Model</code>・ライトごとの影 <code>RTShadow Light 0</code>・岸の格子の <code>ShoreMesh Coarse</code>・<code>ShoreMesh Rings</code>・<code>ShoreMesh Shore</code>・映り込みの <code>WaterReflection ColorPyramid</code>・<code>WaterReflection Trace</code> など）・<code>ImGui Draw</code> の GPU の時間</td></tr>
       <tr><td>メッセージ</td><td>ログの警告とエラー（カテゴリの名前付き）と、出来事（<a href="#tracy-events">出来事</a>）。CoreEngine Profiler ではログのタブに出ます</td></tr>
-      <tr><td>グラフ</td><td><code>TextureLoader: 待ち</code>・<code>TextureLoader: 実行中</code>・<code>ModelLoader: 待ち</code>・<code>ModelLoader: 実行中</code>（読み込みのスレッドプールの、待っている仕事と動いている仕事の数）。元の Tracy の画面だけに出ます</td></tr>
+      <tr><td>グラフ</td><td>GPU のクロック・VRAM・描画の数・転送の量・読み込み中の数・窓が前面か・読み込みのスレッドプールの仕事の数（<a href="#profiler-plots">グラフの行</a>）。CoreEngine Profiler ではタイムラインの下の「グラフ」の行に出ます</td></tr>
+      <tr><td>写真</td><td>プロファイラーで <span class="ui">記録 &gt; 画面写真を撮る</span> を入れている間の、フレームごとのゲームの画面の写真（<a href="#profiler-frame-images">画面写真</a>）</td></tr>
     </tbody>
   </table>
   </div>
@@ -13149,6 +13184,14 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-133-0">v0.133.0 <span class="dim">（2026-12-04）</span></h3>
+  <p>エディタが GPU のクロック・VRAM・描画の数などをグラフの行で送り、プロファイラーの指示でフレームごとの小さな画面写真を送るようにして、CoreEngine Profiler でそれを見られるようにした版です（<a href="#profiler-plots">グラフの行</a>）。前の版では、GPU のクロックが下がって遅くなったのか、処理が重くなったのかを、記録だけでは見分けられませんでした。書き出したゲームの動きと、シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>グラフの行</strong>：エディタが、つないでいる間、GPU のクロック・温度・電力・P ステート（NVIDIA の GPU だけ）、VRAM の使用量と予算、描画の数と三角形の数、転送の量、読み込み中の数、窓が前面か、を送ります。プロファイラーのタイムラインの下に、たためる「グラフ」の行を足し、区間の統計の推移の右の軸に 1 本重ねられるようにしました（<a href="#profiler-plots">グラフの行</a>）。</li>
+    <li><strong>画面写真</strong>：プロファイラーの <span class="ui">記録 &gt; 画面写真を撮る</span> で、エディタがフレームごとにゲームの画面の 320×180 の写真を送ります。フレームの帯の吹き出し・選んだ区間の欄・重いフレームの表に出ます。コマンドでは <code>--capture</code> に <code>--frame-images</code> を添えます（<a href="#profiler-frame-images">画面写真</a>）。</li>
+    <li><strong>診断と比べる</strong>：診断の帯に「エディタが背面だった時間がある」と「GPU のメモリのクロックが n 回切り替わった」を足しました。比べるタブ・集計・比べた結果に、GPU のクロックの中央値とエディタが前面だった割合を足し、クロックが違うときと背面だったフレームがあるときは条件の違いとして出します（<a href="#tracy-coreengine-profiler-diagnosis">診断の帯</a>）。</li>
+  </ul>
 
   <h3 id="changelog-v0-132-0">v0.132.0 <span class="dim">（2026-12-04）</span></h3>
   <p>CoreEngine Profiler に、長かったフレームを並べるタブ、2 つの記録を比べるタブ、範囲のフレームから分かることを出す帯と、数字を Markdown で書き出す機能を足し、窓を出さずに集計・受け取り・比べるコマンドを足した版です（<a href="#tracy-coreengine-profiler">プロファイラーの画面の見方</a>）。前の版では、処理を変えた前と後の重さを比べるのに、2 つの画面の数字を手で書き写す必要がありました。エンジン・エディタ・書き出したゲームの動きと、シーンとプロジェクトの保存の形は前の版と同じです。</p>
