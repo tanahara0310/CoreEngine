@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.129.0">
+<meta name="engine-version" content="0.130.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12149,7 +12149,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   </ul>
 </article>
 
-<article class="page" id="profiling-tracy" data-group="困ったとき・資料" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング 出来事 イベント 数 資源 pso 記録の情報 createbuffer createtexture copytoupload gpustagescope エディタ">
+<article class="page" id="profiling-tracy" data-group="困ったとき・資料" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング 出来事 イベント 数 資源 pso 記録の情報 createbuffer createtexture copytoupload gpustagescope エディタ 引っかかり スパイク spike 自動記録 跳ねた 止まる カクつく saved/profiling/spikes d.spike">
   <h1>プロファイラーで処理の時間を見る</h1>
   <p class="lead">CoreEngine Profiler は、CPU と GPU の処理が「どのスレッドで・いつ・何 ms かかったか」を見る、エンジンに付いている道具です。エディタとは別の exe で、<code>Debug</code> と <code>Development</code> のエディタにつないで記録を受け取ります。エディタの Profiler パネルが直近のフレームの大まかな時間を出すのに対して、こちらは 1 フレームずつの中身と、記録の全体の数字を出します。たまにだけ重くなるフレームや、スレッドどうしの待ち合わせを調べるときに使います。記録の受け取りと保存には Tracy の部品を使っているので、保存した <span class="path">.tracy</span> は元の Tracy の画面（英語）でも開けます。</p>
 
@@ -12336,6 +12336,58 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li>最大は、どこでも「いちばん長かった 1 回」です。</li>
   </ul>
 
+  <h2 id="profiler-spikes">引っかかりの自動記録</h2>
+  <p>エディタ（<code>Debug</code>・<code>Development</code>）は、プロファイラーをつないでいなくても、急に重くなったフレーム（引っかかり）を見つけて、そのフレームの中身をテキストファイルへ書き出します。ふだんの編集や再生の途中でたまにだけ止まるときに、あとからどこで止まったかを読めます。</p>
+  <ul>
+    <li><strong>見つける条件</strong>：フレームの時間が、直近 2 秒のフレームの時間の中央値の 2 倍を超え、かつ 33.3 ms を超えたフレームです。重いシーンでずっと書き続けないよう、「いつもと比べて」で決めます。書き出すのは 1 秒に 1 回まで、1 回の起動で 50 個までです。</li>
+    <li><strong>数えないフレーム</strong>：シーンの読み込み中と切り替え中、再生を始める前の控えを取ったときと停止で再生前へ戻したとき、スクリプトを読み直したとき、窓の大きさを変えたとき（どれもそのフレームと次のフレーム）。急に軽くなったフレームは拾いません。</li>
+    <li><strong>置き場</strong>：プロジェクトの <span class="path">Application/Saved/Profiling/Spikes/Spike_&lt;日時&gt;_f&lt;フレーム&gt;.txt</span> です。書いたら Console に 1 行出ます。エディタの Profiler パネルの上に「この起動の引っかかり n 件」と、置き場を開く <span class="ui">フォルダを開く</span>、条件を変える <span class="ui">条件</span> が出ます。</li>
+  </ul>
+  <p>中身の例（アラハのシーンを開いて、海のマップを載せたフレーム）：</p>
+  <script type="text/x-code" data-lang="text" data-file="Spike_20261204_192858_f168.txt">
+    引っかかり：フレーム 67.0 ms（いつもは 18.3 ms）  2026-12-04 19:28:58  フレーム 168
+    CPU と GPU：CPU 側で止まっています（更新 0.9 ms・いつも 0.7 / 描画の記録 63.5 ms・いつも 6.2 / GPU 23.5 ms・いつも 17.9）
+    いつもより増えた所（直近 2 秒の中央値との差の大きい順）
+      CPU        RTWaterSeaMapPass                +55.0 ms（55.0 / いつも 0.0）
+      GPU        RTWaterSeaMapPass                +8.3 ms（8.3 / いつも 0.0）
+      CPU        GBuffer                          +0.7 ms（2.2 / いつも 1.5）
+    出来事（前後 1 秒）
+      -0.01 s  海のマップ: 載せた（2048×4096・64.0 MB・組み立て 2419.7 ms）
+      +0.00 s  引っかかり: 67.0 ms（いつも 18.3 ms）
+    ログ（前後 1 秒の警告とエラー）
+      なし
+    直前 2 秒のフレームの時間（10 フレームごとの最大・ms）
+      21 22 21 22 22 22 22 21 20 20 67
+    描画 570 回（モデル）・読み込み中 0・GPU メモリ 2.3 / 7.0 GB
+    版 0.130.0 Development・シーン ArahaBeachScene・1920×1080
+  </script>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>行</th><th>中身</th></tr></thead>
+    <tbody>
+      <tr><td>1 行目</td><td>跳ねたフレームの時間と、いつもの時間（直近 2 秒の中央値）・時刻・この起動で数えたフレームの番号</td></tr>
+      <tr><td>CPU と GPU</td><td>ゲームの更新・描画の記録（パスの命令を積む CPU の時間）・GPU の合計を、それぞれいつもと比べ、どちらの側で止まったかを出します。どちらも増えていなければ「記録していない所」（読み込みの待ち・OS など）です</td></tr>
+      <tr><td>いつもより増えた所</td><td>描画のパスと <code>GpuStageScope</code> の段（CPU と GPU）・ゲームの更新・スクリプトの型を、いつもとの差の大きい順に 10 まで。差が 0.2 ms より小さい物は出しません。重いパスはいつも重いので、時間の大きい順ではなく差の大きい順に並べます</td></tr>
+      <tr><td>出来事・ログ</td><td>前後 1 秒の<a href="#tracy-events">出来事</a>と、ログの警告とエラー。秒は跳ねたフレームの終わりからの時間です</td></tr>
+      <tr><td>直前 2 秒</td><td>10 フレームごとの、いちばん長いフレームの時間。最後の数が跳ねたフレームです</td></tr>
+      <tr><td>最後の 2 行</td><td>描画の数（モデルだけ）・読み込み中の数・GPU メモリと、エンジンの版・構成・シーン・画面の大きさ</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>条件はエディタの CVar（自分だけの設定。プロジェクトの <span class="path">Application/Saved</span> に保存）で変えられます。Profiler パネルの <span class="ui">条件</span> にも並びます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>CVar</th><th>既定</th><th>中身</th></tr></thead>
+    <tbody>
+      <tr><td><code>d.Spike.Enabled</code></td><td>オン</td><td>引っかかりを書き出すか</td></tr>
+      <tr><td><code>d.Spike.Ratio</code></td><td>2.0</td><td>直近 2 秒の中央値の何倍を超えたら跳ねたと見なすか</td></tr>
+      <tr><td><code>d.Spike.MinMs</code></td><td>33.3</td><td>これより短いフレームは跳ねたと見なさない（ms）</td></tr>
+      <tr><td><code>d.Spike.MaxPerRun</code></td><td>50</td><td>1 回の起動で書き出す数の上限</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="callout note"><p>分かるのは、描画のパスと <code>GpuStageScope</code> の段の粒までです。パスの中のどの処理か（資源を作った・写したなど）は、プロファイラーをつないで同じ所を記録して見ます。書き出したゲーム（<code>Release</code>）には入っていません。毎フレームの仕事は、直近 240 フレームの入れ物へ時間を写すことと、フレームの時間の中央値を取ることだけで、書き出すのは跳ねたフレームの 3 フレーム後に 1 回です。</p></div>
+
   <h2 id="tracy-coreengine-profiler-descriptions">区間の説明を足す</h2>
   <p>タイムラインの吹き出し・選んだ区間の欄・Update の内訳に出す「何をしているか」は、<span class="path">Project/Tools/Profiler/Data/ZoneDescriptions.json</span> に書いてあります。この JSON はビルドのときに exe へ埋め込むので、直したら CoreEngine Profiler をビルドし直します。説明の無い区間も、説明が空になるだけで表には出ます。</p>
   <div class="table-wrap">
@@ -12379,7 +12431,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <p>区間の文（描いた物の数・資源の大きさなど）は、今は元の Tracy の画面の区間の欄（Zone info の User text）だけに出ます。エンジンの版・構成・プロジェクトの名前・GPU の名前・画面の大きさとコマの枠の数は、つないだときに記録の情報として送ります（元の Tracy の画面の Trace information に出ます）。</p>
 
   <h3 id="tracy-events">出来事</h3>
-  <p>状態が変わった所を、つないでいる間だけ「群: 文」のメッセージで送ります。CoreEngine Profiler ではログのタブに、重さ「—」の行で並びます。</p>
+  <p>状態が変わった所を「群: 文」で手元に直近 10 秒だけ控え、Tracy につないでいればメッセージでも送ります。CoreEngine Profiler ではログのタブに、重さ「—」の行で並びます。控えは<a href="#profiler-spikes">引っかかりの自動記録</a>が読みます（ログの警告とエラーも同じく控えます）。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>群</th><th>出来事</th></tr></thead>
@@ -12390,6 +12442,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
       <tr><td>シェーダ</td><td>ファイルの変更を見つけた</td></tr>
       <tr><td>スクリプト</td><td>読み直した・組めなかったので前のまま（かかった時間）</td></tr>
       <tr><td>窓</td><td>大きさを変えた（新しい大きさ）・前面になった・背面になった</td></tr>
+      <tr><td>引っかかり</td><td>跳ねたフレームの時間と、いつもの時間（<a href="#profiler-spikes">引っかかりの自動記録</a>）</td></tr>
     </tbody>
   </table>
   </div>
@@ -12449,6 +12502,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li>名前はコードの名前（関数名・型名）にします。説明はプロファイラーの辞書に 1 行足します（<a href="#tracy-coreengine-profiler-descriptions">区間の説明を足す</a>）。</li>
     <li>数は <code>CORE_PROFILE_ZONE_COUNT</code> で添えます。大きな資源を作る所・写す所には大きさを添えます。</li>
     <li>状態が変わる所（作り直した・読み直した・切り替えた）には <code>CORE_PROFILE_EVENT</code> を 1 つ送ります。毎フレームは送りません。</li>
+    <li>読み込みや作り直しのように、止まるのが分かっている所では <code>CORE_PROFILE_UNSTEADY_FRAME()</code> を呼びます。そのフレームと次のフレームは、<a href="#profiler-spikes">引っかかり</a>として数えません。</li>
     <li>GPU で 2 回以上描く・撃つパスは、<code>GpuStageScope</code> で段に分けます。レイトレースを 1 回撃つだけのパスは時刻では分けられないので、中は PIX や Nsight で見ます。</li>
   </ul>
 
@@ -12983,6 +13037,17 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-130-0">v0.130.0 <span class="dim">（2026-12-04）</span></h3>
+  <p>エディタが、急に重くなったフレーム（引っかかり）を自分で見つけて、そのフレームの中身をテキストファイルへ書き出すようにした版です（<a href="#profiler-spikes">引っかかりの自動記録</a>）。プロファイラーをつないでいなくても動くので、ふだんの編集や再生の途中でたまにだけ止まる所を、あとから読めます。書き出したゲーム、シーンの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>見つける条件</strong>：フレームの時間が、直近 2 秒の中央値の 2 倍を超え、かつ 33.3 ms を超えたフレームです。シーンの読み込み中と切り替え中、再生を始める前の控えと停止で再生前へ戻すとき、スクリプトの読み直し、窓の大きさを変えたときは数えません。書き出すのは 1 秒に 1 回まで、1 回の起動で 50 個までです。</li>
+    <li><strong>書き出すもの</strong>：プロジェクトの <span class="path">Application/Saved/Profiling/Spikes</span> へ、フレームの時間といつもの時間、CPU と GPU のどちらで止まったか、いつもより増えた所（描画のパスと段・ゲームの更新・スクリプトの型を、直近 2 秒の中央値との差の大きい順に）、前後 1 秒の出来事とログの警告・エラー、直前 2 秒のフレームの時間、描画の数・GPU メモリ・版・シーンを書きます。書いたら Console に 1 行出ます。</li>
+    <li><strong>Profiler パネル</strong>：上に「この起動の引っかかり n 件」と、置き場を開く <span class="ui">フォルダを開く</span>、条件を変える <span class="ui">条件</span> を足しました。</li>
+    <li><strong>設定</strong>：エディタの CVar <code>d.Spike.Enabled</code>（既定オン）・<code>d.Spike.Ratio</code>（2.0）・<code>d.Spike.MinMs</code>（33.3）・<code>d.Spike.MaxPerRun</code>（50）を足しました。自分だけの設定で、変えたときだけプロジェクトの <span class="path">Application/Saved</span> に保存します。</li>
+    <li><strong>出来事の控え</strong>：<code>CORE_PROFILE_EVENT</code> の出来事と、ログの警告とエラーを、Tracy につないでいなくても直近 10 秒だけ手元に控えるようにしました（<a href="#tracy-events">出来事</a>）。止まるのが分かっている所で呼ぶ <code>CORE_PROFILE_UNSTEADY_FRAME()</code> を足しました（<a href="#tracy-add-rules">付けるときの決まり</a>）。</li>
+    <li><strong>重さ</strong>：毎フレームの仕事は、直近 240 フレームの入れ物へパスと段の時間を写すことと、フレームの時間の中央値を取ることだけです。書き出すのは跳ねたフレームの 3 フレーム後に 1 回です。</li>
+  </ul>
 
   <h3 id="changelog-v0-129-0">v0.129.0 <span class="dim">（2026-12-04）</span></h3>
   <p>Tracy の記録で、<code>Render</code> の中のパスの前後・<code>GBuffer</code>・<code>ASBuild</code>・<code>BeginFrame</code>・<code>PrepareRender</code>・<code>EndFrame</code> の中を細かい区間に分け、数と出来事も残すようにした版です（<a href="#tracy-zones">見える区間</a>）。前の版ではこれらの帯に中の区間が無く、どこで時間を使っているのかを見分けられませんでした。Tracy につないでいないときの動き、書き出したゲーム、シーンとプロジェクトの保存の形は前の版と同じです。</p>

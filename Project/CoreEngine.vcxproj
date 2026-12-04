@@ -452,6 +452,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\EngineSystem\Framework.cpp" />
     <ClCompile Include="Engine\Src\EngineSystem\Startup\SplashScreen.cpp" />
     <ClCompile Include="Engine\Src\Utility\Profiler\CpuProfiler.cpp" />
+    <ClCompile Include="Engine\Src\Utility\Profiler\ProfileEvents.cpp" />
     <ClCompile Include="Engine\Src\Utility\Profiler\TracyClientUnit.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
@@ -470,6 +471,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\RHI\Debug\GpuProfileZone.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Debug\GpuTimestampProfiler.cpp" />
     <ClCompile Include="Engine\Src\Diagnostics\GpuTimingStatsCollector.cpp" />
+    <ClCompile Include="Engine\Src\Diagnostics\SpikeRecorder.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Barrier\BarrierBatch.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\GpuResource.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Material\MaterialInstance.cpp" />
@@ -1768,6 +1770,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\RHI\Debug\GpuStageScope.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Debug\GpuTimestampProfiler.h" />
     <ClInclude Include="Engine\Src\Diagnostics\GpuTimingStatsCollector.h" />
+    <ClInclude Include="Engine\Src\Diagnostics\SpikeRecorder.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\IResizable.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Barrier\BarrierBatch.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\GpuResource.h" />
@@ -2191,6 +2194,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\EngineSystem\EngineSystem.h" />
     <ClInclude Include="Engine\Src\EngineSystem\Startup\IStartupTask.h" />
     <ClInclude Include="Engine\Src\Utility\Profiler\CpuProfiler.h" />
+    <ClInclude Include="Engine\Src\Utility\Profiler\ProfileEvents.h" />
     <ClInclude Include="Engine\Src\Utility\Profiler\ProfileZone.h" />
     <ClInclude Include="Engine\Src\Graphics\Shader\Cache\RecordingIncludeHandler.h" />
     <ClInclude Include="Engine\Src\Graphics\Shader\Cache\ShaderCacheKey.h" />

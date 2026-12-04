@@ -101,15 +101,16 @@ namespace
         std::mutex callback_mutex_;
     };
 
-#if CORE_TRACY_ENABLED
-    /// @brief 警告とエラーを Tracy の時間軸へ送る spdlog の Sink（Tracy がつないでいる間だけ）
+#ifdef CORE_EDITOR
+    /// @brief 警告とエラーを出来事の控えへ残し、Tracy がつないでいれば時間軸へも送る spdlog の Sink
     class profiler_sink_mt : public spdlog::sinks::base_sink<std::mutex> {
     protected:
         void sink_it_(const spdlog::details::log_msg& msg) override
         {
-            if (msg.level < spdlog::level::warn || !CORE_PROFILE_IS_CONNECTED()) {
+            if (msg.level < spdlog::level::warn) {
                 return;
             }
+            const bool isError = msg.level >= spdlog::level::err;
             std::string text(msg.logger_name.begin(), msg.logger_name.end());
             text += ": ";
             text.append(msg.payload.begin(), msg.payload.end());
@@ -121,7 +122,12 @@ namespace
                 }
                 text.resize(size);
             }
-            if (msg.level >= spdlog::level::err) {
+            ::CoreEngine::ProfileEvents::RecordLog(
+                isError ? ::CoreEngine::ProfileEvents::Kind::Error : ::CoreEngine::ProfileEvents::Kind::Warning, msg.time, text);
+            if (!CORE_PROFILE_IS_CONNECTED()) {
+                return;
+            }
+            if (isError) {
                 CORE_PROFILE_LOG(Error, text.data(), text.size());
             } else {
                 CORE_PROFILE_LOG(Warning, text.data(), text.size());
@@ -134,7 +140,7 @@ namespace
         static constexpr size_t kMaxMessageBytes = 4096;
     };
 
-    /// @brief 全ロガーで共有する Tracy 向けの Sink
+    /// @brief 全ロガーで共有する、出来事の控えと Tracy 向けの Sink
     spdlog::sink_ptr ProfilerSink()
     {
         static const spdlog::sink_ptr sink = std::make_shared<profiler_sink_mt>();
@@ -399,7 +405,7 @@ namespace CoreEngine
         if (consoleSink_) {
             sinks.push_back(consoleSink_);
         }
-#if CORE_TRACY_ENABLED
+#ifdef CORE_EDITOR
         sinks.push_back(ProfilerSink());
 #endif
 

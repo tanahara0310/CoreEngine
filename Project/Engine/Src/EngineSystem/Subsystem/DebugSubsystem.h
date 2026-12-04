@@ -18,6 +18,7 @@
 #include "Editor/ImGui/KeyConfigUI.h"
 #include "Editor/ImGui/EngineStatsWindow.h"
 #include "Editor/ImGui/ProfilerPanel.h"
+#include "Diagnostics/SpikeRecorder.h"
 #include "Editor/ImGui/RenderPassDebugPanel.h"
 #include "Editor/ImGui/RenderGraphEditorPanel.h"
 #include "Editor/ImGui/RayTracingDebugPanel.h"
@@ -71,7 +72,7 @@ namespace CoreEngine
         /// @brief ImGui とゲーム映像専用ウィンドウの描画を積み、フレーム全体の計測を閉じる
         void EndRender(const FrameContext& frame) override;
 
-        /// @brief ゲーム映像専用ウィンドウを提示し、計測結果を読み、外へ出した ImGui ウィンドウを描く
+        /// @brief ゲーム映像専用ウィンドウを提示し、計測結果を読んで引っかかりを調べ、外へ出した ImGui ウィンドウを描く
         void AfterPresent() override;
 
         // ──────────────────────────────────────────────────────────
@@ -105,6 +106,7 @@ namespace CoreEngine
         std::unique_ptr<Editor::PlayModeController> playModeController_;
 
         GpuTimestampProfiler gpuProfiler_;
+        SpikeRecorder spikeRecorder_;
         std::unique_ptr<EngineStatsWindow> engineStatsWindow_;
         std::unique_ptr<ProfilerPanel> profilerPanel_;
         KeyConfigUI keyConfigUI_;

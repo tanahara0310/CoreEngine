@@ -150,6 +150,8 @@
     "StatusBar": "エディタの下の帯",
     "EngineStatsWindow::Collect": "エンジンの数（描いた物・メモリなど）を集める",
     "ProfilerPanel::Collect": "エディタの中の時間のパネルへ、このフレームの時間を集める",
+    "SpikeRecorder::EndFrame": "引っかかりの自動記録：このフレームの時間を控え、跳ねたかを調べる",
+    "SpikeRecorder::WriteReport": "引っかかりの自動記録：跳ねたフレームの中身をファイルへ書く",
     "PlotThreadPools": "仕事の列（スレッドプール）の数をプロファイラーへ送る",
     "GameOutputWindow Record": "ゲーム画面の別の窓へ、絵を写す命令を書く",
     "GameOutputWindow Present": "ゲーム画面の別の窓へ、絵を出す",

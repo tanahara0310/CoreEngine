@@ -748,6 +748,9 @@
     <ClCompile Include="Engine\Src\Utility\Profiler\CpuProfiler.cpp">
       <Filter>Engine\Src\Utility\Profiler</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Utility\Profiler\ProfileEvents.cpp">
+      <Filter>Engine\Src\Utility\Profiler</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Utility\Profiler\TracyClientUnit.cpp">
       <Filter>Engine\Src\Utility\Profiler</Filter>
     </ClCompile>
@@ -785,6 +788,9 @@
       <Filter>Engine\Src\Graphics\RHI\Debug</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Diagnostics\GpuTimingStatsCollector.cpp">
+      <Filter>Engine\Src\Diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Diagnostics\SpikeRecorder.cpp">
       <Filter>Engine\Src\Diagnostics</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RHI\Barrier\BarrierBatch.cpp">
@@ -3060,6 +3066,9 @@
     <ClInclude Include="Engine\Src\Diagnostics\GpuTimingStatsCollector.h">
       <Filter>Engine\Src\Diagnostics</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Diagnostics\SpikeRecorder.h">
+      <Filter>Engine\Src\Diagnostics</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RHI\IResizable.h">
       <Filter>Engine\Src\Graphics\RHI</Filter>
     </ClInclude>
@@ -4327,6 +4336,9 @@
       <Filter>Engine\Src\EngineSystem\Startup</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Utility\Profiler\CpuProfiler.h">
+      <Filter>Engine\Src\Utility\Profiler</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Utility\Profiler\ProfileEvents.h">
       <Filter>Engine\Src\Utility\Profiler</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Utility\Profiler\ProfileZone.h">
