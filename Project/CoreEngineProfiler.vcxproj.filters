@@ -10,6 +10,9 @@
     <ClCompile Include="Tools\Profiler\Src\Capture\CaptureSession.cpp">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClCompile>
+    <ClCompile Include="Tools\Profiler\Src\Capture\EventTrack.cpp">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClCompile>
     <ClCompile Include="Tools\Profiler\Src\Capture\FrameSnapshot.cpp">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClCompile>
@@ -205,6 +208,12 @@
       <Filter>Tools\Profiler\Src\App</Filter>
     </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\Capture\CaptureSession.h">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\Capture\EventTrack.h">
+      <Filter>Tools\Profiler\Src\Capture</Filter>
+    </ClInclude>
+    <ClInclude Include="Tools\Profiler\Src\Capture\FrameFilter.h">
       <Filter>Tools\Profiler\Src\Capture</Filter>
     </ClInclude>
     <ClInclude Include="Tools\Profiler\Src\Capture\FrameSnapshot.h">

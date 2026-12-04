@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.130.0">
+<meta name="engine-version" content="0.131.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12149,7 +12149,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   </ul>
 </article>
 
-<article class="page" id="profiling-tracy" data-group="困ったとき・資料" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング 出来事 イベント 数 資源 pso 記録の情報 createbuffer createtexture copytoupload gpustagescope エディタ 引っかかり スパイク spike 自動記録 跳ねた 止まる カクつく saved/profiling/spikes d.spike">
+<article class="page" id="profiling-tracy" data-group="困ったとき・資料" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング 出来事 イベント 数 資源 pso 記録の情報 createbuffer createtexture copytoupload gpustagescope エディタ 引っかかり スパイク spike 自動記録 跳ねた 止まる カクつく saved/profiling/spikes d.spike 数える範囲 範囲 読み込み中 読み込みの後 p99 根 render 出たフレーム">
   <h1>プロファイラーで処理の時間を見る</h1>
   <p class="lead">CoreEngine Profiler は、CPU と GPU の処理が「どのスレッドで・いつ・何 ms かかったか」を見る、エンジンに付いている道具です。エディタとは別の exe で、<code>Debug</code> と <code>Development</code> のエディタにつないで記録を受け取ります。エディタの Profiler パネルが直近のフレームの大まかな時間を出すのに対して、こちらは 1 フレームずつの中身と、記録の全体の数字を出します。たまにだけ重くなるフレームや、スレッドどうしの待ち合わせを調べるときに使います。記録の受け取りと保存には Tracy の部品を使っているので、保存した <span class="path">.tracy</span> は元の Tracy の画面（英語）でも開けます。</p>
 
@@ -12174,7 +12174,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <div class="callout note"><p>つないでいない間は記録しません。区間ごとに「つないでいるか」を確かめるだけなので、ふだんのエディタの重さはほとんど変わりません。つなげるのは同じ PC からだけで、1 つのエディタにつなげる画面は 1 つだけです（元の Tracy の画面とは同時につなげません）。書き出したゲームは <code>Release</code> の exe なので、測る仕組みが入っていません。ゲームを測るときは、<code>Development</code> のエディタで再生して測ります。</p></div>
 
   <h2 id="tracy-coreengine-profiler">画面の見方</h2>
-  <p>窓の上に接続の帯とフレームの帯、下に <span class="ui">タイムライン</span>・<span class="ui">Update の内訳</span>・<span class="ui">区間の統計</span>・<span class="ui">ログ</span> の 4 つのタブがあります（<span class="ui">表示</span> のメニューでも切り替えられます）。接続の帯には、今の状態（記録なし・つないでいます・起動を待っています・接続中・止めた・ファイル）と、相手の exe・記録の長さ・フレーム数が出ます。</p>
+  <p>窓の上に接続の帯とフレームの帯、下に <span class="ui">タイムライン</span>・<span class="ui">内訳</span>・<span class="ui">区間の統計</span>・<span class="ui">ログ</span> の 4 つのタブがあります（<span class="ui">表示</span> のメニューでも切り替えられます）。接続の帯には、今の状態（記録なし・つないでいます・起動を待っています・接続中・止めた・ファイル）と、相手の exe・記録の長さ・フレーム数が出ます。</p>
 
   <h3 id="tracy-coreengine-profiler-frames">フレームの帯</h3>
   <p>窓の上に、記録したフレームを棒で並べます。重いフレームを見つけて選ぶための帯です。</p>
@@ -12183,6 +12183,18 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li><strong>300 フレームの棒</strong>：1 本が 1 フレームです。下の色の部分が仕事（CPU が動いていた時間）、上の暗い部分が待ち（<code>Wait For Frame Slot</code> と <code>Present</code> の時間。GPU や画面の切り替えを待っている間）です。棒をクリックするとそのフレームを選び、下のタイムラインに出します。ホイールで 30 フレームずつ前後へ動きます。</li>
     <li><strong>線と色</strong>：緑の点線が目標（60 fps なら 16.7 ms）、赤の点線がその 2 倍です。目標を超えたフレームは橙、2 倍を超えたフレームは赤で塗ります。垂直同期のわずかなずれで色が変わらないよう、目標より 5 % 長いところまでは超えていないことにします。目標は右上か <span class="ui">記録 &gt; 目標</span> で 30・60・120 fps から選びます。</li>
     <li><strong>選ぶフレーム</strong>：つないで受け取っている間は、いちばん新しいフレームを追いかけます。帯やタイムラインを触ると追いかけるのをやめ、右上の <span class="ui">最新へ</span> で戻ります。ファイルを開いたときは、最後の 300 フレームでいちばん長いフレームを選んだところから始まります。</li>
+    <li><strong>出来事</strong>：棒の上の行に、出来事（<a href="#tracy-events">出来事</a>）のあったフレームへ ▼ の印を出します。色は群ごと（シーンは緑・再生は琥珀・窓は灰・シェーダは紫・スクリプトは紫寄りの色・引っかかりは赤・ほかは青）です。全体の帯では短い縦の線で出ます。棒や帯にマウスを重ねると、そのフレームの出来事の文が出ます。</li>
+    <li><strong>読み込み中</strong>：シーンを読み込んでいるフレームは斜線で塗り、棒を薄くします（下の「数える範囲」）。</li>
+  </ul>
+
+  <h3 id="tracy-coreengine-profiler-range">数える範囲</h3>
+  <p>内訳と区間の統計の数字は、帯で選んだ範囲のフレームだけで数えます。起動やシーンの読み込みの重いフレームを外して、ふだんのフレームの重さを見るためのものです。帯のすぐ上の行に、今の範囲と数えるフレームの数が出ます。</p>
+  <ul>
+    <li><span class="ui">全体</span>：記録の全部のフレームを数えます（はじめはこれです）。</li>
+    <li><span class="ui">読み込みの後から全部</span>：最初のシーンの読み込みが終わった次のフレームから、最後のフレームまでを数えます。受け取っている間は、範囲の終わりが最新のフレームへ伸び続けます。</li>
+    <li><strong>ドラッグで選ぶ</strong>：300 フレームの棒を左右へドラッグすると、その間を範囲にします（動かさずに押して離すと、いつもどおりそのフレームを選びます）。帯の端を越えてドラッグすると、帯が送られます。全体の帯では <kbd>Shift</kbd> を押しながらドラッグします。範囲は青い下地と縦の線で出し、範囲の外の棒は薄くします。</li>
+    <li><strong>読み込み中のフレーム</strong>：出来事の「シーン: 読み始めた」から「読み終えた」まで（両端のフレームも入る）と、「1 フレームの中で読み切った」のフレームです。<span class="ui">読み込み中も数える</span> を入れない限り、範囲の中にあっても数えません。出来事の無い古い記録では、メインスレッドに読み込みの種類の区間があるフレームを読み込み中とみなします。</li>
+    <li>数えるのは、範囲のフレームの中で始まった区間です。GPU の区間は、GPU で始まった時刻のフレームに数えます。最初のフレームより前に始まった区間（起動の途中など）は入りません。</li>
   </ul>
 
   <h3 id="tracy-coreengine-profiler-timeline">タイムライン</h3>
@@ -12203,6 +12215,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <li><strong>クリック</strong>：区間を選び、右の欄に詳しく出します。ほかのフレームの区間を選ぶと、そのフレームが選ばれます。</li>
     <li><strong>ダブルクリック</strong>：その区間がちょうど収まるまで拡大します。<span class="ui">フレーム全体</span> で、選んだフレームの全体に戻ります。</li>
     <li><strong>吹き出し</strong>：区間にマウスを重ねると、名前・何をしているか（区間の説明）・時間・フレームに占める割合・種類・場所と、同じ区間の平均と最大が出ます。</li>
+    <li><strong>出来事</strong>：見ている時間の中の出来事に、群の色で縦の線と短い文を引きます（文が重なるときは前の文の右から出します）。線にマウスを重ねると、群・文と、フレームの始まりから何 ms かが出ます。</li>
   </ul>
   <p>色は区間の統計の種類と同じで、待ちは斜線です。細すぎて見えない区間は、となり合う何個かを薄い色の 1 つにまとめます。拡大すると分かれて見えます。名前が入りきらない区間は、色だけで描きます。</p>
 
@@ -12222,56 +12235,66 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   </table>
   </div>
   <ul>
+    <li><strong>区間に添えた文</strong>：選んだ 1 回に文が付いていれば（<code>CORE_PROFILE_ZONE_TEXT</code> や <code>CORE_PROFILE_ZONE_COUNT</code> の「名前=値」の行。描いた物の数や作った資源の大きさなど）、名前の下に出します。</li>
     <li><strong>最大のフレーム</strong>：最大の 1 回が目標を超えていると、それがどのフレームかと、その中で時間の大半を使っていた区間を出します（中の区間のうちいちばん長いものが半分以上を占める間、中へたどります）。<span class="ui">そのフレームへ</span> でそのフレームを選び、その 1 回を選びます。</li>
     <li><strong>中身（選んだ 1 回）</strong>：選んだ 1 回のすぐ中の区間を、名前ごとに足して長い順に並べます。上の帯はその割合です。「自分だけ」は、どの中の区間にも入らない時間です。</li>
     <li><span class="ui">統計で見る</span> で、区間の統計のタブを、その名前で絞り込んで開きます。</li>
     <li>フレームを選び直したとき、同じ区間がそのフレームにもあれば、それを選び直します。</li>
   </ul>
 
-  <h3 id="tracy-coreengine-profiler-update">Update の内訳</h3>
-  <p>メインスレッドの <code>Update</code> の中を、段・Feature・オブジェクト・スクリプトの木にして、1 フレームあたりの時間を出します。どこが毎フレーム重いのかと、たまにだけ重くなるのはどこかを見るためのタブです。木の段は、エンジンが <code>Update</code> の中に置いた区間で決まります。</p>
+  <h3 id="tracy-coreengine-profiler-update">内訳</h3>
+  <p>メインスレッドのフレームの大きな区間を 1 つ選び（根）、その中を木にして、1 フレームあたりの時間を出します。どこが毎フレーム重いのかと、たまにだけ重くなるのはどこかを見るためのタブです。木の段は、エンジンがその区間の中に置いた区間で決まります。</p>
+  <ul>
+    <li><strong>根</strong>：タブの名前の右のボタンで、<code>BeginFrame</code>・<code>Update</code>（はじめはこれ）・<code>PrepareRender</code>・<code>Render</code>・<code>EndFrame</code> から選びます。<code>Update</code> では段・Feature・オブジェクト・スクリプトの木に、<code>Render</code> では描画のつなぎとパスと段の木になります。根を変えると数え直します。</li>
+    <li><strong>数える範囲</strong>：上の帯で選んだ範囲のフレームだけを数え、読み込み中のフレームは外します（<a href="#tracy-coreengine-profiler-range">数える範囲</a>）。範囲を変えると数え直し、開いていた行と選んだ行は、同じ名前の並びの行を開き直します。</li>
+  </ul>
   <div class="table-wrap">
   <table>
     <thead><tr><th>列</th><th>意味</th></tr></thead>
     <tbody>
-      <tr><td>区間</td><td>区間の名前。中の区間は一段下げて並べ、左の三角で開け閉めします。色は段（緑）・Feature（青）・オブジェクトの更新（黄）・スクリプト（紫）です</td></tr>
+      <tr><td>区間</td><td>区間の名前。中の区間は一段下げて並べ、左の三角で開け閉めします。色は根（緑）・段（濃い緑）・Feature と描画（青）・オブジェクトの更新（黄）・スクリプト（紫）です</td></tr>
       <tr><td>何をしているか</td><td>区間の説明（下の「区間の説明」）</td></tr>
       <tr><td>平均</td><td>1 フレームあたりの時間。数えるフレームの合計を、そのフレームの数で割ったもの</td></tr>
+      <tr><td>GPU（平均）</td><td>同じ名前の GPU の区間（描画のパスと段）の、1 フレームあたりの時間。数えるフレームの中で GPU で始まった分を足し、数えるフレームの数で割ります。同じ名前の GPU の区間がある記録にだけ出ます</td></tr>
       <tr><td>フレーム N</td><td>上の帯で選んだフレームでの時間</td></tr>
       <tr><td>最大（1 回）</td><td>いちばん長かった 1 回。1 ms 以上は橙、目標を超えると赤で出します</td></tr>
       <tr><td>回／フレーム</td><td>1 フレームに通る回数。再生の最初のフレームにだけ通った区間は「1 回だけ」と出し、平均は「—」です</td></tr>
-      <tr><td>Update に占める割合</td><td>平均が、<code>Update</code> の平均の何 % か</td></tr>
+      <tr><td>数／フレーム</td><td>区間に添えた数（<code>CORE_PROFILE_ZONE_COUNT</code> の「名前=値」。描いた物の数・オブジェクトの数など）の、1 フレームあたりの平均。数の付いた区間がある記録にだけ出ます</td></tr>
+      <tr><td>（根）に占める割合</td><td>平均が、根の平均の何 % か</td></tr>
     </tbody>
   </table>
   </div>
   <ul>
-    <li><strong>数えるフレーム</strong>：<code>GameObject Update</code> の区間があるフレームを再生中とみなし、再生中のフレームだけで平均を出します。停止から再生へ切り替わった最初のフレーム（<code>Start</code> や読み込みが重なる）は平均に入れず、最大にだけ入れます。そのフレームは上の行に出し、<span class="ui">そのフレームを開く</span> で選べます。<span class="ui">停止中のフレームも含める</span> を入れると、停止中のフレームも平均に入れます。再生中のフレームが 1 つも無い記録では、全部のフレームを数えます。</li>
+    <li><strong>数えるフレーム</strong>：数える範囲の中で、根の区間があるフレームを数えます。そのうえで、<code>GameObject Update</code> の区間があるフレームを再生中とみなし、再生中のフレームだけで平均を出します（どの根でも、再生中かどうかは <code>Update</code> の区間で決めます）。停止から再生へ切り替わった最初のフレーム（<code>Start</code> や読み込みが重なる）は平均に入れず、最大にだけ入れます。そのフレームは上の行に出し、<span class="ui">そのフレームを開く</span> で選べます。<span class="ui">停止中のフレームも含める</span> を入れると、停止中のフレームも平均に入れます。再生中のフレームが 1 つも無い記録では、停止中のフレームを数えます。記録の終わりで閉じなかった根の区間は数えません。</li>
     <li><strong>自分だけ</strong>：中の区間のどれにも入らない時間です。中の区間を全部足して「自分だけ」を足すと、親の時間になります。</li>
     <li><strong>まとめる</strong>：<span class="ui">0.01 ms 未満の区間はまとめる</span> が入っていると、平均が 0.01 ms 未満で最大も 1 ms 未満の区間を、同じ親ごとに「ほか n 個」の 1 行にまとめます（<code>Update</code> のすぐ中の段と、1 個だけのときはまとめません）。開くと中が見えます。</li>
     <li><strong>並べ方</strong>：<span class="ui">段の順</span> は動く順（親の始まりから始まるまでの時間の順）です。<span class="ui">平均の重い順</span> と <span class="ui">最大の重い順</span> は、木を開いて全部の区間を 1 列に並べます。右の欄に文字を入れると、名前か説明にその文字を含む区間と、その親だけになります。</li>
-    <li><strong>開き方</strong>：最初は、<code>Update</code> に占める割合が 5 % 以上の区間だけを開いています。</li>
+    <li><strong>開き方</strong>：最初は、根に占める割合が 5 % 以上の区間だけを開いています。</li>
   </ul>
-  <p>行をクリックすると、下の欄にその行の説明と、平均と最大を 1 つの文にしたものが出ます。<span class="ui">最大のフレームを開く</span> で、いちばん長かったフレームを選び、タイムラインでその 1 回を選びます。<span class="ui">統計で見る</span> で、区間の統計をその名前で絞り込んで開きます。右の棒は、上の帯で見ている 300 フレームでの、その行のフレームごとの時間です。</p>
+  <p>行をクリックすると、下の欄にその行の説明と、平均と最大を 1 つの文にしたもの、同じ名前の GPU の時間と区間に添えた数が出ます。<span class="ui">最大のフレームを開く</span> で、いちばん長かったフレームを選び、タイムラインでその 1 回を選びます。<span class="ui">統計で見る</span> で、区間の統計をその名前で絞り込んで開きます。右の棒は、上の帯で見ている 300 フレームでの、その行のフレームごとの時間です。</p>
   <ul>
     <li>縦の目盛りは、表示中の棒の大半が収まる高さに合わせます。それより長い棒は赤で上を切り、いちばん長いものに数字を出します。点線は平均です。</li>
-    <li>薄い棒は、平均に入れていないフレーム（停止中と再生の最初）です。</li>
+    <li>薄い棒は、平均に入れていないフレーム（停止中・再生の最初・範囲の外・読み込み中）です。</li>
     <li>棒をクリックすると、そのフレームを選びます。上の帯で見る範囲を動かすと、ここも動きます。</li>
   </ul>
 
   <h3 id="tracy-coreengine-profiler-stats">区間の統計</h3>
-  <p>区間の統計の表は、同じ名前・同じ場所の区間を 1 行にまとめます。見出しを押すと並べ替え、行を右クリックすると名前と場所をコピーできます。回数・合計・平均・最大は <span class="path">tracy-csvexport.exe</span> の CSV と同じ数字です。</p>
+  <p>区間の統計の表は、同じ名前・同じ場所の区間を 1 行にまとめます。数えるのは、上の帯で選んだ範囲のフレームの中で始まった区間で、読み込み中のフレームは外します（<a href="#tracy-coreengine-profiler-range">数える範囲</a>）。表の上に、数えた範囲とフレームの数が出ます。見出しを押すと並べ替え、行を右クリックすると名前と場所をコピーできます。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>列</th><th>意味</th></tr></thead>
     <tbody>
       <tr><td>区間</td><td>区間の名前（<code>CORE_PROFILE_ZONE</code> に書いた名前や、描画のパスの名前）</td></tr>
       <tr><td>種類</td><td>名前と場所から分けたまとまり。上の札を押すと、その種類だけに絞れます（下の表）</td></tr>
-      <tr><td>回数</td><td>記録の間に通った回数</td></tr>
-      <tr><td>合計 ms</td><td>全部の回の時間を足したもの</td></tr>
+      <tr><td>回数</td><td>数える範囲で通った回数</td></tr>
+      <tr><td>合計 ms</td><td>数える範囲の全部の回の時間を足したもの</td></tr>
       <tr><td>平均 ms</td><td>1 回あたりの時間</td></tr>
-      <tr><td>1 フレーム ms</td><td>合計を記録のフレーム数で割ったもの。毎フレームどれだけ使っているかの目安です。1 フレームに何回も通る区間は、平均より大きくなります</td></tr>
+      <tr><td>1 フレーム ms</td><td>合計を数えるフレームの数で割ったもの。毎フレームどれだけ使っているかの目安です。1 フレームに何回も通る区間は、平均より大きくなります</td></tr>
+      <tr><td>中央値 ms</td><td>フレームごとの合計を小さい順に並べた真ん中の値。出てこなかったフレームは 0 として並べます</td></tr>
+      <tr><td>p99 ms</td><td>同じ並びで、100 フレームに 1 回はこれより重くなる値（並びの 99 % の位置。値の間に来たら両隣を線でつないだ値）</td></tr>
+      <tr><td>出たフレーム</td><td>数えるフレームのうち、その区間が出てきたフレームの割合</td></tr>
       <tr><td>最大 ms</td><td>いちばん長かった 1 回</td></tr>
-      <tr><td>ばらつき ms</td><td>1 回ごとの時間の散らばり（標準偏差）。平均に比べて大きいほど、たまにだけ重くなっています</td></tr>
+      <tr><td>ばらつき ms</td><td>1 回ごとの時間の散らばり（標準偏差）。平均に比べて大きいほど、たまにだけ重くなっています。はじめは隠してあり、見出しの右クリックで出せます</td></tr>
       <tr><td>場所</td><td>その区間を書いたファイルと行</td></tr>
     </tbody>
   </table>
@@ -12294,7 +12317,12 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <ul>
     <li>上の <span class="ui">CPU</span> と <span class="ui">GPU</span> で、CPU の区間と GPU の区間（Direct Queue の行）を切り替えます。右の欄に文字を入れると、名前か場所にその文字を含む行だけになります。</li>
   </ul>
-  <p>行をクリックすると、下の欄にその区間の 1 回ごとの時間の分布が出ます。横は 0.01 ms・0.1 ms・1 ms… と 10 倍ずつの目盛りで、縦は回数です（多い所が飛び出さないよう、平方根で縮めています）。目標の時間に橙の点線を引き、左には「何回のうち半分はどこまでに収まり、いちばん長い 1 回は何 ms か」と、目標を超えた回数を出します。<span class="ui">最大のフレームを開く</span> で、いちばん長い 1 回のフレームを選び、タイムラインでその 1 回を選びます。</p>
+  <p>行をクリックすると、下の欄に左から、数字の文・フレームごとの推移・分布が出ます。</p>
+  <ul>
+    <li><strong>左</strong>：「何回のうち半分はどこまでに収まり、いちばん長い 1 回は何 ms か」と、目標を超えた回数を出します。<span class="ui">最大のフレームを開く</span> で、いちばん長い 1 回のフレームを選び、タイムラインでその 1 回を選びます。</li>
+    <li><strong>推移</strong>：数える範囲のフレームごとの、その区間の合計（ms）を線で出します。横はフレームの番号で、数えないフレーム（読み込み中など）では線を切ります。点線は 1 フレームあたりの平均、縦の線は出来事（群の色）です。線にマウスを重ねるとそのフレームの値が出て、クリックするとそのフレームを選びます。</li>
+    <li><strong>分布</strong>：右上の <span class="ui">1 回ごと</span> と <span class="ui">1 フレームごと</span> で切り替えます。1 回ごとは 1 回ずつの時間、1 フレームごとは出てきたフレームごとの合計の分布です（出てこなかったフレームは入れません）。横は 0.01 ms・0.1 ms・1 ms… と 10 倍ずつの目盛りで、縦は数です（多い所が飛び出さないよう、平方根で縮めています）。目標の時間に橙の点線を引きます。</li>
+  </ul>
 
   <h3 id="tracy-coreengine-profiler-log">ログ</h3>
   <p>エンジンのログの警告とエラーと、出来事（再生の切り替え・シーンの読み込みなど。<a href="#tracy-events">出来事</a>）を、出た時刻とフレームつきで並べます。Console に出るログのうち、警告とエラーが、つないでいる間だけプロファイラーへ届きます。タブの名前の数は、記録の全部の行の数です。</p>
@@ -12304,7 +12332,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <tbody>
       <tr><td>時刻</td><td>記録の始まりからの時刻（分:秒.ミリ秒）</td></tr>
       <tr><td>フレーム</td><td>その文が出たフレーム</td></tr>
-      <tr><td>重さ</td><td>警告（黄）かエラー（赤）。出来事の行と、v0.122.0 までのエンジンで取った記録の行は「—」です</td></tr>
+      <tr><td>重さ</td><td>警告（黄）・エラー（赤）・出来事（青）。v0.122.0 までのエンジンで取った記録の行は「—」です</td></tr>
       <tr><td>スレッド</td><td>文を出したスレッド</td></tr>
       <tr><td>文</td><td>ログのカテゴリの名前と文（<code>System: …</code> の形）</td></tr>
     </tbody>
@@ -12312,7 +12340,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   </div>
   <ul>
     <li>行をクリックすると、そのフレームを選びます（フレームの帯とタイムラインもそのフレームになります）。ダブルクリックで <span class="ui">タイムライン</span> のタブを開きます。</li>
-    <li>上の <span class="ui">警告</span>・<span class="ui">エラー</span> で重さを絞り、右の欄に文字を入れると、文かスレッドにその文字を含む行だけになります。行を右クリックすると文をコピーできます。</li>
+    <li>上の <span class="ui">警告</span>・<span class="ui">エラー</span>・<span class="ui">出来事</span> で重さを絞り、右の欄に文字を入れると、文かスレッドにその文字を含む行だけになります。行を右クリックすると文をコピーできます。</li>
     <li>受け取っている間は、表のいちばん下を見ていれば、増えた行に合わせて下へ送ります。</li>
     <li>出来事は「群: 文」の形の行です。右の欄に <code>海のマップ</code> や <code>シーン</code> と入れると、その群の行だけになります。</li>
   </ul>
@@ -12324,15 +12352,16 @@ python Tools/OkinawaBeach/bake_araha_walk.py
     <thead><tr><th>出る所</th><th>列</th><th>数え方</th></tr></thead>
     <tbody>
       <tr><td>区間の統計</td><td>平均 ms</td><td>合計 ÷ 回数（1 回あたり）</td></tr>
-      <tr><td>区間の統計</td><td>1 フレーム ms</td><td>合計 ÷ 記録の全部のフレーム数</td></tr>
-      <tr><td>選んだ区間の欄</td><td>平均（1 フレームあたり）</td><td>合計 ÷ 記録の全部のフレーム数（区間の統計の 1 フレーム ms と同じ）</td></tr>
-      <tr><td>Update の内訳</td><td>平均</td><td>数えるフレームの中の合計 ÷ 数えるフレームの数。数えるのは再生中のフレームだけで、再生の最初のフレームは入れません（<a href="#tracy-coreengine-profiler-update">Update の内訳</a>）</td></tr>
+      <tr><td>区間の統計</td><td>1 フレーム ms</td><td>数える範囲の合計 ÷ 数えるフレームの数（<a href="#tracy-coreengine-profiler-range">数える範囲</a>）</td></tr>
+      <tr><td>区間の統計</td><td>中央値 ms・p99 ms</td><td>数えるフレームごとの合計を並べた真ん中と 99 % の位置（出てこなかったフレームは 0）</td></tr>
+      <tr><td>選んだ区間の欄</td><td>平均（1 フレームあたり）</td><td>合計 ÷ 記録の全部のフレーム数（数える範囲によらない）</td></tr>
+      <tr><td>内訳</td><td>平均</td><td>数えるフレームの中の合計 ÷ 数えるフレームの数。数えるのは数える範囲の中の再生中のフレームだけで、再生の最初のフレームと読み込み中のフレームは入れません（<a href="#tracy-coreengine-profiler-update">内訳</a>）</td></tr>
     </tbody>
   </table>
   </div>
   <ul>
     <li>1 フレームに 3 回通り、1 回が 0.2 ms の区間は、平均 ms が 0.2、1 フレーム ms が 0.6 です。</li>
-    <li>停止中のフレームが混ざった記録では、再生中にだけ動く区間の 1 フレーム ms は、停止中のフレームの分だけ小さく出ます。再生中の重さは、Update の内訳の平均で見ます。</li>
+    <li>停止中のフレームが混ざった記録では、再生中にだけ動く区間の 1 フレーム ms は、停止中のフレームの分だけ小さく出ます。再生中の重さは、内訳の平均で見ます。</li>
     <li>最大は、どこでも「いちばん長かった 1 回」です。</li>
   </ul>
 
@@ -12389,14 +12418,14 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <div class="callout note"><p>分かるのは、描画のパスと <code>GpuStageScope</code> の段の粒までです。パスの中のどの処理か（資源を作った・写したなど）は、プロファイラーをつないで同じ所を記録して見ます。書き出したゲーム（<code>Release</code>）には入っていません。毎フレームの仕事は、直近 240 フレームの入れ物へ時間を写すことと、フレームの時間の中央値を取ることだけで、書き出すのは跳ねたフレームの 3 フレーム後に 1 回です。</p></div>
 
   <h2 id="tracy-coreengine-profiler-descriptions">区間の説明を足す</h2>
-  <p>タイムラインの吹き出し・選んだ区間の欄・Update の内訳に出す「何をしているか」は、<span class="path">Project/Tools/Profiler/Data/ZoneDescriptions.json</span> に書いてあります。この JSON はビルドのときに exe へ埋め込むので、直したら CoreEngine Profiler をビルドし直します。説明の無い区間も、説明が空になるだけで表には出ます。</p>
+  <p>タイムラインの吹き出し・選んだ区間の欄・内訳に出す「何をしているか」は、<span class="path">Project/Tools/Profiler/Data/ZoneDescriptions.json</span> に書いてあります。この JSON はビルドのときに exe へ埋め込むので、直したら CoreEngine Profiler をビルドし直します。説明の無い区間も、説明が空になるだけで表には出ます。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>キー</th><th>中身</th></tr></thead>
     <tbody>
       <tr><td><code>names</code></td><td>区間の名前と説明の組。名前がそのまま同じ区間に使います。エンジンに区間を足したら、ここに 1 行足します</td></tr>
       <tr><td><code>patterns</code></td><td><code>names</code> に無いときに、上から順に見る形。<code>match</code> の <code>*</code> は何文字にも当たり、当たった中身を <code>text</code> の <code>{1}</code>・<code>{2}</code> に入れます（<code>"*::Update"</code> → 「スクリプト {1} の Update」など）。<code>file</code> を書くと、場所のファイル名も同じときだけ当たります</td></tr>
-      <tr><td><code>self</code>・<code>selfDefault</code></td><td>Update の内訳の「自分だけ」の行の説明。区間の名前ごとに書き、無ければ <code>selfDefault</code></td></tr>
+      <tr><td><code>self</code>・<code>selfDefault</code></td><td>内訳の「自分だけ」の行の説明。区間の名前ごとに書き、無ければ <code>selfDefault</code></td></tr>
       <tr><td><code>waits</code></td><td>フレームの帯で「待ち」に数え、区間の統計で種類を「待ち」にする区間の名前</td></tr>
     </tbody>
   </table>
@@ -12431,7 +12460,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <p>区間の文（描いた物の数・資源の大きさなど）は、今は元の Tracy の画面の区間の欄（Zone info の User text）だけに出ます。エンジンの版・構成・プロジェクトの名前・GPU の名前・画面の大きさとコマの枠の数は、つないだときに記録の情報として送ります（元の Tracy の画面の Trace information に出ます）。</p>
 
   <h3 id="tracy-events">出来事</h3>
-  <p>状態が変わった所を「群: 文」で手元に直近 10 秒だけ控え、Tracy につないでいればメッセージでも送ります。CoreEngine Profiler ではログのタブに、重さ「—」の行で並びます。控えは<a href="#profiler-spikes">引っかかりの自動記録</a>が読みます（ログの警告とエラーも同じく控えます）。</p>
+  <p>状態が変わった所を「群: 文」で手元に直近 10 秒だけ控え、Tracy につないでいればメッセージでも送ります。CoreEngine Profiler では、ログのタブに重さ「出来事」の行で並び、フレームの帯・タイムライン・区間の統計の推移に印と線で出ます。シーンの読み込みの出来事は、数えない読み込み中のフレームを決めるのにも使います（<a href="#tracy-coreengine-profiler-range">数える範囲</a>）。控えは<a href="#profiler-spikes">引っかかりの自動記録</a>が読みます（ログの警告とエラーも同じく控えます）。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>群</th><th>出来事</th></tr></thead>
@@ -13037,6 +13066,17 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-131-0">v0.131.0 <span class="dim">（2026-12-04）</span></h3>
+  <p>CoreEngine Profiler で、数えるフレームの範囲を選べるようにし、出来事を画面に出し、内訳の根を <code>Update</code> のほかからも選べるようにした版です（<a href="#tracy-coreengine-profiler">プロファイラーの画面の見方</a>）。前の版では、起動やシーンの読み込みの重いフレームも平均に入り、ふだんのフレームの重さが見えにくくなっていました。エンジン・エディタ・書き出したゲームの動きと、シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>数える範囲</strong>：フレームの帯の上に <span class="ui">全体</span>・<span class="ui">読み込みの後から全部</span> と <span class="ui">読み込み中も数える</span> を足しました。棒のドラッグ（全体の帯は <kbd>Shift</kbd>＋ドラッグ）で範囲を選べます。内訳と区間の統計は、範囲のフレームだけで数え、シーンの読み込み中のフレームは外します（<a href="#tracy-coreengine-profiler-range">数える範囲</a>）。</li>
+    <li><strong>出来事</strong>：フレームの帯に出来事の行（▼ の印）、全体の帯に縦の線、タイムラインに縦の線と短い文を出します。ログのタブでは重さ「出来事」の行になり、<span class="ui">出来事</span> で絞れます。</li>
+    <li><strong>区間の統計</strong>：1 フレームあたりの中央値と p99、出てきたフレームの割合の列を足し、ばらつきの列ははじめ隠すようにしました。行を選ぶと、フレームごとの合計の推移（出来事の線つき）と、1 回ごと・1 フレームごとを切り替えられる分布が出ます。</li>
+    <li><strong>内訳</strong>：タブの名前を「Update の内訳」から「内訳」に変え、根を <code>BeginFrame</code>・<code>Update</code>・<code>PrepareRender</code>・<code>Render</code>・<code>EndFrame</code> から選べるようにしました。同じ名前の GPU の区間の時間（GPU（平均））と、区間に添えた数の 1 フレームあたり（数／フレーム）の列を足しました。数え直しても、開いていた行と選んだ行は名前の並びで引き継ぎます。</li>
+    <li><strong>選んだ区間の欄</strong>：選んだ 1 回に添えた文（描いた物の数・資源の大きさなど）を出します。</li>
+    <li><strong>直したこと</strong>：記録の終わりで閉じなかった根の区間を、記録の終わりまでの長さで内訳に数えていたのを、数えないようにしました。</li>
+  </ul>
 
   <h3 id="changelog-v0-130-0">v0.130.0 <span class="dim">（2026-12-04）</span></h3>
   <p>エディタが、急に重くなったフレーム（引っかかり）を自分で見つけて、そのフレームの中身をテキストファイルへ書き出すようにした版です（<a href="#profiler-spikes">引っかかりの自動記録</a>）。プロファイラーをつないでいなくても動くので、ふだんの編集や再生の途中でたまにだけ止まる所を、あとから読めます。書き出したゲーム、シーンの保存の形は前の版と同じです。</p>

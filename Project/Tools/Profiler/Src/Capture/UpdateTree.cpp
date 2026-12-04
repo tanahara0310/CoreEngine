@@ -4,9 +4,11 @@
 #include "Capture/FrameSnapshot.h"
 #include "Capture/SourceInfoCache.h"
 #include "Capture/TracyAccess.h"
+#include "Text/TextFormat.h"
 #include "Text/ZoneDescriptions.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cstring>
 #include <string_view>
 
@@ -23,8 +25,11 @@ namespace CoreEngine::Profiler
         /// @brief 「重い 1 回」とみなす時間（ナノ秒）
         constexpr int64_t kSpikeNs = 1'000'000;
 
-        /// @brief 根の区間の名前と、再生中とみなす区間の名前
-        constexpr std::string_view kRootName = "Update";
+        /// @brief 受け取りの最中に GPU の時間を数え直す、数えたフレームの増え
+        constexpr size_t kGpuRecountFrames = 120;
+
+        /// @brief 根の区間のファイルと、再生中とみなす区間の名前
+        constexpr std::string_view kRootFile = "Framework.cpp";
         constexpr std::string_view kPlayMarkerName = "GameObject Update";
 
         /// @brief シーンの更新の段の名前
@@ -42,12 +47,12 @@ namespace CoreEngine::Profiler
             return (static_cast<uint64_t>(parent) << 16) | static_cast<uint16_t>(srcloc);
         }
 
-        UpdateNodeGroup GroupOf(std::string_view name, ZoneKind kind)
+        UpdateNodeGroup GroupOf(std::string_view name, ZoneKind kind, bool rootIsUpdate)
         {
             if (kind == ZoneKind::Script) {
                 return UpdateNodeGroup::Script;
             }
-            if (std::find(std::begin(kPhaseNames), std::end(kPhaseNames), name) != std::end(kPhaseNames)) {
+            if (rootIsUpdate && std::find(std::begin(kPhaseNames), std::end(kPhaseNames), name) != std::end(kPhaseNames)) {
                 return UpdateNodeGroup::Phase;
             }
             if (name.ends_with("Feature")) {
@@ -55,6 +60,9 @@ namespace CoreEngine::Profiler
             }
             if (kind == ZoneKind::Update) {
                 return UpdateNodeGroup::Object;
+            }
+            if (kind == ZoneKind::Render) {
+                return UpdateNodeGroup::Render;
             }
             return UpdateNodeGroup::Other;
         }
@@ -101,26 +109,66 @@ namespace CoreEngine::Profiler
             }
             return true;
         }
+
+        /// @brief 区間の文の「名前=数」の行を読んで、節の数へ足す（数でない行は飛ばす）
+        void AddCounts(std::vector<UpdateNodeCount>& counts, std::string_view text, size_t classIndex)
+        {
+            while (!text.empty()) {
+                const size_t newline = text.find('\n');
+                const std::string_view line = text.substr(0, newline);
+                text = newline == std::string_view::npos ? std::string_view{} : text.substr(newline + 1);
+                const size_t equal = line.find('=');
+                if (equal == std::string_view::npos || equal == 0) {
+                    continue;
+                }
+                const std::string_view digits = line.substr(equal + 1);
+                double value = 0.0;
+                const auto result = std::from_chars(digits.data(), digits.data() + digits.size(), value);
+                if (result.ec != std::errc{} || result.ptr != digits.data() + digits.size()) {
+                    continue;
+                }
+                const std::string_view label = line.substr(0, equal);
+                auto it = std::find_if(counts.begin(), counts.end(), [&](const UpdateNodeCount& count) { return count.label == label; });
+                if (it == counts.end()) {
+                    counts.push_back(UpdateNodeCount{ std::string(label), {} });
+                    it = counts.end() - 1;
+                }
+                it->sum[classIndex] += value;
+            }
+        }
     }
 
     void UpdateTree::Reset()
     {
+        const size_t root = rootIndex_;
+        const uint64_t generation = generation_ + 1;
         *this = UpdateTree{};
+        rootIndex_ = root;
+        generation_ = generation;
     }
 
-    void UpdateTree::Update(const tracy::Worker& worker, const FrameSnapshot& frames, SourceInfoCache& sources, const ViewState& view)
+    void UpdateTree::SetRoot(size_t index)
+    {
+        if (index >= kTreeRootNames.size() || index == rootIndex_) {
+            return;
+        }
+        rootIndex_ = index;
+        Reset();
+    }
+
+    void UpdateTree::Update(const tracy::Worker& worker, const FrameSnapshot& frames, SourceInfoCache& sources, const ViewState& view,
+        const FrameFilter& filter)
     {
         const tracy::ThreadData* thread = frames.MainThread();
         if (!thread) {
             return;
         }
-        size_t available = frames.Count();
-        if (available > 0 && !frames.IsComplete(available - 1)) {
-            --available;
-        }
-        if (thread != mainThread_ || available < frameClass_.size()) {
+        const size_t available = CompleteFrameCount(frames);
+        if (thread != mainThread_ || available < frameClass_.size() || !hasFilterVersion_ || filterVersion_ != filter.version) {
             Reset();
             mainThread_ = thread;
+            hasFilterVersion_ = true;
+            filterVersion_ = filter.version;
         }
         mainThreadId_ = thread->id;
         available_ = available;
@@ -132,7 +180,7 @@ namespace CoreEngine::Profiler
             if (frames.IsLive() && !FrameArrived(worker, sources, *thread, frame.begin, frame.end)) {
                 break;
             }
-            ProcessFrame(worker, sources, *thread, i, frame.begin, frame.end);
+            ProcessFrame(worker, sources, *thread, i, frame.begin, frame.end, filter);
         }
         if (orderDirty_) {
             SortChildren();
@@ -141,6 +189,7 @@ namespace CoreEngine::Profiler
 
         UpdateSelected(worker, view);
         UpdateTrend(worker, frames, view);
+        UpdateGpu(worker, frames, sources);
     }
 
     bool UpdateTree::FrameArrived(const tracy::Worker& worker, SourceInfoCache& sources, const tracy::ThreadData& thread,
@@ -156,21 +205,22 @@ namespace CoreEngine::Profiler
             if (start < begin) {
                 continue;
             }
-            const int16_t srcloc = zone.SrcLoc();
-            const SourceInfo& info = sources.Get(worker, srcloc);
+            const SourceInfo& info = sources.Get(worker, zone.SrcLoc());
             if (!info.resolved) {
                 return false;
             }
-            const bool root = hasRootSrcloc_ ? srcloc == rootSrcloc_ : (info.kind == ZoneKind::Update && kRootName == info.name);
-            if (root) {
-                return !zone.HasChildren() || SubtreeArrived(worker, sources, worker.GetZoneChildren(zone.Child()), 1);
+            const std::string_view name = info.name;
+            const bool counted = name == RootName() || name == kTreeRootNames[kUpdateRootIndex];
+            if (counted && Text::FileName(info.file) == kRootFile && zone.HasChildren()
+                && !SubtreeArrived(worker, sources, worker.GetZoneChildren(zone.Child()), 1)) {
+                return false;
             }
         }
         return true;
     }
 
-    const tracy::ZoneEvent* UpdateTree::FindRoot(const tracy::Worker& worker, SourceInfoCache& sources, const tracy::ThreadData& thread,
-        int64_t begin, int64_t end)
+    const tracy::ZoneEvent* UpdateTree::FindTop(const tracy::Worker& worker, SourceInfoCache& sources, const tracy::ThreadData& thread,
+        int64_t begin, int64_t end, size_t index)
     {
         const auto& timeline = thread.timeline;
         for (size_t i = Access::FirstEndingAfter(worker, timeline, begin); i < timeline.size(); ++i) {
@@ -183,20 +233,46 @@ namespace CoreEngine::Profiler
                 continue;
             }
             const int16_t srcloc = zone.SrcLoc();
-            if (hasRootSrcloc_) {
-                if (srcloc == rootSrcloc_) {
+            if (hasTopSrcloc_[index]) {
+                if (srcloc == topSrcloc_[index]) {
                     return &zone;
                 }
                 continue;
             }
             const SourceInfo& info = sources.Get(worker, srcloc);
-            if (info.kind == ZoneKind::Update && kRootName == info.name) {
-                hasRootSrcloc_ = true;
-                rootSrcloc_ = srcloc;
+            if (info.resolved && kTreeRootNames[index] == info.name && Text::FileName(info.file) == kRootFile) {
+                hasTopSrcloc_[index] = true;
+                topSrcloc_[index] = srcloc;
                 return &zone;
             }
         }
         return nullptr;
+    }
+
+    bool UpdateTree::HasPlayMarker(const tracy::Worker& worker, SourceInfoCache& sources, const tracy::ZoneEvent& zone, uint32_t depth)
+    {
+        if (!zone.HasChildren() || depth >= kMaxDepth) {
+            return false;
+        }
+        const auto& children = worker.GetZoneChildren(zone.Child());
+        for (size_t i = 0; i < children.size(); ++i) {
+            const tracy::ZoneEvent& child = Access::At(children, i);
+            const int16_t srcloc = child.SrcLoc();
+            bool marker = false;
+            if (const auto it = playMarker_.find(srcloc); it != playMarker_.end()) {
+                marker = it->second;
+            } else {
+                const SourceInfo& info = sources.Get(worker, srcloc);
+                marker = kPlayMarkerName == info.name;
+                if (info.resolved) {
+                    playMarker_.emplace(srcloc, marker);
+                }
+            }
+            if (marker || HasPlayMarker(worker, sources, child, depth + 1)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     uint32_t UpdateTree::AddNode(const tracy::Worker& worker, SourceInfoCache& sources, uint32_t parent, int16_t srcloc)
@@ -209,8 +285,7 @@ namespace CoreEngine::Profiler
         node.selfDescription = ZoneDescriptions::Instance().DescribeSelf(node.name);
         node.parent = nodes_.empty() ? 0 : parent;
         node.depth = nodes_.empty() ? 0 : nodes_[parent].depth + 1;
-        node.group = nodes_.empty() ? UpdateNodeGroup::Root : GroupOf(node.name, info.kind);
-        node.playMarker = node.name == kPlayMarkerName;
+        node.group = nodes_.empty() ? UpdateNodeGroup::Root : GroupOf(node.name, info.kind, rootIndex_ == kUpdateRootIndex);
         nodes_.push_back(std::move(node));
         scratch_.emplace_back();
         if (index != kRoot) {
@@ -244,7 +319,8 @@ namespace CoreEngine::Profiler
         return it == childMap_.end() ? kNoNode : it->second;
     }
 
-    void UpdateTree::Touch(uint32_t node, const tracy::ZoneEvent& zone, int64_t time, int64_t offset)
+    void UpdateTree::Touch(const tracy::Worker& worker, uint32_t node, const tracy::ZoneEvent& zone, int64_t time, int64_t offset,
+        FrameClass frameClass)
     {
         Scratch& scratch = scratch_[node];
         if (!scratch.touched) {
@@ -261,16 +337,39 @@ namespace CoreEngine::Profiler
             scratch.max = time;
             scratch.maxZone = &zone;
         }
+        if (worker.HasZoneExtra(zone)) {
+            const tracy::ZoneExtra& extra = worker.GetZoneExtra(zone);
+            if (extra.text.Active()) {
+                AddCounts(nodes_[node].counts, worker.GetString(extra.text), Index(frameClass));
+            }
+        }
     }
 
     void UpdateTree::ProcessFrame(const tracy::Worker& worker, SourceInfoCache& sources, const tracy::ThreadData& thread,
-        size_t index, int64_t begin, int64_t end)
+        size_t index, int64_t begin, int64_t end, const FrameFilter& filter)
     {
-        const tracy::ZoneEvent* root = FindRoot(worker, sources, thread, begin, end);
-        if (!root) {
-            frameClass_.push_back(FrameClass::None);
-            frameRoot_.push_back(nullptr);
-            rootTime_.push_back(-1);
+        // フレームの見分け（再生中か）は、どの根でも Update の区間から決める
+        const tracy::ZoneEvent* update = FindTop(worker, sources, thread, begin, end, kUpdateRootIndex);
+        FrameClass frameClass = FrameClass::None;
+        if (update) {
+            if (HasPlayMarker(worker, sources, *update, 0)) {
+                frameClass = (lastClass_ == FrameClass::Play || lastClass_ == FrameClass::FirstPlay) ? FrameClass::Play : FrameClass::FirstPlay;
+            } else {
+                frameClass = FrameClass::Stopped;
+            }
+            lastClass_ = frameClass;
+        }
+        const tracy::ZoneEvent* root = rootIndex_ == kUpdateRootIndex ? update : FindTop(worker, sources, thread, begin, end, rootIndex_);
+        // 記録の終わりで閉じなかった区間は時間が分からないので数えない
+        if (root && !root->IsEndValid()) {
+            root = nullptr;
+        }
+        const bool counted = root && frameClass != FrameClass::None && filter.Counts(index);
+        frameClass_.push_back(frameClass);
+        frameRoot_.push_back(root);
+        rootTime_.push_back(root ? ZoneTime(worker, *root) : -1);
+        frameCounted_.push_back(counted ? 1 : 0);
+        if (!counted) {
             return;
         }
         if (nodes_.empty()) {
@@ -284,7 +383,7 @@ namespace CoreEngine::Profiler
             uint32_t node;
             uint32_t depth;
         };
-        Touch(kRoot, *root, ZoneTime(worker, *root), 0);
+        Touch(worker, kRoot, *root, ZoneTime(worker, *root), 0, frameClass);
         std::vector<Pending> stack;
         stack.push_back(Pending{ root, kRoot, 0 });
         while (!stack.empty()) {
@@ -301,21 +400,11 @@ namespace CoreEngine::Profiler
                 const int64_t time = ZoneTime(worker, zone);
                 childSum += time;
                 const uint32_t node = ChildOf(worker, sources, current.node, zone.SrcLoc());
-                Touch(node, zone, time, zone.Start() - parentStart);
+                Touch(worker, node, zone, time, zone.Start() - parentStart, frameClass);
                 stack.push_back(Pending{ &zone, node, current.depth + 1 });
             }
             scratch_[current.node].child += childSum;
         }
-
-        bool play = false;
-        for (const uint32_t node : touched_) {
-            play = play || nodes_[node].playMarker;
-        }
-        FrameClass frameClass = FrameClass::Stopped;
-        if (play) {
-            frameClass = (lastClass_ == FrameClass::Play || lastClass_ == FrameClass::FirstPlay) ? FrameClass::Play : FrameClass::FirstPlay;
-        }
-        lastClass_ = frameClass;
 
         for (const uint32_t node : touched_) {
             Scratch& scratch = scratch_[node];
@@ -350,9 +439,6 @@ namespace CoreEngine::Profiler
         if (frameClass == FrameClass::FirstPlay) {
             firstPlayFrames_.push_back(index);
         }
-        frameClass_.push_back(frameClass);
-        frameRoot_.push_back(root);
-        rootTime_.push_back(ZoneTime(worker, *root));
         orderDirty_ = true;
     }
 
@@ -435,6 +521,42 @@ namespace CoreEngine::Profiler
         trendValues_ = std::move(values);
     }
 
+    void UpdateTree::UpdateGpu(const tracy::Worker& worker, const FrameSnapshot& frames, SourceInfoCache& sources)
+    {
+        const size_t processed = frameClass_.size();
+        if (processed == 0 || processed < available_ || !worker.AreGpuSourceLocationZonesReady()) {
+            return;
+        }
+        if (gpuCounted_ && processed - gpuCountedFrames_ < (frames.IsLive() ? kGpuRecountFrames : 1)) {
+            return;
+        }
+        gpuByName_.clear();
+        for (const auto& [srcloc, zones] : worker.GetGpuSourceLocationZones()) {
+            auto& totals = gpuByName_[sources.Get(worker, srcloc).name];
+            for (const auto& entry : zones.zones) {
+                const tracy::GpuEvent* event = entry.Zone();
+                if (event->GpuStart() < 0 || event->GpuEnd() < 0) {
+                    continue;
+                }
+                const size_t frame = FrameContaining(frames, event->GpuStart());
+                if (frame == kNoFrame || frame >= processed || frameCounted_[frame] == 0) {
+                    continue;
+                }
+                totals[Index(frameClass_[frame])] += event->GpuEnd() - event->GpuStart();
+            }
+        }
+        hasGpu_ = false;
+        for (const UpdateNode& node : nodes_) {
+            const auto it = gpuByName_.find(node.name);
+            if (it != gpuByName_.end() && std::any_of(it->second.begin(), it->second.end(), [](int64_t total) { return total > 0; })) {
+                hasGpu_ = true;
+                break;
+            }
+        }
+        gpuCounted_ = true;
+        gpuCountedFrames_ = processed;
+    }
+
     int64_t UpdateTree::PathValue(const tracy::Worker& worker, size_t frame) const
     {
         const tracy::ZoneEvent* root = frameRoot_[frame];
@@ -484,6 +606,11 @@ namespace CoreEngine::Profiler
             return frameClass == FrameClass::Stopped;
         }
         return frameClass == FrameClass::Play || (includeStopped && frameClass == FrameClass::Stopped);
+    }
+
+    bool UpdateTree::FrameCounted(size_t frame, bool includeStopped) const
+    {
+        return frame < frameCounted_.size() && frameCounted_[frame] != 0 && IsCounted(frameClass_[frame], includeStopped);
     }
 
     uint64_t UpdateTree::CountedFrames(bool includeStopped) const
@@ -542,6 +669,46 @@ namespace CoreEngine::Profiler
             summary.callsPerFrame = static_cast<double>(calls) / divisor;
         }
         return summary;
+    }
+
+    std::vector<std::pair<std::string, double>> UpdateTree::CountsOf(uint32_t node, bool includeStopped) const
+    {
+        std::vector<std::pair<std::string, double>> result;
+        const uint64_t frames = CountedFrames(includeStopped);
+        if (node >= nodes_.size() || frames == 0) {
+            return result;
+        }
+        for (const UpdateNodeCount& count : nodes_[node].counts) {
+            double sum = 0.0;
+            for (const FrameClass frameClass : { FrameClass::Stopped, FrameClass::Play }) {
+                if (IsCounted(frameClass, includeStopped)) {
+                    sum += count.sum[Index(frameClass)];
+                }
+            }
+            result.emplace_back(count.label, sum / static_cast<double>(frames));
+        }
+        return result;
+    }
+
+    double UpdateTree::GpuMean(uint32_t node, bool includeStopped) const
+    {
+        const uint64_t frames = CountedFrames(includeStopped);
+        if (node >= nodes_.size() || frames == 0) {
+            return -1.0;
+        }
+        const auto it = gpuByName_.find(nodes_[node].name);
+        if (it == gpuByName_.end()) {
+            return -1.0;
+        }
+        int64_t total = 0;
+        bool any = false;
+        for (const FrameClass frameClass : { FrameClass::Stopped, FrameClass::Play, FrameClass::FirstPlay }) {
+            any = any || it->second[Index(frameClass)] > 0;
+            if (IsCounted(frameClass, includeStopped)) {
+                total += it->second[Index(frameClass)];
+            }
+        }
+        return any ? static_cast<double>(total) / static_cast<double>(frames) : -1.0;
     }
 
     FrameClass UpdateTree::ClassOf(size_t frame) const

@@ -13,8 +13,10 @@
 
 namespace CoreEngine::Profiler
 {
+    class EventTrack;
     class FrameSnapshot;
     class SourceInfoCache;
+    struct ProfileEvent;
 
     class TimelineView
     {
@@ -26,7 +28,7 @@ namespace CoreEngine::Profiler
         void Update(const tracy::Worker& worker, const FrameSnapshot& frames, SourceInfoCache& sources, const ViewState& view);
 
         /// @brief タイムラインを描き、拡大・移動・選んだ区間を view へ書く
-        void Draw(const FrameSnapshot& frames, const SourceInfoCache& sources, ViewState& view);
+        void Draw(const FrameSnapshot& frames, const SourceInfoCache& sources, const EventTrack& events, ViewState& view);
 
     private:
         /// @brief 行（スレッドか GPU のキュー 1 つ）
@@ -83,6 +85,7 @@ namespace CoreEngine::Profiler
             float width, float height, float labelWidth);
         void HandleInput(const FrameSnapshot& frames, ViewState& view, float left, float width, const Zone* hovered);
         void DrawTooltip(const Zone& zone, const SourceInfoCache& sources, const FrameSnapshot& frames);
+        void DrawEventTooltip(const ProfileEvent& event, const FrameSnapshot& frames);
         void DrawLegend();
 
         std::vector<Zone> zones_;

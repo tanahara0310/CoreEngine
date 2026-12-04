@@ -260,6 +260,8 @@ namespace CoreEngine::Profiler
             seenGeneration_ = session_.Generation();
             statsView_.Reset();
             frames_.Reset();
+            events_.Reset();
+            filter_ = FrameFilter{};
             sources_.Reset();
             timeline_.Reset();
             detail_.Reset();
@@ -276,18 +278,20 @@ namespace CoreEngine::Profiler
             if (!worker.HasData()) {
                 return;
             }
-            statsView_.Update(worker, live, now);
             frames_.UpdateFrames(worker, live);
+            events_.Update(worker, frames_, sources_);
             logView_.Update(worker, frames_);
             PrepareView(live);
+            UpdateFilter();
+            statsView_.Update(worker, frames_, filter_, live, now);
             frames_.UpdateWaits(worker, sources_, view_.stripFirst, view_.stripFirst + kStripFrames);
             if (view_.hasSelectedFrame) {
                 frames_.UpdateWaits(worker, sources_, view_.selectedFrame, view_.selectedFrame + 1);
             }
             timeline_.Update(worker, frames_, sources_, view_);
             detail_.Update(worker, frames_, sources_, view_, live, now);
-            updateTree_.Update(worker, frames_, sources_, view_);
-            statsView_.UpdateSelection(worker, frames_, view_, live, now);
+            updateTree_.Update(worker, frames_, sources_, view_, filter_);
+            statsView_.UpdateSelection(worker, frames_, filter_, view_, live, now);
         });
 
         HandleShortcuts();
@@ -390,7 +394,7 @@ namespace CoreEngine::Profiler
             if (ImGui::MenuItem("タイムライン", nullptr, view_.tab == ViewTab::Timeline)) {
                 RequestTab(ViewTab::Timeline);
             }
-            if (ImGui::MenuItem("Update の内訳", nullptr, view_.tab == ViewTab::UpdateTree)) {
+            if (ImGui::MenuItem("内訳", nullptr, view_.tab == ViewTab::UpdateTree)) {
                 RequestTab(ViewTab::UpdateTree);
             }
             if (ImGui::MenuItem("区間の統計", nullptr, view_.tab == ViewTab::Stats)) {
@@ -547,9 +551,32 @@ namespace CoreEngine::Profiler
         view_.tabRequested = true;
     }
 
+    void ProfilerApp::UpdateFilter()
+    {
+        const size_t complete = CompleteFrameCount(frames_);
+        FrameFilter filter;
+        filter.includeLoading = view_.includeLoading;
+        filter.loading = &events_.Loading();
+        filter.last = complete;
+        if (view_.hasRange) {
+            filter.first = std::min(view_.rangeFirst, complete);
+            if (!view_.rangeToEnd) {
+                filter.last = std::max(filter.first, std::min(view_.rangeLast + 1, complete));
+            }
+        }
+        for (size_t i = filter.first; i < filter.last; ++i) {
+            if (filter.IsLoading(i)) {
+                ++filter.loadingInRange;
+            }
+        }
+        filter.counted = filter.last - filter.first - (filter.includeLoading ? 0 : filter.loadingInRange);
+        filter.version = (view_.rangeVersion << 32) ^ events_.Version();
+        filter_ = filter;
+    }
+
     void ProfilerApp::DrawCapture()
     {
-        frameStrip_.Draw(frames_, view_, session_.State() == SessionState::Live);
+        frameStrip_.Draw(frames_, events_, filter_, view_, session_.State() == SessionState::Live);
         ImGui::Spacing();
 
         if (view_.statsFilterRequested) {
@@ -572,18 +599,18 @@ namespace CoreEngine::Profiler
             DrawTimelineTab();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Update の内訳", nullptr, flagsFor(ViewTab::UpdateTree))) {
+        if (ImGui::BeginTabItem("内訳", nullptr, flagsFor(ViewTab::UpdateTree))) {
             if (!requested) {
                 view_.tab = ViewTab::UpdateTree;
             }
-            updateTreeView_.Draw(updateTree_, frames_, view_);
+            updateTreeView_.Draw(updateTree_, frames_, filter_, view_);
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("区間の統計", nullptr, flagsFor(ViewTab::Stats))) {
             if (!requested) {
                 view_.tab = ViewTab::Stats;
             }
-            statsView_.Draw(frames_, view_);
+            statsView_.Draw(frames_, events_, view_);
             ImGui::EndTabItem();
         }
         const std::string logLabel = logView_.TabLabel();
@@ -606,7 +633,7 @@ namespace CoreEngine::Profiler
 
         ImGui::BeginChild("##timelineSide", ImVec2(std::max(1.0f, available - panelWidth - style.ItemSpacing.x), 0.0f),
             ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-        timeline_.Draw(frames_, sources_, view_);
+        timeline_.Draw(frames_, sources_, events_, view_);
         ImGui::EndChild();
 
         ImGui::SameLine();

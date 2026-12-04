@@ -64,6 +64,13 @@ namespace CoreEngine::Profiler
 
         ZoneRef selectedZone;
 
+        bool hasRange = false;        ///< 数える範囲を選んでいる（選んでいなければ記録の全部を数える）
+        size_t rangeFirst = 0;        ///< 範囲の最初のフレーム
+        size_t rangeLast = 0;         ///< 範囲の最後のフレーム（このフレームも入る）
+        bool rangeToEnd = false;      ///< 範囲の終わりを、最新の終わったフレームに合わせ続ける
+        bool includeLoading = false;  ///< 読み込み中のフレームも数える
+        uint64_t rangeVersion = 0;    ///< 範囲か読み込み中の扱いを変えると増える
+
         ViewTab tab = ViewTab::Timeline;
         bool tabRequested = false;  ///< tab へ切り替える
         std::string statsFilter;    ///< 区間の統計の絞り込みへ入れる文字
@@ -87,6 +94,26 @@ namespace CoreEngine::Profiler
     inline size_t MaxStripFirst(const FrameSnapshot& frames)
     {
         return frames.Count() > kStripFrames ? frames.Count() - kStripFrames : 0;
+    }
+
+    /// @brief 数える範囲を [first, last] にする（toEnd なら終わりを最新のフレームに合わせ続ける）
+    inline void SetRange(ViewState& view, size_t first, size_t last, bool toEnd)
+    {
+        view.hasRange = true;
+        view.rangeFirst = std::min(first, last);
+        view.rangeLast = std::max(first, last);
+        view.rangeToEnd = toEnd;
+        ++view.rangeVersion;
+    }
+
+    /// @brief 範囲を外し、記録の全部を数える
+    inline void ClearRange(ViewState& view)
+    {
+        if (view.hasRange) {
+            view.hasRange = false;
+            view.rangeToEnd = false;
+            ++view.rangeVersion;
+        }
     }
 
     /// @brief フレームを選び、タイムラインをそのフレームの範囲にし、帯をそのフレームが見える所へ動かす

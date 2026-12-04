@@ -11,6 +11,7 @@
 #include <cmath>
 #include <format>
 #include <string>
+#include <string_view>
 
 namespace CoreEngine::Profiler
 {
@@ -36,6 +37,7 @@ namespace CoreEngine::Profiler
             case UpdateNodeGroup::Feature: return Theme::kAccentHover;
             case UpdateNodeGroup::Object: return Theme::FromSrgb(201, 133, 0);
             case UpdateNodeGroup::Script: return Theme::kScript;
+            case UpdateNodeGroup::Render: return Theme::kAccentHover;
             default: return Theme::FromSrgb(110, 110, 122);
             }
         }
@@ -55,6 +57,27 @@ namespace CoreEngine::Profiler
         std::string ScaleMs(double nanoseconds)
         {
             return std::format("{:g} ms", nanoseconds / 1'000'000.0);
+        }
+
+        std::string CountValue(double value)
+        {
+            if (value >= 9.95) {
+                return Text::FormatCount(static_cast<uint64_t>(std::llround(value)));
+            }
+            return std::format("{:.1f}", value);
+        }
+
+        /// @brief 区間に添えた数を「名前 値・名前 値」の 1 行にする
+        std::string CountsText(const std::vector<std::pair<std::string, double>>& counts)
+        {
+            std::string text;
+            for (const auto& [label, value] : counts) {
+                if (!text.empty()) {
+                    text += "・";
+                }
+                text += label + " " + CountValue(value);
+            }
+            return text;
         }
 
         std::string CallsPerFrame(double calls)
@@ -114,22 +137,100 @@ namespace CoreEngine::Profiler
         groupOpen_.clear();
         flatGroupOpen_ = false;
         rows_.clear();
+        hasGeneration_ = false;
+        expandedByPath_.clear();
+        groupOpenByPath_.clear();
         selectedNode_ = UpdateTree::kRoot;
         selectedSelf_ = false;
+        selectedPath_.clear();
+        selectedPathPending_ = false;
     }
 
-    void UpdateTreeView::Draw(UpdateTree& tree, const FrameSnapshot& frames, ViewState& view)
+    void UpdateTreeView::SyncGeneration(const UpdateTree& tree)
     {
+        if (!hasGeneration_ || generation_ != tree.Generation()) {
+            if (hasGeneration_ && !selectedPath_.empty()) {
+                selectedPathPending_ = true;
+                pendingSelf_ = selectedSelf_;
+            }
+            hasGeneration_ = true;
+            generation_ = tree.Generation();
+            expanded_.clear();
+            groupOpen_.clear();
+            rows_.clear();
+            selectedNode_ = UpdateTree::kRoot;
+            selectedSelf_ = false;
+        }
+        if (!selectedPathPending_ || !tree.HasRoot()) {
+            return;
+        }
+        // 根の違う道は見つからないので探さない
+        const std::string_view root = tree.RootName();
+        const bool sameRoot = selectedPath_.size() >= root.size() && std::string_view(selectedPath_).substr(0, root.size()) == root
+            && (selectedPath_.size() == root.size() || selectedPath_[root.size()] == '/');
+        if (!sameRoot) {
+            selectedPathPending_ = false;
+            return;
+        }
+        for (uint32_t node = 0; node < tree.Nodes().size(); ++node) {
+            if (PathOf(tree, node) == selectedPath_) {
+                selectedNode_ = node;
+                selectedSelf_ = pendingSelf_;
+                selectedPathPending_ = false;
+                return;
+            }
+        }
+        if (tree.ProcessedFrames() >= tree.AvailableFrames()) {
+            selectedPathPending_ = false;
+        }
+    }
+
+    void UpdateTreeView::Select(const UpdateTree& tree, uint32_t node, bool self)
+    {
+        selectedNode_ = node;
+        selectedSelf_ = self;
+        selectedPath_ = PathOf(tree, node);
+        selectedPathPending_ = false;
+    }
+
+    void UpdateTreeView::DrawTitle(UpdateTree& tree)
+    {
+        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.35f);
+        const std::string title = std::format("{} の内訳", tree.RootName());
+        ImGui::TextUnformatted(title.c_str());
+        ImGui::PopFont();
+
+        ImGui::SameLine(0.0f, ImGui::GetTextLineHeight() * 1.5f);
+        ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
+        ImGui::TextUnformatted("根");
+        ImGui::PopStyleColor();
+        for (size_t i = 0; i < kTreeRootNames.size(); ++i) {
+            ImGui::SameLine(0.0f, i == 0 ? ImGui::GetStyle().ItemInnerSpacing.x : 2.0f);
+            const std::string name(kTreeRootNames[i]);
+            if (Draw::ToggleButton(name.c_str(), tree.RootIndex() == i)) {
+                tree.SetRoot(i);
+            }
+            ImGui::SetItemTooltip("メインスレッドの %s の区間（Framework.cpp）を根にして、その中の区間を数えます。\n"
+                "再生中か停止中かは、どの根でも Update の区間から決めます。", name.c_str());
+        }
+    }
+
+    void UpdateTreeView::Draw(UpdateTree& tree, const FrameSnapshot& frames, const FrameFilter& filter, ViewState& view)
+    {
+        SyncGeneration(tree);
+        DrawTitle(tree);
         if (!tree.HasRoot()) {
-            ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.35f);
-            ImGui::TextUnformatted("Update の内訳");
-            ImGui::PopFont();
             ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
+            ImGui::PushTextWrapPos(0.0f);
             if (tree.ProcessedFrames() < tree.AvailableFrames()) {
                 ImGui::TextUnformatted("集計しています…");
+            } else if (filter.counted == 0) {
+                ImGui::TextUnformatted("数える範囲に数えるフレームがありません。上の帯で範囲を広げるか、「読み込み中も数える」を入れてください。");
             } else {
-                ImGui::TextUnformatted("この記録には、メインスレッドの Update の区間（Framework.cpp）がありません。");
+                const std::string text = std::format("数える範囲には、メインスレッドの {} の区間（Framework.cpp）がありません。", tree.RootName());
+                ImGui::TextUnformatted(text.c_str());
             }
+            ImGui::PopTextWrapPos();
             ImGui::PopStyleColor();
             return;
         }
@@ -139,7 +240,7 @@ namespace CoreEngine::Profiler
         }
         tree.RequestTrend(selectedNode_, selectedSelf_);
 
-        DrawToolbar(tree, frames, view);
+        DrawToolbar(tree, frames, filter, view);
         ImGui::Spacing();
         BuildRows(tree);
 
@@ -147,7 +248,7 @@ namespace CoreEngine::Profiler
         const float panelHeight = std::max(lineHeight * 12.0f, infoHeight_ + ImGui::GetStyle().WindowPadding.y * 2.0f + 2.0f);
         const float tableHeight = std::max(lineHeight * 6.0f, ImGui::GetContentRegionAvail().y - panelHeight - ImGui::GetStyle().ItemSpacing.y);
         DrawTable(tree, frames, view, tableHeight);
-        DrawSelection(tree, frames, view);
+        DrawSelection(tree, frames, filter, view);
     }
 
     UpdateTreeView::Row UpdateTreeView::MakeRow(const UpdateTree& tree, RowKind kind, uint32_t node, uint32_t depth) const
@@ -172,6 +273,10 @@ namespace CoreEngine::Profiler
             row.values.maxFrame = summary.maxFrame;
             row.values.spikes = summary.spikes;
             row.values.selected = tree.SelectedTime(node);
+            if (kind == RowKind::Node) {
+                row.values.gpu = tree.GpuMean(node, includeStopped_);
+                row.counts = tree.CountsOf(node, includeStopped_);
+            }
         }
         return row;
     }
@@ -234,28 +339,43 @@ namespace CoreEngine::Profiler
         return node == UpdateTree::kRoot || (rootMean > 0.0 && mean >= rootMean * kOpenShare);
     }
 
-    void UpdateTreeView::Toggle(const Row& row)
+    void UpdateTreeView::Toggle(const UpdateTree& tree, const Row& row)
     {
         if (row.kind == RowKind::Group) {
             if (row.node == UpdateTree::kNoNode) {
                 flatGroupOpen_ = !flatGroupOpen_;
             } else if (row.node < groupOpen_.size()) {
                 groupOpen_[row.node] = row.open ? 0 : 1;
+                groupOpenByPath_[PathOf(tree, row.node)] = groupOpen_[row.node];
             }
             return;
         }
         if (row.kind == RowKind::Node && row.node < expanded_.size()) {
             expanded_[row.node] = row.open ? 0 : 1;
+            expandedByPath_[PathOf(tree, row.node)] = expanded_[row.node];
         }
     }
 
     void UpdateTreeView::BuildRows(const UpdateTree& tree)
     {
         const size_t nodeCount = tree.Nodes().size();
-        if (expanded_.size() < nodeCount) {
+        const size_t known = expanded_.size();
+        if (known < nodeCount) {
             expanded_.resize(nodeCount, -1);
             groupOpen_.resize(nodeCount, 0);
+            if (!expandedByPath_.empty() || !groupOpenByPath_.empty()) {
+                for (size_t node = known; node < nodeCount; ++node) {
+                    const std::string path = PathOf(tree, static_cast<uint32_t>(node));
+                    if (const auto it = expandedByPath_.find(path); it != expandedByPath_.end()) {
+                        expanded_[node] = it->second;
+                    }
+                    if (const auto it = groupOpenByPath_.find(path); it != groupOpenByPath_.end()) {
+                        groupOpen_[node] = it->second;
+                    }
+                }
+            }
         }
+        hasCounts_ = std::any_of(tree.Nodes().begin(), tree.Nodes().end(), [](const UpdateNode& node) { return !node.counts.empty(); });
         rows_.clear();
         if (sortMode_ == SortMode::Tree) {
             const double rootMean = tree.Summarize(UpdateTree::kRoot, includeStopped_).mean;
@@ -369,19 +489,24 @@ namespace CoreEngine::Profiler
         }
     }
 
-    void UpdateTreeView::DrawToolbar(const UpdateTree& tree, const FrameSnapshot& frames, ViewState& view)
+    void UpdateTreeView::DrawToolbar(const UpdateTree& tree, const FrameSnapshot& frames, const FrameFilter& filter, ViewState& view)
     {
-        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.35f);
-        ImGui::TextUnformatted("Update の内訳");
-        ImGui::PopFont();
-
+        std::string scope = "この記録";
+        if (view.hasRange && filter.last > filter.first) {
+            scope = std::format("選んだ範囲（フレーム {}〜{}）", Text::FormatCount(frames.Number(filter.first)),
+                Text::FormatCount(frames.Number(filter.last - 1)));
+        }
         std::string subtitle;
         const std::string counted = Text::FormatCount(tree.CountedFrames(includeStopped_));
         if (!tree.HasPlayFrames()) {
-            subtitle = std::format("この記録の {} フレームの平均。再生中のフレーム（GameObject Update の区間があるフレーム）が無いので、全部のフレームを数えています。", counted);
+            subtitle = std::format("{}の {} フレームの平均。再生中のフレーム（GameObject Update の区間があるフレーム）が無いので、停止中のフレームを数えています。",
+                scope, counted);
         } else {
-            subtitle = std::format("{}の {} フレームの平均（再生の最初の {} フレームは平均に入れず、最大にだけ入れる）",
+            subtitle = std::format("{}の、{}の {} フレームの平均（再生の最初の {} フレームは平均に入れず、最大にだけ入れる）", scope,
                 includeStopped_ ? "再生中と停止中" : "再生中", counted, Text::FormatCount(tree.FrameCount(FrameClass::FirstPlay)));
+        }
+        if (filter.loadingInRange > 0 && !filter.includeLoading) {
+            subtitle += std::format("。読み込み中の {} フレームは数えていません", Text::FormatCount(filter.loadingInRange));
         }
         if (tree.ProcessedFrames() < tree.AvailableFrames()) {
             subtitle += std::format("　集計しています… {} / {} フレーム", Text::FormatCount(tree.ProcessedFrames()),
@@ -404,8 +529,8 @@ namespace CoreEngine::Profiler
             const std::string number = Text::FormatCount(frames.Number(heaviest));
             const std::string time = Ms(static_cast<double>(tree.RootTime(heaviest)));
             const std::string text = firsts.size() == 1
-                ? std::format("再生の最初のフレーム：フレーム {}（Update {}）", number, time)
-                : std::format("再生の最初のフレームは {} 回。いちばん重いのはフレーム {}（Update {}）", firsts.size(), number, time);
+                ? std::format("再生の最初のフレーム：フレーム {}（{} {}）", number, tree.RootName(), time)
+                : std::format("再生の最初のフレームは {} 回。いちばん重いのはフレーム {}（{} {}）", firsts.size(), number, tree.RootName(), time);
             ImGui::AlignTextToFramePadding();
             ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
             ImGui::TextUnformatted(text.c_str());
@@ -448,7 +573,10 @@ namespace CoreEngine::Profiler
     {
         const ImGuiTableFlags flags = ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV
             | ImGuiTableFlags_BordersOuterH | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit;
-        if (!ImGui::BeginTable("##updateTree", 7, flags, ImVec2(0.0f, height))) {
+        const bool gpu = tree.HasGpu();
+        const int columnCount = 7 + (gpu ? 1 : 0) + (hasCounts_ ? 1 : 0);
+        const char* tableId = gpu ? (hasCounts_ ? "##updateTreeGpuCounts" : "##updateTreeGpu") : (hasCounts_ ? "##updateTreeCounts" : "##updateTree");
+        if (!ImGui::BeginTable(tableId, columnCount, flags, ImVec2(0.0f, height))) {
             return;
         }
         const float lineHeight = ImGui::GetTextLineHeight();
@@ -461,10 +589,17 @@ namespace CoreEngine::Profiler
         ImGui::TableSetupColumn("区間", ImGuiTableColumnFlags_WidthStretch | ImGuiTableColumnFlags_NoHide, 1.2f);
         ImGui::TableSetupColumn("何をしているか", ImGuiTableColumnFlags_WidthStretch, 2.0f);
         ImGui::TableSetupColumn("平均", ImGuiTableColumnFlags_WidthFixed, fixedWidth("平均"));
+        if (gpu) {
+            ImGui::TableSetupColumn("GPU（平均）", ImGuiTableColumnFlags_WidthFixed, fixedWidth("GPU（平均）"));
+        }
         ImGui::TableSetupColumn(frameLabel.c_str(), ImGuiTableColumnFlags_WidthFixed, fixedWidth("フレーム 000,000"));
         ImGui::TableSetupColumn("最大（1 回）", ImGuiTableColumnFlags_WidthFixed, fixedWidth("最大（1 回）"));
         ImGui::TableSetupColumn("回／フレーム", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("回／フレーム").x);
-        ImGui::TableSetupColumn("Update に占める割合", ImGuiTableColumnFlags_WidthFixed, lineHeight * 9.0f);
+        if (hasCounts_) {
+            ImGui::TableSetupColumn("数／フレーム", ImGuiTableColumnFlags_WidthStretch, 0.9f);
+        }
+        const std::string shareLabel = std::format("{} に占める割合###share", tree.RootName());
+        ImGui::TableSetupColumn(shareLabel.c_str(), ImGuiTableColumnFlags_WidthFixed, lineHeight * 9.0f);
         ImGui::TableHeadersRow();
 
         const double rootMean = tree.Summarize(UpdateTree::kRoot, includeStopped_).mean;
@@ -501,12 +636,11 @@ namespace CoreEngine::Profiler
         if (ImGui::Selectable("##row", selected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap
                 | ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, rowHeight))) {
             if (row.kind == RowKind::Group) {
-                Toggle(row);
+                Toggle(tree, row);
             } else {
-                selectedNode_ = row.node;
-                selectedSelf_ = row.kind == RowKind::Self;
+                Select(tree, row.node, row.kind == RowKind::Self);
                 if (row.hasToggle && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                    Toggle(row);
+                    Toggle(tree, row);
                 }
             }
         }
@@ -557,6 +691,12 @@ namespace CoreEngine::Profiler
             ImGui::Text("1 フレームあたり %s・最大 %s・1 ms 以上 %s %s", Ms(row.values.mean).c_str(),
                 Ms(static_cast<double>(row.values.max)).c_str(), Text::FormatCount(row.values.spikes).c_str(),
                 row.kind == RowKind::Self ? "フレーム" : "回");
+            if (row.kind == RowKind::Node && row.values.gpu >= 0.0) {
+                ImGui::Text("同じ名前の GPU の段は 1 フレームあたり %s", Ms(row.values.gpu).c_str());
+            }
+            if (row.kind == RowKind::Node && !row.counts.empty()) {
+                ImGui::Text("区間に添えた数（1 フレームあたり）：%s", CountsText(row.counts).c_str());
+            }
             ImGui::PopStyleColor();
             ImGui::PopTextWrapPos();
             ImGui::EndTooltip();
@@ -569,7 +709,7 @@ namespace CoreEngine::Profiler
         if (row.hasToggle) {
             ImGui::SetCursorScreenPos(ImVec2(x, cell.y));
             if (ImGui::InvisibleButton("##toggle", ImVec2(toggleWidth, rowHeight))) {
-                Toggle(row);
+                Toggle(tree, row);
             }
             const ImU32 arrow = ImGui::GetColorU32(ImGui::IsItemHovered() ? Theme::kText : Theme::kTextDim);
             const float half = lineHeight * 0.22f;
@@ -597,29 +737,47 @@ namespace CoreEngine::Profiler
         ImGui::TextUnformatted(description.c_str());
         ImGui::PopStyleColor();
 
-        // 平均・選んだフレーム・最大・回数
+        // 平均・GPU・選んだフレーム・最大・回数・区間の数
         const bool firstOnly = row.kind == RowKind::Node && row.summary.firstOnly;
-        ImGui::TableSetColumnIndex(2);
+        int column = 2;
+        ImGui::TableSetColumnIndex(column++);
         ImGui::AlignTextToFramePadding();
         Draw::TextRight(firstOnly ? "—" : Ms(row.values.mean).c_str(), Theme::kText);
-        ImGui::TableSetColumnIndex(3);
+        if (tree.HasGpu()) {
+            ImGui::TableSetColumnIndex(column++);
+            ImGui::AlignTextToFramePadding();
+            if (row.kind == RowKind::Node && row.values.gpu >= 0.0) {
+                Draw::TextRight(Ms(row.values.gpu).c_str(), Theme::kText);
+            }
+        }
+        ImGui::TableSetColumnIndex(column++);
         ImGui::AlignTextToFramePadding();
         if (row.values.selected >= 0) {
             Draw::TextRight(row.values.selected > 0 ? Ms(static_cast<double>(row.values.selected)).c_str() : "—", Theme::kTextDim);
         }
-        ImGui::TableSetColumnIndex(4);
+        ImGui::TableSetColumnIndex(column++);
         ImGui::AlignTextToFramePadding();
         Draw::TextRight(Ms(static_cast<double>(row.values.max)).c_str(), MaxColor(row.values.max, view.TargetNs()));
-        ImGui::TableSetColumnIndex(5);
+        ImGui::TableSetColumnIndex(column++);
         ImGui::AlignTextToFramePadding();
         if (row.kind == RowKind::Node) {
             const std::string calls = firstOnly ? (row.summary.allCalls == 1 ? std::string("1 回だけ") : std::string("最初だけ"))
                                                 : CallsPerFrame(row.summary.callsPerFrame);
             Draw::TextRight(calls.c_str(), Theme::kTextDim);
         }
+        if (hasCounts_) {
+            ImGui::TableSetColumnIndex(column++);
+            ImGui::AlignTextToFramePadding();
+            if (row.kind == RowKind::Node && !row.counts.empty()) {
+                const std::string counts = CountsText(row.counts);
+                ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
+                ImGui::TextUnformatted(counts.c_str());
+                ImGui::PopStyleColor();
+            }
+        }
 
-        // Update に占める割合
-        ImGui::TableSetColumnIndex(6);
+        // 根に占める割合
+        ImGui::TableSetColumnIndex(column);
         const ImVec2 barPos = ImGui::GetCursorScreenPos();
         const float width = ImGui::GetContentRegionAvail().x;
         const double share = rootMean > 0.0 ? std::clamp(row.values.mean / rootMean, 0.0, 1.0) : 0.0;
@@ -638,7 +796,7 @@ namespace CoreEngine::Profiler
         }
     }
 
-    void UpdateTreeView::DrawSelection(UpdateTree& tree, const FrameSnapshot& frames, ViewState& view)
+    void UpdateTreeView::DrawSelection(UpdateTree& tree, const FrameSnapshot& frames, const FrameFilter& filter, ViewState& view)
     {
         const float lineHeight = ImGui::GetTextLineHeight();
         Row row;
@@ -676,7 +834,7 @@ namespace CoreEngine::Profiler
         } else if (selectedNode_ != UpdateTree::kRoot) {
             context = tree.Node(node.parent).name + " の中";
         } else {
-            context = "メインスレッドの、フレームごとのシーンの更新";
+            context = std::format("メインスレッドの、フレームごとの {} の区間", tree.RootName());
         }
         ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
         ImGui::PushTextWrapPos(0.0f);
@@ -719,6 +877,14 @@ namespace CoreEngine::Profiler
         }
         ImGui::Spacing();
         ImGui::TextUnformatted(sentence.c_str());
+        if (!selectedSelf_ && row.values.gpu >= 0.0) {
+            const std::string gpu = std::format("同じ名前の GPU の段は、1 フレームあたり {} です。", Ms(row.values.gpu));
+            ImGui::TextUnformatted(gpu.c_str());
+        }
+        if (!selectedSelf_ && !row.counts.empty()) {
+            const std::string counts = std::format("区間に添えた数（1 フレームあたり）：{}", CountsText(row.counts));
+            ImGui::TextUnformatted(counts.c_str());
+        }
         ImGui::PopTextWrapPos();
 
         ImGui::Spacing();
@@ -742,14 +908,14 @@ namespace CoreEngine::Profiler
 
         ImGui::SameLine(0.0f, lineHeight * 1.5f);
         ImGui::BeginChild("##selectionTrend", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-        DrawTrend(tree, frames, view, row);
+        DrawTrend(tree, frames, filter, view, row);
         ImGui::EndChild();
 
         ImGui::EndChild();
         ImGui::PopStyleColor();
     }
 
-    void UpdateTreeView::DrawTrend(const UpdateTree& tree, const FrameSnapshot& frames, ViewState& view, const Row& row)
+    void UpdateTreeView::DrawTrend(const UpdateTree& tree, const FrameSnapshot& frames, const FrameFilter& filter, ViewState& view, const Row& row)
     {
         const float lineHeight = ImGui::GetTextLineHeight();
         const std::vector<int64_t>& values = tree.TrendValues();
@@ -814,7 +980,7 @@ namespace CoreEngine::Profiler
             if (value < 0) {
                 continue;
             }
-            const bool counted = tree.IsCounted(tree.ClassOf(first + k), includeStopped_);
+            const bool counted = tree.FrameCounted(first + k, includeStopped_);
             const bool over = static_cast<double>(value) > cap;
             float barHeight = static_cast<float>(std::min(static_cast<double>(value), cap) / cap) * height;
             if (value > 0) {
@@ -881,8 +1047,15 @@ namespace CoreEngine::Profiler
                     ImGui::TextUnformatted(Ms(static_cast<double>(values[k])).c_str());
                 }
                 ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
-                ImGui::Text("%s%s", FrameClassLabel(frameClass),
-                    (frameClass != FrameClass::None && !tree.IsCounted(frameClass, includeStopped_)) ? "（平均に入れていない）" : "");
+                std::string state = FrameClassLabel(frameClass);
+                if (!filter.InRange(frame)) {
+                    state += "・数える範囲の外";
+                } else if (filter.IsLoading(frame)) {
+                    state += filter.includeLoading ? "・読み込み中" : "・読み込み中（数えない）";
+                } else if (frameClass != FrameClass::None && !tree.IsCounted(frameClass, includeStopped_)) {
+                    state += "（平均に入れていない）";
+                }
+                ImGui::TextUnformatted(state.c_str());
                 ImGui::TextUnformatted("クリックするとこのフレームを選びます。");
                 ImGui::PopStyleColor();
                 ImGui::EndTooltip();
@@ -895,7 +1068,7 @@ namespace CoreEngine::Profiler
         drawList->PopClipRect();
 
         ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextMute);
-        ImGui::TextUnformatted(anyPale ? "薄い棒は平均に入れていないフレーム（停止中・再生の最初）。上の帯で見る範囲を動かすと、ここも動きます。"
+        ImGui::TextUnformatted(anyPale ? "薄い棒は平均に入れていないフレーム（停止中・再生の最初・範囲の外・読み込み中）。上の帯で見る範囲を動かすと、ここも動きます。"
                                        : "上の帯で見る範囲を動かすと、ここも動きます。");
         ImGui::PopStyleColor();
     }
