@@ -1,5 +1,6 @@
 #include "View/LogView.h"
 
+#include "Capture/EventTrack.h"
 #include "Capture/FrameSnapshot.h"
 #include "Capture/TracyAccess.h"
 #include "Editor/ImGui/EditorTheme.h"
@@ -48,6 +49,7 @@ namespace CoreEngine::Profiler
             switch (level) {
             case LogLevel::Warning: return "警告";
             case LogLevel::Error: return "エラー";
+            case LogLevel::Event: return "出来事";
             default: return "—";
             }
         }
@@ -57,6 +59,7 @@ namespace CoreEngine::Profiler
             switch (level) {
             case LogLevel::Warning: return Theme::kWarn;
             case LogLevel::Error: return Theme::kError;
+            case LogLevel::Event: return Draw::EventColor("");
             default: return Theme::kTextMute;
             }
         }
@@ -100,6 +103,7 @@ namespace CoreEngine::Profiler
         firstTime_ = 0;
         warningCount_ = 0;
         errorCount_ = 0;
+        eventCount_ = 0;
         otherCount_ = 0;
         needsVisible_ = true;
         hasSelection_ = false;
@@ -120,6 +124,7 @@ namespace CoreEngine::Profiler
                 unnamed_.clear();
                 warningCount_ = 0;
                 errorCount_ = 0;
+                eventCount_ = 0;
                 otherCount_ = 0;
                 hasSelection_ = false;
                 first = 0;
@@ -167,13 +172,14 @@ namespace CoreEngine::Profiler
             const tracy::MessageData& message = Access::At(messages, i);
             LogEntry entry;
             entry.time = message.time;
-            entry.level = LevelOf(message.severity);
+            entry.level = EventTrack::IsEventMessage(message) ? LogLevel::Event : LevelOf(message.severity);
             entry.fromTracy = message.source == tracy::MessageSourceType::Tracy;
             entry.threadId = worker.DecompressThread(message.thread);
             entry.text = worker.GetString(message.ref);
             switch (entry.level) {
             case LogLevel::Warning: ++warningCount_; break;
             case LogLevel::Error: ++errorCount_; break;
+            case LogLevel::Event: ++eventCount_; break;
             default: ++otherCount_; break;
             }
             unnamed_.push_back(entries_.size());
@@ -224,12 +230,15 @@ namespace CoreEngine::Profiler
     {
         ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
         if (entries_.empty()) {
-            ImGui::TextUnformatted("エンジンの警告とエラーはまだありません。ログの警告とエラーは、つないでいる間だけここへ届きます。");
-        } else if (otherCount_ > 0) {
-            ImGui::Text("警告 %s・エラー %s・重さの無い文 %s。",
-                Text::FormatCount(warningCount_).c_str(), Text::FormatCount(errorCount_).c_str(), Text::FormatCount(otherCount_).c_str());
+            ImGui::TextUnformatted("エンジンの警告とエラーと出来事はまだありません。警告・エラー・出来事は、つないでいる間だけ届きます。");
         } else {
-            ImGui::Text("警告 %s・エラー %s。", Text::FormatCount(warningCount_).c_str(), Text::FormatCount(errorCount_).c_str());
+            std::string summary = std::format("警告 {}・エラー {}・出来事 {}", Text::FormatCount(warningCount_),
+                Text::FormatCount(errorCount_), Text::FormatCount(eventCount_));
+            if (otherCount_ > 0) {
+                summary += std::format("・重さの無い文 {}", Text::FormatCount(otherCount_));
+            }
+            summary += "。";
+            ImGui::TextUnformatted(summary.c_str());
         }
         ImGui::PopStyleColor();
         ImGui::Spacing();
@@ -245,6 +254,9 @@ namespace CoreEngine::Profiler
         levelButton("警告", static_cast<int>(LogLevel::Warning));
         ImGui::SameLine(0.0f, 4.0f);
         levelButton("エラー", static_cast<int>(LogLevel::Error));
+        ImGui::SameLine(0.0f, 4.0f);
+        levelButton("出来事", static_cast<int>(LogLevel::Event));
+        ImGui::SetItemTooltip("再生の切り替え・シーンの読み込み・窓の大きさの変更など、エンジンが CORE_PROFILE_EVENT で残した出来事です。");
         if (otherCount_ > 0) {
             ImGui::SameLine(0.0f, 4.0f);
             levelButton("重さの無い文", static_cast<int>(LogLevel::Other));
@@ -340,8 +352,14 @@ namespace CoreEngine::Profiler
 
                 ImGui::TableSetColumnIndex(kColumnLevel);
                 ImGui::PushStyleColor(ImGuiCol_Text, LevelColor(entry.level));
-                ImGui::TextUnformatted(entry.level == LogLevel::Other ? LevelLabel(entry.level)
-                    : (entry.level == LogLevel::Error ? "● エラー" : "● 警告"));
+                const char* levelText = "—";
+                switch (entry.level) {
+                case LogLevel::Error: levelText = "● エラー"; break;
+                case LogLevel::Warning: levelText = "● 警告"; break;
+                case LogLevel::Event: levelText = "● 出来事"; break;
+                default: break;
+                }
+                ImGui::TextUnformatted(levelText);
                 ImGui::PopStyleColor();
 
                 ImGui::TableSetColumnIndex(kColumnThread);

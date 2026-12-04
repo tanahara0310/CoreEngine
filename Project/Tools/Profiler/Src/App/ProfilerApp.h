@@ -2,6 +2,8 @@
 
 #include "App/ViewState.h"
 #include "Capture/CaptureSession.h"
+#include "Capture/EventTrack.h"
+#include "Capture/FrameFilter.h"
 #include "Capture/FrameSnapshot.h"
 #include "Capture/SourceInfoCache.h"
 #include "Capture/UpdateTree.h"
@@ -91,10 +93,15 @@ namespace CoreEngine::Profiler
         /// @brief 下の段のタブを切り替える
         void RequestTab(ViewTab tab);
 
+        /// @brief 選んだ範囲と読み込み中の印から、数えるフレームの決まりを作る
+        void UpdateFilter();
+
         CaptureSession session_;
         ZoneStatsView statsView_;
         SourceInfoCache sources_;
         FrameSnapshot frames_;
+        EventTrack events_;
+        FrameFilter filter_;
         ViewState view_;
         FrameStripView frameStrip_;
         TimelineView timeline_;

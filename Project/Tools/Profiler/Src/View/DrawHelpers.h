@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <string_view>
 
 /// @file DrawHelpers.h
 /// @brief 画面の部品（フレームの帯・タイムライン・選んだ区間の欄・表）で共通の描き方
@@ -19,6 +20,46 @@ namespace CoreEngine::Profiler::Draw
     inline ImVec4 WaitBarColor()
     {
         return Theme::FromSrgb(51, 64, 79);
+    }
+
+    /// @brief 出来事の群の色
+    inline ImVec4 EventColor(std::string_view group)
+    {
+        if (group == "シーン") {
+            return Theme::FromSrgb(110, 190, 120);
+        }
+        if (group == "再生") {
+            return Theme::FromSrgb(226, 176, 74);
+        }
+        if (group == "窓") {
+            return Theme::FromSrgb(160, 160, 176);
+        }
+        if (group == "シェーダ") {
+            return Theme::FromSrgb(186, 140, 230);
+        }
+        if (group == "スクリプト") {
+            return Theme::kScript;
+        }
+        if (group == "引っかかり") {
+            return Theme::kError;
+        }
+        return Theme::FromSrgb(88, 166, 255);
+    }
+
+    /// @brief 読み込み中のフレームの斜線の下地と線の色
+    inline ImU32 LoadingBase()
+    {
+        return ImGui::GetColorU32(Theme::WithAlpha(Theme::kControl, 0.85f));
+    }
+    inline ImU32 LoadingStripe()
+    {
+        return ImGui::GetColorU32(Theme::FromSrgb(78, 78, 88));
+    }
+
+    /// @brief 数える範囲の重ねの色
+    inline ImVec4 RangeColor()
+    {
+        return Theme::kAccentHover;
     }
 
     /// @brief 色の明るさ（リニアの色の輝度）

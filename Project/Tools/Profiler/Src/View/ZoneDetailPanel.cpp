@@ -166,6 +166,12 @@ namespace CoreEngine::Profiler
         detail.description = ZoneDescriptions::Instance().Describe(detail.name, info.file);
         detail.location = std::format("{}:{}", Text::FileName(info.file), info.line);
         detail.kind = info.kind;
+        if (worker.HasZoneExtra(zone)) {
+            const tracy::ZoneExtra& extra = worker.GetZoneExtra(zone);
+            if (extra.text.Active()) {
+                detail.text = worker.GetString(extra.text);
+            }
+        }
         const tracy::ThreadData* mainThread = frames.MainThread();
         detail.place = (mainThread && mainThread->id == ref.thread) ? "メインスレッド" : "ワーカー";
         detail.duration = worker.GetZoneEnd(zone) - zone.Start();
@@ -355,6 +361,15 @@ namespace CoreEngine::Profiler
         ImGui::TextUnformatted(detail_.location.c_str());
         ImGui::Text("種類：%s", detail_.gpu ? "GPU の描画" : ZoneKindLabel(detail_.kind));
         ImGui::PopStyleColor();
+        if (!detail_.text.empty()) {
+            ImGui::Spacing();
+            ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
+            ImGui::TextUnformatted("区間に添えた文");
+            ImGui::PopStyleColor();
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextUnformatted(detail_.text.c_str());
+            ImGui::PopTextWrapPos();
+        }
         ImGui::Spacing();
 
         DrawNumbers(frames, view);

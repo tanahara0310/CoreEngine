@@ -14,7 +14,7 @@ namespace tracy
 }
 
 /// @file LogView.h
-/// @brief ログのタブ（エンジンが Tracy へ送った警告とエラーを、時刻・フレームつきで並べる）
+/// @brief ログのタブ（エンジンが Tracy へ送った警告とエラーと出来事を、時刻・フレームつきで並べる）
 
 namespace CoreEngine::Profiler
 {
@@ -26,6 +26,7 @@ namespace CoreEngine::Profiler
         Other,   ///< 重さを持たない文（重さを送る前のエンジンの記録など）
         Warning,
         Error,
+        Event,   ///< CORE_PROFILE_EVENT の出来事（「群: 文」）
     };
 
     /// @brief ログの 1 行（時刻はナノ秒）
@@ -70,6 +71,7 @@ namespace CoreEngine::Profiler
         int64_t firstTime_ = 0;
         size_t warningCount_ = 0;
         size_t errorCount_ = 0;
+        size_t eventCount_ = 0;
         size_t otherCount_ = 0;
 
         int levelFilter_ = -1;       ///< -1 = すべて。それ以外は LogLevel の番号

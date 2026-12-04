@@ -120,6 +120,7 @@
     <ClCompile Include="Tools\Profiler\Src\main.cpp" />
     <ClCompile Include="Tools\Profiler\Src\App\ProfilerApp.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\CaptureSession.cpp" />
+    <ClCompile Include="Tools\Profiler\Src\Capture\EventTrack.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\FrameSnapshot.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\SourceInfoCache.cpp" />
     <ClCompile Include="Tools\Profiler\Src\Capture\UpdateTree.cpp" />
@@ -138,6 +139,8 @@
     <ClInclude Include="Tools\Profiler\Src\App\ProfilerApp.h" />
     <ClInclude Include="Tools\Profiler\Src\App\ViewState.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\CaptureSession.h" />
+    <ClInclude Include="Tools\Profiler\Src\Capture\EventTrack.h" />
+    <ClInclude Include="Tools\Profiler\Src\Capture\FrameFilter.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\FrameSnapshot.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\SourceInfoCache.h" />
     <ClInclude Include="Tools\Profiler\Src\Capture\TracyAccess.h" />

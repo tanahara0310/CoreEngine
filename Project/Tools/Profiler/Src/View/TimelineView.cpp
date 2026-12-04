@@ -1,5 +1,6 @@
 #include "View/TimelineView.h"
 
+#include "Capture/EventTrack.h"
 #include "Capture/FrameSnapshot.h"
 #include "Capture/SourceInfoCache.h"
 #include "Capture/TracyAccess.h"
@@ -267,7 +268,7 @@ namespace CoreEngine::Profiler
         }
     }
 
-    void TimelineView::Draw(const FrameSnapshot& frames, const SourceInfoCache& sources, ViewState& view)
+    void TimelineView::Draw(const FrameSnapshot& frames, const SourceInfoCache& sources, const EventTrack& events, ViewState& view)
     {
         DrawHeader(frames, view);
 
@@ -403,6 +404,41 @@ namespace CoreEngine::Profiler
                 hovered = &zone;
             }
         }
+
+        // 出来事（縦の線と短い文。文が重なるときは前の文の右からだけ出す）
+        const ProfileEvent* hoveredEvent = nullptr;
+        float hoveredDistance = 4.0f;
+        float labelRight = -1.0e9f;
+        const auto [eventFirst, eventLast] = events.Between(view.viewStart, view.viewEnd + 1);
+        for (size_t i = eventFirst; i < eventLast; ++i) {
+            const ProfileEvent& event = events.Events()[i];
+            const float x = std::floor(toX(event.time)) + 0.5f;
+            const ImVec4 color = Draw::EventColor(event.group);
+            drawList->AddLine(ImVec2(x, contentTop), ImVec2(x, contentBottom), ImGui::GetColorU32(Theme::WithAlpha(color, 0.8f)), 1.0f);
+            const float marker = lineHeight * 0.35f;
+            drawList->AddTriangleFilled(ImVec2(x - marker, contentTop), ImVec2(x + marker, contentTop), ImVec2(x, contentTop + marker * 1.4f),
+                ImGui::GetColorU32(color));
+            if (x > labelRight) {
+                const float labelLeft = x + lineHeight * 0.3f;
+                const float maxWidth = lineHeight * 14.0f;
+                const float textWidth = std::min(ImGui::CalcTextSize(event.text.c_str()).x, maxWidth);
+                const float top = contentTop + marker * 1.6f;
+                drawList->AddRectFilled(ImVec2(labelLeft - 2.0f, top), ImVec2(labelLeft + textWidth + 4.0f, top + lineHeight + 2.0f),
+                    ImGui::GetColorU32(Theme::WithAlpha(Theme::kDeepest, 0.85f)));
+                drawList->PushClipRect(ImVec2(labelLeft - 2.0f, top), ImVec2(labelLeft + textWidth + 2.0f, top + lineHeight + 2.0f), true);
+                drawList->AddText(ImVec2(labelLeft + 1.0f, top + 1.0f), ImGui::GetColorU32(color), event.text.c_str());
+                drawList->PopClipRect();
+                labelRight = labelLeft + textWidth + lineHeight * 0.6f;
+            }
+            const float distance = std::abs(mouse.x - x);
+            if (plotHovered && distance < hoveredDistance) {
+                hoveredEvent = &event;
+                hoveredDistance = distance;
+            }
+        }
+        if (hoveredEvent) {
+            hovered = nullptr;
+        }
         if (hovered) {
             const float x0 = std::max(toX(hovered->start), left);
             const float x1 = std::max(x0 + 1.0f, std::min(toX(hovered->end), right));
@@ -416,6 +452,9 @@ namespace CoreEngine::Profiler
         ImGui::InvisibleButton("##plot", ImVec2(width, std::max(1.0f, contentBottom - contentTop)),
             ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
         HandleInput(frames, view, left, width, hovered);
+        if (hoveredEvent && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+            DrawEventTooltip(*hoveredEvent, frames);
+        }
         if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
             DrawTooltip(*hovered, sources, frames);
             hoverSrcloc_ = hovered->srcloc;
@@ -429,6 +468,28 @@ namespace CoreEngine::Profiler
         DrawLegend();
         ImGui::EndChild();
         ImGui::PopStyleColor();
+    }
+
+    void TimelineView::DrawEventTooltip(const ProfileEvent& event, const FrameSnapshot& frames)
+    {
+        if (!ImGui::BeginTooltip()) {
+            return;
+        }
+        ImGui::PushTextWrapPos(ImGui::GetTextLineHeight() * 30.0f);
+        ImGui::PushStyleColor(ImGuiCol_Text, Draw::EventColor(event.group));
+        ImGui::TextUnformatted(event.group.c_str());
+        ImGui::PopStyleColor();
+        ImGui::TextUnformatted(event.text.c_str());
+        ImGui::PushStyleColor(ImGuiCol_Text, Theme::kTextDim);
+        if (event.frame != kNoFrame && event.frame < frames.Count()) {
+            const double offset = static_cast<double>(event.time - frames.At(event.frame).begin);
+            ImGui::Text("フレーム %s の始まりから %s ms", Text::FormatCount(frames.Number(event.frame)).c_str(), Text::FormatMs(offset).c_str());
+        } else {
+            ImGui::TextUnformatted("記録のフレームの外");
+        }
+        ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
     }
 
     void TimelineView::DrawHeader(const FrameSnapshot& frames, ViewState& view)

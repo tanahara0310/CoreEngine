@@ -51,6 +51,7 @@ namespace CoreEngine::Profiler
             std::string location;     ///< ファイル名:行
             std::string place;        ///< メインスレッド・ワーカー・GPU
             ZoneKind kind = ZoneKind::Other;
+            std::string text;         ///< 区間に添えた文（CORE_PROFILE_ZONE_TEXT・CORE_PROFILE_ZONE_COUNT）
 
             int64_t duration = 0;     ///< 選んだ 1 回の時間
             size_t frame = 0;         ///< 選んだ 1 回が始まったフレーム

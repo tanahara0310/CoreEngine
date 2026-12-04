@@ -3,11 +3,13 @@
 #include "Capture/UpdateTree.h"
 
 #include <cstdint>
+#include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 /// @file UpdateTreeView.h
-/// @brief Update の内訳のタブ（段の順の木の表・小さな区間のまとめ・選んだ行のフレームごとの推移）
+/// @brief 内訳のタブ（根を選んだ木の表・小さな区間のまとめ・GPU の時間と区間の数・選んだ行のフレームごとの推移）
 
 namespace CoreEngine::Profiler
 {
@@ -20,8 +22,8 @@ namespace CoreEngine::Profiler
         /// @brief 開いた行と選んだ行を捨てる（記録を差し替えたとき）
         void Reset();
 
-        /// @brief タブの中身を描く。推移を写す行は tree へ頼む（次のフレームで写る）
-        void Draw(UpdateTree& tree, const FrameSnapshot& frames, ViewState& view);
+        /// @brief タブの中身を描く。推移を写す行は tree へ頼み、根の切り替えは tree へ伝える（次のフレームで写る）
+        void Draw(UpdateTree& tree, const FrameSnapshot& frames, const FrameFilter& filter, ViewState& view);
 
     private:
         enum class SortMode
@@ -47,6 +49,7 @@ namespace CoreEngine::Profiler
             size_t maxFrame = 0;
             uint32_t spikes = 0;
             int64_t selected = -1; ///< 選んだフレームの時間（写していなければ -1）
+            double gpu = -1.0;     ///< 同じ名前の GPU の区間の 1 フレームあたり（無ければ -1）
         };
 
         struct Row
@@ -57,6 +60,7 @@ namespace CoreEngine::Profiler
             UpdateNodeSummary summary;
             RowValues values;
             std::vector<std::pair<uint32_t, bool>> members; ///< Group にまとめた行（節と、自分だけか）
+            std::vector<std::pair<std::string, double>> counts; ///< 区間の文の数の 1 フレームあたり
             bool hasToggle = false;
             bool open = false;
         };
@@ -72,12 +76,17 @@ namespace CoreEngine::Profiler
         bool IsOpen(uint32_t node, double mean, double rootMean) const;
         bool FilterActive() const { return filter_[0] != '\0'; }
 
-        void DrawToolbar(const UpdateTree& tree, const FrameSnapshot& frames, ViewState& view);
+        /// @brief 木を数え直したら、開閉と選んだ行を区間の道（Update/PostLogic など）で引き直す
+        void SyncGeneration(const UpdateTree& tree);
+        void Select(const UpdateTree& tree, uint32_t node, bool self);
+
+        void DrawTitle(UpdateTree& tree);
+        void DrawToolbar(const UpdateTree& tree, const FrameSnapshot& frames, const FrameFilter& filter, ViewState& view);
         void DrawTable(const UpdateTree& tree, const FrameSnapshot& frames, const ViewState& view, float height);
         void DrawRow(const UpdateTree& tree, const Row& row, double rootMean, const ViewState& view);
-        void DrawSelection(UpdateTree& tree, const FrameSnapshot& frames, ViewState& view);
-        void DrawTrend(const UpdateTree& tree, const FrameSnapshot& frames, ViewState& view, const Row& row);
-        void Toggle(const Row& row);
+        void DrawSelection(UpdateTree& tree, const FrameSnapshot& frames, const FrameFilter& filter, ViewState& view);
+        void DrawTrend(const UpdateTree& tree, const FrameSnapshot& frames, const FrameFilter& filter, ViewState& view, const Row& row);
+        void Toggle(const UpdateTree& tree, const Row& row);
 
         SortMode sortMode_ = SortMode::Tree;
         bool mergeSmall_ = true;
@@ -88,9 +97,18 @@ namespace CoreEngine::Profiler
         std::vector<uint8_t> groupOpen_; ///< 節ごとの「ほか n 個」の開閉
         bool flatGroupOpen_ = false;     ///< 重い順のときの「ほか n 個」の開閉
         std::vector<Row> rows_;
+        bool hasCounts_ = false;         ///< 区間の数が添えられた行があるか
+
+        bool hasGeneration_ = false;
+        uint64_t generation_ = 0;
+        std::unordered_map<std::string, int8_t> expandedByPath_;   ///< 道ごとの開閉（数え直しても残す）
+        std::unordered_map<std::string, uint8_t> groupOpenByPath_; ///< 道ごとの「ほか n 個」の開閉
 
         uint32_t selectedNode_ = UpdateTree::kRoot;
         bool selectedSelf_ = false;
+        std::string selectedPath_;         ///< 選んだ行の道
+        bool selectedPathPending_ = false; ///< 数え直した後、選んだ行の道をまだ見つけていない
+        bool pendingSelf_ = false;
         float infoHeight_ = 0.0f; ///< 選んだ行の欄の左側の中身の高さ（前のフレームで測った値）
     };
 }
