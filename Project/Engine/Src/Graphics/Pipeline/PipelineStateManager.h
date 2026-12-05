@@ -90,6 +90,12 @@ public:
         bool enableWrite = true,
         D3D12_COMPARISON_FUNC depthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL);
 
+    /// @brief ブレンドするモードでも深度を書くか（既定は書かない）
+    /// @note 水面のように、アルファ 1 で出して背景を自分で合成する物だけ true にする
+    /// @param keep true ならブレンドするモードの PSO でも SetDepthStencil の書き込み設定を保つ
+    /// @return ビルダー自身
+    PipelineStateBuilder& SetDepthWriteWhenBlending(bool keep);
+
     /// @brief プリミティブトポロジタイプの設定
     /// @param topologyType トポロジタイプ
     /// @return ビルダー自身
@@ -171,6 +177,7 @@ DXGI_SAMPLE_DESC sampleDesc_;
 D3D12_COLOR_WRITE_ENABLE colorWriteMask_;
 bool enableAlphaWrite_;
 bool depthWriteEnabled_;
+bool depthWriteWhenBlending_;
 
     /// @brief デフォルト値で初期化
     void InitializeDefaults();

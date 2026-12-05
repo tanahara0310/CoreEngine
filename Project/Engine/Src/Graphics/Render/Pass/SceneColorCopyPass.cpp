@@ -13,7 +13,8 @@ namespace CoreEngine
 {
     void SceneColorCopyPass::DeclareResources(RenderGraphBuilder& builder, [[maybe_unused]] const RenderContext& context)
     {
-        // 水面が参照する背景として、forward 側の SkyBox/透明物を含む完成済み SceneColor を複製する。
+        // 水面が参照する背景として、不透明・forward 側の不透明・SkyBox・雲・霧まで載った SceneColor を複製する。
+        // 半透明は水面の後に描くので含まない。
         builder.Read(FrameBlackboard::SceneColor, D3D12_RESOURCE_STATE_COPY_SOURCE);
         builder.Write(FrameBlackboard::SceneColorSnapshot, D3D12_RESOURCE_STATE_COPY_DEST);
     }

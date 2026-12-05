@@ -20,6 +20,7 @@ namespace CoreEngine
         key += "|Cull";
         key += std::to_string(static_cast<int>(provider.GetCullMode()));
         key += provider.GetDepthWriteEnable() ? "|DW1" : "|DW0";
+        key += provider.WritesDepthWhenBlending() ? "|DWB1" : "|DWB0";
         key += provider.WritesMotionVector() ? "|MV1" : "|MV0";
         return key;
     }

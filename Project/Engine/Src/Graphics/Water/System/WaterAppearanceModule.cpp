@@ -63,9 +63,9 @@ namespace CoreEngine
             }
         }
 
-        // 深さによる色の変化に使うシーンの深度
+        // 深さによる色の変化に使うシーンの深度（水面は自分の深度を書くので、描く前の写しを読む）
         if (auto* sceneDepth = frame.domain.GetSceneDepth()) {
-            binding.resources.sceneDepthSRV = sceneDepth->GetDepthSRVHandle();
+            binding.resources.sceneDepthSRV = sceneDepth->AcquireWaterReadSRV();
         }
 
         // 深度を距離へ直すのに使う描画カメラのクリップ距離（エディタと実行時で変わる）

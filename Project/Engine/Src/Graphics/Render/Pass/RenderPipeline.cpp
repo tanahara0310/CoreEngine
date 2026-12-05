@@ -377,7 +377,10 @@ namespace CoreEngine
                         params.orthographic = view.projection.m[3][3] != 0.0f ? 1.0f : 0.0f;
                     }
                 }
-                context.sceneDepth->BeginShaderRead(context.dxCommon->GetUploadRing(), params);
+                // 水面は描く前の深度の写しで水の厚みを測る（水面は GameView だけ）
+                const bool waterReadsDepth = context.viewSettings.viewType == RenderViewType::GameView
+                    && context.renderManager && context.renderManager->HasWaterSurfaceItems();
+                context.sceneDepth->BeginShaderRead(context.dxCommon->GetUploadRing(), params, waterReadsDepth);
                 if (context.sceneDepth->IsCopyWanted()) {
                     context.frameBlackboard->SetResource(
                         FrameBlackboard::SceneDepthCopy,

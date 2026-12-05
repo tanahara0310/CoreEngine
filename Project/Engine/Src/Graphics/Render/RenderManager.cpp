@@ -37,8 +37,7 @@ namespace CoreEngine
             // 画面固定の UI はトーンマップと画面演出の後に重ねる
             overlayDrawQueue_.push_back(std::move(item));
         } else if (item.passType == RenderPassType::Line) {
-            // ラインは水面より後の専用パスで描く。通常キューへ入れると、後段の
-            // WaterSurfacePass に上書きされて水マス上のガイドだけ消えてしまう。
+            // ラインは水面と半透明より後の専用パス（LineQueuePass）で描く
             lineDrawQueue_.push_back(std::move(item));
         } else if (item.kind == RenderItemKind::WaterSurface) {
             waterDrawQueue_.push_back(std::move(item));
