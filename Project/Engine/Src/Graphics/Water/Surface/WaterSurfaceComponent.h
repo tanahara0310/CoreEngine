@@ -170,6 +170,11 @@ namespace CoreEngine
         ///          OMSetRenderTargets（2 枚）と必ず対で維持すること。
         bool WritesMotionVector() const override;
 
+        /// @brief 水面は通常ブレンドで描くが深度を書く
+        /// @details 水面はアルファ 1 で出し、水越しの背景は自分で合成する。
+        ///          書いた深度で、後に描く半透明の水面より奥の部分が隠れる。
+        bool WritesDepthWhenBlending() const override { return true; }
+
         /// @brief カスタムリソース（WaterConstants CBV）をバインドする
         void BindCustomResources(
             ID3D12GraphicsCommandList* cmdList,

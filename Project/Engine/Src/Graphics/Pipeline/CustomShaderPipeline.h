@@ -90,6 +90,7 @@ namespace CoreEngine
             const std::wstring& psPath,
             D3D12_CULL_MODE cullMode,
             bool depthWriteEnable,
+            bool depthWriteWhenBlending,
             bool writesMotionVector);
 
         /// @brief コンピュートパイプラインステートを構築する

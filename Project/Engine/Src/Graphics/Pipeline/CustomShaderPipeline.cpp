@@ -80,6 +80,7 @@ namespace CoreEngine
                 psPath,
                 provider.GetCullMode(),
                 provider.GetDepthWriteEnable(),
+                provider.WritesDepthWhenBlending(),
                 provider.WritesMotionVector())) {
                 return false;
             }
@@ -111,6 +112,7 @@ namespace CoreEngine
         const std::wstring& psPath,
         D3D12_CULL_MODE cullMode,
         bool depthWriteEnable,
+        bool depthWriteWhenBlending,
         bool writesMotionVector)
     {
         Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = compiler.CompileShader(vsPath, L"vs_6_0");
@@ -152,6 +154,7 @@ namespace CoreEngine
             .SetInputLayoutFromReflection(*reflectionData)
             .SetRasterizer(cullMode, D3D12_FILL_MODE_SOLID)
             .SetDepthStencil(true, depthWriteEnable)
+            .SetDepthWriteWhenBlending(depthWriteWhenBlending)
             .SetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE);
 
         if (writesMotionVector) {

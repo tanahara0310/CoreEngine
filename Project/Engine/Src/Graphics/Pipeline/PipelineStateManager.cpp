@@ -82,6 +82,7 @@ PipelineStateBuilder::PipelineStateBuilder(PipelineStateManager* manager)
     , colorWriteMask_(D3D12_COLOR_WRITE_ENABLE_ALL)
     , enableAlphaWrite_(true)
     , depthWriteEnabled_(true)
+    , depthWriteWhenBlending_(false)
 {
     InitializeDefaults();
 }
@@ -214,6 +215,12 @@ PipelineStateBuilder& PipelineStateBuilder::SetDepthStencil(
     return *this;
 }
 
+PipelineStateBuilder& PipelineStateBuilder::SetDepthWriteWhenBlending(bool keep)
+{
+    depthWriteWhenBlending_ = keep;
+    return *this;
+}
+
 
 
 
@@ -308,7 +315,8 @@ bool PipelineStateBuilder::Build(
         // 深度テストは有効のまま（不透明オブジェクトの背後に描画されない）だが、
         // 深度バッファへの書き込みを行わないことで後続の描画（グリッド線等）を
         // 遮蔽しないようにする。
-        if (mode != BlendMode::kBlendModeNone && depthWriteEnabled_) {
+        // SetDepthWriteWhenBlending(true) の PSO は書き込みを保つ。
+        if (mode != BlendMode::kBlendModeNone && depthWriteEnabled_ && !depthWriteWhenBlending_) {
             desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
         }
 

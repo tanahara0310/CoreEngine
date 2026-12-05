@@ -141,18 +141,19 @@ namespace CoreEngine
         // 背景（穴・世界の縁）も対象にするため SkyBox 描画より後、半透明より前に置く
         pipeline.AddPass(std::make_unique<FogPass>(), RenderPassPhase::Sky, 40);
 
-        // 半透明が深度を読むフレームだけ、半透明の前に深度を写す（シェーダーグラフの Scene Depth）
-        pipeline.AddPass(std::make_unique<SceneDepthCopyPass>(), RenderPassPhase::Transparent, -10);
-        pipeline.AddPass(std::make_unique<TransparentQueuePass>(), RenderPassPhase::Transparent, 0);
-
-        // 水面: 背景 SceneColor の複製(0) → 海の範囲マップ(3) → 海底の高さ(5) → 岸の泡(7)
+        // 水面: 背景 SceneColor の複製(0) → 深度の複製(1) → 海の範囲マップ(3) → 海底の高さ(5) → 岸の泡(7)
         //       → RT 屈折(10) → RT 反射(15) → 水面合成(20)（データフロー順。RT の 4 つは効果の申告から入る）
+        // 水面は複製した深度で水の厚みを測り、自分の深度を SceneDepth へ書く
         pipeline.AddPass(std::make_unique<SceneColorCopyPass>(), RenderPassPhase::Water, 0);
+        pipeline.AddPass(std::make_unique<SceneDepthCopyPass>(), RenderPassPhase::Water, 1);
         pipeline.AddPass(std::make_unique<WaterShoreFoamPass>(), RenderPassPhase::Water, 7);
         pipeline.AddPass(std::make_unique<WaterSurfacePass>(), RenderPassPhase::Water, 20);
-        // 水面が SceneColor へ合成された後でラインを重ねる。通常の Geometry で描くと
-        // 水面に上書きされ、水面の上のラインだけ消えてしまう。
-        pipeline.AddPass(std::make_unique<LineQueuePass>(), RenderPassPhase::Water, 30);
+
+        // 半透明（パーティクル・ブレンドするモデル・スプライト）は水面の後に重ねる。
+        // 水面より奥の部分は水面が書いた深度で隠れる
+        pipeline.AddPass(std::make_unique<TransparentQueuePass>(), RenderPassPhase::Transparent, 0);
+        // ラインは水面と半透明の後に重ねる
+        pipeline.AddPass(std::make_unique<LineQueuePass>(), RenderPassPhase::Transparent, 10);
 
         // TAA: トーンマップ前の HDR 空間で解決する（ポストエフェクト列より必ず前）
         pipeline.AddPass(std::make_unique<TAAPass>(), RenderPassPhase::PostProcess, 0);

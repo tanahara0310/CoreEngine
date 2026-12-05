@@ -161,10 +161,10 @@ namespace CoreEngine
             depthStencilResource_.Get(), srvDesc, "SceneDepthSRV"));
     }
 
-    void SceneDepth::BeginShaderRead(UploadRing& uploadRing, const ShaderParams& params)
+    void SceneDepth::BeginShaderRead(UploadRing& uploadRing, const ShaderParams& params, bool waterReadsDepth)
     {
         shaderParams_ = uploadRing.AllocateConstants(params);
-        copyWanted_ = copyRequested_ && EnsureShaderCopy();
+        copyWanted_ = (copyRequested_ || waterReadsDepth) && EnsureShaderCopy();
         copyRequested_ = false;
         copyReady_ = false;
     }
@@ -194,6 +194,11 @@ namespace CoreEngine
     {
         copyRequested_ = true;
         return copyReady_ ? copySRVDescriptor_.Gpu() : farTextureSRV_;
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE SceneDepth::AcquireWaterReadSRV()
+    {
+        return EnsureShaderCopy() ? copySRVDescriptor_.Gpu() : D3D12_GPU_DESCRIPTOR_HANDLE{};
     }
 
     bool SceneDepth::EnsureShaderCopy()

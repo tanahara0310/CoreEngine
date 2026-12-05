@@ -4,8 +4,9 @@
 
 namespace CoreEngine
 {
-    /// @brief 半透明の前に、画面の深度を写しへ写すパス（シェーダーグラフの Scene Depth が半透明で読む）
-    /// @details 前のフレームで半透明が深度を読んだフレームだけ Graph に入る。
+    /// @brief 水面の前に、画面の深度を写しへ写すパス
+    /// @details 水面（水の厚みを測る）と、シェーダーグラフの Scene Depth を読む半透明が写しを読む。
+    ///          水面を描くフレームと、前のフレームで半透明が深度を読んだフレームだけ Graph に入る。
     class SceneDepthCopyPass : public RenderPass {
     public:
         SceneDepthCopyPass() = default;

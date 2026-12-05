@@ -112,8 +112,8 @@ namespace CoreEngine
         Lighting,       ///< Deferred ライティング
         PostLighting,   ///< AerialPerspective などライティング直後の合成
         Sky,            ///< SkyBox / 大気
-        Transparent,    ///< 透明オブジェクト
-        Water,          ///< 水面（Snapshot 複製 → RT 屈折 → 水面合成）
+        Water,          ///< 水面（Snapshot 複製 → RT 屈折 → 水面合成）。水面は深度も書く
+        Transparent,    ///< 透明オブジェクト（水面の後。水面より奥の部分は水面の深度で隠れる）
         PostProcess,    ///< ポストエフェクト
         Overlay,        ///< Sprite / UI / デバッグ描画
         Final,          ///< BackBuffer への最終出力

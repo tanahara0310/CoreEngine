@@ -14,7 +14,7 @@ namespace CoreEngine
 
     /// @brief メインシーンの深度バッファ（GBuffer / Geometry が書き、各パスが SRV で読む）
     /// @details リソース・DSV・深度 SRV・現在ステートを 1 箇所で持つ。
-    ///          シェーダーグラフの Scene Depth が半透明で読む深度の写しと、深度を直す値の定数も持つ。
+    ///          水面とシェーダーグラフの Scene Depth（半透明）が読む深度の写しと、深度を直す値の定数も持つ。
     /// @note DSV / SRV のスロットはリサイズしても変わらないので、取得済みハンドルは常に有効
     class SceneDepth {
     public:
@@ -72,8 +72,9 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE GetFarTextureSRV() const { return farTextureSRV_; }
 
         /// @brief フレームの初めに深度を直す値を詰め、このフレームで深度を写すかを決める
-        /// @details 前のフレームで半透明が深度を読んでいれば写す（写しの実体はここで用意する）
-        void BeginShaderRead(UploadRing& uploadRing, const ShaderParams& params);
+        /// @details 水面を描くフレームと、前のフレームで半透明が深度を読んだフレームは写す（写しの実体はここで用意する）
+        /// @param waterReadsDepth このフレームで水面を描くか
+        void BeginShaderRead(UploadRing& uploadRing, const ShaderParams& params, bool waterReadsDepth);
 
         /// @brief このフレームで深度を写すか
         bool IsCopyWanted() const { return copyWanted_; }
@@ -89,6 +90,11 @@ namespace CoreEngine
         /// @brief 半透明のシェーダに差す深度（このフレームに写していれば写し・まだなら「奥に何も無い」テクスチャ）
         /// @details 呼ぶと次のフレームでも写す
         D3D12_GPU_DESCRIPTOR_HANDLE AcquireTransparentReadSRV();
+
+        /// @brief 水面のシェーダに差す深度（水面を描く前の深度の写し）
+        /// @details 写しの実体が無ければ作る。写すかは BeginShaderRead の waterReadsDepth で決まる
+        /// @return 写しの SRV（作れなければ 0）
+        D3D12_GPU_DESCRIPTOR_HANDLE AcquireWaterReadSRV();
 
         /// @brief 深度を直す値の定数（`gSceneDepthParams`。BeginShaderRead の前は 0）
         D3D12_GPU_VIRTUAL_ADDRESS GetShaderParams() const { return shaderParams_; }

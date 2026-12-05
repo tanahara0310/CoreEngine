@@ -73,8 +73,11 @@ namespace CoreEngine
     /// @brief 水面 RenderItem キューのみ描画する
     void DrawWaterQueuePass(ID3D12GraphicsCommandList* cmdList, RenderViewType viewType = RenderViewType::GameView);
 
+    /// @brief このフレームに描く水面があるか
+    bool HasWaterSurfaceItems() const { return !waterDrawQueue_.empty(); }
+
     /// @brief ライン RenderItem キューのみ描画する
-    /// @details 水面合成後に呼び、ガイド線が水面に上書きされないようにする。
+    /// @details 水面と半透明を描いた後に呼ぶ。
     void DrawLineQueuePass(ID3D12GraphicsCommandList* cmdList, RenderViewType viewType = RenderViewType::GameView);
 
     /// @brief Sky RenderItem キューのみ描画する

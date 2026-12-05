@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.133.0">
+<meta name="engine-version" content="0.133.1">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7954,14 +7954,14 @@ kbd {
   <table>
     <thead><tr><th>描くもの</th><th>読める深度</th></tr></thead>
     <tbody>
-      <tr><td>ポストエフェクト</td><td>画面の深度（Scene Depth だけ置けます）</td></tr>
-      <tr><td>スプライト・3D（どちらもブレンドあり）</td><td>半透明を描く前の深度</td></tr>
+      <tr><td>ポストエフェクト</td><td>画面の深度（水面を含む。Scene Depth だけ置けます）</td></tr>
+      <tr><td>スプライト・3D（どちらもブレンドあり）</td><td>水面と半透明を描く前の深度（水面は含みません）</td></tr>
       <tr><td>3D の不透明・ブレンドなしのスプライト・UI 画像・プレビュー</td><td>いつも「奥に何も無い」値（Raw が 1）</td></tr>
     </tbody>
   </table>
   </div>
   <ul>
-    <li>半透明の前に深度を写すのは、深度を読むマテリアルを半透明で描くフレームだけです。使い始めの 1 フレームは「奥に何も無い」値です。</li>
+    <li>深度を写すのは、水面を描くフレームと、深度を読むマテリアルを半透明で描くフレームだけです。水面の無いシーンでは、使い始めの 1 フレームは「奥に何も無い」値です。</li>
     <li>ブレンドありの物は深度に入りません。深度を読む板を刺す相手（箱や地面）は、ブレンドをなしにします。ブレンドありどうしは物の中心の遠い順に描くので、手前の箱の上に板が重なることがあります。</li>
     <li>例：半透明の板を地面に刺し、Scene Depth Difference（Eye）に 2 を掛けて Saturate し、Alpha に掛けると、交わる所が 0.5 m の幅で柔らかく消えます。</li>
     <li>Screen はスプライトと 3D でも使えるようになり、画面の大きさ（px）を返します。</li>
@@ -10728,6 +10728,7 @@ kbd {
   </div>
   <p><span class="ui">自動</span> は、<span class="ui">ブレンド</span> が <span class="ui">なし</span> の物なら影を落として水面に映り、それ以外（半透明・加算など）の物なら落とさず映りません。半透明の物を <span class="ui">落とす</span> にすると、不透明な物と同じ濃さの影を落とします。</p>
   <p>葉や柵のように、ベースカラーのアルファで抜く材質（アルファのしきい値 <code>alphaCutoff</code>。ディザの材質は 0.5）は、抜けた所を影のレイも水面の反射・屈折のレイも通ります。抜ける所は画面に描く形と同じなので、木の影は葉の形になります。</p>
+  <p id="g3d-transparent-water">ブレンドありの物（パーティクル・半透明や加算のモデル・スプライト）は、水面を描いた後に重ねます。水面より上に出た部分は水の色に染まらずにそのままの色で見え、水の中の部分は水面に隠れて見えません（水越しにも映りません）。</p>
 
   <h3 id="g3d-ao">物の間の暗がり（AO）</h3>
   <p>物どうしが近い所（箱の根元・部屋の隅・机の下）は、空からの光が届きにくいので暗くします。これを AO（環境光の遮り）と呼びます。暗くなるのは空の環境光と空の映り込みだけで、ライトの直接の光は変わりません。</p>
@@ -13184,6 +13185,16 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-133-1">v0.133.1 <span class="dim">（2026-12-06）</span></h3>
+  <p>水面の上に出したパーティクルが、水の奥に何も無いと消え、奥に地面があると水の色に染まっていたのを直した版です（<a href="#g3d-transparent-water">ブレンドありの物と水面</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>描く順番</strong>：前の版は、パーティクル・半透明や加算のモデル・スプライトなどのブレンドありの物を描いてから、その絵を写して水面を描いていました。水面は写した絵を水越しの景色として使い、水の厚みの分だけ水の色に染めて上から塗るので、水面より上にある粒まで水の中の物として扱われていました。奥に何も無い所は水の厚みが限りなく大きいので粒が見えなくなり、奥に地面がある所は浅い水の色に染まっていました。ブレンドありの物を水面の後に描くようにしたので、水面より上の粒は水の無い所と同じ色で見えます。ラインは水面と半透明の後に描きます。</li>
+    <li><strong>水面の深度</strong>：水面が自分の深度を画面の深度へ書くようにしました。ブレンドありの物の水面より奥（水の中）の部分は水面に隠れ、水越しにも見えません。前の版で浅い水の中の粒が水越しに染まって見えていた所も、見えなくなります。水の厚みは、水面を描く前に写した深度で測ります。</li>
+    <li><strong>深度を読む処理</strong>：ポストエフェクトの Scene Depth（被写界深度・モーションブラー・輪郭線など）は、水面の深度を読むようになりました。シェーダーグラフの Scene Depth を半透明の物で読むと、水面を描く前の深度です（<a href="#sg-scene-depth">画面の深度</a>）。</li>
+    <li><strong>重さ</strong>：水面のあるシーンでは、毎フレーム深度を 1 回写します（1920×1080 で約 8MB）。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に <span class="path">Water_TransparentOverWater</span>（水だけの所・浅い水の下に地面がある所・乾いた床の 3 か所に同じ橙の粒を出し、水の中にも 1 つ置く）を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-133-0">v0.133.0 <span class="dim">（2026-12-04）</span></h3>
   <p>エディタが GPU のクロック・VRAM・描画の数などをグラフの行で送り、プロファイラーの指示でフレームごとの小さな画面写真を送るようにして、CoreEngine Profiler でそれを見られるようにした版です（<a href="#profiler-plots">グラフの行</a>）。前の版では、GPU のクロックが下がって遅くなったのか、処理が重くなったのかを、記録だけでは見分けられませんでした。書き出したゲームの動きと、シーンとプロジェクトの保存の形は前の版と同じです。</p>
