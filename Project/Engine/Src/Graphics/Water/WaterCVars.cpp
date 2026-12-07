@@ -74,10 +74,18 @@ namespace CoreEngine
             "受ける面の向きの効き方（スクリーンスペース方式だけ）", CVarRange{ 0.0f, 2.0f } };
         CVar<float> CausticsAlignmentPower{ "r.Water.Caustics.AlignmentPower", 6.0f,
             "集光の線の鋭さ（スクリーンスペース方式だけ）", CVarRange{ 0.1f, 16.0f } };
+        CVar<bool> CausticsHalfResolution{ "r.Water.Caustics.HalfResolution", true,
+            "レイトレーシングのコースティクスを画面の 2×2 の画素につき 1 本だけ撃ち、ライティングが同じ面の画素だけで引き伸ばす（切ると全画素）" };
 
         // ---- DXR 屈折 ----
         CVar<float> RefractionMaxOffsetPixels{ "r.Water.Refraction.MaxOffsetPixels", 0.0f,
             "屈折先のスクリーン再投影ずれ量の上限 [px]（0 = 無制限＝物理的に正しい RT 屈折）",
             CVarRange{ 0.0f, 64.0f } };
+        CVar<bool> RefractionHalfResolution{ "r.Water.Refraction.HalfResolution", true,
+            "屈折のレイを画面の 2×2 の画素につき 1 本だけ撃ち、水面が深度の近い画素だけで引き伸ばす（切ると全画素）" };
+
+        // ---- DXR 反射 ----
+        CVar<bool> ReflectionHalfResolution{ "r.Water.Reflection.HalfResolution", true,
+            "反射のレイと水面の影のレイを画面の 2×2 の画素につき 1 本だけ撃ち、水面が引き伸ばす（切ると全画素）" };
     }
 }

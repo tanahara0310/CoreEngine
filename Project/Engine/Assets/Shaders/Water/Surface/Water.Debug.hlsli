@@ -194,7 +194,7 @@ float3 ResolveWaterDebugColor(WaterDebugContext ctx)
     // 5: シーンカラー（水面越しの背景として実際に使う色）
     if (gDepthDebugViewMode == 5)
     {
-        return ResolveWaterTransmissionColor(ctx.pixelCoord, ctx.screenUV);
+        return ResolveWaterTransmissionColor(SampleRTWaterRefraction(ctx.pixelCoord), ctx.screenUV);
     }
 
     // 6: 実際に合成へ使われる反射色（グロッシー化・雲合成まで済んだもの）。
@@ -276,9 +276,20 @@ float3 ResolveWaterDebugColor(WaterDebugContext ctx)
     // 17: 生の反射テクスチャ（グロッシー化・雲合成なし）。ここに出るなら反射源が原因。
     if (gDepthDebugViewMode == 17)
     {
-        return gReflectionEnabled
-            ? gReflectionTexture.Sample(gLinearClamp, ctx.screenUV).rgb
-            : float3(1.0f, 0.0f, 1.0f);
+        if (gReflectionEnabled == 0)
+        {
+            return float3(1.0f, 0.0f, 1.0f);
+        }
+        uint reflWidth = 1;
+        uint reflHeight = 1;
+        gReflectionTexture.GetDimensions(reflWidth, reflHeight);
+        uint fullWidth = 1;
+        uint fullHeight = 1;
+        gSceneDepth.GetDimensions(fullWidth, fullHeight);
+        const uint traceScale = GetWaterRTTraceScale(fullWidth, reflWidth);
+        const float2 reflectionUV = WaterRTFullToTraceUV(
+            ctx.screenUV * float2(fullWidth, fullHeight), traceScale, uint2(reflWidth, reflHeight));
+        return gReflectionTexture.Sample(gLinearClamp, reflectionUV).rgb;
     }
 
     // 18: 雲キューブマップの色。ここに出るならキューブマップの内容が原因。

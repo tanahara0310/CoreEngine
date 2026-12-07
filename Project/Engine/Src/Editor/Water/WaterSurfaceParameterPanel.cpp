@@ -527,6 +527,8 @@ bool WaterSurfaceParameterPanel::DrawSurfaceSection(const Target& target) {
 	}
 	const bool changed = target.Rows({ "fresnelScale", "fresnelF0", "roughness", "refractiveIndex", "baseColor" });
 	CVarUI::DrawRow(&WaterCVars::RefractionMaxOffsetPixels, "屈折のずれの上限（プロジェクト）", "%.0f px");
+	CVarUI::DrawRow(&WaterCVars::RefractionHalfResolution, "屈折を半分の解像度で撃つ（プロジェクト）");
+	CVarUI::DrawRow(&WaterCVars::ReflectionHalfResolution, "反射と水面の影を半分の解像度で撃つ（プロジェクト）");
 	return changed;
 }
 
@@ -602,6 +604,7 @@ void WaterSurfaceParameterPanel::DrawCausticsSection(const Target& target) {
 	CVarUI::DrawEnumRow(&WaterCVars::CausticsBackend, "作り方", kCausticsBackendNames,
 		static_cast<int>(std::size(kCausticsBackendNames)));
 	if (WaterCVars::CausticsBackend.Get() != 1) {
+		CVarUI::DrawRow(&WaterCVars::CausticsHalfResolution, "半分の解像度で撃つ");
 		InspectorLayout::Hint("レイトレーシングの明るさは、光と水の吸収から決まる。屈折率は「反射と屈折」の水の値を使う。");
 		return;
 	}

@@ -57,8 +57,11 @@ namespace CoreEngine
         caustics.surfaceSampleRadius = WaterCVars::CausticsSurfaceSampleRadius.Get();
         caustics.receiverNormalStrength = WaterCVars::CausticsReceiverNormalStrength.Get();
         caustics.alignmentPower = WaterCVars::CausticsAlignmentPower.Get();
+        caustics.halfResolution = WaterCVars::CausticsHalfResolution.Get();
 
         settings.refractionMaxOffsetPixels = WaterCVars::RefractionMaxOffsetPixels.Get();
+        settings.refractionHalfResolution = WaterCVars::RefractionHalfResolution.Get();
+        settings.reflectionHalfResolution = WaterCVars::ReflectionHalfResolution.Get();
         settings.shoreFineMeshEnabled = WaterCVars::ShoreFineMesh.Get();
         settings.meshRingCount = static_cast<uint32_t>((std::max)(WaterCVars::MeshRingCount.Get(), 0));
         settings.shoreRunupHeight = WaterCVars::ShoreRunupHeight.Get();

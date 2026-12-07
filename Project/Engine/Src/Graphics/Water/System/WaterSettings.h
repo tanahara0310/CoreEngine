@@ -61,6 +61,7 @@ namespace CoreEngine
         float surfaceSampleRadius = 0.0f;
         float receiverNormalStrength = 0.0f;
         float alignmentPower = 0.0f;
+        bool halfResolution = true; ///< true = レイトレーシングのコースティクスを画面の 2×2 の画素につき 1 本撃つ
     };
 
     /// @brief 水の機能すべての設定（1 フレームの間は変わらない）
@@ -70,6 +71,8 @@ namespace CoreEngine
         WaterFoamSettings foam{};
         WaterCausticsSettings caustics{};
         float refractionMaxOffsetPixels = 0.0f;
+        bool refractionHalfResolution = true; ///< true = 屈折のレイを画面の 2×2 の画素につき 1 本撃つ
+        bool reflectionHalfResolution = true; ///< true = 反射と水面の影のレイを画面の 2×2 の画素につき 1 本撃つ
         bool shoreFineMeshEnabled = true;
         uint32_t meshRingCount = 4;
         float shoreRunupHeight = 0.8f;

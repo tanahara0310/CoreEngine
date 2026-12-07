@@ -99,10 +99,13 @@ namespace CoreEngine
         const RTHitTableIndices& hitTables)
     {
         const uint32_t viewIndex = static_cast<uint32_t>(viewId);
-        BeginDiagnostics(viewIndex, width, height, surfaceData, sceneDepthSRV, {});
+        // 結果の画像は撃つ解像度。定数の画面の大きさは画面の解像度のまま渡す
+        const UINT traceWidth = ToTraceExtent(width, settings_.halfResolution);
+        const UINT traceHeight = ToTraceExtent(height, settings_.halfResolution);
+        BeginDiagnostics(viewIndex, traceWidth, traceHeight, surfaceData, sceneDepthSRV, {});
 
         DispatchResources resources;
-        if (!BeginDispatch(cmdList, width, height, viewIndex, resources)) {
+        if (!BeginDispatch(cmdList, traceWidth, traceHeight, viewIndex, resources)) {
             return;
         }
 
@@ -164,8 +167,8 @@ namespace CoreEngine
                 { "gFFTOceanNormal", fftNormalSRV },
             },
             &constants,
-            width,
-            height,
+            traceWidth,
+            traceHeight,
             D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
 
         // 完了ログは UI の「RTログを有効にする」でのみ出す（以前は毎フレーム無条件だった）

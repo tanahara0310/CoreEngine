@@ -47,6 +47,7 @@ namespace CoreEngine
             settings.absorptionCoeff[0] = absorption.x;
             settings.absorptionCoeff[1] = absorption.y;
             settings.absorptionCoeff[2] = absorption.z;
+            settings.halfResolution = caustics.halfResolution;
             rtCaustics->SetSettings(settings);
         }
     }

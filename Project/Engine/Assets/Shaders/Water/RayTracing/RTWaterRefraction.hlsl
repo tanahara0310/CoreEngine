@@ -9,6 +9,8 @@
 #include "../../Include/Common/DepthReconstruction.hlsli"
 // 出力アルファのエンコード規約（読み手の Water.PS.hlsl と共有）
 #include "../Common/WaterRefractionEncoding.hlsli"
+// 結果の 1 画素が受け持つ画面の画素
+#include "../Common/WaterRTResolution.hlsli"
 // 水面を通って水中の点へ届く日光（RTWaterCaustics と共有）
 #include "RTWaterCausticsCommon.hlsli"
 
@@ -221,25 +223,29 @@ float3 BuildRefractionDebugColor(
 [shader("raygeneration")]
 void RTWaterRefractionRayGen()
 {
-    uint2 launchIndex = DispatchRaysIndex().xy;
-    RTRecordBeginPixel(launchIndex, 1u);
-    float4 fallbackSample = gSceneColor.Load(int3(launchIndex, 0));
-    float ndcDepth = gSceneDepth.Load(int3(launchIndex, 0));
+    // 結果の画素（traceCoord）へ、受け持つ画面の画素（pixelCoord）の値を書く
+    const uint2 traceCoord = DispatchRaysIndex().xy;
+    const uint2 fullSize = uint2(gScreenWidth, gScreenHeight);
+    const uint traceScale = GetWaterRTTraceScale(fullSize.x, DispatchRaysDimensions().x);
+    const uint2 pixelCoord = WaterRTTraceToFullPixel(traceCoord, traceScale, fullSize);
+    RTRecordBeginPixel(traceCoord, traceScale);
+    float4 fallbackSample = gSceneColor.Load(int3(pixelCoord, 0));
+    float ndcDepth = gSceneDepth.Load(int3(pixelCoord, 0));
 
     if (IsBackgroundDepth(ndcDepth))
     {
-        gRefractionOutput[launchIndex] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonBackground);
+        gRefractionOutput[traceCoord] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonBackground);
         return;
     }
 
-    float2 screenUV = (float2(launchIndex) + 0.5f.xx) / float2(gScreenWidth, gScreenHeight);
+    float2 screenUV = (float2(pixelCoord) + 0.5f.xx) / float2(gScreenWidth, gScreenHeight);
     float3 worldPos = ReconstructWorldPosition(ScreenUVToNDC(screenUV), ndcDepth, gInvViewProjection);
 
     float3 cameraToScene = worldPos - gCameraPosition;
     float sceneDistance = length(cameraToScene);
     if (sceneDistance <= 1.0e-4f)
     {
-        gRefractionOutput[launchIndex] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonNearZeroSceneDistance);
+        gRefractionOutput[traceCoord] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonNearZeroSceneDistance);
         return;
     }
 
@@ -247,14 +253,14 @@ void RTWaterRefractionRayGen()
     float denom = primaryDir.y;
     if (abs(denom) <= 1.0e-5f)
     {
-        gRefractionOutput[launchIndex] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonParallelToWater);
+        gRefractionOutput[traceCoord] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonParallelToWater);
         return;
     }
 
     // 視線が水面の届く高さより上だけを通る画素は、交点を求めずに水柱ゼロとする（下の不透明面より奥の場合と同じ値）
     if (IsViewSegmentAboveDrawnSurface(gCameraPosition, primaryDir, sceneDistance))
     {
-        gRefractionOutput[launchIndex] = MakeColorFallbackWithPath(fallbackSample.rgb, 0.0f);
+        gRefractionOutput[traceCoord] = MakeColorFallbackWithPath(fallbackSample.rgb, 0.0f);
         return;
     }
 
@@ -265,7 +271,7 @@ void RTWaterRefractionRayGen()
     if (!RefineWaterSurfaceIntersection(
             gFFTOceanDisplacement, gCameraPosition, primaryDir, sceneDistance, waterPos))
     {
-        gRefractionOutput[launchIndex] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonInvalidPlaneIntersection);
+        gRefractionOutput[traceCoord] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonInvalidPlaneIntersection);
         return;
     }
 
@@ -284,14 +290,14 @@ void RTWaterRefractionRayGen()
         // 正しい答えは「無効」ではなく「水柱ゼロ」。光路長 0 を返せば透過率 1 になり、
         // 有効側（汀線際の光路長もほぼ 0）と連続につながって段差が原理的に消える。
         // rgb は屈折なしのシーン色そのもので、これも水柱ゼロのときの正解と一致する。
-        gRefractionOutput[launchIndex] = MakeColorFallbackWithPath(fallbackSample.rgb, 0.0f);
+        gRefractionOutput[traceCoord] = MakeColorFallbackWithPath(fallbackSample.rgb, 0.0f);
         return;
     }
 
-    // 1 ピクセルが水面交点で覆う幅。垂直断面幅を水面までの距離へ比例縮小し、
+    // 結果の 1 画素が水面交点で覆う幅。垂直断面幅を水面までの距離へ比例縮小し、
     // 平坦水面（+Y）へ投影する。波法線のカスケード縮小フィルタに渡す。
     const float pixelPerpendicularWidth = ComputePixelPerpendicularWidth(
-        screenUV, ndcDepth, float2(gScreenWidth, gScreenHeight), gInvViewProjection);
+        screenUV, ndcDepth, float2(gScreenWidth, gScreenHeight), gInvViewProjection) * float(traceScale);
     const float surfaceFootprintMeters = ProjectFootprintOntoSurface(
         pixelPerpendicularWidth * (tRefined / sceneDistance),
         primaryDir,
@@ -308,7 +314,7 @@ void RTWaterRefractionRayGen()
     float3 refractedDir = refract(primaryDir, waterNormal, gRefractionEta);
     if (dot(refractedDir, refractedDir) <= 1.0e-6f)
     {
-        gRefractionOutput[launchIndex] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonInvalidBounceVector);
+        gRefractionOutput[traceCoord] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonInvalidBounceVector);
         return;
     }
 
@@ -332,7 +338,7 @@ void RTWaterRefractionRayGen()
 
     if (!hit.hit)
     {
-        gRefractionOutput[launchIndex] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonTraceMiss);
+        gRefractionOutput[traceCoord] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonTraceMiss);
         return;
     }
 
@@ -405,7 +411,7 @@ void RTWaterRefractionRayGen()
             waterNormal,
             refractedDir);
         const float debugColorWeight = lerp(1.0f, (gHitShadingEnabled != 0) ? 1.0f : 0.0f, hiddenWeight);
-        gRefractionOutput[launchIndex] = float4(
+        gRefractionOutput[traceCoord] = float4(
             debugColor,
             EncodeHitAlpha(opticalPathLength, debugColorWeight >= 0.5f));
         return;
@@ -424,5 +430,5 @@ void RTWaterRefractionRayGen()
     // アルファの colorValid ビットは診断用（デバッグ表示・統計）に残すが、
     // rgb は既に連続ブレンド済みなので Water.PS.hlsl はこのビットで
     // 色を切り替えてはいけない（切り替えると段差が復活する）。
-    gRefractionOutput[launchIndex] = float4(blendedColor, EncodeHitAlpha(opticalPathLength, colorWeight >= 0.5f));
+    gRefractionOutput[traceCoord] = float4(blendedColor, EncodeHitAlpha(opticalPathLength, colorWeight >= 0.5f));
 }

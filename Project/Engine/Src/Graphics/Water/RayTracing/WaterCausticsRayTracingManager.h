@@ -31,6 +31,7 @@ namespace CoreEngine
         // 同じ値が WaterSystem から毎フレーム同期される。
         // 既定値は Ocean プリセット（Jerlov I 相当）と同値。
         float absorptionCoeff[3] = { 0.35f, 0.07f, 0.02f };
+        bool halfResolution = true;  ///< true = 画面の 2×2 の画素につき 1 本撃つ
         float debugDisplayScale = 1.0f;
         uint32_t debugViewMode = 0;
         uint32_t debugLogEnabled = 0;

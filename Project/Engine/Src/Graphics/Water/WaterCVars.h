@@ -45,8 +45,13 @@ namespace CoreEngine
         extern CVar<float>   CausticsSurfaceSampleRadius;
         extern CVar<float>   CausticsReceiverNormalStrength;
         extern CVar<float>   CausticsAlignmentPower;
+        extern CVar<bool>    CausticsHalfResolution;
 
         // ---- DXR 屈折 ----
         extern CVar<float>   RefractionMaxOffsetPixels;
+        extern CVar<bool>    RefractionHalfResolution;
+
+        // ---- DXR 反射 ----
+        extern CVar<bool>    ReflectionHalfResolution;
     }
 }
