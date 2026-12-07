@@ -4,7 +4,7 @@
         {
             "enabled": true,
             "parameters": {
-                "amplitudeScale": 0.15,
+                "amplitudeScale": 0.333,
                 "resolution": 256,
                 "size": 400.0,
                 "tideAmplitude": 0.0

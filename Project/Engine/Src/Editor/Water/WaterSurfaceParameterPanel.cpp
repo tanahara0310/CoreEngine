@@ -234,7 +234,7 @@ bool WaterSurfaceParameterPanel::Draw(WaterSurfaceComponent& water, const Inspec
 
 	bool changed = target.Rows({ "size", "resolution", "tideAmplitude", "tideHeight", "waterLevel" });
 	changed = DrawProfileSection(target) || changed;
-	changed = DrawWaveSection(target, editorFacade) || changed;
+	changed = DrawWaveSection(target, runtimeController, editorFacade) || changed;
 	changed = DrawWaterColorSection(target) || changed;
 	changed = DrawSurfaceSection(target) || changed;
 	changed = DrawFoamSection(target, runtimeController) || changed;
@@ -286,7 +286,7 @@ bool WaterSurfaceParameterPanel::DrawProfileSection(const Target& target) {
 	return changed;
 }
 
-bool WaterSurfaceParameterPanel::DrawWaveSection(const Target& target, WaterEditorFacade& editorFacade) {
+bool WaterSurfaceParameterPanel::DrawWaveSection(const Target& target, WaterSystem* runtimeController, WaterEditorFacade& editorFacade) {
 	if (!InspectorLayout::Foldout("波", true)) {
 		return false;
 	}
@@ -324,7 +324,13 @@ bool WaterSurfaceParameterPanel::DrawWaveSection(const Target& target, WaterEdit
 	CVarUI::DrawRow(&WaterCVars::ShoreRunupHeight, "浜を駆け上がる高さ", "%.2f m");
 	ImGui::EndDisabled();
 	ImGui::BeginDisabled(!WaterCVars::SeaMapEnabled.Get());
-	CVarUI::DrawRow(&WaterCVars::ShoreWaveHeight, "岸へ寄せる波の高さ", "%.2f m");
+	CVarUI::DrawRow(&WaterCVars::ShoreWaveHeight, "岸へ寄せる波の高さ（入り江のとき）", "%.2f m");
+	if (runtimeController) {
+		const float shoreWaveHeight = runtimeController->GetWaterSurfaceState().shoreWaveHeight;
+		InfoRow("今の岸へ寄せる波", shoreWaveHeight > 0.0f
+			? std::format("水深 12m で高さ {:.2f} m", shoreWaveHeight)
+			: std::string("なし"));
+	}
 	CVarUI::DrawRow(&WaterCVars::SeaMapResolution, "海の範囲の細かさ");
 	ImGui::EndDisabled();
 	return changed;

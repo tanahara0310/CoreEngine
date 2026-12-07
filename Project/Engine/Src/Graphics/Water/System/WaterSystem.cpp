@@ -43,12 +43,27 @@ namespace CoreEngine
         /// @brief 沖から寄せる波を描く水深の上限 [m]（WaterShoreRunup.hlsli の kShoreWaveMaxDepth と同じ）
         constexpr float kShoreWaveMaxDepth = 12.0f;
 
+        /// @brief r.Water.Shore.WaveHeight の高さになる、60m より長い波の有義波高 [m]（海況「穏やかな入り江」）
+        constexpr float kShoreWaveReferenceLongWaveHeight = 0.4f;
+
+        /// @brief 沖から寄せる波の、水深 kShoreWaveMaxDepth での高さの平均 [m]
+        /// @param heightAtReference 60m より長い波の有義波高が kShoreWaveReferenceLongWaveHeight のときの高さ [m]
+        /// @param longWaveHeight 60m より長い波（カスケード 0）の有義波高 [m]
+        /// @details 60m より長い波の高さに比例させ、水深 kShoreWaveMaxDepth で砕ける高さを上限にする
+        float ComputeShoreWaveMeanHeight(float heightAtReference, float longWaveHeight)
+        {
+            const float height = heightAtReference * (std::max)(longWaveHeight, 0.0f) / kShoreWaveReferenceLongWaveHeight;
+            return (std::min)(height, kShoreWaveBreakingIndex * kShoreWaveMaxDepth);
+        }
+
         /// @brief 沖から寄せる波の峰のいちばん高い所 [m]
-        /// @details いちばん高い波の高さ s·H·(水深上限 / d)^(1/4) が、砕ける高さ γ·d に届く水深での高さ
+        /// @details いちばん高い波の高さ s·H·(水深上限 / d)^(1/4) が、砕ける高さ γ·d に届く水深での高さ。
+        ///          その水深が水深上限より深いときは、水深上限で砕ける高さ
         float ComputeShoreWaveMaxCrestHeight(float meanHeight)
         {
             const float offshoreHeight = kShoreWaveMaxHeightScale * meanHeight;
-            return std::pow(kShoreWaveBreakingIndex, 0.2f) * std::pow(offshoreHeight, 0.8f) * std::pow(kShoreWaveMaxDepth, 0.2f);
+            const float breakingHeight = std::pow(kShoreWaveBreakingIndex, 0.2f) * std::pow(offshoreHeight, 0.8f) * std::pow(kShoreWaveMaxDepth, 0.2f);
+            return (std::min)(breakingHeight, kShoreWaveBreakingIndex * kShoreWaveMaxDepth);
         }
 
         /// @brief 沖から寄せる波があるときの、砕けて進む段のいちばん高い所 [m]
@@ -433,9 +448,12 @@ namespace CoreEngine
             }
         }
 
-        // 沖から寄せる波は海の範囲マップ（岸へ着く時刻の場）に沖があるときだけ。波の山の上限へ寄せる波と段の分を足す
-        if (snapshot_.seaMap.resolution[0] > 0 && snapshot_.seaMap.hasOpenSea != 0 && settings.shoreWaveHeight > 0.0f) {
-            snapshot_.shoreWaveHeight = settings.shoreWaveHeight;
+        // 沖から寄せる波は海の範囲マップ（岸へ着く時刻の場）に沖があるときだけ。高さは 60m より長い波の高さに比例させる。
+        // 波の山の上限へ寄せる波と段の分を足す
+        const float shoreWaveHeight = (snapshot_.seaMap.resolution[0] > 0 && snapshot_.seaMap.hasOpenSea != 0)
+            ? ComputeShoreWaveMeanHeight(settings.shoreWaveHeight, snapshot_.seaMap.cascadeWaveHeights[0]) : 0.0f;
+        if (shoreWaveHeight > 0.0f) {
+            snapshot_.shoreWaveHeight = shoreWaveHeight;
             if (snapshot_.maxCrestHeight > 0.0f) {
                 snapshot_.maxCrestHeight += ComputeShoreWaveMaxCrestHeight(snapshot_.shoreWaveHeight);
                 if (snapshot_.shoreRunupHeight > 0.0f) {
