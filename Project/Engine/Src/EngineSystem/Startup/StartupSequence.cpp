@@ -13,6 +13,43 @@
 
 namespace CoreEngine
 {
+    const char* GetStartupPhaseName(StartupPhase phase)
+    {
+        switch (phase) {
+        case StartupPhase::Prepare:  return "準備";
+        case StartupPhase::Device:   return "GPU";
+        case StartupPhase::Shader:   return "シェーダ";
+        case StartupPhase::Asset:    return "アセット";
+        case StartupPhase::Renderer: return "描画の準備";
+        case StartupPhase::System:   return "システム";
+        case StartupPhase::Scene:    return "シーン";
+        default:                     return "";
+        }
+    }
+
+    uint32_t GetStartupStage(StartupPhase phase)
+    {
+        switch (phase) {
+        case StartupPhase::Prepare:
+        case StartupPhase::Device:
+            return 0;
+        case StartupPhase::Shader:
+        case StartupPhase::Asset:
+        case StartupPhase::Renderer:
+            return 1;
+        case StartupPhase::System:
+            return 2;
+        default:
+            return 3;
+        }
+    }
+
+    const char* GetStartupStageName(uint32_t stage)
+    {
+        constexpr const char* kNames[kStartupStageCount] = { "起動の準備", "グラフィック", "データの読み込み", "ワールドの構築" };
+        return stage < kStartupStageCount ? kNames[stage] : "";
+    }
+
     void StartupSequence::Add(std::string label, std::function<void()> action)
     {
         Add(std::make_unique<FunctionStartupTask>(std::move(label), std::move(action)));
@@ -30,7 +67,10 @@ namespace CoreEngine
         }
         // 実行開始後の追加は実行中エントリの参照を壊す（クラス説明の warning 参照）
         assert(cursor_ == 0 && "StartupSequence: 実行開始後にステップを追加してはいけない");
-        tasks_.push_back(Entry{ std::move(task), {}, 0.0, 0.0 });
+        Entry entry;
+        entry.task = std::move(task);
+        entry.phase = currentPhase_;
+        tasks_.push_back(std::move(entry));
     }
 
     StartupTaskResult StartupSequence::Step()
@@ -90,6 +130,35 @@ namespace CoreEngine
             return {};
         }
         return tasks_[cursor_].task->GetLabel();
+    }
+
+    std::string StartupSequence::GetStepLabel(size_t index) const
+    {
+        if (index >= tasks_.size()) {
+            return {};
+        }
+        const Entry& entry = tasks_[index];
+        return entry.calls > 0 ? entry.executedLabel : entry.task->GetLabel();
+    }
+
+    StartupPhase StartupSequence::GetStepPhase(size_t index) const
+    {
+        return index < tasks_.size() ? tasks_[index].phase : StartupPhase::Prepare;
+    }
+
+    double StartupSequence::GetStepSeconds(size_t index) const
+    {
+        return index < cursor_ ? tasks_[index].seconds : 0.0;
+    }
+
+    double StartupSequence::GetEstimate(size_t index) const
+    {
+        return HasEstimates() && index < estimates_.size() ? estimates_[index] : 0.0;
+    }
+
+    float StartupSequence::GetCurrentStepProgress() const
+    {
+        return HasNext() ? std::clamp(tasks_[cursor_].task->GetProgress(), 0.0f, 1.0f) : 1.0f;
     }
 
     float StartupSequence::GetProgress() const

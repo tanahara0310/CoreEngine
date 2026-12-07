@@ -20,6 +20,7 @@
 #include "Graphics/Shader/Cache/ShaderManifest.h"
 #include "Graphics/Shader/ShaderPrewarm.h"
 #include <cstring>
+#include <format>
 
 // ユーティリティ
 #include "Utility/Random/RandomGenerator.h"
@@ -121,6 +122,7 @@ namespace CoreEngine
         const EngineConfig& config,
         const std::function<void(StartupSequence&)>& buildPreloadTasks)
     {
+        sequence.BeginPhase(StartupPhase::Prepare);
         sequence.Add("基盤: COM / ログ / アセットデータベース", [this, winApp, config] {
             // COMの初期化
             CoInitializeEx(0, COINIT_MULTITHREADED);
@@ -182,21 +184,26 @@ namespace CoreEngine
         // グラフィックス関連（起動時間の大半。ファクトリ側でさらに細かく割る）。
         // 「デバイス + アセット土台 → シェーダ事前コンパイル → ゲームの先読み
         //   → レンダラー群」の順に並べる。
+        sequence.BeginPhase(StartupPhase::Device);
         auto graphicsState = GraphicsComponentFactory::BuildFoundationTasks(sequence, *this, config);
 
         // シェーダを全部まとめて並列にコンパイルし、DXIL を用意しておく。
         // 以降のレンダラー群（PSO 生成 20 箇所以上）はキャッシュヒットで済む。
         // モデル先読みより前に置くのは、並べると両方が CPU を食い合って
         // どちらのワーカーも半分の幅しか使えなくなるため（意図的に直列の phase へ分けた）。
+        sequence.BeginPhase(StartupPhase::Shader);
         sequence.Add("シェーダ事前コンパイル（並列）", [] {
             ShaderPrewarm::Run();
         });
 
+        sequence.BeginPhase(StartupPhase::Asset);
         if (buildPreloadTasks) {
             buildPreloadTasks(sequence);
         }
+        sequence.BeginPhase(StartupPhase::Renderer);
         GraphicsComponentFactory::BuildRendererTasks(sequence, *this, std::move(graphicsState));
 
+        sequence.BeginPhase(StartupPhase::System);
         sequence.Add("入力", [this] { CreateInputComponents(); });
 
         // ライト関連（GraphicsComponents 後に初期化）
@@ -220,10 +227,12 @@ namespace CoreEngine
         constexpr size_t kSubsystemCount = EngineSubsystems::kCount;
         for (size_t i = 0; i < kSubsystemCount; ++i) {
             sequence.Add(
-                // 表示名は実行直前に問い合わせられるので、生成ステップ後なら実名が出る
+                // 表示名は実行直前に問い合わせられるので、生成ステップ後なら実名が出る（生成前は何番目かを出す）
                 [this, i]() -> std::string {
-                    return std::string("サブシステム: ")
-                        + (i < subsystems_.size() ? subsystems_[i]->GetName() : "?");
+                    if (i < subsystems_.size()) {
+                        return std::string("サブシステム: ") + subsystems_[i]->GetName();
+                    }
+                    return std::format("サブシステム {} / {}", i + 1, EngineSubsystems::kCount);
                 },
                 [this, i, config] {
                     if (i < subsystems_.size()) {

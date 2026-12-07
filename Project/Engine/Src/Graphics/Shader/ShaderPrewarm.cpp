@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <format>
 #include <memory>
 #include <vector>
 
@@ -137,19 +138,22 @@ namespace CoreEngine::ShaderPrewarm
 
             // ===== 合流 =====
             // メインスレッドは待つ代わりにタスクを引き受ける。手伝えるものが無い間だけ
-            // 短く待って StartupProgress を叩く（再描画とメッセージ処理はメインスレッドしかできない）。
+            // 短く待って、済んだ本数をローディング画面へ送る。
             size_t completed = 0;
+            const auto report = [&completed, total = futures.size()] {
+                StartupProgress::Tick(std::format("事前コンパイル {} / {} 本", completed, total).c_str());
+            };
             for (auto& future : futures) {
                 while (future.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
                     if (pool.TryRunOnePendingTask()) {
                         continue;
                     }
                     future.wait_for(std::chrono::milliseconds(30));
-                    StartupProgress::Tick(nullptr);
+                    report();
                 }
                 ++completed;
                 if ((completed % 8) == 0) {
-                    StartupProgress::Tick(nullptr);
+                    report();
                 }
             }
 

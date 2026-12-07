@@ -56,7 +56,9 @@
 #include <chrono>
 #include <cwctype>
 #include <filesystem>
+#include <format>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <imgui.h>
 
@@ -317,25 +319,69 @@ namespace CoreEngine
             UI::Hint("題名を空にするとプロジェクト名を出します。ヒントは 1 行に 1 つ書くと、起動のたびにどれか 1 つが出ます。");
         }
 
-        /// @brief ローディング画面を今の設定で数秒だけ出す（そのあいだエディタは止まる）
-        void PreviewSplash(SplashScreen::Style style)
+        /// @brief ローディング画面を今の設定で数秒だけ出す（見本のステップを順に進める。そのあいだエディタは止まる）
+        /// @param firstRun 初回の起動の表示（警告あり・前回の時間なし）で出すなら true
+        void PreviewSplash(SplashScreen::Style style, bool firstRun)
         {
-            constexpr double kFillSeconds = 2.6;
-            constexpr double kHoldSeconds = 0.6;
+            /// @brief 見本のステップ（detail が "count" なら本数、"file" なら画像の名前を細目に出す）
+            struct PreviewStep {
+                StartupPhase phase;
+                const char* label;
+                double seconds;
+                const char* detail;
+            };
+            static constexpr PreviewStep kSteps[] = {
+                { StartupPhase::Prepare, "基盤: COM / ログ / アセットデータベース", 0.20, nullptr },
+                { StartupPhase::Prepare, "フレームレート制御", 0.03, nullptr },
+                { StartupPhase::Prepare, "オーディオ（非同期開始）", 0.03, nullptr },
+                { StartupPhase::Device, "DirectX12 デバイス", 0.40, nullptr },
+                { StartupPhase::Device, "テクスチャ管理 / モデル管理", 0.05, nullptr },
+                { StartupPhase::Shader, "シェーダ事前コンパイル（並列）", 0.60, "count" },
+                { StartupPhase::Asset, "モデル先読み開始", 0.03, nullptr },
+                { StartupPhase::Renderer, "シェーダープログラムキャッシュ", 0.05, nullptr },
+                { StartupPhase::Renderer, "レンダードメイン（GBuffer / シャドウ / RT）", 0.35, nullptr },
+                { StartupPhase::Renderer, "レンダラー: モデル / スキンモデル", 0.10, nullptr },
+                { StartupPhase::Renderer, "ポストエフェクト", 0.25, nullptr },
+                { StartupPhase::System, "入力", 0.05, nullptr },
+                { StartupPhase::System, "サブシステム: ScriptSubsystem", 0.20, nullptr },
+                { StartupPhase::System, "レンダーパイプライン構築", 0.05, nullptr },
+                { StartupPhase::Scene, "シーン管理システム", 0.03, nullptr },
+                { StartupPhase::Scene, "シーン構築", 0.80, "file" },
+                { StartupPhase::Scene, "デバッグUI 接続", 0.03, nullptr },
+            };
+            constexpr double kFirstRunScale = 2.5;
+            constexpr DWORD kHoldMs = 800;
+
+            std::vector<SplashScreen::Step> steps;
+            for (const PreviewStep& step : kSteps) {
+                steps.push_back(SplashScreen::Step{ step.label, step.phase, firstRun ? 0.0 : step.seconds });
+            }
 
             SplashScreen splash;
             splash.Show(::GetModuleHandleW(nullptr), style);
-            splash.SetStatus(0.0f, "ローディング画面のプレビュー");
-            const auto start = std::chrono::steady_clock::now();
-            for (;;) {
-                const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-                splash.SetProgress(static_cast<float>((std::min)(1.0, elapsed / kFillSeconds)));
-                splash.Pump();
-                if (elapsed >= kFillSeconds + kHoldSeconds) {
-                    break;
+            splash.SetSteps(std::move(steps), firstRun);
+            for (size_t i = 0; i < std::size(kSteps); ++i) {
+                const PreviewStep& step = kSteps[i];
+                const double seconds = (firstRun && step.detail) ? step.seconds * kFirstRunScale : step.seconds;
+                splash.BeginStep(i);
+                const auto start = std::chrono::steady_clock::now();
+                for (;;) {
+                    const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+                    if (elapsed >= seconds) {
+                        splash.EndStep(i, elapsed);
+                        break;
+                    }
+                    if (step.detail) {
+                        const auto done = static_cast<int32_t>(elapsed / seconds * 140.0);
+                        splash.SetDetail(std::string_view(step.detail) == "count"
+                            ? std::format("事前コンパイル {} / 140 本", done)
+                            : std::format("画像 sample_{:02}.png", done % 48));
+                    }
+                    ::Sleep(16);
                 }
-                ::Sleep(16);
             }
+            splash.Finish();
+            ::Sleep(kHoldMs);
             splash.Close();
         }
 
@@ -382,15 +428,19 @@ namespace CoreEngine
 
             DrawGameSplashSettings();
 
+            static bool previewFirstRun = false;
             ImGui::Spacing();
             if (ImGui::Button("エディタの画面を試す")) {
-                PreviewSplash(SplashScreen::Style::Editor);
+                PreviewSplash(SplashScreen::Style::Editor, previewFirstRun);
             }
             ImGui::SameLine();
             if (ImGui::Button("ゲームの画面を試す")) {
-                PreviewSplash(SplashScreen::Style::Game);
+                PreviewSplash(SplashScreen::Style::Game, previewFirstRun);
             }
-            UI::Hint("押すと今の設定のローディング画面を 3 秒ほど出します（そのあいだエディタは止まります）。");
+            ImGui::SameLine();
+            ImGui::Checkbox("初回の起動として出す", &previewFirstRun);
+            UI::Hint("押すと今の設定のローディング画面を見本のステップで数秒出します（そのあいだエディタは止まります）。"
+                     "「初回の起動として出す」に印を付けると、初回の警告が出て残り時間は出ません。");
 
             DrawLoadingScreenSettings();
         }

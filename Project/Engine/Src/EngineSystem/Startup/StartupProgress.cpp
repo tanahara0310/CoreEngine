@@ -35,8 +35,7 @@ namespace CoreEngine::StartupProgress
         if (!g_sink) {
             return;
         }
-        // ワーカースレッドからの報告は捨てる（スプラッシュの GDI 描画と
-        // メッセージポンプはウィンドウを作ったスレッドでしか動かせない）
+        // 起動の手順を回すスレッド以外からの報告は捨てる
         if (std::this_thread::get_id() != g_ownerThread) {
             return;
         }
