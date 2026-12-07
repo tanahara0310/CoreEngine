@@ -57,21 +57,21 @@ struct FFTWaterVSOutput
     float2 shoreBreakFoam : TEXCOORD5;
 };
 
-/// @brief 海の範囲マップから、頂点の変位に掛ける倍率と沖から寄せる波を返す
+/// @brief 海の範囲マップから、頂点の変位にカスケードごとに掛ける倍率と沖から寄せる波を返す
 /// @details 倍率は RTWaterSurfaceCommon.hlsli の EvaluateSurfaceSeaMapWaveScale、寄せる波は
 ///          SampleMeshVertexWaveDisplacement と同じ式
 /// @param vertexSpacing 頂点の格子の間隔 [m]（地図のテクセルより広ければ粗い格子用の値を使う）
 /// @param shoreWave 沖から寄せる波の (高さ [m], ∂高さ/∂x, ∂高さ/∂z)
 /// @param crestFoam 砕ける直前から峰の頂に出る泡の被覆率
 /// @param shoreWaveOffset 沖から寄せる波が頂点を前へずらす水平の変位 [m]
-float GetSeaMapWaveScale(float2 baseXZ, float vertexSpacing, out float3 shoreWave, out float crestFoam, out float2 shoreWaveOffset)
+float3 GetSeaMapWaveScale(float2 baseXZ, float vertexSpacing, out float3 shoreWave, out float crestFoam, out float2 shoreWaveOffset)
 {
     shoreWave = float3(0.0f, 0.0f, 0.0f);
     crestFoam = 0.0f;
     shoreWaveOffset = float2(0.0f, 0.0f);
     if (gSeaMapEnabled == 0)
     {
-        return 1.0f;
+        return float3(1.0f, 1.0f, 1.0f);
     }
     const float4 value = SampleWaterSeaMap(
         gWaterSeaMap, baseXZ, gSeaMapOriginXZ, gSeaMapTexelsPerMeter, gSeaMapResolution);
@@ -86,7 +86,7 @@ float GetSeaMapWaveScale(float2 baseXZ, float vertexSpacing, out float3 shoreWav
             value.x + gSeaMapDepthOffset, clearance, field, gShoreRunupTime, gShoreWaveHeight, vertexSpacing,
             baseXZ, crestFoam, shoreWaveOffset);
     }
-    return ComputeWaterSeaMapWaveScale(value, conservative, gSeaMapDepthOffset, gSeaMapInvWaveHeight);
+    return ComputeWaterSeaMapCascadeWaveScale(value, conservative, gSeaMapDepthOffset, gSeaMapCascadeWaveHeights);
 }
 
 /// @brief 頂点が描かれる位置の波紋の高さ [m]（RTWaterSurfaceCommon.hlsli の EvaluateSurfaceRippleVertexHeight と同じ式）
@@ -110,8 +110,9 @@ float3 SampleVertexDisplacement(float2 baseXZ, float vertexSpacing, out float2 s
 {
     float3 shoreWave;
     float2 shoreWaveOffset;
-    float3 displacement = SampleFFTVertexDisplacement(gFFTOceanDisplacement, gSampler, baseXZ, vertexSpacing, gWaveGroupPhase)
-        * GetSeaMapWaveScale(baseXZ, vertexSpacing, shoreWave, crestFoam, shoreWaveOffset);
+    const float3 cascadeScale = GetSeaMapWaveScale(baseXZ, vertexSpacing, shoreWave, crestFoam, shoreWaveOffset);
+    float3 displacement = SampleFFTVertexDisplacement(
+        gFFTOceanDisplacement, gSampler, baseXZ, vertexSpacing, gWaveGroupPhase, cascadeScale);
     displacement += float3(shoreWaveOffset.x, shoreWave.x, shoreWaveOffset.y);
     shoreWaveSlope = shoreWave.yz;
     displacement.y += GetRippleVertexHeight(baseXZ + displacement.xz, vertexSpacing);

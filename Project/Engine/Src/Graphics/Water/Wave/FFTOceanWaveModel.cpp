@@ -105,6 +105,16 @@ namespace CoreEngine
         return std::sqrt(summary.windSeaHeight * summary.windSeaHeight + summary.swellHeight * summary.swellHeight);
     }
 
+    std::array<float, 3> FFTOceanWaveModel::ComputeCascadeWaveHeights(
+        RenderDomainContext& domain, [[maybe_unused]] const WaterSurfaceData& snapshot) const
+    {
+        const FFTOceanManager* const fftOcean = domain.GetFFTOceanManager();
+        if (!fftOcean) {
+            return {};
+        }
+        return fftOcean->GetSpectrum().GetWaveSummary().cascadeHeight;
+    }
+
     float FFTOceanWaveModel::ComputeMaxCrestHeight(RenderDomainContext& domain, const WaterSurfaceData& snapshot) const
     {
         // 海の範囲マップの倍率（1 以下）は掛けない

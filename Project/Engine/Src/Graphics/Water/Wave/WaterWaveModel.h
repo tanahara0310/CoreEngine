@@ -2,6 +2,8 @@
 
 #include "Graphics/Water/Wave/WaterWaveModelType.h"
 
+#include <array>
+
 namespace CoreEngine
 {
     class RenderDomainContext;
@@ -48,6 +50,14 @@ namespace CoreEngine
         /// @brief 波の高さ（有義波高）[m]
         /// @param snapshot このモデルが Capture した snapshot
         virtual float ComputeSignificantWaveHeight(RenderDomainContext& domain, const WaterSurfaceData& snapshot) const = 0;
+
+        /// @brief FFT のカスケードごとの有義波高 [m]（0 番が長い波。二乗和の平方根が ComputeSignificantWaveHeight）
+        /// @param snapshot このモデルが Capture した snapshot
+        /// @details カスケードを持たないモデルは全部を 0 番に入れる
+        virtual std::array<float, 3> ComputeCascadeWaveHeights(RenderDomainContext& domain, const WaterSurfaceData& snapshot) const
+        {
+            return { ComputeSignificantWaveHeight(domain, snapshot), 0.0f, 0.0f };
+        }
 
         /// @brief 描かれる水面が静水面から上がる高さの上限 [m]
         /// @param snapshot このモデルが Capture した snapshot

@@ -155,7 +155,7 @@ struct WaterFrameConstants {
 	int seaMapEnabled = 0;                     // 1 = 波の変位を水深と上の物までの高さで弱める
 	uint32_t seaMapResolution[2] = { 0, 0 };   // 地図の X・Z のテクセル数
 	float seaMapDepthOffset = 0.0f;            // 今の水面の高さ − 測ったときの水面の高さ [m]
-	float seaMapInvWaveHeight = 0.0f;          // 波の高さ（有義波高）の逆数 [1/m]
+	float seaMapPad = 0.0f;
 	// ---- 白波の残りの泡の格子（WaterWhitecapFoam::GetResidueWindows）----
 	float foamResidueOriginsXZ[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // 段ごとの XZ の最小の角 [m]（近く xy・遠く zw）
 	float foamResidueInvSizes[2] = { 0.0f, 0.0f };               // 段ごとの一辺の長さの逆数 [1/m]
@@ -183,7 +183,8 @@ struct WaterFrameConstants {
 	float meshRingOriginsXZ01[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // 輪 1・輪 2 の XZ の最小の角 [m]
 	float meshRingOriginsXZ23[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // 輪 3・輪 4 の XZ の最小の角 [m]
 	uint32_t meshRingCount = 0;                               // 描く輪の数（0 = 輪なし）
-	float meshRingPad[3] = { 0.0f, 0.0f, 0.0f };
+	// 海の範囲マップで波を弱めるときの、カスケードごとの有義波高 [m]（WaterSeaMapBinding の同名の値）
+	float seaMapCascadeWaveHeights[3] = { 0.0f, 0.0f, 0.0f };
 };
 
 // 全フィールドのオフセットを HLSL packing 規則から機械的に導出して検証する。
@@ -216,7 +217,7 @@ static constexpr Cb::Field kWaterFrameConstantsFields[] = {
     CB_FIELD(WaterFrameConstants, shoreMeshCellSize), CB_FIELD(WaterFrameConstants, tideHeight),
     CB_FIELD(WaterFrameConstants, seaMapOriginXZ), CB_FIELD(WaterFrameConstants, seaMapTexelsPerMeter),
     CB_FIELD(WaterFrameConstants, seaMapEnabled), CB_FIELD(WaterFrameConstants, seaMapResolution),
-    CB_FIELD(WaterFrameConstants, seaMapDepthOffset), CB_FIELD(WaterFrameConstants, seaMapInvWaveHeight),
+    CB_FIELD(WaterFrameConstants, seaMapDepthOffset), CB_FIELD(WaterFrameConstants, seaMapPad),
     CB_FIELD(WaterFrameConstants, foamResidueOriginsXZ), CB_FIELD(WaterFrameConstants, foamResidueInvSizes),
     CB_FIELD(WaterFrameConstants, foamResidueMeanCoverage), CB_FIELD(WaterFrameConstants, foamPatternTime),
     CB_FIELD(WaterFrameConstants, meshGridSizeXZ), CB_FIELD(WaterFrameConstants, shoreRunupTime),
@@ -228,7 +229,7 @@ static constexpr Cb::Field kWaterFrameConstantsFields[] = {
     CB_FIELD(WaterFrameConstants, objectFoamEnabled), CB_FIELD(WaterFrameConstants, objectFoamDriftOffsetXZ),
     CB_FIELD(WaterFrameConstants, objectFoamFlowTime), CB_FIELD(WaterFrameConstants, foamPatternMode),
     CB_FIELD(WaterFrameConstants, meshRingOriginsXZ01), CB_FIELD(WaterFrameConstants, meshRingOriginsXZ23),
-    CB_FIELD(WaterFrameConstants, meshRingCount), CB_FIELD(WaterFrameConstants, meshRingPad),
+    CB_FIELD(WaterFrameConstants, meshRingCount), CB_FIELD(WaterFrameConstants, seaMapCascadeWaveHeights),
 };
 CB_VERIFY_LAYOUT(WaterFrameConstants, kWaterFrameConstantsFields);
 CB_BIND_HLSL(WaterFrameConstants, kWaterFrameConstantsFields, "WaterFrameConstants");

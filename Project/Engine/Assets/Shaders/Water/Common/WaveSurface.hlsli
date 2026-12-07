@@ -13,16 +13,17 @@
 /// @param baseXZ         変位前の参照格子座標
 /// @param vertexSpacing  頂点の格子の間隔 [m]（ComputeFFTGeometryCascadeWeight）
 /// @param waveGroupPhase 波群エンベロープの位相のずれ [rad]
+/// @param cascadeScale   カスケードごとに変位へ掛ける倍率（x・y・z = カスケード 0・1・2）
 /// @details 各カスケードを回転格子系の UV で読み、水平の変位をワールドへ逆回転して足す
 float3 SampleFFTVertexDisplacement(
     Texture2DArray<float4> displacement, SamplerState wrapSampler,
-    float2 baseXZ, float vertexSpacing, float3 waveGroupPhase)
+    float2 baseXZ, float vertexSpacing, float3 waveGroupPhase, float3 cascadeScale)
 {
     float3 sum = float3(0.0f, 0.0f, 0.0f);
     [unroll]
     for (int ci = 0; ci < kFFTCascadeCount; ++ci)
     {
-        const float weight = ComputeFFTGeometryCascadeWeight(ci, vertexSpacing);
+        const float weight = ComputeFFTGeometryCascadeWeight(ci, vertexSpacing) * cascadeScale[ci];
         if (weight <= 0.0f)
         {
             continue;
@@ -33,6 +34,14 @@ float3 SampleFFTVertexDisplacement(
         sum += float3(horizontal.x, d.y, horizontal.y) * weight;
     }
     return sum * ComputeFFTWaveGroupEnvelope(baseXZ, waveGroupPhase);
+}
+
+/// @brief SampleFFTVertexDisplacement（どのカスケードも弱めない）
+float3 SampleFFTVertexDisplacement(
+    Texture2DArray<float4> displacement, SamplerState wrapSampler,
+    float2 baseXZ, float vertexSpacing, float3 waveGroupPhase)
+{
+    return SampleFFTVertexDisplacement(displacement, wrapSampler, baseXZ, vertexSpacing, waveGroupPhase, float3(1.0f, 1.0f, 1.0f));
 }
 
 /// @brief SampleFFTVertexDisplacement の高さだけ（静水面からの水面の上下 [m]）

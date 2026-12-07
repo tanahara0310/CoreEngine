@@ -49,12 +49,13 @@ namespace CoreEngine
             float swellSpreadExponent = 24.0f; ///< 指向の鋭さ（大きいほど一方向）
         };
 
-        /// @brief スペクトルの波の大きさ（風波とうねりのピーク波長と有義波高）
+        /// @brief スペクトルの波の大きさ（風波とうねりのピーク波長と有義波高・カスケードごとの有義波高）
         struct WaveSummary {
             float windSeaWavelength = 0.0f; ///< 風波のピーク波長 [m]
             float windSeaHeight = 0.0f;     ///< 風波の有義波高 Hs [m]
             float swellWavelength = 0.0f;   ///< うねりのピーク波長 [m]（うねりが無ければ 0）
             float swellHeight = 0.0f;       ///< うねりの有義波高 Hs [m]（うねりが無ければ 0）
+            std::array<float, kCascadeCount> cascadeHeight{}; ///< カスケードごとの有義波高 [m]（二乗和の平方根が風波とうねりを合わせた有義波高）
         };
 
         /// @brief 既定の設定を有効範囲へ整えて持つ

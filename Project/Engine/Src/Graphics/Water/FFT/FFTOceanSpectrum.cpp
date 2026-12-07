@@ -268,6 +268,9 @@ namespace CoreEngine
         waveSummary_.windSeaHeight = significantWaveHeight;
         waveSummary_.swellWavelength = swellWaveLength;
         waveSummary_.swellHeight = swellActive ? settings_.swellHeightMeters : 0.0f;
+        for (uint32_t c = 0; c < kCascadeCount; ++c) {
+            waveSummary_.cascadeHeight[c] = 4.0f * finalRmsHeight[c];
+        }
 
         Logger::GetInstance().Infof(
             LogCategory::Graphics,
@@ -304,6 +307,9 @@ namespace CoreEngine
         WaveSummary summary = waveSummary_;
         summary.windSeaHeight *= settings_.amplitudeScale;
         summary.swellHeight *= settings_.amplitudeScale;
+        for (float& height : summary.cascadeHeight) {
+            height *= settings_.amplitudeScale;
+        }
         return summary;
     }
 

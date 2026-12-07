@@ -89,7 +89,7 @@ WaterVSOutput main(VertexShaderInput input, uint instanceID : SV_InstanceID)
     {
         const float4 seaMapValue = SampleWaterSeaMap(
             gWaterSeaMap, restPos.xz, gSeaMapOriginXZ, gSeaMapTexelsPerMeter, gSeaMapResolution);
-        totalOffset *= ComputeWaterSeaMapWaveScale(seaMapValue, true, gSeaMapDepthOffset, gSeaMapInvWaveHeight);
+        totalOffset *= ComputeWaterSeaMapCascadeWaveScale(seaMapValue, true, gSeaMapDepthOffset, gSeaMapCascadeWaveHeights).x;
     }
 
     // 描かれる位置の波紋の高さ（粗い格子の間隔で表せる段だけ。RT の EvaluateDrawnSurfaceHeight と同じ式）

@@ -1,8 +1,6 @@
 #include "pch.h"
 #include "WaterSeaMapModule.h"
 
-#include <algorithm>
-
 #include "Graphics/Render/RenderDomainContext.h"
 #include "Graphics/Water/RayTracing/WaterSeaMapRayTracingManager.h"
 #include "Graphics/Water/Surface/WaterRenderResources.h"
@@ -11,11 +9,6 @@
 
 namespace CoreEngine
 {
-    namespace {
-        /// @brief 海の範囲マップで割る波の高さの下限 [m]
-        constexpr float kSeaMapMinWaveHeight = 0.05f;
-    }
-
     void WaterSeaMapModule::Capture(
         RenderDomainContext& domain, const WaterSettings& settings, const WaterWaveModel& drawnWaves,
         WaterSurfaceData& snapshot) const
@@ -30,7 +23,7 @@ namespace CoreEngine
             return;
         }
 
-        const float waveHeight = drawnWaves.ComputeSignificantWaveHeight(domain, snapshot);
+        const std::array<float, 3> cascadeWaveHeights = drawnWaves.ComputeCascadeWaveHeights(domain, snapshot);
         WaterSeaMapBinding& seaMap = snapshot.seaMap;
         seaMap.srvHeapIndex = view.srvHeapIndex;
         seaMap.resolution[0] = view.resolution[0];
@@ -39,7 +32,9 @@ namespace CoreEngine
         seaMap.originXZ[1] = view.originXZ[1];
         seaMap.texelsPerMeter = view.texelsPerMeter;
         seaMap.depthOffset = snapshot.waterHeight - view.waterHeight;
-        seaMap.invWaveHeight = 1.0f / (std::max)(waveHeight, kSeaMapMinWaveHeight);
+        for (size_t c = 0; c < cascadeWaveHeights.size(); ++c) {
+            seaMap.cascadeWaveHeights[c] = cascadeWaveHeights[c];
+        }
         seaMap.hasOpenSea = view.hasOpenSea ? 1u : 0u;
     }
 

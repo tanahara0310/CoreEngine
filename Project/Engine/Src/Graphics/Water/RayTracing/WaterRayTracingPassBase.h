@@ -85,7 +85,7 @@ namespace CoreEngine
             uint32_t seaMapSrvIndex = 0;
             uint32_t seaMapResolution[2] = { 0, 0 };
             float seaMapDepthOffset = 0.0f;
-            float seaMapInvWaveHeight = 0.0f;
+            float seaMapPad = 0.0f;
             // ---- 水の波紋の格子（WaterRippleBinding の同名の値）----
             float rippleOriginsXZ01[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
             float rippleOrigin2XZ[2] = { 0.0f, 0.0f };
@@ -102,7 +102,8 @@ namespace CoreEngine
             float ringOriginsXZ01[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; ///< 輪 1・輪 2 の XZ の最小の角 [m]
             float ringOriginsXZ23[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; ///< 輪 3・輪 4 の XZ の最小の角 [m]
             uint32_t ringDisplacementSrvIndex = 0;
-            float ringPad[3] = { 0.0f, 0.0f, 0.0f };
+            // ---- 海の範囲マップの続き（WaterSeaMapBinding の同名の値）----
+            float seaMapCascadeWaveHeights[3] = { 0.0f, 0.0f, 0.0f };
         };
 
         static_assert(sizeof(WaterSurfaceConstants) == 16 + 32 * kMaxWaterSurfaceWaveCount + 240,
@@ -123,7 +124,7 @@ namespace CoreEngine
             CB_FIELD(WaterSurfaceConstants, seaMapOriginXZ),
             CB_FIELD(WaterSurfaceConstants, seaMapTexelsPerMeter), CB_FIELD(WaterSurfaceConstants, seaMapSrvIndex),
             CB_FIELD(WaterSurfaceConstants, seaMapResolution), CB_FIELD(WaterSurfaceConstants, seaMapDepthOffset),
-            CB_FIELD(WaterSurfaceConstants, seaMapInvWaveHeight),
+            CB_FIELD(WaterSurfaceConstants, seaMapPad),
             CB_FIELD(WaterSurfaceConstants, rippleOriginsXZ01), CB_FIELD(WaterSurfaceConstants, rippleOrigin2XZ),
             CB_FIELD(WaterSurfaceConstants, rippleStrength), CB_FIELD(WaterSurfaceConstants, rippleSrvIndex),
             CB_FIELD(WaterSurfaceConstants, rippleInvSizes), CB_FIELD(WaterSurfaceConstants, rippleEnabled),
@@ -131,7 +132,7 @@ namespace CoreEngine
             CB_FIELD(WaterSurfaceConstants, coarseMeshDisplacementSrvIndex),
             CB_FIELD(WaterSurfaceConstants, coarseMeshVertexCount), CB_FIELD(WaterSurfaceConstants, ringCount),
             CB_FIELD(WaterSurfaceConstants, ringOriginsXZ01), CB_FIELD(WaterSurfaceConstants, ringOriginsXZ23),
-            CB_FIELD(WaterSurfaceConstants, ringDisplacementSrvIndex), CB_FIELD(WaterSurfaceConstants, ringPad),
+            CB_FIELD(WaterSurfaceConstants, ringDisplacementSrvIndex), CB_FIELD(WaterSurfaceConstants, seaMapCascadeWaveHeights),
         };
         CB_VERIFY_LAYOUT(WaterSurfaceConstants, kWaterSurfaceConstantsFields);
         CB_BIND_HLSL(WaterSurfaceConstants, kWaterSurfaceConstantsFields, "WaterSurfaceData");
