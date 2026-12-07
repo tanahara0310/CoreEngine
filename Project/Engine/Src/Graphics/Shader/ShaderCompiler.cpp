@@ -355,12 +355,11 @@ namespace CoreEngine
             LogLevel::INFO,
             LogCategory::Shader);
 
-        // 起動中はここが最大の滞留点。ローディング画面を刻んで
-        // 「応答なし」を避ける。起動シーケンス外では空判定 1 回で戻る。
+        // 起動中はコンパイルするシェーダの名前をローディング画面へ送る。
         // ワーカースレッドからの Tick は StartupProgress 側で捨てられる
         if (StartupProgress::IsActive()) {
             StartupProgress::Tick(
-                Logger::GetInstance().PathToUtf8(std::filesystem::path(resolvedPath).filename()).c_str());
+                ("シェーダ " + Logger::GetInstance().PathToUtf8(std::filesystem::path(resolvedPath).filename())).c_str());
         }
 
         // hlslファイルを読み込む

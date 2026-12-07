@@ -305,9 +305,9 @@ namespace CoreEngine
     {
         assert(dxCommon_ && textureManager_);
 
-        // モデルの読み込み（初回は変換も）は重いモデルで数百 ms かかる。起動中はローディング画面を刻む
+        // 起動中は読むモデルの名前をローディング画面へ送る
         if (StartupProgress::IsActive()) {
-            StartupProgress::Tick(filename.c_str());
+            StartupProgress::Tick(("モデル " + filename).c_str());
         }
 
         // 派生データの .cmesh（LOD の生成と GPU 向けの並べ替えを済ませた物）を読む

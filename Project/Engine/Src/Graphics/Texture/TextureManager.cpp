@@ -163,11 +163,11 @@ namespace CoreEngine
         Logger::GetInstance().Logf(LogLevel::INFO, LogCategory::Resource, "{}",
             std::format("Loading texture: {}", Logger::GetInstance().PathToUtf8(resolvedPath)));
 
-        // シーン構築ステップは 50 枚のテクスチャで数秒かかる。ローディング画面を刻む
+        // 起動中は読む画像の名前をローディング画面へ送る
         //（ワーカースレッドからの呼び出しは StartupProgress 側で無視される）
         if (StartupProgress::IsActive()) {
             StartupProgress::Tick(
-                Logger::GetInstance().PathToUtf8(resolvedPath.filename()).c_str());
+                ("画像 " + Logger::GetInstance().PathToUtf8(resolvedPath.filename())).c_str());
         }
 
         try {

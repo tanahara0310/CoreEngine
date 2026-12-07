@@ -72,6 +72,12 @@ namespace CoreEngine
         /// @brief ゲーム用のローディング画面のヒントを決めて保存する
         bool SetSplashTips(std::vector<std::string> tips);
 
+        /// @brief ゲーム用のローディング画面の字体の名前（SplashScreen::Font::id。空ならエンジンの既定）
+        const std::string& GetSplashFont() const { return splashFont_; }
+
+        /// @brief ゲーム用のローディング画面の字体を決めて保存する
+        bool SetSplashFont(std::string font);
+
         /// @brief シーンを切り替えるときのロード画面を描くコンピュートシェーダ（`Application/…` の綴り。空ならエンジンの既定）
         const std::string& GetLoadingScreenShader() const { return loadingScreenShader_; }
         /// @brief ロード画面のシェーダを決めて保存する（空でエンジンの既定へ戻す）
@@ -119,6 +125,7 @@ namespace CoreEngine
         std::string splashTitle_;
         std::string splashSubtitle_;
         std::vector<std::string> splashTips_;
+        std::string splashFont_;
         std::string loadingScreenShader_;
         std::vector<std::string> loadingScreenImages_;
         std::vector<ProjectPostEffectSettings> postEffects_;

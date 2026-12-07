@@ -7,6 +7,7 @@
 #include "Startup/StartupProgress.h"
 #include "Startup/SplashScreen.h"
 #include "Graphics/Asset/Derived/DerivedData.h"
+#include "Utility/Path/CookedPath.h"
 #include "Threading/ThreadBudget.h"
 #include "Utility/CommandLine/CommandLine.h"
 #include "Graphics/Shader/Cache/ShaderCacheStore.h"
@@ -36,10 +37,48 @@ namespace CoreEngine
         sequence.Add("ゲーム初期化", [this] { Initialize(); });
     }
 
+    namespace
+    {
+        /// @brief フォルダが無いか空か
+        bool IsMissingOrEmpty(const std::filesystem::path& directory)
+        {
+            std::error_code ec;
+            if (!std::filesystem::is_directory(directory, ec)) {
+                return true;
+            }
+            return std::filesystem::directory_iterator(directory, ec) == std::filesystem::directory_iterator{};
+        }
+
+        /// @brief この起動でシェーダのコンパイルや画像・モデルの変換をまとめて行うことになるか
+        /// @details クック済みのゲームは変換しない。シェーダのキャッシュが空なら全部コンパイルする。
+        ///          変換済みのデータが空でも、前回の起動の記録があれば変換するものが無いプロジェクトとみなす
+        bool IsFirstRun(const StartupSequence& sequence)
+        {
+            if (CookedPath::IsCookedBuild()) {
+                return false;
+            }
+            if (IsMissingOrEmpty(ProjectPaths::EngineIntermediate("ShaderCache"))) {
+                return true;
+            }
+            return IsMissingOrEmpty(ProjectPaths::Intermediate("DerivedData")) && !sequence.HasEstimates();
+        }
+
+        /// @brief ローディング画面に並べるステップの一覧を作る
+        std::vector<SplashScreen::Step> MakeSplashSteps(const StartupSequence& sequence)
+        {
+            std::vector<SplashScreen::Step> steps;
+            steps.reserve(sequence.GetTotalCount());
+            for (size_t i = 0; i < sequence.GetTotalCount(); ++i) {
+                steps.push_back(SplashScreen::Step{ sequence.GetStepLabel(i), sequence.GetStepPhase(i), sequence.GetEstimate(i) });
+            }
+            return steps;
+        }
+    }
+
     void Framework::RunStartupSequence(StartupSequence& sequence)
     {
-        // メインウィンドウはまだ非表示。この小さなウィンドウだけがメッセージを処理する
-        // エディタはエンジンの画面、書き出したゲームはゲームの題名の画面を出す
+        // メインウィンドウはまだ非表示。ローディング画面は別のスレッドが描き続ける
+        // エディタは起動ログ、書き出したゲームはゲームの題名と段階の画面を出す
 #ifdef CORE_EDITOR
         constexpr SplashScreen::Style kSplashStyle = SplashScreen::Style::Editor;
 #else
@@ -48,36 +87,42 @@ namespace CoreEngine
         SplashScreen splash;
         splash.Show(winApp_->GetInstance(), kSplashStyle);
 
-        // 前回の各ステップの時間で進捗を数える（記録が無ければステップの数で割る）
+        // 前回の各ステップの時間で進み具合と残り時間を出す（記録が無ければステップの数で割る）
         const std::filesystem::path timingsPath = ProjectPaths::Intermediate("StartupTimings.txt");
         sequence.LoadTimings(timingsPath);
+        splash.SetSteps(MakeSplashSteps(sequence), IsFirstRun(sequence));
 
-        // 1 ステップが長い処理（シェーダのコンパイルなど）の内側からも再描画とメッセージ処理を走らせる。
-        // 無いとステップ 1 つで 5 秒を超えた時点でローディング画面まで「応答なし」になる。
+        // 1 ステップが長い処理（シェーダのコンパイルなど）の内側から、細目と進み具合を画面へ渡す。
         // sink はローカルの splash を参照で掴むので、例外が飛んでも splash より先に必ず外す。
         struct SinkGuard {
             ~SinkGuard() { StartupProgress::ClearSink(); }
         } sinkGuard;
 
         StartupProgress::SetSink([&splash, &sequence](const char* detail) {
-            splash.SetDetail(detail ? detail : "");
-            splash.SetProgress(sequence.GetProgress());
-            splash.Pump();
+            if (detail) {
+                splash.SetDetail(detail);
+            }
+            splash.SetStepProgress(sequence.GetCurrentStepProgress());
             });
 
+        size_t shownStep = sequence.GetTotalCount();
         while (sequence.HasNext()) {
-            // 「これから実行するステップ」を先に表示してから走らせる
-            const std::string stepLabel = sequence.GetNextLabel();
-            splash.SetStatus(sequence.GetProgress(), stepLabel);
-            splash.Pump(true);
+            const size_t index = sequence.GetCompletedCount();
+            if (index != shownStep) {
+                // 前のステップの結果で決まる名前（サブシステム名など）を出し直してから始める
+                for (size_t i = index; i < sequence.GetTotalCount(); ++i) {
+                    splash.SetStepLabel(i, sequence.GetStepLabel(i));
+                }
+                splash.BeginStep(index);
+                shownStep = index;
+            }
 
             // 非表示のメインウィンドウにもメッセージを溜めない
             winApp_->ProcessMessage();
 
             // 起動時の例外はここで名前を残さないと何も分からないまま落ちる。
-            // 完走時のログ（[Startup] n/30）は Step の中で成功後に出るため、
-            // 失敗したステップだけがログに一切現れない状態になっていた。
-            // 握り潰さずに投げ直し、ダンプ出力は従来どおり CrashDump に任せる
+            // 握り潰さずに投げ直し、ダンプ出力は CrashDump に任せる
+            const std::string stepLabel = sequence.GetStepLabel(index);
             try {
                 sequence.Step();
             }
@@ -93,10 +138,15 @@ namespace CoreEngine
                 Logger::GetInstance().Flush();
                 throw;
             }
+
+            if (sequence.GetCompletedCount() > index) {
+                splash.EndStep(index, sequence.GetStepSeconds(index));
+            } else {
+                splash.SetStepProgress(sequence.GetCurrentStepProgress());
+            }
         }
 
-        splash.SetStatus(1.0f, "起動完了");
-        splash.Pump(true);
+        splash.Finish();
 
         // 各ステップの CPU 時間を残す。起動時間の回帰はこのログの差分で追う
         sequence.LogSummary();
@@ -194,6 +244,7 @@ namespace CoreEngine
             // ゲーム固有のアセット先読み。エンジン側の都合の良い位置
             //（ModelManager 生成直後・シェーダコンパイル前）へ差し込まれる
             [this](StartupSequence& s) { BuildPreloadTasks(s); });
+        sequence.BeginPhase(StartupPhase::Scene);
         BuildStartupTasks(sequence);   // ゲーム固有の初期化（派生クラスで実装）
 
         // 別スレッドで作っているレイトレの State Object（影と水面）を、窓を出す前に待つ

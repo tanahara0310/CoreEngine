@@ -397,10 +397,12 @@ namespace CoreEngine::Editor
         }
         // エディタだけで読むスクリプトのフォルダ
         const std::filesystem::path editorScripts = ProjectPaths::ProjectRoot() / "Application" / "Assets" / "Scripts" / "Editor";
+        // ローディング画面の字体のフォルダ（選んだ字体だけを後で写す）
+        const std::wstring splashFontFolder = MakeFileKey(ProjectPaths::Resolve(SplashScreen::kFontFolder));
         for (const FolderItem& folder : folders) {
             std::filesystem::recursive_directory_iterator it(folder.from, ec);
             for (; !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
-                if (it->is_directory(ec) && it->path() == editorScripts) {
+                if (it->is_directory(ec) && (it->path() == editorScripts || MakeFileKey(it->path()) == splashFontFolder)) {
                     it.disable_recursion_pending();
                     continue;
                 }
@@ -428,6 +430,13 @@ namespace CoreEngine::Editor
             if (const std::filesystem::path relative = ProjectPaths::MakeRelative(splashImage); !relative.empty()) {
                 splashCopy = destination / relative;
                 items.push_back({ splashImage, splashCopy });
+            }
+        }
+        for (const std::filesystem::path& font : SplashScreen::ResolveFontFiles(SplashScreen::ResolveFont())) {
+            std::error_code fontError;
+            if (const std::filesystem::path relative = ProjectPaths::MakeRelative(font);
+                !relative.empty() && std::filesystem::is_regular_file(font, fontError)) {
+                items.push_back({ font, destination / relative });
             }
         }
         std::vector<std::filesystem::path> meshes = MeshCooker::PlanTargets();
