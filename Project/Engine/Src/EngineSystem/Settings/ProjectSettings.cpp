@@ -21,6 +21,7 @@ namespace CoreEngine
         constexpr const char* kSplashTitleKey = "splashTitle";
         constexpr const char* kSplashSubtitleKey = "splashSubtitle";
         constexpr const char* kSplashTipsKey = "splashTips";
+        constexpr const char* kSplashFontKey = "splashFont";
         constexpr const char* kLoadingScreenShaderKey = "loadingScreenShader";
         constexpr const char* kLoadingScreenImagesKey = "loadingScreenImages";
         constexpr const char* kPostEffectsKey = "postEffects";
@@ -150,6 +151,7 @@ namespace CoreEngine
         visit(kSplashTitleKey, self.splashTitle_);
         visit(kSplashSubtitleKey, self.splashSubtitle_);
         visit(kSplashTipsKey, self.splashTips_);
+        visit(kSplashFontKey, self.splashFont_);
         visit(kLoadingScreenShaderKey, self.loadingScreenShader_);
         visit(kLoadingScreenImagesKey, self.loadingScreenImages_);
     }
@@ -220,6 +222,14 @@ namespace CoreEngine
     bool ProjectSettings::SetSplashTips(std::vector<std::string> tips)
     {
         if (!AssignIfChanged(splashTips_, std::move(tips))) {
+            return true;
+        }
+        return Save();
+    }
+
+    bool ProjectSettings::SetSplashFont(std::string font)
+    {
+        if (!AssignIfChanged(splashFont_, std::move(font))) {
             return true;
         }
         return Save();

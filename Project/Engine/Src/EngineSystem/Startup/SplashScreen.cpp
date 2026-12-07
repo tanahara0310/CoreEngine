@@ -46,6 +46,26 @@ namespace CoreEngine
         constexpr const wchar_t* kMonoFace = L"Consolas";
         constexpr const wchar_t* kSymbolFace = L"Segoe UI Symbol";
         constexpr const wchar_t* kNumberFace = L"Bahnschrift";
+        constexpr const wchar_t* kLogoFace = L"Michroma";
+
+        /// @brief 書き出したゲームの画面で選べる字体（先頭が既定）
+        constexpr SplashScreen::Font kGameFonts[] = {
+            { "ZenKakuGothicNew", "Zen Kaku Gothic New（既定）",
+              { "ZenKakuGothicNew-Medium.ttf", "ZenKakuGothicNew-Bold.ttf", nullptr },
+              L"Zen Kaku Gothic New Medium", FW_MEDIUM, L"Zen Kaku Gothic New", FW_BOLD, nullptr, 400, 0, 1 },
+            { "NotoSansJP", "Noto Sans JP",
+              { "NotoSansJP-VF.ttf", nullptr, nullptr },
+              L"Noto Sans JP", FW_NORMAL, L"Noto Sans JP", FW_BOLD, nullptr, 380, 0, 2 },
+            { "ShipporiMinchoB1", "しっぽり明朝 B1",
+              { "ShipporiMinchoB1-Medium.ttf", "ShipporiMinchoB1-Bold.ttf", nullptr },
+              L"Shippori Mincho B1 Medium", FW_MEDIUM, L"Shippori Mincho B1", FW_BOLD, nullptr, 400, 0, 3 },
+            { "Michroma", "Michroma ＋ Zen Kaku Gothic New",
+              { "ZenKakuGothicNew-Medium.ttf", "ZenKakuGothicNew-Bold.ttf", "Michroma-Regular.ttf" },
+              L"Zen Kaku Gothic New Medium", FW_MEDIUM, L"Zen Kaku Gothic New", FW_BOLD, kLogoFace, 400, 300, 2 },
+        };
+
+        // 字体のファイルを読めなかったときの題名の字の間（96 DPI 基準）
+        constexpr int32_t kFallbackTitleSpacing = 6;
 
         /// @brief フォントの番号（fonts_ の並び）
         enum FontId : size_t {
@@ -72,6 +92,9 @@ namespace CoreEngine
             kFontGameStage,
             kFontGameStageBold,
             kFontGamePercent,
+            kFontGameNote,
+            kFontGameTipLabel,
+            kFontGameTip,
             kFontCount,
         };
 
@@ -449,6 +472,54 @@ namespace CoreEngine
             return measured.right - measured.left;
         }
 
+        /// @brief 字体の字詰めの情報を当てずに 1 行の文字を描く（どの字も字体の送り幅と字間で並べる）
+        /// @param format DT_LEFT・DT_CENTER・DT_RIGHT と DT_TOP・DT_VCENTER・DT_BOTTOM、DT_END_ELLIPSIS を見る
+        void DrawPlainLine(HDC dc, const std::wstring& text, RECT rect, HFONT font, COLORREF color, UINT format)
+        {
+            SelectObject(dc, font);
+            SetTextColor(dc, color);
+            const int32_t width = rect.right - rect.left;
+            std::wstring shown = text;
+            SIZE size{};
+            GetTextExtentPoint32W(dc, shown.c_str(), static_cast<int>(shown.size()), &size);
+            if (size.cx > width && (format & DT_END_ELLIPSIS)) {
+                constexpr wchar_t kEllipsis = L'…';
+                SIZE ellipsis{};
+                GetTextExtentPoint32W(dc, &kEllipsis, 1, &ellipsis);
+                int fit = 0;
+                GetTextExtentExPointW(dc, text.c_str(), static_cast<int>(text.size()), (std::max)(0, width - static_cast<int32_t>(ellipsis.cx)),
+                    &fit, nullptr, &size);
+                if (fit > 0 && IS_HIGH_SURROGATE(text[static_cast<size_t>(fit) - 1])) {
+                    --fit;
+                }
+                shown = text.substr(0, static_cast<size_t>(fit)) + kEllipsis;
+                GetTextExtentPoint32W(dc, shown.c_str(), static_cast<int>(shown.size()), &size);
+            }
+
+            int32_t x = rect.left;
+            if (format & DT_RIGHT) {
+                x = rect.right - size.cx;
+            } else if (format & DT_CENTER) {
+                x = rect.left + (width - size.cx) / 2;
+            }
+            int32_t y = rect.top;
+            if (format & DT_VCENTER) {
+                y = rect.top + ((rect.bottom - rect.top) - size.cy) / 2;
+            } else if (format & DT_BOTTOM) {
+                y = rect.bottom - size.cy;
+            }
+            ExtTextOutW(dc, x, y, ETO_IGNORELANGUAGE | ETO_CLIPPED, &rect, shown.c_str(), static_cast<UINT>(shown.size()), nullptr);
+        }
+
+        /// @brief DrawPlainLine で描く 1 行の文字の幅（今選んでいる字間で）
+        int32_t MeasurePlainLine(HDC dc, const std::wstring& text, HFONT font)
+        {
+            SelectObject(dc, font);
+            SIZE size{};
+            GetTextExtentPoint32W(dc, text.c_str(), static_cast<int>(text.size()), &size);
+            return size.cx;
+        }
+
         /// @brief ステップと工程の時間（10 秒未満は小数 3 桁）
         std::wstring FormatSeconds(double seconds)
         {
@@ -494,6 +565,33 @@ namespace CoreEngine
         return std::filesystem::is_regular_file(fallback, ec) ? fallback : std::filesystem::path{};
     }
 
+    std::span<const SplashScreen::Font> SplashScreen::GetFonts()
+    {
+        return kGameFonts;
+    }
+
+    const SplashScreen::Font& SplashScreen::ResolveFont()
+    {
+        const std::string& configured = ProjectSettings::Get().GetSplashFont();
+        for (const Font& font : kGameFonts) {
+            if (configured == font.id) {
+                return font;
+            }
+        }
+        return kGameFonts[0];
+    }
+
+    std::vector<std::filesystem::path> SplashScreen::ResolveFontFiles(const Font& font)
+    {
+        std::vector<std::filesystem::path> paths;
+        for (const char* file : font.files) {
+            if (file) {
+                paths.push_back(ProjectPaths::Resolve(std::string(kFontFolder) + "/" + file));
+            }
+        }
+        return paths;
+    }
+
     SplashScreen::~SplashScreen()
     {
         Close();
@@ -529,6 +627,13 @@ namespace CoreEngine
         tipText_ = tips.empty() ? std::wstring{} : Utf8ToWide(tips[static_cast<size_t>(GetTickCount64() % tips.size())]);
         imagePath_ = ResolveImagePath();
         logoPath_ = ProjectPaths::Resolve(kLogoImage);
+        if (style == Style::Game) {
+            gameFont_ = &ResolveFont();
+            fontFiles_ = ResolveFontFiles(*gameFont_);
+        } else {
+            gameFont_ = nullptr;
+            fontFiles_ = { ProjectPaths::Resolve(std::string(kFontFolder) + "/" + kNumberFontFile) };
+        }
 
         const auto now = std::chrono::steady_clock::now();
         shownAt_ = now;
@@ -734,6 +839,8 @@ namespace CoreEngine
                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                 CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, face);
         };
+        // 同梱の字体を読めなければ Windows の字体で描く
+        const bool fontsLoaded = LoadFontFiles();
         fonts_.assign(kFontCount, nullptr);
         fonts_[kFontStripTitle] = font(130, FW_BOLD, kUiFace);
         fonts_[kFontStripSmall] = font(115, FW_NORMAL, kUiFace);
@@ -751,13 +858,35 @@ namespace CoreEngine
         fonts_[kFontMeta] = font(105, FW_NORMAL, kUiFace);
         fonts_[kFontTime] = font(110, FW_NORMAL, kMonoFace);
         fonts_[kFontDetail] = font(105, FW_NORMAL, kUiFace);
-        fonts_[kFontPercent] = font(170, FW_NORMAL, kNumberFace);
+        fonts_[kFontPercent] = fontsLoaded ? font(150, FW_NORMAL, kLogoFace) : font(170, FW_NORMAL, kNumberFace);
         fonts_[kFontFooter] = font(115, FW_NORMAL, kUiFace);
-        fonts_[kFontGameTitle] = font(400, FW_BOLD, kUiFace);
-        fonts_[kFontGameSubtitle] = font(130, FW_NORMAL, kUiFace);
-        fonts_[kFontGameStage] = font(125, FW_NORMAL, kUiFace);
-        fonts_[kFontGameStageBold] = font(125, FW_BOLD, kUiFace);
-        fonts_[kFontGamePercent] = font(130, FW_NORMAL, kNumberFace);
+        if (gameFont_ && fontsLoaded) {
+            const Font& game = *gameFont_;
+            // 英字だけの題名は英字用の字体で描く（日本語の字を持たない字体があるため）
+            const bool latinTitle = game.latinFace && std::all_of(titleText_.begin(), titleText_.end(),
+                [](wchar_t c) { return c < 0x80; });
+            fonts_[kFontGameTitle] = latinTitle ? font(game.latinTitleSize, FW_NORMAL, game.latinFace)
+                                                : font(game.titleSize, game.boldWeight, game.boldFace);
+            fonts_[kFontGameSubtitle] = font(130, game.regularWeight, game.regularFace);
+            fonts_[kFontGameStage] = font(125, game.regularWeight, game.regularFace);
+            fonts_[kFontGameStageBold] = font(125, game.boldWeight, game.boldFace);
+            fonts_[kFontGamePercent] = game.latinFace ? font(130, FW_NORMAL, game.latinFace)
+                                                      : font(130, game.regularWeight, game.regularFace);
+            fonts_[kFontGameNote] = font(120, game.regularWeight, game.regularFace);
+            fonts_[kFontGameTipLabel] = font(115, game.boldWeight, game.boldFace);
+            fonts_[kFontGameTip] = font(115, game.regularWeight, game.regularFace);
+            titleSpacing_ = game.titleSpacing;
+        } else {
+            fonts_[kFontGameTitle] = font(400, FW_BOLD, kUiFace);
+            fonts_[kFontGameSubtitle] = font(130, FW_NORMAL, kUiFace);
+            fonts_[kFontGameStage] = font(125, FW_NORMAL, kUiFace);
+            fonts_[kFontGameStageBold] = font(125, FW_BOLD, kUiFace);
+            fonts_[kFontGamePercent] = font(130, FW_NORMAL, kNumberFace);
+            fonts_[kFontGameNote] = font(115, FW_NORMAL, kUiFace);
+            fonts_[kFontGameTipLabel] = font(115, FW_BOLD, kUiFace);
+            fonts_[kFontGameTip] = font(115, FW_NORMAL, kUiFace);
+            titleSpacing_ = kFallbackTitleSpacing;
+        }
 
         BuildBackdrop();
 
@@ -1224,12 +1353,12 @@ namespace CoreEngine
         const int32_t right = S(kGameRight);
 
         // 題名と小見出し（字間を広げる）
-        SetTextCharacterExtra(dc, S(6));
-        DrawLine(dc, titleText_, RECT{ left, S(kGameTitleTop), right, S(kGameSubtitleTop) }, fonts_[kFontGameTitle], kGameTitleColor,
+        SetTextCharacterExtra(dc, S(titleSpacing_));
+        DrawPlainLine(dc, titleText_, RECT{ left, S(kGameTitleTop), right, S(kGameSubtitleTop) }, fonts_[kFontGameTitle], kGameTitleColor,
             DT_LEFT | DT_TOP | DT_END_ELLIPSIS);
         if (!subtitleText_.empty()) {
             SetTextCharacterExtra(dc, S(3));
-            DrawLine(dc, subtitleText_, RECT{ left + S(2), S(kGameSubtitleTop), right, S(kGameSubtitleTop + 20) }, fonts_[kFontGameSubtitle],
+            DrawPlainLine(dc, subtitleText_, RECT{ left + S(2), S(kGameSubtitleTop), right, S(kGameSubtitleTop + 20) }, fonts_[kFontGameSubtitle],
                 kGameSubtitleColor, DT_LEFT | DT_TOP | DT_END_ELLIPSIS);
         }
         SetTextCharacterExtra(dc, 0);
@@ -1239,7 +1368,7 @@ namespace CoreEngine
             const RECT line{ left, S(kGameNoteTop), right, S(kGameNoteTop + 20) };
             DrawLine(dc, L"\U0001F552", RECT{ left, line.top, left + S(20), line.bottom }, fonts_[kFontIcon], kGameAccentColor,
                 DT_LEFT | DT_VCENTER);
-            DrawLine(dc, kGameFirstRunText, RECT{ left + S(22), line.top, right, line.bottom }, fonts_[kFontNote], kGameNoteColor,
+            DrawPlainLine(dc, kGameFirstRunText, RECT{ left + S(22), line.top, right, line.bottom }, fonts_[kFontGameNote], kGameNoteColor,
                 DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS);
         }
 
@@ -1282,7 +1411,7 @@ namespace CoreEngine
                 name = L"グラフィックを最適化中";
             }
             SetTextCharacterExtra(dc, S(1));
-            DrawLine(dc, name, RECT{ stageLeft, S(kGameStageLabelTop), stageLeft + S(kGameStageWidth), S(kGameStageLabelTop + 20) },
+            DrawPlainLine(dc, name, RECT{ stageLeft, S(kGameStageLabelTop), stageLeft + S(kGameStageWidth), S(kGameStageLabelTop + 20) },
                 fonts_[now ? kFontGameStageBold : kFontGameStage],
                 done ? kGameStageDoneColor : (now ? kGameStageNowColor : kGameStageTodoColor), DT_LEFT | DT_TOP | DT_END_ELLIPSIS);
             SetTextCharacterExtra(dc, 0);
@@ -1292,13 +1421,26 @@ namespace CoreEngine
         const RECT footer{ left, S(kGameFooterTop), right, S(kGameFooterBottom) };
         if (!tipText_.empty()) {
             const std::wstring tipLabel = L"ヒント";
-            DrawLine(dc, tipLabel, footer, fonts_[kFontNoteBold], kGameAccentColor, DT_LEFT | DT_VCENTER);
-            const int32_t tipLeft = left + MeasureLine(dc, tipLabel, fonts_[kFontNoteBold]) + S(10);
-            DrawLine(dc, tipText_, RECT{ tipLeft, footer.top, right - S(80), footer.bottom }, fonts_[kFontNote], kGameTipColor,
+            DrawPlainLine(dc, tipLabel, footer, fonts_[kFontGameTipLabel], kGameAccentColor, DT_LEFT | DT_VCENTER);
+            const int32_t tipLeft = left + MeasurePlainLine(dc, tipLabel, fonts_[kFontGameTipLabel]) + S(10);
+            DrawPlainLine(dc, tipText_, RECT{ tipLeft, footer.top, right - S(80), footer.bottom }, fonts_[kFontGameTip], kGameTipColor,
                 DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS);
         }
-        DrawLine(dc, std::format(L"{}%", static_cast<int32_t>(progress * 100.0f + 0.5f)), footer, fonts_[kFontGamePercent], kGameTitleColor,
+        DrawPlainLine(dc, std::format(L"{}%", static_cast<int32_t>(progress * 100.0f + 0.5f)), footer, fonts_[kFontGamePercent], kGameTitleColor,
             DT_RIGHT | DT_VCENTER);
+    }
+
+    bool SplashScreen::LoadFontFiles()
+    {
+        bool loadedAll = !fontFiles_.empty();
+        for (const std::filesystem::path& file : fontFiles_) {
+            if (AddFontResourceExW(file.c_str(), FR_PRIVATE, nullptr) > 0) {
+                loadedFontFiles_.push_back(file);
+            } else {
+                loadedAll = false;
+            }
+        }
+        return loadedAll;
     }
 
     void SplashScreen::DestroyResources()
@@ -1310,6 +1452,10 @@ namespace CoreEngine
             }
         }
         fonts_.clear();
+        for (const std::filesystem::path& file : loadedFontFiles_) {
+            RemoveFontResourceExW(file.c_str(), FR_PRIVATE, nullptr);
+        }
+        loadedFontFiles_.clear();
         if (backDC_) {
             if (backOld_) {
                 SelectObject(backDC_, backOld_);

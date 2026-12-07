@@ -1,11 +1,13 @@
 #pragma once
 #include <Windows.h>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <future>
 #include <mutex>
+#include <span>
 #include <string>
 #include <thread>
 #include <vector>
@@ -32,8 +34,29 @@ namespace CoreEngine
             double estimateSeconds = 0.0;                ///< 前回の時間（記録が無ければ 0）
         };
 
+        /// @brief 書き出したゲームの画面に使う字体の組（字体のファイルはエンジンに同梱する）
+        struct Font {
+            const char* id;                    ///< Project.json の splashFont に書く名前
+            const char* label;                 ///< 設定の欄に出す名前（UTF-8）
+            std::array<const char*, 3> files;  ///< kFontFolder に置いたファイル（使わない枠は nullptr）
+            const wchar_t* regularFace;        ///< 本文の字体の名前
+            int32_t regularWeight;
+            const wchar_t* boldFace;           ///< 題名と太字の字体の名前
+            int32_t boldWeight;
+            const wchar_t* latinFace;          ///< 英字だけの題名と割合に使う字体（nullptr なら本文と同じ字体）
+            int32_t titleSize;                 ///< 題名の字の大きさ（96 DPI のときの 0.1px 単位）
+            int32_t latinTitleSize;            ///< latinFace で描く題名の字の大きさ
+            int32_t titleSpacing;              ///< 題名の字の間（96 DPI のときの px）
+        };
+
         /// @brief エンジンの既定の画像
         static constexpr const char* kDefaultImage = "Engine/Assets/Textures/Splash/DefaultSplash.jpg";
+
+        /// @brief ローディング画面の字体のファイルを置くフォルダ
+        static constexpr const char* kFontFolder = "Engine/Assets/Font/Splash";
+
+        /// @brief エディタ用の画面の割合に使う字体のファイル（エンジンのロゴと同じ字体）
+        static constexpr const char* kNumberFontFile = "Michroma-Regular.ttf";
 
         /// @brief エディタ用の画面に出すエンジンのロゴ（透過 PNG）
         static constexpr const char* kLogoImage = "Engine/Assets/Textures/Logo/CoreEngineLogo.png";
@@ -41,6 +64,15 @@ namespace CoreEngine
         /// @brief 背景に敷く画像のパス
         /// @return プロジェクトの指定 → エンジンの既定の順で、ファイルがある方。どちらも無ければ空
         static std::filesystem::path ResolveImagePath();
+
+        /// @brief 書き出したゲームの画面で選べる字体（先頭が既定）
+        static std::span<const Font> GetFonts();
+
+        /// @brief プロジェクト設定で選んだ字体（空や知らない名前なら既定）
+        static const Font& ResolveFont();
+
+        /// @brief 字体が使うファイルのパス
+        static std::vector<std::filesystem::path> ResolveFontFiles(const Font& font);
 
         SplashScreen() = default;
         ~SplashScreen();
@@ -136,6 +168,10 @@ namespace CoreEngine
         /// @brief 裏の画面に縁取りつきの丸を描く（縁はなめらかにする）
         void DrawDot(float centerX, float centerY, float radius, float ring, COLORREF ringColor, COLORREF fillColor, float alpha);
 
+        /// @brief fontFiles_ をこのプロセスだけで使える字体として読み込む
+        /// @return 全部読めたら true
+        bool LoadFontFiles();
+
         void Repaint();
         void DestroyResources();
 
@@ -157,6 +193,8 @@ namespace CoreEngine
         HGDIOBJ backOld_ = nullptr;
         bool hasLogo_ = false;
         std::vector<HFONT> fonts_;
+        std::vector<std::filesystem::path> loadedFontFiles_;
+        int32_t titleSpacing_ = 0;
         float shownProgress_ = 0.0f;
         int32_t width_ = 0;
         int32_t height_ = 0;
@@ -170,6 +208,8 @@ namespace CoreEngine
         std::wstring tipText_;
         std::filesystem::path imagePath_;
         std::filesystem::path logoPath_;
+        std::vector<std::filesystem::path> fontFiles_;
+        const Font* gameFont_ = nullptr;
         std::chrono::steady_clock::time_point shownAt_{};
 
         // 起動の手順のスレッドが書き、描画のスレッドが読む

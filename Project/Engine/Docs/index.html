@@ -3556,15 +3556,29 @@ kbd {
       <tr><td><span class="ui">題名</span></td><td>ゲームの画面に大きく出す文字。空ならプロジェクト名</td><td><code>splashTitle</code></td></tr>
       <tr><td><span class="ui">小見出し</span></td><td>題名の下に小さく出す 1 行。空なら出さない</td><td><code>splashSubtitle</code></td></tr>
       <tr><td><span class="ui">ヒント</span></td><td>1 行に 1 つ書く。起動のたびにどれか 1 つが左下に出る。空なら出さない</td><td><code>splashTips</code></td></tr>
+      <tr><td><span class="ui">字体</span></td><td>ゲームの画面の文字の字体。Zen Kaku Gothic New（既定）・Noto Sans JP・しっぽり明朝 B1・Michroma ＋ Zen Kaku Gothic New から選ぶ。書き出したゲームには選んだ字体のファイルだけが入る</td><td><code>splashFont</code></td></tr>
     </tbody>
   </table>
   </div>
   <ol class="steps">
     <li><strong>写真を置く</strong>プロジェクトの <span class="path">Application/Assets</span> の下に PNG か JPEG を置きます。16:9（1920 × 1080 など）ならそのまま収まり、ほかの比率は中央を切り抜きます。</li>
-    <li><strong>選ぶ・書く</strong><span class="ui">ローディング画面の画像</span> で写真を選び、ゲームの画面に出す題名・小見出し・ヒントを書きます。</li>
+    <li><strong>選ぶ・書く</strong><span class="ui">ローディング画面の画像</span> で写真を選び、ゲームの画面に出す題名・小見出し・ヒントを書いて、<span class="ui">字体</span> を選びます。</li>
     <li><strong>試す</strong><span class="ui">エディタの画面を試す</span>・<span class="ui">ゲームの画面を試す</span> を押すと、今の設定の画面が見本のステップで 4 秒ほど進みます（そのあいだエディタは止まります）。起動し直さずに見た目を確かめられます。隣の <span class="ui">初回の起動として出す</span> に印を付けると、初回の警告が出て残り時間は出ない画面になります。</li>
   </ol>
   <p>エンジンの既定の写真は <span class="path">Engine/Assets/Textures/Splash/DefaultSplash.jpg</span> です。このファイルを置き換えると、写真を選んでいないすべてのプロジェクトの写真が変わります。指定した写真が見つからないときも既定の写真を使います。エディタの画面のロゴは <span class="path">Engine/Assets/Textures/Logo/CoreEngineLogo.png</span> です（読めないときは CoreEngine の文字を出します）。</p>
+  <p>ゲームの画面の字体は <span class="path">Engine/Assets/Font/Splash</span> の字体のファイル（どれも SIL Open Font License 1.1）を、ローディング画面のあいだだけ読み込んで使います。Windows に字体を入れる必要はありません。Project.json の <code>splashFont</code> には次のどれかを書きます。省いたときと、知らない名前のときは Zen Kaku Gothic New です。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th><code>splashFont</code></th><th>字体</th><th>書き出したゲームに入る大きさ</th></tr></thead>
+    <tbody>
+      <tr><td><code>ZenKakuGothicNew</code></td><td>Zen Kaku Gothic New（角ゴシック）。既定</td><td>約 4.6MB</td></tr>
+      <tr><td><code>NotoSansJP</code></td><td>Noto Sans JP（ゴシック）</td><td>約 9.6MB</td></tr>
+      <tr><td><code>ShipporiMinchoB1</code></td><td>しっぽり明朝 B1（明朝）</td><td>約 30MB</td></tr>
+      <tr><td><code>Michroma</code></td><td>英字だけの題名と ％ は Michroma（エンジンのロゴの字体）、ほかは Zen Kaku Gothic New</td><td>約 4.7MB</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>文字の間は字体の詰めの情報を使わず、どの字も同じ幅で並べます。エディタの画面の ％ はいつも Michroma です。字体のファイルを読めないときは、Windows の Yu Gothic UI と Bahnschrift で出します。</p>
   <p>進み具合と残りの時間は、前回の起動で各ステップにかかった時間から出します（記録は <span class="path">Intermediate/StartupTimings.txt</span>）。エディタの起動ログの上には「前回の起動は 5.4 秒。この記録から残り時間を出しています」のように前回の合計が出ます。記録の無い初めての起動と、ステップの数が変わったあとの 1 回は、済んだステップの数で割った進み方になり、残りの時間は出ません。初回の警告を出す起動も、前回の時間があてにならないので残りの時間は出しません。</p>
 
   <h2 id="settings-loading-screen">シーンを切り替えるときのロード画面</h2>
@@ -3794,6 +3808,7 @@ kbd {
   <p>書き出す先の根に <span class="path">THIRD_PARTY_NOTICES.txt</span> を作ります。ゲームの exe と <span class="path">Binaries/</span> の DLL に入っている外部ライブラリ（assimp・DirectXTex・spdlog・SDL3・DirectX Shader Compiler など）の名前・版・取得元と、ライセンスの本文を並べたファイルです。MIT や BSD のライセンスは、ライブラリを組み込んだ物を配るときに、この表記を一緒に付けることを求めています。ゲームを配るときは、このファイルを消さずにフォルダごと渡してください。</p>
   <ul>
     <li>中身は外部ライブラリの一覧 <span class="path">Project/Externals/ThirdParty.json</span> のうち、<code>inGame</code> が <code>true</code> のものから作ります（<a href="#setup-externals">外部ライブラリ</a>）。エディタだけで使うもの（Dear ImGui・imnodes・ImGuizmo・ImPlot・Live++・PIX・Tracy）は入りません。</li>
+    <li>エンジンに入っている字体（Zen Kaku Gothic New・Noto Sans JP・しっぽり明朝 B1・Michroma）は、ローディング画面の字体に選んだものの表記だけが入ります（<a href="#settings-splash">起動中のローディング画面</a>）。字体のファイルも、選んだものだけを書き出します。</li>
     <li>一覧を読めないときや、一覧に書いたライセンスのファイルが無いときは、書き出す先を消す前に書き出しを止め、窓に訳を出します。</li>
     <li>書き出すたびに作り直すので、このファイルに書き足しても次の書き出しで消えます。フォントや画像など素材の作者が表記を求めているときは、ゲームの中のクレジットか別のファイルに書いてください。</li>
   </ul>
@@ -13073,7 +13088,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <table>
     <thead><tr><th>ファイル</th><th>中身</th></tr></thead>
     <tbody>
-      <tr><td><span class="path">Project.json</span></td><td>プロジェクト名（<code>name</code>）・起動シーン（<code>initialScene</code>）・ローディング画面の写真（<code>splashImage</code>。省くとエンジンの既定）・ゲームの画面の題名（<code>splashTitle</code>。省くとプロジェクト名）・小見出し（<code>splashSubtitle</code>）・ヒント（<code>splashTips</code>）。<a href="#settings-splash">起動中のローディング画面</a>。シーンを切り替えるときのロード画面のシェーダ（<code>loadingScreenShader</code>。省くとエンジンの既定）と画像（<code>loadingScreenImages</code>）。<a href="#settings-loading-screen">シーンを切り替えるときのロード画面</a>。自分のポストエフェクトの並び（<code>postEffects</code>）。<a href="#pe-project">プロジェクトのポストエフェクト</a>。引数なしの <code>Scene::ChangeScene</code> の遷移（<code>defaultTransition</code>）。<a href="#scenes-transition">遷移を指定する</a>。ゲームの書き出しに入れないシーン（<code>exportExcludedScenes</code>）。<a href="#export-scenes">書き出すシーンを選ぶ</a></td></tr>
+      <tr><td><span class="path">Project.json</span></td><td>プロジェクト名（<code>name</code>）・起動シーン（<code>initialScene</code>）・ローディング画面の写真（<code>splashImage</code>。省くとエンジンの既定）・ゲームの画面の題名（<code>splashTitle</code>。省くとプロジェクト名）・小見出し（<code>splashSubtitle</code>）・ヒント（<code>splashTips</code>）・字体（<code>splashFont</code>。省くと Zen Kaku Gothic New）。<a href="#settings-splash">起動中のローディング画面</a>。シーンを切り替えるときのロード画面のシェーダ（<code>loadingScreenShader</code>。省くとエンジンの既定）と画像（<code>loadingScreenImages</code>）。<a href="#settings-loading-screen">シーンを切り替えるときのロード画面</a>。自分のポストエフェクトの並び（<code>postEffects</code>）。<a href="#pe-project">プロジェクトのポストエフェクト</a>。引数なしの <code>Scene::ChangeScene</code> の遷移（<code>defaultTransition</code>）。<a href="#scenes-transition">遷移を指定する</a>。ゲームの書き出しに入れないシーン（<code>exportExcludedScenes</code>）。<a href="#export-scenes">書き出すシーンを選ぶ</a></td></tr>
       <tr><td><span class="path">Layers.json</span></td><td>レイヤーの名前の並び。先頭は必ず <code>Default</code>、最大 32 個。並びの番号がスクリプトの <code>CollisionLayer</code> の値になる</td></tr>
       <tr><td><span class="path">Tags.json</span></td><td>タグの名前の並び。先頭は必ず <code>Untagged</code>。無ければ <code>Untagged</code>・<code>Player</code> の 2 つ。<a href="#script-tags">タグで見分ける</a></td></tr>
       <tr><td><span class="path">InputActions.json</span></td><td>入力アクション（<code>id</code>・<code>display</code>・<code>context</code>・<code>defaults</code>）。<a href="#editor-settings-keyconfig">書き方</a></td></tr>
@@ -13209,6 +13224,8 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
     <li><strong>エディタの起動ログ</strong>：左に写真の帯（プロジェクト名・今の工程・ロゴと版）、右に起動ログを出します。起動のステップを 7 つの工程（準備・GPU・シェーダ・アセット・描画の準備・システム・シーン）にまとめ、済んだ工程は 1 行に畳んで時間を出し、今の工程だけ中のステップを開きます。今のステップの下に細目（「シェーダ Water.PS.hlsl」「画像 Ground.png」「事前コンパイル 67 / 140 本」など）を出し、1 秒以上かかった工程とステップは時間を金色にします。下には進み具合の線・％・経過の時間・残りの時間（前回の起動の記録から）を出します。</li>
     <li><strong>ゲームの画面</strong>：書き出したゲームの画面は、題名の下に 4 つの段階（起動の準備・グラフィック・データの読み込み・ワールドの構築）の点と、進み具合の線を出すようにしました。済んだ段階の点は金色に塗り、今の段階の点は明るさがゆっくり変わります。「読み込み中」の文字と下端の線はなくなりました。</li>
     <li><strong>初回の起動の警告</strong>：シェーダーのキャッシュが空のとき、または変換済みの画像とモデルが空で前回の起動の記録も無いときは、エディタに「初回の起動　シェーダのコンパイルと画像・モデルの変換で数分かかることがあります」、ゲームに「はじめての起動のため、準備に少し時間がかかります。次回からはすぐに始まります」を出します。書き出しのときに画像とシェーダーを変換しておくゲームでは出ません。</li>
+    <li><strong>ゲームの画面の字体</strong>：Zen Kaku Gothic New・Noto Sans JP・しっぽり明朝 B1・Michroma の 4 つの字体をエンジンに入れ（<span class="path">Engine/Assets/Font/Splash</span>）、ゲームの画面の文字を Windows の Yu Gothic UI から Zen Kaku Gothic New に替えました。Project Settings ▸ Startup の <span class="ui">字体</span>（Project.json の <code>splashFont</code>）で替えられます。書き出したゲームには、選んだ字体のファイルとそのライセンスの表記だけが入ります。文字の間は字体の詰めの情報を使わずに等しく並べます。</li>
+    <li><strong>エディタの ％</strong>：エディタの画面の ％ を Bahnschrift から Michroma に替えました。</li>
     <li><strong>試す</strong>：Project Settings ▸ Startup の <span class="ui">エディタの画面を試す</span>・<span class="ui">ゲームの画面を試す</span> は、見本のステップを順に進める画面を出します。<span class="ui">初回の起動として出す</span> に印を付けると、初回の警告の画面を試せます。</li>
     <li><strong>C++ で起動のステップを足すとき</strong>：<code>StartupSequence::BeginPhase</code> で、それより後に積むステップの工程を決めます。ゲームの <code>BuildStartupTasks</code> で積んだステップは「シーン」の工程に入ります。</li>
   </ul>

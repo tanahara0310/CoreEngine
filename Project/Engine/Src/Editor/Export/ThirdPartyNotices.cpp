@@ -3,13 +3,16 @@
 
 #ifdef CORE_EDITOR
 
+#include "EngineSystem/Startup/SplashScreen.h"
 #include "Utility/JsonManager/JsonManager.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string_view>
 
 namespace CoreEngine::Editor
 {
@@ -82,8 +85,15 @@ namespace CoreEngine::Editor
             "This software uses the following third-party software.\r\n"
             "このソフトウェアは次の外部のソフトウェアを使っています。\r\n"
             "\r\n";
+        const std::string_view splashFont = SplashScreen::ResolveFont().id;
         for (const json& library : *libraries) {
             if (!library.is_object() || !library.value("inGame", false)) {
+                continue;
+            }
+            // ローディング画面の字体は、選んだ字体が使うものだけを載せる
+            if (const auto fonts = library.find("splashFonts"); fonts != library.end() && fonts->is_array()
+                && std::none_of(fonts->begin(), fonts->end(),
+                    [splashFont](const json& id) { return id.is_string() && id.get<std::string>() == splashFont; })) {
                 continue;
             }
             const std::string name = StringField(library, "name");

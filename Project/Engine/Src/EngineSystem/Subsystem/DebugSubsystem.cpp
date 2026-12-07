@@ -317,6 +317,19 @@ namespace CoreEngine
                 settings.SetSplashTips(std::move(lines));
             }
             UI::Hint("題名を空にするとプロジェクト名を出します。ヒントは 1 行に 1 つ書くと、起動のたびにどれか 1 つが出ます。");
+
+            const SplashScreen::Font& currentFont = SplashScreen::ResolveFont();
+            if (ImGui::BeginCombo("字体", currentFont.label)) {
+                for (const SplashScreen::Font& font : SplashScreen::GetFonts()) {
+                    if (ImGui::Selectable(font.label, &font == &currentFont)) {
+                        settings.SetSplashFont(font.id);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            UI::Hint("題名・小見出し・段階の名前・ヒントの字です。選んだ字体のファイルだけが書き出したゲームに入ります"
+                     "（Zen Kaku Gothic New は約 4.6MB、Noto Sans JP は約 9.6MB、しっぽり明朝 B1 は約 30MB）。"
+                     "Michroma は英字だけの題名と割合に使い、日本語は Zen Kaku Gothic New で描きます。");
         }
 
         /// @brief ローディング画面を今の設定で数秒だけ出す（見本のステップを順に進める。そのあいだエディタは止まる）

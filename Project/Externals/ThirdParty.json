@@ -1,5 +1,5 @@
 {
-  "about": "エンジンが使う外部ライブラリの一覧。licenseFiles はこのフォルダ（Project/Externals）からの相対パス。inGame が true のものは、書き出したゲームの THIRD_PARTY_NOTICES.txt に名前・版・取得元・ライセンスの本文が入る。ライブラリを足す・更新するときはここも直す。",
+  "about": "エンジンが使う外部ライブラリの一覧。licenseFiles はこのフォルダ（Project/Externals）からの相対パス。inGame が true のものは、書き出したゲームの THIRD_PARTY_NOTICES.txt に名前・版・取得元・ライセンスの本文が入る。splashFonts がある字体は、ゲームのローディング画面の字体（Project.json の splashFont）にその名前を選んだときだけ入る。ライブラリを足す・更新するときはここも直す。",
   "libraries": [
     {
       "name": "AngelScript",
@@ -243,6 +243,46 @@
       "licenseFiles": [ "../packages/WinPixEventRuntime.1.0.240308001/license.txt" ],
       "inGame": false,
       "usage": "PIX のマーカー（Debug と Development のみ）"
+    },
+    {
+      "name": "Zen Kaku Gothic New",
+      "version": "1.002",
+      "source": "https://github.com/google/fonts/tree/main/ofl/zenkakugothicnew",
+      "license": "SIL Open Font License 1.1",
+      "licenseFiles": [ "ThirdPartyLicenses/ZenKakuGothicNew/OFL.txt" ],
+      "inGame": true,
+      "splashFonts": [ "ZenKakuGothicNew", "Michroma" ],
+      "usage": "ローディング画面の字体（Engine/Assets/Font/Splash）"
+    },
+    {
+      "name": "Noto Sans JP",
+      "version": "2.004",
+      "source": "https://github.com/google/fonts/tree/main/ofl/notosansjp",
+      "license": "SIL Open Font License 1.1",
+      "licenseFiles": [ "ThirdPartyLicenses/NotoSansJP/OFL.txt" ],
+      "inGame": true,
+      "splashFonts": [ "NotoSansJP" ],
+      "usage": "ローディング画面の字体（Engine/Assets/Font/Splash）"
+    },
+    {
+      "name": "Shippori Mincho B1",
+      "version": "3.110",
+      "source": "https://github.com/google/fonts/tree/main/ofl/shipporiminchob1",
+      "license": "SIL Open Font License 1.1",
+      "licenseFiles": [ "ThirdPartyLicenses/ShipporiMinchoB1/OFL.txt" ],
+      "inGame": true,
+      "splashFonts": [ "ShipporiMinchoB1" ],
+      "usage": "ローディング画面の字体（Engine/Assets/Font/Splash）"
+    },
+    {
+      "name": "Michroma",
+      "version": "1.100",
+      "source": "https://github.com/google/fonts/tree/main/ofl/michroma",
+      "license": "SIL Open Font License 1.1",
+      "licenseFiles": [ "ThirdPartyLicenses/Michroma/OFL.txt" ],
+      "inGame": true,
+      "splashFonts": [ "Michroma" ],
+      "usage": "ローディング画面の英字の題名と割合の字体（Engine/Assets/Font/Splash。エディタの画面の割合にも使う）"
     }
   ]
 }
