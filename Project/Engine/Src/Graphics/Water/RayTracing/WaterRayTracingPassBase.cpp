@@ -276,7 +276,9 @@ namespace CoreEngine
         surfaceConstants.seaMapTexelsPerMeter = seaMap.texelsPerMeter;
         surfaceConstants.seaMapSrvIndex = seaMap.srvHeapIndex;
         surfaceConstants.seaMapDepthOffset = seaMap.depthOffset;
-        surfaceConstants.seaMapInvWaveHeight = seaMap.invWaveHeight;
+        for (int c = 0; c < 3; ++c) {
+            surfaceConstants.seaMapCascadeWaveHeights[c] = seaMap.cascadeWaveHeights[c];
+        }
         const WaterRippleBinding& ripple = surfaceData.ripple;
         surfaceConstants.rippleOriginsXZ01[0] = ripple.originsXZ[0][0];
         surfaceConstants.rippleOriginsXZ01[1] = ripple.originsXZ[0][1];

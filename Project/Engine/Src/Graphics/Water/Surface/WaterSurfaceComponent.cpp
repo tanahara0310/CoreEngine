@@ -289,7 +289,9 @@ namespace CoreEngine
         }
         frameCB_.seaMapTexelsPerMeter = seaMap.texelsPerMeter;
         frameCB_.seaMapDepthOffset = seaMap.depthOffset;
-        frameCB_.seaMapInvWaveHeight = seaMap.invWaveHeight;
+        for (int c = 0; c < 3; ++c) {
+            frameCB_.seaMapCascadeWaveHeights[c] = seaMap.cascadeWaveHeights[c];
+        }
         frameCB_.shoreWaveHeight = (frameCB_.seaMapEnabled != 0) ? binding.shoreWaveHeight : 0.0f;
 
         // 水の波紋

@@ -55,7 +55,7 @@ cbuffer WaterSurfaceData : register(b1)
     uint gSurfaceSeaMapSrvIndex;           // 地図の SRV のヒープの中の番号
     uint2 gSurfaceSeaMapResolution;        // 地図の X・Z のテクセル数（0 なら地図なし）
     float gSurfaceSeaMapDepthOffset;       // 今の水面の高さ − 測ったときの水面の高さ [m]
-    float gSurfaceSeaMapInvWaveHeight;     // 波の高さ（有義波高）の逆数 [1/m]
+    float gSurfaceSeaMapPad;
     // 水の波紋の格子（WaterRippleGrid.hlsli。面はシェーダー可視ヒープから番号で引く）
     float4 gSurfaceRippleOriginsXZ01;      // 段 0・段 1 の XZ の最小の角 [m]（xy = 段 0・zw = 段 1）
     float2 gSurfaceRippleOrigin2XZ;        // 段 2 の XZ の最小の角 [m]
@@ -72,7 +72,8 @@ cbuffer WaterSurfaceData : register(b1)
     float4 gSurfaceRingOriginsXZ01;        // 輪 1・輪 2 の XZ の最小の角 [m]
     float4 gSurfaceRingOriginsXZ23;        // 輪 3・輪 4 の XZ の最小の角 [m]
     uint gSurfaceRingDisplacementSrvIndex; // 輪の頂点の変位（WaterRingMeshDisplacement.CS。スライス k − 1 が輪 k）の SRV のヒープの中の番号
-    float3 gSurfaceRingPad;
+    // 海の範囲マップで波を弱めるときの、カスケードごとの有義波高 [m]（x = カスケード 0 の長い波・z = カスケード 2 の短い波。Gerstner は x だけ）
+    float3 gSurfaceSeaMapCascadeWaveHeights;
 };
 
 static const uint kWaterSurfaceModelTypeGerstner = 0;
@@ -114,18 +115,19 @@ float ProjectFootprintOntoSurface(
     return perpendicularWidth / max(abs(dot(rayDirection, surfaceNormal)), 0.05f);
 }
 
-/// @brief 海の範囲マップから、波の変位に掛ける倍率を返す（地図が無ければ 1）
+/// @brief 海の範囲マップから、波の変位にカスケードごとに掛ける倍率を返す（地図が無ければ 1）
 /// @param conservative true なら粗い格子用の値を使う
-float EvaluateSurfaceSeaMapWaveScale(float2 worldXZ, bool conservative)
+float3 EvaluateSurfaceSeaMapWaveScale(float2 worldXZ, bool conservative)
 {
     if (gSurfaceSeaMapResolution.x == 0)
     {
-        return 1.0f;
+        return float3(1.0f, 1.0f, 1.0f);
     }
     Texture2D<float4> seaMap = ResourceDescriptorHeap[gSurfaceSeaMapSrvIndex];
     const float4 value = SampleWaterSeaMap(
         seaMap, worldXZ, gSurfaceSeaMapOriginXZ, gSurfaceSeaMapTexelsPerMeter, gSurfaceSeaMapResolution);
-    return ComputeWaterSeaMapWaveScale(value, conservative, gSurfaceSeaMapDepthOffset, gSurfaceSeaMapInvWaveHeight);
+    return ComputeWaterSeaMapCascadeWaveScale(
+        value, conservative, gSurfaceSeaMapDepthOffset, gSurfaceSeaMapCascadeWaveHeights);
 }
 
 float3 EvaluateWaterOffsetGerstner(float2 worldXZ)
@@ -144,7 +146,7 @@ float3 EvaluateWaterOffsetGerstner(float2 worldXZ)
     }
 
     // Gerstner の水面は粗い格子だけで描く
-    return totalOffset * EvaluateSurfaceSeaMapWaveScale(worldXZ, true);
+    return totalOffset * EvaluateSurfaceSeaMapWaveScale(worldXZ, true).x;
 }
 
 float3 EvaluateWaterNormalGerstner(float2 worldXZ)
@@ -220,6 +222,7 @@ float4 SampleFFTOceanArraySlice(Texture2DArray<float4> textureData, float2 world
 /// @brief 全カスケードの変位を合算する
 float3 SampleFFTOceanCascadeDisplacement(Texture2DArray<float4> textureData, float2 worldXZ, uint resolution)
 {
+    const float3 cascadeScale = EvaluateSurfaceSeaMapWaveScale(worldXZ, false);
     float3 displacement = float3(0.0f, 0.0f, 0.0f);
     [unroll]
     for (int c = 0; c < kFFTCascadeCount; ++c)
@@ -227,11 +230,10 @@ float3 SampleFFTOceanCascadeDisplacement(Texture2DArray<float4> textureData, flo
         const float2 gridXZ = RotateToFFTCascadeGrid(worldXZ, c);
         const float3 d = SampleFFTOceanArraySlice(textureData, gridXZ, kFFTCascadePatch[c], (uint)c, resolution).xyz;
         const float2 horizontal = RotateFromFFTCascadeGrid(float2(d.x, d.z), c);
-        displacement += float3(horizontal.x, d.y, horizontal.y);
+        displacement += float3(horizontal.x, d.y, horizontal.y) * cascadeScale[c];
     }
     // 波群エンベロープでタイル周期を崩す（ラスタ描画と同一の変調）
-    return displacement * ComputeFFTWaveGroupEnvelope(worldXZ, gSurfaceWaveGroupPhase)
-        * EvaluateSurfaceSeaMapWaveScale(worldXZ, false);
+    return displacement * ComputeFFTWaveGroupEnvelope(worldXZ, gSurfaceWaveGroupPhase);
 }
 
 /// @brief フットプリントに対するカスケードの傾きの残し具合（1=そのまま / 0=外す）
@@ -290,11 +292,13 @@ float3 EvaluateWaterOffset(Texture2DArray<float4> displacementTex, float2 worldX
 float3 SampleMeshVertexFFTDisplacement(
     Texture2DArray<float4> displacementTex, float2 baseXZ, float vertexSpacing, float2 geometryVerticesPerWave)
 {
+    const bool conservative = UseConservativeWaterSeaMap(vertexSpacing, gSurfaceSeaMapTexelsPerMeter);
+    const float3 cascadeScale = EvaluateSurfaceSeaMapWaveScale(baseXZ, conservative);
     float3 disp = 0.0f.xxx;
     [unroll]
     for (int c = 0; c < kFFTCascadeCount; ++c)
     {
-        const float weight = ComputeFFTGeometryCascadeWeight(c, vertexSpacing, geometryVerticesPerWave);
+        const float weight = ComputeFFTGeometryCascadeWeight(c, vertexSpacing, geometryVerticesPerWave) * cascadeScale[c];
         if (weight <= 0.0f)
         {
             continue;
@@ -305,9 +309,7 @@ float3 SampleMeshVertexFFTDisplacement(
         const float2 horizontal = RotateFromFFTCascadeGrid(float2(d.x, d.z), c);
         disp += float3(horizontal.x, d.y, horizontal.y) * weight;
     }
-    const bool conservative = UseConservativeWaterSeaMap(vertexSpacing, gSurfaceSeaMapTexelsPerMeter);
-    disp *= ComputeFFTWaveGroupEnvelope(baseXZ, gSurfaceWaveGroupPhase)
-        * EvaluateSurfaceSeaMapWaveScale(baseXZ, conservative);
+    disp *= ComputeFFTWaveGroupEnvelope(baseXZ, gSurfaceWaveGroupPhase);
     return disp;
 }
 

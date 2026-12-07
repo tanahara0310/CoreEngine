@@ -99,7 +99,7 @@ cbuffer WaterFrameConstants : register(b5)
     int gSeaMapEnabled;           // 1 = 波の変位を水深と上の物までの高さで弱める
     uint2 gSeaMapResolution;      // 地図の X・Z のテクセル数
     float gSeaMapDepthOffset;     // 今の水面の高さ − 測ったときの水面の高さ [m]
-    float gSeaMapInvWaveHeight;   // 波の高さ（有義波高）の逆数 [1/m]
+    float gSeaMapPad;
 
     // ---- 白波の残りの泡の格子（gFFTOceanFoam。SampleWhitecapResidue）----
     float4 gFoamResidueOriginsXZ;    // 段ごとの XZ の最小の角 [m]（xy = 近く・zw = 遠く。風下へ流した座標）
@@ -132,7 +132,8 @@ cbuffer WaterFrameConstants : register(b5)
     float4 gMeshRingOriginsXZ01;     // 輪 1・輪 2 の XZ の最小の角 [m]
     float4 gMeshRingOriginsXZ23;     // 輪 3・輪 4 の XZ の最小の角 [m]
     uint gMeshRingCount;             // 描く輪の数（0 = 輪なし）
-    float3 gMeshRingPad;
+    // 海の範囲マップで波を弱めるときの、カスケードごとの有義波高 [m]（x = カスケード 0 の長い波・z = カスケード 2 の短い波。Gerstner は x だけ）
+    float3 gSeaMapCascadeWaveHeights;
 };
 
 #endif // WATER_FRAME_CONSTANTS_INCLUDED

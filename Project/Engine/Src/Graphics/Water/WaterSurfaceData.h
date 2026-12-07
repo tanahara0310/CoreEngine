@@ -22,7 +22,7 @@ namespace CoreEngine
         float originXZ[2] = { 0.0f, 0.0f }; ///< 地図の範囲の XZ の最小の角 [m]
         float texelsPerMeter = 0.0f;        ///< 1 m あたりのテクセル数
         float depthOffset = 0.0f;           ///< 今の水面の高さ − 測ったときの水面の高さ [m]
-        float invWaveHeight = 0.0f;         ///< 波の高さ（有義波高）の逆数 [1/m]
+        float cascadeWaveHeights[3] = { 0.0f, 0.0f, 0.0f }; ///< カスケードごとの有義波高 [m]（WaterWaveModel::ComputeCascadeWaveHeights）
         uint32_t hasOpenSea = 0;            ///< 1 = 沖（水深 12m 以上の海）がある
     };
 

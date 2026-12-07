@@ -88,20 +88,34 @@ float4 SampleShoreWaveField(
     return lerp(lerp(c00, c10, fracCoord.x), lerp(c01, c11, fracCoord.x), fracCoord.y);
 }
 
-/// @brief 波の変位に掛ける倍率（0 = 動かさない / 1 = そのまま）
-/// @param seaMapValue   SampleWaterSeaMap の値
-/// @param conservative  true なら粗い格子用の値を使う
-/// @param depthOffset   今の水面の高さ − 測ったときの水面の高さ [m]
-/// @param invWaveHeight 波の高さ（有義波高）の逆数 [1/m]
-/// @details 波の高さを水深の kWaterBreakingIndex 倍までに、波の山を上の物の手前までに抑える
-float ComputeWaterSeaMapWaveScale(float4 seaMapValue, bool conservative, float depthOffset, float invWaveHeight)
+/// @brief 有義波高 waveHeight の波に、残りの高さの枠（有義波高の二乗）から掛ける倍率を返し、使った分を枠から引く
+float TakeWaterSeaMapWaveHeight(float waveHeight, inout float remainingSquared)
+{
+    const float scale = saturate(sqrt(remainingSquared) / max(waveHeight, 1.0e-4f));
+    const float keptHeight = scale * waveHeight;
+    remainingSquared = max(remainingSquared - keptHeight * keptHeight, 0.0f);
+    return scale;
+}
+
+/// @brief カスケードごとの波の変位に掛ける倍率（0 = 動かさない / 1 = そのまま。x・y・z = カスケード 0・1・2）
+/// @param seaMapValue        SampleWaterSeaMap の値
+/// @param conservative       true なら粗い格子用の値を使う
+/// @param depthOffset        今の水面の高さ − 測ったときの水面の高さ [m]
+/// @param cascadeWaveHeights カスケードごとの有義波高 [m]（カスケード 0 が長い波・2 が短い波）
+/// @details 合わせた波の高さを水深の kWaterBreakingIndex 倍までに、波の山を上の物の手前までに抑える。
+///          短い波のカスケードから順に高さを残し、抑える分は長い波のカスケードから削る
+float3 ComputeWaterSeaMapCascadeWaveScale(float4 seaMapValue, bool conservative, float depthOffset, float3 cascadeWaveHeights)
 {
     const float2 depthAndClearance = conservative ? seaMapValue.zw : seaMapValue.xy;
     const float depth = depthAndClearance.x + depthOffset;
     const float clearance = depthAndClearance.y - depthOffset;
-    const float byDepth = saturate(kWaterBreakingIndex * depth * invWaveHeight);
-    const float byClearance = saturate(clearance * invWaveHeight / kWaterSeaMapCrestRatio);
-    return min(byDepth, byClearance);
+    const float allowedHeight = max(min(kWaterBreakingIndex * depth, clearance / kWaterSeaMapCrestRatio), 0.0f);
+    float remainingSquared = allowedHeight * allowedHeight;
+    float3 scale;
+    scale.z = TakeWaterSeaMapWaveHeight(cascadeWaveHeights.z, remainingSquared);
+    scale.y = TakeWaterSeaMapWaveHeight(cascadeWaveHeights.y, remainingSquared);
+    scale.x = TakeWaterSeaMapWaveHeight(cascadeWaveHeights.x, remainingSquared);
+    return scale;
 }
 
 /// @brief 頂点の格子の間隔が地図のテクセルより広いか（広ければ粗い格子用の値を使う）
