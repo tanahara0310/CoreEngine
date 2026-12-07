@@ -52,7 +52,7 @@ private:
 	bool DrawProfileSection(const Target& target);
 
 	/// @brief 波（シーンの風、FFT の海の風波とうねり、または Gerstner の波）
-	bool DrawWaveSection(const Target& target, WaterEditorFacade& editorFacade);
+	bool DrawWaveSection(const Target& target, CoreEngine::WaterSystem* runtimeController, WaterEditorFacade& editorFacade);
 
 	/// @brief 海況のプリセットを選ぶ行
 	bool DrawSeaStateRow(const Target& target);

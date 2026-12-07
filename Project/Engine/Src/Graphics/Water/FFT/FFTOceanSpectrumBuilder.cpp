@@ -58,12 +58,13 @@ namespace CoreEngine
             return weights[index] / sum;
         }
 
-        // ===== JONSWAP スペクトル =====
-        // ピークが風速とフェッチ（吹送距離）の両方で決まり、γ で峰が尖る（＝うねりが波群として揃う）。
-        // 高波数側の裾は ω^-5 ＝ 波数空間で k^-3 の平衡則。
+        // ===== 風波のスペクトル =====
+        // ピークは風速とフェッチ（吹送距離）の両方で決まる。形は Donelan-Hamilton-Hui の式で、
+        // ピークから kSaturationPeakRatio 倍までの裾は ω^-4、それより高い周波数は ω^-5 でつなぐ。
         // 振幅の絶対値は呼び出し側の RMS 較正が吸収するので、ここでは「形」だけを作る。
 
-        constexpr float kJonswapGamma = 3.3f;
+        /// @brief 裾が ω^-4 から ω^-5 へ移る角周波数とピークの角周波数の比
+        constexpr float kSaturationPeakRatio = 3.0f;
 
         /// @brief フェッチ制限された JONSWAP のピーク角周波数 [rad/s]
         /// @details 完全発達（Pierson-Moskowitz, ωp = 0.877 g/U）を下限にクランプする。
@@ -78,26 +79,37 @@ namespace CoreEngine
             return (std::max)(fetchLimited, fullyDeveloped);
         }
 
-        /// @brief JONSWAP の周波数スペクトル形状（定数倍は省略）
-        float ComputeJonswapShape(float angularFrequency, float peakAngularFrequency)
+        /// @brief 風波の周波数スペクトル形状（定数倍は省略）
+        /// @param inverseWaveAge 風速 ÷ ピークの位相速度（0.83〜5 に収める）
+        /// @details ピークの鋭さ γ と幅 σ は波齢で決まる（若い海ほど鋭い）
+        float ComputeWindSeaShape(float angularFrequency, float peakAngularFrequency, float inverseWaveAge)
         {
             if (angularFrequency <= 1.0e-4f) {
                 return 0.0f;
             }
-            const float peakRatio = peakAngularFrequency / angularFrequency;
-            const float peakRatio4 = peakRatio * peakRatio * peakRatio * peakRatio;
-            const float baseShape =
-                std::exp(-1.25f * peakRatio4) / std::pow(angularFrequency, 5.0f);
+            const float inverseAge = (std::clamp)(inverseWaveAge, 0.83f, 5.0f);
+            const float gamma = (inverseAge < 1.0f) ? 1.7f : 1.7f + 6.0f * std::log10(inverseAge);
+            const float sigma = 0.08f * (1.0f + 4.0f / (inverseAge * inverseAge * inverseAge));
 
-            // 峰の増幅（γ^r）。σ はピークの前後で切り替わる標準値。
-            const float sigma = (angularFrequency <= peakAngularFrequency) ? 0.07f : 0.09f;
+            const float saturationFrequency = kSaturationPeakRatio * peakAngularFrequency;
+            const float tailFrequency = (std::min)(angularFrequency, saturationFrequency);
+            const float peakRatio = peakAngularFrequency / tailFrequency;
+            const float peakRatio4 = peakRatio * peakRatio * peakRatio * peakRatio;
+            float shape = std::exp(-peakRatio4) / (tailFrequency * tailFrequency * tailFrequency * tailFrequency);
+            if (angularFrequency > saturationFrequency) {
+                const float saturationRatio = saturationFrequency / angularFrequency;
+                const float saturationRatio2 = saturationRatio * saturationRatio;
+                shape *= saturationRatio2 * saturationRatio2 * saturationRatio;
+            }
+
+            // 峰の増幅（γ^Γ）
             const float delta = angularFrequency - peakAngularFrequency;
             const float denominator =
                 2.0f * sigma * sigma * peakAngularFrequency * peakAngularFrequency;
             const float peakEnhancementExponent =
                 std::exp(-(delta * delta) / (std::max)(denominator, 1.0e-8f));
 
-            return baseShape * std::pow(kJonswapGamma, peakEnhancementExponent);
+            return shape * std::pow(gamma, peakEnhancementExponent);
         }
 
         /// @brief 指向拡がりの鋭さ s（Mitsuyasu / Hasselmann）
@@ -210,9 +222,10 @@ namespace CoreEngine
         const float windY = settings.windDirection[1];
         const float maxWaveNumber = kPi * static_cast<float>(resolution) / patchLength;
 
-        // JONSWAP のピーク角周波数（風速とフェッチで決まる。完全発達でクランプ）
+        // ピーク角周波数（風速とフェッチで決まる。完全発達でクランプ）と、風速 ÷ ピークの位相速度
         const float peakAngularFrequency =
             ComputePeakAngularFrequency(windSpeed, settings.fetchMeters, gravity);
+        const float inverseWaveAge = windSpeed * peakAngularFrequency / gravity;
 
         // カスケード間の相対エネルギーを正しくするための離散化正規化★
         // スペクトル密度 Ψ(k) は単位波数面積あたりの分散なので、離散和にはセル面積 Δk² が要る。
@@ -265,11 +278,11 @@ namespace CoreEngine
                 const float angularFrequency = std::sqrt(gravity * waveNumber);
 
                 // ---- 全方位の波数スペクトル S(k) ----
-                // JONSWAP は周波数スペクトル S(ω) なので、ヤコビアン dω/dk で
+                // 周波数スペクトル S(ω) を、ヤコビアン dω/dk で
                 // 波数空間へ移す（ω=√(gk) → dω/dk = ½√(g/k)）。
                 const float omegaOverK = 0.5f * std::sqrt(gravity / waveNumber);
                 const float omniDirectionalSpectrum =
-                    ComputeJonswapShape(angularFrequency, peakAngularFrequency) * omegaOverK;
+                    ComputeWindSeaShape(angularFrequency, peakAngularFrequency, inverseWaveAge) * omegaOverK;
 
                 // ---- 指向分布 D(θ)（周波数依存の拡がり）----
                 const float waveAlignment =

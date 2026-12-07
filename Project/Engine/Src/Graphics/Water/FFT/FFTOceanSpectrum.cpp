@@ -123,7 +123,7 @@ namespace CoreEngine
 
     void FFTOceanSpectrum::Build(const std::array<SpectrumSample*, kCascadeCount>& samples, size_t sampleCount)
     {
-        // カスケードごとに固有のパッチ長で、帯域制限した JONSWAP スペクトルを生成する。
+        // カスケードごとに固有のパッチ長で、帯域制限した風波のスペクトル（FFTOceanSpectrumBuilder）を生成する。
         // 海面は「風波（wind sea）＋ うねり（swell）」の重ね合わせで作る。
 
         // 風波の波高較正: JONSWAP のフェッチ制限成長則から有義波高 Hs を求め、目標 RMS = Hs/4 とする。
@@ -275,7 +275,7 @@ namespace CoreEngine
         Logger::GetInstance().Infof(
             LogCategory::Graphics,
             LogSubCategory::Pipeline,
-            "FFTOceanSpectrum: spectrum calibrated (JONSWAP). windSpeed={:.2f} fetch={:.0f}km windSeaLambda={:.1f}m windSeaHs={:.2f} | "
+            "FFTOceanSpectrum: spectrum calibrated. windSpeed={:.2f} fetch={:.0f}km windSeaLambda={:.1f}m windSeaHs={:.2f} | "
             "swell={} swellHs={:.2f} swellPeriod={:.1f}s swellLambda={:.1f}m | totalRms={:.3f} (target {:.3f}) "
             "cascadeRms=[{:.3f}, {:.3f}, {:.3f}] share=[{:.1f}%, {:.1f}%, {:.1f}%] "
             "meanSquareSlope=[{:.5f}, {:.5f}, {:.5f}] groupVelocity=({:.2f}, {:.2f})m/s",
