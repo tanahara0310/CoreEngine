@@ -130,7 +130,7 @@ WaterPixelOutput main(WaterPSInput input)
     // ---- 3. メインライトの日向率（水より上の遮蔽物の影が水面に落ちているか）----
     // きらめき・泡・水中の散乱・波頭の透過の太陽の分に掛ける。影の中の明るさは空の光が受け持つ
     const float sunVisibility = (gSunVisibilityEnabled != 0)
-        ? gWaterSunVisibility.Load(int3(pixelCoord, 0))
+        ? SampleWaterSunVisibility(pixelCoord)
         : 1.0f;
 
     // ---- 4. 水面専用 PBR フォワード出力（discard なし）----
@@ -154,8 +154,10 @@ WaterPixelOutput main(WaterPSInput input)
     float3 sigmaS = max(gScatteringCoeff, 0.0f);
     float3 sigmaT = max(sigmaA + sigmaS, 1.0e-4f);
 
+    // RT 屈折の結果（水柱と透過の両方が読む）
+    const float4 rtRefraction = SampleRTWaterRefraction(pixelCoord);
     const WaterColumnResult waterColumnResult =
-        ResolveWaterColumn(input, surfaceNormal, screenUV, pixelCoord);
+        ResolveWaterColumn(input, surfaceNormal, screenUV, rtRefraction);
     const float waterColumn = waterColumnResult.column;
     const float waterDepthNDC = saturate(input.position.z);
 
@@ -187,7 +189,7 @@ WaterPixelOutput main(WaterPSInput input)
 
     // ---- 8. 透過（水面越しに見える水中の色）----
     float3 transmissionColor = ResolveWaterTransmission(
-        pixelCoord, screenUV, transmittance, sigmaS, sigmaT, sunVisibility);
+        rtRefraction, screenUV, transmittance, sigmaS, sigmaT, sunVisibility);
     // 浜を上がる膜の薄い所は、真後ろの面の色と鉛直水深から透過を求める
     const float swashThinFilm = saturate(input.shoreBreakFoam.y) * (1.0f - smoothstep(
         kSwashThinFilmDepth, 2.0f * kSwashThinFilmDepth, waterColumnResult.viewRayVerticalDepth));

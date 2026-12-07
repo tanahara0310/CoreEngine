@@ -349,10 +349,13 @@ namespace CoreEngine
         ViewID viewId)
     {
         const uint32_t viewIndex = static_cast<uint32_t>(viewId);
-        BeginDiagnostics(viewIndex, width, height, surfaceData, sceneDepthSRV, sceneColorSRV);
+        // 結果の画像は撃つ解像度。定数の画面の大きさは画面の解像度のまま渡す
+        const UINT traceWidth = ToTraceExtent(width, settings_.halfResolution);
+        const UINT traceHeight = ToTraceExtent(height, settings_.halfResolution);
+        BeginDiagnostics(viewIndex, traceWidth, traceHeight, surfaceData, sceneDepthSRV, sceneColorSRV);
 
         DispatchResources resources;
-        if (!BeginDispatch(cmdList, width, height, viewIndex, resources)) {
+        if (!BeginDispatch(cmdList, traceWidth, traceHeight, viewIndex, resources)) {
             return;
         }
 
@@ -361,7 +364,7 @@ namespace CoreEngine
         RayTracingOutputViewSet::TextureOptions sunVisibilityOptions{};
         sunVisibilityOptions.format = DXGI_FORMAT_R8_UNORM;
         if (!outputViews_.EnsureTexture(
-                dxCommon_, descriptorAllocator_, width, height, sunVisibilitySlot, GetOwnerName(),
+                dxCommon_, descriptorAllocator_, traceWidth, traceHeight, sunVisibilitySlot, GetOwnerName(),
                 "RTWaterSunVisibility_v" + std::to_string(viewIndex), sunVisibilityOptions)) {
             lastDispatchInfo_.status = RayTracingDispatchStatus::OutputAllocationFailed;
             Logger::GetInstance().Warnf(
@@ -430,8 +433,8 @@ namespace CoreEngine
                 { "gSkyCoveragePyramid", skyCoveragePyramidSRV },
             },
             &constants,
-            width,
-            height,
+            traceWidth,
+            traceHeight,
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
             { &outputViews_.Resource(sunVisibilitySlot), outputViews_.GetUAVHandle(sunVisibilitySlot) },
             UploadRTHitShadingConstants(*dxCommon_, hitShading));

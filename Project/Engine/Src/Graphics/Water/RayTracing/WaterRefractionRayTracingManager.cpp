@@ -108,10 +108,13 @@ namespace CoreEngine
         ViewID viewId)
     {
         const uint32_t viewIndex = static_cast<uint32_t>(viewId);
-        BeginDiagnostics(viewIndex, width, height, surfaceData, sceneDepthSRV, sceneColorSRV);
+        // 結果の画像は撃つ解像度。定数の画面の大きさは画面の解像度のまま渡す
+        const UINT traceWidth = ToTraceExtent(width, settings_.halfResolution);
+        const UINT traceHeight = ToTraceExtent(height, settings_.halfResolution);
+        BeginDiagnostics(viewIndex, traceWidth, traceHeight, surfaceData, sceneDepthSRV, sceneColorSRV);
 
         DispatchResources resources;
-        if (!BeginDispatch(cmdList, width, height, viewIndex, resources)) {
+        if (!BeginDispatch(cmdList, traceWidth, traceHeight, viewIndex, resources)) {
             return;
         }
 
@@ -185,8 +188,8 @@ namespace CoreEngine
                 { "gFFTOceanNormal", fftNormalSRV },
             },
             &constants,
-            width,
-            height,
+            traceWidth,
+            traceHeight,
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
             {},
             UploadRTHitShadingConstants(*dxCommon_, hitShading));

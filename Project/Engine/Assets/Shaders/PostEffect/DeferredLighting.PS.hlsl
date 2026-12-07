@@ -8,6 +8,8 @@
 #include "../Include/Lighting/UnderwaterLighting.hlsli"
 #include "../Include/Lighting/WetSurface.hlsli"
 #include "../Cloud/Common/CloudShadowCommon.hlsli"
+// RT コースティクスの結果の 1 画素が受け持つ画面の画素と、画面の画素への引き伸ばしの重み
+#include "../Water/Common/WaterRTResolution.hlsli"
 
 // ============================================================
 // G-Buffer テクスチャ
@@ -193,6 +195,60 @@ float2 SampleSwashWetness(float3 worldPos)
     return saturate(wet.xy) * (1.0f - smoothstep(kSwashWetSurfaceMargin, 2.0f * kSwashWetSurfaceMargin, aboveSand));
 }
 
+/// @brief コースティクスの引き伸ばしで、面からの距離の比に掛ける鋭さ（比 1/鋭さ で重みが 1/e）
+static const float kCausticsUpsamplePlaneSharpness = 100.0f;
+
+/// @brief コースティクスの引き伸ばしで、合わない画素に残す重みの下限（合う画素が無いときは双線形の重みだけで混ぜる）
+static const float kCausticsUpsampleMinGeometryWeight = 1.0e-3f;
+
+/// @brief 画素の水のコースティクス（rgb = 水面を通って届く日光・a = 水に覆われている割合）
+/// @param pixelCoord 画面の画素
+/// @param worldPos   画素に写っている点
+/// @param normal     画素に写っている面の法線
+/// @details 画面より粗い結果は、画素に写っている面と同じ面（面からの距離と法線が近い）の画素だけを双線形の重みで混ぜる
+float4 SampleWaterCaustics(uint2 pixelCoord, float3 worldPos, float3 normal)
+{
+    uint traceWidth = 1;
+    uint traceHeight = 1;
+    gWaterCaustics.GetDimensions(traceWidth, traceHeight);
+    uint fullWidth = 1;
+    uint fullHeight = 1;
+    gSceneDepth.GetDimensions(fullWidth, fullHeight);
+    const uint traceScale = GetWaterRTTraceScale(fullWidth, traceWidth);
+    if (traceScale == 1)
+    {
+        return gWaterCaustics.Load(int3(pixelCoord, 0));
+    }
+
+    const uint2 fullSize = uint2(fullWidth, fullHeight);
+    const WaterRTUpsampleTaps taps = BuildWaterRTUpsampleTaps(pixelCoord, traceScale, uint2(traceWidth, traceHeight));
+    const float viewDistance = max(length(worldPos - gCamera.worldPosition), 1.0e-3f);
+    float4 causticsSum = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    float weightSum = 0.0f;
+    [unroll]
+    for (int i = 0; i < 4; ++i)
+    {
+        const uint2 sourcePixel = WaterRTTraceToFullPixel(uint2(taps.coord[i]), traceScale, fullSize);
+        const float sourceNdcDepth = gSceneDepth.Load(int3(sourcePixel, 0));
+        float geometryWeight = kCausticsUpsampleMinGeometryWeight;
+        if (!IsBackgroundDepth(sourceNdcDepth))
+        {
+            const float2 sourceUV = (float2(sourcePixel) + 0.5f) / float2(fullSize);
+            const float3 sourceWorldPos =
+                ReconstructWorldPosition(ScreenUVToNDC(sourceUV), sourceNdcDepth, gDeferredView.invViewProj);
+            const float3 sourceNormal = normalize(gNormalRoughness.Load(int3(sourcePixel, 0)).rgb * 2.0f - 1.0f);
+            const float planeDistance = abs(dot(sourceWorldPos - worldPos, normal)) / viewDistance;
+            const float normalWeight = pow(saturate(dot(normal, sourceNormal)), 8.0f);
+            geometryWeight = max(
+                exp(-planeDistance * kCausticsUpsamplePlaneSharpness) * normalWeight, kCausticsUpsampleMinGeometryWeight);
+        }
+        const float weight = taps.weight[i] * geometryWeight;
+        causticsSum += gWaterCaustics.Load(int3(taps.coord[i], 0)) * weight;
+        weightSum += weight;
+    }
+    return (weightSum > 0.0f) ? causticsSum / weightSum : gWaterCaustics.Load(int3(taps.coord[0], 0));
+}
+
 // ============================================================
 // 入出力
 // ============================================================
@@ -243,8 +299,9 @@ PixelShaderOutput main(PixelShaderInput input)
         gWaterCaustics.GetDimensions(causticsW, causticsH);
         if (causticsW > 1.0f && causticsH > 1.0f)
         {
-            float2 causticsUV = input.position.xy / float2(causticsW, causticsH);
-            rawCaustics = gWaterCaustics.SampleLevel(gSampler, causticsUV, 0.0f).rgb * gWaterCausticsDebug.debugDisplayScale;
+            const float3 debugNormal = normalize(normalRoughness.rgb * 2.0f - 1.0f);
+            rawCaustics = SampleWaterCaustics(uint2(loadCoord.xy), worldPos, debugNormal).rgb
+                * gWaterCausticsDebug.debugDisplayScale;
         }
 
         if (gWaterCausticsDebug.debugViewMode == 1)
@@ -321,9 +378,7 @@ PixelShaderOutput main(PixelShaderInput input)
         if (causticsW > 1.0f && causticsH > 1.0f)
         {
             hasWaterCaustics = true;
-            // SV_POSITION は画素の中心なので、そのまま割ると自分の画素の中心を引く（隣の画素と混ぜない）
-            float2 causticsUV = input.position.xy / float2(causticsW, causticsH);
-            waterCausticsSample = gWaterCaustics.SampleLevel(gSampler, causticsUV, 0.0f);
+            waterCausticsSample = SampleWaterCaustics(uint2(loadCoord.xy), worldPos, N);
         }
     }
 

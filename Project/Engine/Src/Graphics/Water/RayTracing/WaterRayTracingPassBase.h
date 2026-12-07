@@ -143,6 +143,13 @@ namespace CoreEngine
             const WaterSurfaceData& surfaceData,
             const FFTOceanInput& fftOceanInput);
 
+        /// @brief 画面の 1 辺の画素数から、レイを撃つ 1 辺の画素数を求める
+        /// @param halfResolution true なら画面の 2 画素につき 1 本（端数は切り上げ）
+        static UINT ToTraceExtent(UINT screenExtent, bool halfResolution)
+        {
+            return halfResolution ? (screenExtent + 1u) / 2u : screenExtent;
+        }
+
         /// @brief 水面のレイトレのパスが撃つ前に集める、このフレームの入力
         struct FrameInput {
             D3D12_GPU_DESCRIPTOR_HANDLE sceneDepthSRV{};

@@ -100,9 +100,9 @@ float3 ComputeWaterVolumetricColor(
 /// @brief 水面越しに見える背景の色（RT 屈折の色。RT 屈折が無い画素はシーンの色）
 /// @details RT 屈折の rgb は、屈折先のシーン色と屈折させない自分の画素のシーン色を
 ///          連続ブレンドした色なので、光路長が有効ならそのまま使う（IsRTColorValid では切り替えない）
-float3 ResolveWaterTransmissionColor(uint2 pixelCoord, float2 screenUV)
+/// @param rtRefraction 画素の RT 屈折の結果（SampleRTWaterRefraction）
+float3 ResolveWaterTransmissionColor(float4 rtRefraction, float2 screenUV)
 {
-    float4 rtRefraction = SampleRTWaterRefraction(pixelCoord);
     if (IsRTPathValid(rtRefraction.a) > 0.5f) {
         return rtRefraction.rgb;
     }
@@ -111,13 +111,14 @@ float3 ResolveWaterTransmissionColor(uint2 pixelCoord, float2 screenUV)
 }
 
 /// @brief 水面越しに見える水中の色（背景の色に、視線の上り光路の吸収と散乱を掛けた色）
+/// @param rtRefraction        画素の RT 屈折の結果（SampleRTWaterRefraction）
 /// @param transmittance       exp(-σt·d) 視線の上り光路の波長別透過率
 /// @param mainLightVisibility メインライト（0 番）の日向率（0=影 / 1=日向）
 float3 ResolveWaterTransmission(
-    uint2 pixelCoord, float2 screenUV, float3 transmittance,
+    float4 rtRefraction, float2 screenUV, float3 transmittance,
     float3 sigmaS, float3 sigmaT, float mainLightVisibility)
 {
-    const float3 refractionColor = ResolveWaterTransmissionColor(pixelCoord, screenUV);
+    const float3 refractionColor = ResolveWaterTransmissionColor(rtRefraction, screenUV);
     const float3 underwaterAmbient = ComputeUnderwaterAmbientLight(mainLightVisibility);
     return ComputeWaterVolumetricColor(refractionColor, transmittance, sigmaS, sigmaT, underwaterAmbient);
 }

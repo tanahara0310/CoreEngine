@@ -26,6 +26,7 @@ namespace CoreEngine
         // 反射ヒット点のスクリーン再投影ずれ量の上限（ピクセル）。
         // 0 = 無制限（RT で求めた正確な位置をそのまま使う。既定）。
         float maxReflectionOffsetPixels = 0.0f;
+        bool halfResolution = true;  ///< true = 反射と水面の影を画面の 2×2 の画素につき 1 本撃つ
     };
 
     /// @brief 水面の点から光源が見えるかを調べるための光源

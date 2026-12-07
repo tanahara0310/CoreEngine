@@ -28,6 +28,7 @@ namespace CoreEngine
         // 0 = 無制限（RT で求めた正確な位置をそのまま使う。既定）。
         // 正の値を指定した場合のみ暴発防止の安全クランプとして機能する。
         float maxRefractionOffsetPixels = 0.0f;
+        bool halfResolution = true;  ///< true = 画面の 2×2 の画素につき 1 本撃つ
         float debugDisplayScale = 1.0f;
         uint32_t debugViewMode = 0;
         uint32_t debugLogEnabled = 0;

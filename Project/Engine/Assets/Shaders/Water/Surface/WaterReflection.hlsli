@@ -12,9 +12,74 @@
 #include "../Common/WaterPhysics.hlsli"
 #include "../Common/WaterAppearanceConstants.hlsli"
 
-/// @brief 反射テクスチャを引くタップの間隔（テクセル）
-/// @warning 2 テクセルを超えると、ずれた像が離散的に重なって見える
+/// @brief 反射テクスチャを引くタップの間隔（画面の画素）
+/// @warning 2 画素を超えると、ずれた像が離散的に重なって見える
 static const float kWaterReflectionTapSpacingTexels = 1.0f;
+
+/// @brief 1 本の軸で、1:2:1 のテントの 3 タップを双線形で結果の画素へ分けた重み
+/// @param fraction 中心のタップの、結果の画素 base からのずれ [0,1)
+/// @param spacing  タップの間隔（結果の画素の単位・1 以下）
+/// @return 結果の画素 base-1・base・base+1・base+2 の重み（和は 4）
+float4 TentBilinearWeights(float fraction, float spacing)
+{
+    const float4 cellIndex = float4(0.0f, 1.0f, 2.0f, 3.0f);
+    float4 weights = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    [unroll]
+    for (int k = -1; k <= 1; ++k)
+    {
+        const float tapWeight = (k == 0) ? 2.0f : 1.0f;
+        // base-1 を 0 とした位置
+        const float position = fraction + float(k) * spacing + 1.0f;
+        const float cell = floor(position);
+        const float t = position - cell;
+        weights += tapWeight * ((1.0f - t) * float4(cellIndex == cell) + t * float4(cellIndex == cell + 1.0f));
+    }
+    return weights;
+}
+
+/// @brief 画面より粗い反射テクスチャを、画面で同じ間隔の 3×3 のテントでならして取得する（rgb=色 / a=信頼度）
+/// @param fullPosition 画面の位置（画素の単位）
+/// @param spacingPixels タップの間隔（画面の画素。x = 横・y = 縦）
+/// @details 各タップを結果の画素の双線形で引いたときの重みを、結果の画素 3×3（base-1〜base+1）へまとめて掛ける。
+///          画面の画素の中心は結果の画素の上か真ん中に来るので、base+2 に掛かるのはかすめ角で間隔を広げた外側のタップの端だけで、それは落とす。
+///          rgb は各画素自身の信頼度で重み付けして平均し、信頼度（a）は中心のタップの双線形の値を返す。
+float4 SampleGlossyReflectionUpsampled(float2 fullPosition, float2 spacingPixels, uint traceScale, uint2 traceSize)
+{
+    const float2 continuous = (fullPosition - 0.5f - float(traceScale >> 1)) / float(traceScale);
+    // 結果の画素の真上に来る画素が丸めの誤差で 1 つ手前の base にならないよう、わずかに足してから切り捨てる
+    const int2 base = int2(floor(continuous + 1.0f / 64.0f));
+    const float2 fraction = continuous - float2(base);
+    const float4 weightsX = TentBilinearWeights(fraction.x, spacingPixels.x / float(traceScale));
+    const float4 weightsY = TentBilinearWeights(fraction.y, spacingPixels.y / float(traceScale));
+    const float4 centerX = float4(0.0f, 1.0f - fraction.x, fraction.x, 0.0f);
+    const float4 centerY = float4(0.0f, 1.0f - fraction.y, fraction.y, 0.0f);
+
+    float3 colorSum = float3(0.0f, 0.0f, 0.0f);
+    float weightSum = 0.0f;
+    float centerConfidence = 0.0f;
+    [unroll]
+    for (int y = 0; y < 3; ++y)
+    {
+        [unroll]
+        for (int x = 0; x < 3; ++x)
+        {
+            const int2 coord = clamp(base + int2(x - 1, y - 1), int2(0, 0), int2(traceSize) - 1);
+            const float4 tap = gReflectionTexture.Load(int3(coord, 0));
+            const float tapConfidence = saturate((tap.a - kRTSuccessRangeMin) * 2.0f);
+            const float weight = weightsX[x] * weightsY[y] * tapConfidence;
+            colorSum += tap.rgb * weight;
+            weightSum += weight;
+            centerConfidence += centerX[x] * centerY[y] * tapConfidence;
+        }
+    }
+
+    // 全画素が非水面なら色は無効。信頼度 0 で呼び出し側のフォールバックへ渡す。
+    if (weightSum <= 1.0e-5f)
+    {
+        return float4(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    return float4(colorSum / weightSum, kRTSuccessRangeMin + 0.5f * centerConfidence);
+}
 
 /// @brief 反射テクスチャを 3×3 のテントでならして取得する（rgb=色 / a=信頼度）
 /// @param screenUV スクリーンUV
@@ -26,6 +91,16 @@ float4 SampleGlossyReflectionRGBA(float2 screenUV, float grazing)
     uint reflWidth = 1;
     uint reflHeight = 1;
     gReflectionTexture.GetDimensions(reflWidth, reflHeight);
+    uint fullWidth = 1;
+    uint fullHeight = 1;
+    gSceneDepth.GetDimensions(fullWidth, fullHeight);
+    const uint traceScale = GetWaterRTTraceScale(fullWidth, reflWidth);
+    if (traceScale != 1)
+    {
+        const float2 spacingPixels = kWaterReflectionTapSpacingTexels * float2(1.0f, 1.0f + 0.5f * saturate(grazing));
+        return SampleGlossyReflectionUpsampled(
+            screenUV * float2(fullWidth, fullHeight), spacingPixels, traceScale, uint2(reflWidth, reflHeight));
+    }
     const float2 texel = 1.0f / float2(reflWidth, reflHeight);
 
     // かすめ角ほど縦の間隔を 1.5 倍まで広げる（双線形で行の間を補間する）

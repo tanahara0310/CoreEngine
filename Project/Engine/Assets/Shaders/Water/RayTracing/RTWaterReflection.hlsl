@@ -6,6 +6,8 @@
 #include "../Common/WaterVisibleSlope.hlsli"
 #include "../Common/WaterAppearanceConstants.hlsli"
 #include "../../Include/Common/DepthReconstruction.hlsli"
+// 結果の 1 画素が受け持つ画面の画素
+#include "../Common/WaterRTResolution.hlsli"
 
 RWTexture2D<float4> gReflectionOutput : register(u0);
 // 水面の日向率（0=影 / 1=日向）。水面ではない画素は 1
@@ -236,12 +238,16 @@ float3 ShadeReflectionHit(RayDesc ray, RTTraceHit hit, float coneWidthAtOrigin, 
 [shader("raygeneration")]
 void RTWaterReflectionRayGen()
 {
-    uint2 launchIndex = DispatchRaysIndex().xy;
-    RTRecordBeginPixel(launchIndex, 1u);
+    // 結果の画素（traceCoord）へ、受け持つ画面の画素（pixelCoord）の値を書く
+    const uint2 traceCoord = DispatchRaysIndex().xy;
+    const uint2 fullSize = uint2(gScreenWidth, gScreenHeight);
+    const uint traceScale = GetWaterRTTraceScale(fullSize.x, DispatchRaysDimensions().x);
+    const uint2 pixelCoord = WaterRTTraceToFullPixel(traceCoord, traceScale, fullSize);
+    RTRecordBeginPixel(traceCoord, traceScale);
     // 水面ではない画素は日向のまま（水面の点が求まった後で上書きする）
-    gSunVisibilityOutput[launchIndex] = 1.0f;
-    float ndcDepth = gSceneDepth.Load(int3(launchIndex, 0));
-    float2 screenUV = (float2(launchIndex) + 0.5f.xx) / float2(gScreenWidth, gScreenHeight);
+    gSunVisibilityOutput[traceCoord] = 1.0f;
+    float ndcDepth = gSceneDepth.Load(int3(pixelCoord, 0));
+    float2 screenUV = (float2(pixelCoord) + 0.5f.xx) / float2(gScreenWidth, gScreenHeight);
 
     // 背景（水面の後ろに不透明ジオメトリが無い外洋）でも反射を計算する。
     // 地平線より上を向く画素は下の tRefined 判定がレイを撃つ前に弾く
@@ -254,7 +260,7 @@ void RTWaterReflectionRayGen()
     float pixelRayLength = length(cameraToScene);
     if (pixelRayLength <= 1.0e-4f)
     {
-        gReflectionOutput[launchIndex] = MakeFallbackOutput(kRTReasonNearZeroSceneDistance);
+        gReflectionOutput[traceCoord] = MakeFallbackOutput(kRTReasonNearZeroSceneDistance);
         return;
     }
 
@@ -266,14 +272,14 @@ void RTWaterReflectionRayGen()
     float denom = primaryDir.y;
     if (abs(denom) <= 1.0e-5f)
     {
-        gReflectionOutput[launchIndex] = MakeFallbackOutput(kRTReasonParallelToWater);
+        gReflectionOutput[traceCoord] = MakeFallbackOutput(kRTReasonParallelToWater);
         return;
     }
 
     // 視線が水面の届く高さより上だけを通る画素は、交点を求めずに水面の見えない画素とする
     if (IsViewSegmentAboveDrawnSurface(gCameraPosition, primaryDir, sceneDistance))
     {
-        gReflectionOutput[launchIndex] = MakeFallbackOutput(kRTReasonInvalidPlaneIntersection);
+        gReflectionOutput[traceCoord] = MakeFallbackOutput(kRTReasonInvalidPlaneIntersection);
         return;
     }
 
@@ -283,7 +289,7 @@ void RTWaterReflectionRayGen()
     if (!RefineWaterSurfaceIntersection(
             gFFTOceanDisplacement, gCameraPosition, primaryDir, sceneDistance, waterPos))
     {
-        gReflectionOutput[launchIndex] = MakeFallbackOutput(kRTReasonInvalidPlaneIntersection);
+        gReflectionOutput[traceCoord] = MakeFallbackOutput(kRTReasonInvalidPlaneIntersection);
         return;
     }
 
@@ -291,7 +297,7 @@ void RTWaterReflectionRayGen()
     float tRefined = dot(waterPos - gCameraPosition, primaryDir);
     if (tRefined <= 1.0e-4f || tRefined >= sceneDistance)
     {
-        gReflectionOutput[launchIndex] = MakeFallbackOutput(kRTReasonInvalidPlaneIntersection);
+        gReflectionOutput[traceCoord] = MakeFallbackOutput(kRTReasonInvalidPlaneIntersection);
         return;
     }
 
@@ -301,11 +307,13 @@ void RTWaterReflectionRayGen()
         hasBackground ? 0.5f : ndcDepth,
         float2(gScreenWidth, gScreenHeight),
         gInvViewProjection) / pixelRayLength;
+    // 結果の 1 画素の視線の広がり（rad）
+    const float traceAngle = pixelAngle * float(traceScale);
 
-    // 1 ピクセルが水面交点で覆う幅。垂直断面幅を水面までの距離へ比例縮小し、
+    // 結果の 1 画素が水面交点で覆う幅。垂直断面幅を水面までの距離へ比例縮小し、
     // 平坦水面（+Y）へ投影する。波法線のカスケード縮小フィルタに渡す
     const float surfaceFootprintMeters = ProjectFootprintOntoSurface(
-        pixelAngle * tRefined,
+        traceAngle * tRefined,
         primaryDir,
         float3(0.0f, 1.0f, 0.0f));
 
@@ -334,7 +342,7 @@ void RTWaterReflectionRayGen()
     const float horizontalReflectionSpread = 2.0f * sqrt(slopeVariance) * saturate(-primaryDir.y);
 
     // この水面の点がヤシや岩の影に入っているか（Water.PS がメインライトの項へ掛ける）
-    gSunVisibilityOutput[launchIndex] = TraceSunVisibility(waterPos, waterNormal, gSurfaceBias, pixelAngle * tRefined);
+    gSunVisibilityOutput[traceCoord] = TraceSunVisibility(waterPos, waterNormal, gSurfaceBias, traceAngle * tRefined);
 
     // 反射に使う法線は、見えている面の平均の傾きだけカメラの方へ倒す
     float3 reflectionNormal = waterNormal;
@@ -350,7 +358,7 @@ void RTWaterReflectionRayGen()
     float3 reflectedDir = reflect(primaryDir, reflectionNormal);
     if (dot(reflectedDir, reflectedDir) <= 1.0e-6f)
     {
-        gReflectionOutput[launchIndex] = MakeFallbackOutput(kRTReasonInvalidBounceVector);
+        gReflectionOutput[traceCoord] = MakeFallbackOutput(kRTReasonInvalidBounceVector);
         return;
     }
     // 下を向いた反射は隣の波でもう一度はね返るとみなし、水平面で折り返して上へ向ける
@@ -363,9 +371,9 @@ void RTWaterReflectionRayGen()
     ray.TMin = 0.001f;
     ray.TMax = gMaxRayDistance;
 
-    // 反射レイの広がり。始点の幅は水面の 1 画素ぶん、角度は視線の 1 画素ぶんと荒さのばらつき
-    const float coneWidthAtOrigin = pixelAngle * tRefined;
-    const float coneSpread = pixelAngle + verticalReflectionSpread;
+    // 反射レイの広がり。始点の幅は水面の結果の 1 画素ぶん、角度は視線の結果の 1 画素ぶんと荒さのばらつき
+    const float coneWidthAtOrigin = traceAngle * tRefined;
+    const float coneSpread = traceAngle + verticalReflectionSpread;
 
     // 反射は最も近い交差面の色が必要なため最近接の当たり。葉などアルファで抜ける所は通り抜ける
     const RTTraceHit hit = TraceWaterHit(gScene, ray, coneWidthAtOrigin, coneSpread);
@@ -387,7 +395,7 @@ void RTWaterReflectionRayGen()
                     verticalReflectionSpread, horizontalReflectionSpread, 1.0f / max(pixelAngle, 1.0e-6f));
             }
         }
-        gReflectionOutput[launchIndex] = missOutput;
+        gReflectionOutput[traceCoord] = missOutput;
         return;
     }
 
@@ -403,11 +411,11 @@ void RTWaterReflectionRayGen()
         // 当たった点が画面に写っていない（画面の外・カメラの後ろ）ときは、当たった点を照らして色を決める
         if (hitShadingEnabled)
         {
-            gReflectionOutput[launchIndex] = float4(
+            gReflectionOutput[traceCoord] = float4(
                 ShadeReflectionHit(ray, hit, coneWidthAtOrigin, coneSpread), MakeSuccessAlpha(1.0f));
             return;
         }
-        gReflectionOutput[launchIndex] = MakeSkyResolvedOutput(ray.Direction, kRTReasonInvalidClip, skyRoughness);
+        gReflectionOutput[traceCoord] = MakeSkyResolvedOutput(ray.Direction, kRTReasonInvalidClip, skyRoughness);
         return;
     }
 
@@ -474,5 +482,5 @@ void RTWaterReflectionRayGen()
         verticalReflectionSpread, horizontalReflectionSpread, pixelsPerRadian);
 
     // Water.PS へは常に「解決済みの 1 枚」を渡す（alpha は成功固定）。
-    gReflectionOutput[launchIndex] = float4(resolvedColor, MakeSuccessAlpha(1.0f));
+    gReflectionOutput[traceCoord] = float4(resolvedColor, MakeSuccessAlpha(1.0f));
 }

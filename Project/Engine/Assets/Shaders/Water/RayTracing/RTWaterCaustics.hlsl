@@ -7,6 +7,8 @@
 // 水面を通って受光点へ届く日光の計算（RTWaterRefraction と共有）
 #include "RTWaterCausticsCommon.hlsli"
 #include "../../Include/Common/DepthReconstruction.hlsli"
+// 結果の 1 画素が受け持つ画面の画素
+#include "../Common/WaterRTResolution.hlsli"
 #include "../../Include/RayTracing/RTTrace.hlsli"
 #include "ColorSpace.hlsli" // Luminance
 
@@ -148,37 +150,41 @@ WaterCausticsParams MakeCausticsParams()
 [shader("raygeneration")]
 void RTWaterCausticsRayGen()
 {
-    uint2 launchIndex = DispatchRaysIndex().xy;
-    RTRecordBeginPixel(launchIndex, 1u);
+    // 結果の画素（traceCoord）へ、受け持つ画面の画素（pixelCoord）の値を書く
+    const uint2 traceCoord = DispatchRaysIndex().xy;
+    const uint2 fullSize = uint2(gScreenWidth, gScreenHeight);
+    const uint traceScale = GetWaterRTTraceScale(fullSize.x, DispatchRaysDimensions().x);
+    const uint2 pixelCoord = WaterRTTraceToFullPixel(traceCoord, traceScale, fullSize);
+    RTRecordBeginPixel(traceCoord, traceScale);
 
     // ライトが無効（消灯）な場合はコースティクスも出さない。
     // 非RT版 WaterCaustics.PS.hlsl の gMainLightEnabled チェックと同じ扱い。
     if (gLightEnabled == 0)
     {
-        gCausticsOutput[launchIndex] = 0.0f.xxxx;
+        gCausticsOutput[traceCoord] = 0.0f.xxxx;
         return;
     }
 
-    float ndcDepth = gSceneDepth.Load(int3(launchIndex, 0));
+    float ndcDepth = gSceneDepth.Load(int3(pixelCoord, 0));
     if (IsBackgroundDepth(ndcDepth))
     {
-        gCausticsOutput[launchIndex] = 0.0f.xxxx;
+        gCausticsOutput[traceCoord] = 0.0f.xxxx;
         return;
     }
 
-    float2 screenUV = (float2(launchIndex) + 0.5f.xx) / float2(gScreenWidth, gScreenHeight);
+    float2 screenUV = (float2(pixelCoord) + 0.5f.xx) / float2(gScreenWidth, gScreenHeight);
     float3 receiverWorldPos = ReconstructWorldPosition(ScreenUVToNDC(screenUV), ndcDepth, gInvViewProj);
     // 水面の届く高さより上の受光点は水に覆われていない
     if (receiverWorldPos.y >= GetDrawnSurfaceTopHeight())
     {
-        gCausticsOutput[launchIndex] = 0.0f.xxxx;
+        gCausticsOutput[traceCoord] = 0.0f.xxxx;
         return;
     }
-    float3 receiverNormal = normalize(gNormalRoughness.Load(int3(launchIndex, 0)).xyz * 2.0f - 1.0f);
+    float3 receiverNormal = normalize(gNormalRoughness.Load(int3(pixelCoord, 0)).xyz * 2.0f - 1.0f);
 
-    // 集光率のヤコビアン差分幅に使う、このピクセルが受光面で覆う幅
+    // 集光率のヤコビアン差分幅に使う、結果の 1 画素が受光面で覆う幅
     const float receiverFootprintMeters = ComputeReceiverFootprintMeters(
-        screenUV, ndcDepth, receiverWorldPos, receiverNormal);
+        screenUV, ndcDepth, receiverWorldPos, receiverNormal) * float(traceScale);
 
     // 水深・被覆率・平らな水面の透過光と、入射点から受光点へのレイ（RTWaterCausticsCommon.hlsli）
     const WaterCausticsParams params = MakeCausticsParams();
@@ -187,7 +193,7 @@ void RTWaterCausticsRayGen()
         gFFTOceanDisplacement, gFFTOceanNormal);
     if (!path.traceRequired)
     {
-        gCausticsOutput[launchIndex] = float4(path.baselineRadiance, path.coverage);
+        gCausticsOutput[traceCoord] = float4(path.baselineRadiance, path.coverage);
         return;
     }
 
@@ -213,10 +219,10 @@ void RTWaterCausticsRayGen()
             result.geometryFactor,
             intensityLuma,
             result.concentration);
-        gCausticsOutput[launchIndex] = float4(debugColor, path.coverage);
+        gCausticsOutput[traceCoord] = float4(debugColor, path.coverage);
         return;
     }
 
     // α は波込みの水中被覆率（DeferredLighting の直接光置換率）
-    gCausticsOutput[launchIndex] = float4(result.radiance, path.coverage);
+    gCausticsOutput[traceCoord] = float4(result.radiance, path.coverage);
 }

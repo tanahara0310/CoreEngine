@@ -9,17 +9,6 @@
 
 #include "WaterSurfaceResources.hlsli"
 
-/// @brief NDC 深度値をビュー空間線形深度（メートル単位）に変換する
-/// @param ndcDepth  深度テクスチャから読んだ NDC 深度 [0,1]
-/// @param nearZ     ニアクリップ距離
-/// @param farZ      ファークリップ距離
-float LinearizeDepth(float ndcDepth, float nearZ, float farZ)
-{
-    // D3D12 のデプスは [0, 1]（0 = near, 1 = far）
-    // NDC → ビュー空間深度に変換する
-    return (nearZ * farZ) / (farZ - ndcDepth * (farZ - nearZ));
-}
-
 /// @brief ビュー空間Z差をスクリーンレイ上の実際の光路長へ変換する
 /// @param viewDepthDelta 背景と水面のビュー空間Z差
 /// @param waterDepthView 水面のビュー空間Z深度
@@ -119,6 +108,7 @@ struct WaterColumnResult
 
 /// @brief 水中光路長（水柱厚さ）を解決する
 /// @param surfaceNormal main() で 1 度だけ解決した水面法線
+/// @param rtRefraction  main() で 1 度だけ読んだ RT 屈折の結果（SampleRTWaterRefraction）
 /// @details 水柱厚さの供給源は 4 つあり、この順で上書き・合成される。
 ///
 ///   (A) スクリーン空間近似  … 背景と水面のビュー空間Z差 × 屈折換算。
@@ -128,7 +118,7 @@ struct WaterColumnResult
 ///   (D) 解析的な鉛直水深    … 屈折レイがヒットしなかった画素で、浅瀬（〜1m）では 100% これを使い、
 ///                             4m へ向けて (A) へ滑らかに移行する。
 WaterColumnResult ResolveWaterColumn(
-    WaterPSInput input, float3 surfaceNormal, float2 screenUV, uint2 pixelCoord)
+    WaterPSInput input, float3 surfaceNormal, float2 screenUV, float4 rtRefraction)
 {
     WaterColumnResult result;
     result.column = 0.0f;
@@ -193,7 +183,7 @@ WaterColumnResult ResolveWaterColumn(
 
     // (C) RT 実測光路長。ヒットしていれば (A)/(B)/(D) より優先する。
     // 色が取れなかった（画面外・深度の不一致）画素でも光路長は有効なのでそのまま使う。
-    const float rtAlpha = SampleRTWaterRefraction(pixelCoord).a;
+    const float rtAlpha = rtRefraction.a;
     const bool hasRTPath = IsRTPathValid(rtAlpha) > 0.5f;
     if (hasRTPath)
     {

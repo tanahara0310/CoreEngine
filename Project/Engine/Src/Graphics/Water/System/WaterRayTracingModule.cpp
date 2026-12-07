@@ -16,7 +16,14 @@ namespace CoreEngine
             WaterRefractionRayTracingSettings settings = refraction->GetSettings();
             settings.maxRefractionOffsetPixels = frame.settings.refractionMaxOffsetPixels;
             settings.waterRefractiveIndex = frame.settings.surface.refractiveIndex;
+            settings.halfResolution = frame.settings.refractionHalfResolution;
             refraction->SetSettings(settings);
+        }
+
+        if (auto* reflection = frame.domain.GetRTEffects().Find<WaterReflectionRayTracingManager>()) {
+            WaterReflectionRayTracingSettings settings = reflection->GetSettings();
+            settings.halfResolution = frame.settings.reflectionHalfResolution;
+            reflection->SetSettings(settings);
         }
     }
 
