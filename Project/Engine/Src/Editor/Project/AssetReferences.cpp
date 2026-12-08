@@ -268,7 +268,7 @@ namespace CoreEngine::Editor
         std::set<std::string> strings;
         if (extension == L".as") {
             CollectLiterals(ReadFileText(file), strings);
-        } else if (extension == L".csv") {
+        } else if (extension == L".csv" || extension == L".txt") {
             CollectCsvCells(ReadFileText(file), strings);
         }
         for (const std::string& text : strings) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.137.0">
+<meta name="engine-version" content="0.138.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3741,15 +3741,23 @@ kbd {
   <p>書き出すたびに、<span class="path">Binaries</span>・<span class="path">Engine/Assets</span>・<span class="path">Engine/Cooked</span>・<span class="path">Application/Assets</span>・<span class="path">Application/Cooked</span>・<span class="path">Application/Config</span> をいったん消してから書き直します。DLL は <span class="path">Binaries</span> にだけ置くので、書き出す先の根（exe の隣）に DLL があれば消します。遊んだ人のデータが入る <span class="path">Application/Saved</span> は残します。<span class="path">Build/</span> は git の対象外です。</p>
 
   <h2 id="export-scenes">書き出すシーンを選ぶ</h2>
-  <p>書き出しの窓の <span class="ui">書き出すシーン</span> に、プロジェクトのシーンがチェックの付いた一覧で出ます。テスト用のシーンのように遊ぶ人に渡さないシーンはチェックを外すと、そのシーンと、<strong>そのシーンだけが使う</strong>モデル・テクスチャ・音を書き出しません。ゲームのフォルダが小さくなり、書き出しも速く終わります。最初は全部にチェックが付いていて、今までと同じものを書き出します。</p>
+  <p>書き出しの窓の <span class="ui">書き出すシーン</span> に、プロジェクトのシーンがチェックの付いた一覧で出ます。テスト用のシーンのように遊ぶ人に渡さないシーンはチェックを外すと、そのシーンと、<strong>そのシーンだけが使う</strong>モデル・テクスチャ・音を書き出しません。ゲームのフォルダが小さくなり、書き出しも速く終わります。最初は全部にチェックが付いています。</p>
   <ul>
     <li>起動シーンは外せません（チェックを変えられません）。</li>
     <li>外したシーンは、プロジェクトの設定（<span class="path">Project.json</span> の <code>exportExcludedScenes</code>）に名前で保存します。次に開いたときも同じシーンが外れています。あとで足したシーンにはチェックが付きます。</li>
     <li>書き出しの結果に、書き出さなかったシーンと、モデル・テクスチャ・音の数が出ます。</li>
   </ul>
-  <p>外したシーンが使っていても、書き出すものから使うアセットは書き出します。書き出すものとは、残したシーン・プレハブ・マテリアル・データ（<a href="#api-DataFile"><code>DataFile</code></a> の JSON と CSV）・プロジェクトの設定と、スクリプトに文字列で書いてあるパスや名前です（<code>"Application/Assets/Models/Rock/rock.gltf"</code> も <code>"rock.gltf"</code> も）。モデルが使うテクスチャは、そのモデルを書き出すかで決まります。</p>
-  <p>どのシーンも使わないアセットは、外したシーンと関わりがないので、今までどおり書き出します（スクリプトが組み立てたパスで読むかもしれないため）。要らないアセットは、プロジェクトから消してください。<span class="path">Engine/Assets</span> は全部書き出します。</p>
-  <div class="callout warn" data-title="スクリプトで開くシーンは外さない"><p>外したシーンを <code>Scene::ChangeScene</code> で開くと、書き出したゲームではシーンが見つかりません。スクリプトに外したシーンの名前の文字列があると、窓に「スクリプトに "…" と書いてあります」と出るので、そのシーンを使うならチェックを付け直してください。また、スクリプトが文字列をつないで作ったパス（<code>"Stage" + n + ".json"</code> など）で、外したシーンだけが使うアセットを読むと、書き出したゲームでは見つかりません。そういうアセットは、パスをそのままスクリプトに書くか、残すシーンやプレハブから参照してください。</p></div>
+  <p>外したシーンが使っていても、書き出すものから使うアセットは書き出します。書き出すものとは、残したシーン・プレハブ・マテリアル・シェーダーグラフ・データ（<a href="#api-DataFile"><code>DataFile</code></a> の JSON と CSV・<span class="path">.txt</span>）・プロジェクトの設定と、スクリプトに文字列で書いてあるパスや名前です（<code>"Application/Assets/Models/Rock/rock.gltf"</code> も <code>"rock.gltf"</code> も）。モデルが使うテクスチャは、そのモデルを書き出すかで決まります。</p>
+
+  <h2 id="export-unused">使われないアセットを外す</h2>
+  <p>シーンを外さなくても、書き出すもののどれからも使われない <span class="path">Application/Assets</span> のモデル・テクスチャ・音（と <span class="path">.meta</span>）は書き出しません。使われるかは、上と同じたどり方で決めます。<span class="path">Engine/Assets</span> は全部書き出します。</p>
+  <ul>
+    <li>書き出しの結果に、使われないので書き出さなかったモデル・テクスチャ・音の数が出ます。<span class="ui">書き出さなかったものの一覧</span> を開くと、その綴りが並びます。要らないアセットなら、プロジェクトから消してもかまいません。</li>
+    <li><span class="path">Application/Assets</span> の下の <span class="path">Resources</span> という名前のフォルダ（どの深さでも）の中のアセットは、どこからも使われなくても書き出します。スクリプトが文字列をつないで作ったパスや、C++ のコードだけから読むアセットは、ここに置いてください。</li>
+    <li>指されるモデルを変換できなかったときは、そのモデルと同じフォルダ（とその下）のテクスチャを書き出します（変換できないモデルがあると、書き出しはそこで止まります）。</li>
+  </ul>
+  <div class="callout warn" data-title="組み立てたパスで読むアセットは Resources へ"><p>スクリプトが文字列をつないで作ったパス（<code>"Stage" + n + ".png"</code> など）でだけ読むアセットは、どこからも使われないと見なされ、書き出したゲームでは見つかりません。そういうアセットは <span class="path">Resources</span> フォルダに置くか、パスをそのままスクリプトに書いてください。</p></div>
+  <div class="callout warn" data-title="スクリプトで開くシーンは外さない"><p>外したシーンを <code>Scene::ChangeScene</code> で開くと、書き出したゲームではシーンが見つかりません。スクリプトに外したシーンの名前の文字列があると、窓に「スクリプトに "…" と書いてあります」と出るので、そのシーンを使うならチェックを付け直してください。</p></div>
 
   <h2 id="export-cooking">テクスチャの変換</h2>
   <p>画像のテクスチャ（PNG・JPG・JPEG・BMP・TGA）は写さずに、GPU がそのまま読める圧縮形式の DDS（既定は、法線マップが BC5・透明のある画像が BC3・全部不透明な画像が BC1。<a href="#project-texture-color">画像の取り込み設定</a>で BC7・非圧縮なども選べます）へ変換して <span class="path">Cooked/</span> に書きます。遊ぶ人の PC では変換しないので、初めての起動でもテクスチャの変換を待ちません。元の画像は入りませんが、隣の <span class="path">.meta</span> は入るので、スクリプトやシーンからは今までどおり <span class="path">.png</span> などの名前で使えます。ただしローディング画面の写真（<a href="#settings-splash">起動中のローディング画面</a>）だけは、DirectX 12 の準備より前に読むので、元の画像のまま写します。</p>
@@ -3787,10 +3795,10 @@ kbd {
     <li><strong>画像とモデルの変換結果</strong>（プロジェクトの <span class="path">Intermediate/DerivedData</span>）：元のファイルが無くなった物・プロジェクトのどこからも使われない画像とモデルの物・実行時に読まない色空間の版（法線マップの古いリニア版など）を消します。</li>
     <li><strong>圧縮</strong>：前の版のエディタが作った、圧縮していない変換結果を zstd で圧縮し直します（変換はやり直しません）。時間がかかるのは最初の 1 回だけです。</li>
   </ul>
-  <p>使われるかは、<span class="path">Application/Assets</span> と <span class="path">Application/Config</span> のシーン・プレハブ・マテリアル・シェーダーグラフ・データの JSON・スクリプトの文字列・CSV から、指している画像とモデルと、そのモデルのマテリアルが使う画像をたどって決めます。画像の色空間の版は、書き出しと同じ決め方で要る物だけを残します（<a href="#export-cooking">テクスチャの変換</a>）。次の物は消しません。</p>
+  <p>使われるかは、<span class="path">Application/Assets</span> と <span class="path">Application/Config</span> のシーン・プレハブ・マテリアル・シェーダーグラフ・データの JSON・スクリプトの文字列・CSV・<span class="path">.txt</span> から、指している画像とモデルと、そのモデルのマテリアルが使う画像をたどって決めます。画像の色空間の版は、書き出しと同じ決め方で要る物だけを残します（<a href="#export-cooking">テクスチャの変換</a>）。次の物は消しません。</p>
   <ul>
     <li>エンジンの画像とモデル（<span class="path">Engine/Assets</span>）</li>
-    <li><span class="path">Application/Assets</span> の下の <span class="path">Resources</span> という名前のフォルダの中の物。スクリプトで名前を組み立てて読む画像やモデルは、ここに置いてください</li>
+    <li><span class="path">Application/Assets</span> の下の <span class="path">Resources</span> という名前のフォルダの中の物（<a href="#export-unused">使われないアセットを外す</a>）</li>
     <li>この起動で読んだ物と、片付けを始めた後に作った物</li>
   </ul>
   <p>消した物は、次に使うときに作り直されます（その画像やモデルを初めて開くときだけ、変換のぶん時間がかかります）。まだ一度も変換していないモデルは、使う画像が分からないので、そのモデルと同じフォルダ（とその下）の画像の物は残します。</p>
@@ -13253,6 +13261,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-138-0">v0.138.0 <span class="dim">（2026-12-08）</span></h3>
+  <p>ゲームの書き出しで、どこからも使われないモデル・テクスチャ・音を書き出さないようにした版です（<a href="#export-unused">使われないアセットを外す</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>使われないアセットを外す</strong>：残すシーン・プレハブ・マテリアル・シェーダーグラフ・データ・設定・スクリプトの文字列のどれからも使われない <span class="path">Application/Assets</span> のモデル・テクスチャ・音を書き出さないようにしました。前の版は、外したシーンだけが使うアセットだけを外し、どのシーンも使わないアセットは書き出していました。</li>
+    <li><strong>Resources フォルダ</strong>：<span class="path">Application/Assets</span> の下の <span class="path">Resources</span> という名前のフォルダの中のアセットは、どこからも使われなくても書き出します。スクリプトが組み立てたパスで読むアセットはここに置いてください。</li>
+    <li><strong>一覧</strong>：書き出しの結果に、使われないので書き出さなかったものの数と、<span class="ui">書き出さなかったものの一覧</span> を出します。</li>
+    <li><strong>テキストのデータ</strong>：<span class="path">.txt</span> に書いたパスや名前も、CSV と同じく使われるものとして扱います（エディタのキャッシュの片付けも同じ）。</li>
+  </ul>
 
   <h3 id="changelog-v0-137-0">v0.137.0 <span class="dim">（2026-12-08）</span></h3>
   <p>エディタのキャッシュ（画像とモデルの変換結果・シェーダーのコンパイル結果）が溜まり続けて大きくなっていたのを、起動のたびに裏で片付け、圧縮して置くようにした版です（<a href="#export-cache-cleanup">キャッシュの片付け</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>

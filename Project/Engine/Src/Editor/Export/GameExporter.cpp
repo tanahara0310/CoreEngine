@@ -371,12 +371,21 @@ namespace CoreEngine::Editor
         poolDesc.borrowBudget = true;
         ThreadPool pool(poolDesc);
 
-        // 書き出さないシーンのフォルダと、そのシーンだけが使うアセットを決める
+        // 書き出さないシーンのフォルダと、そのシーンだけが使うアセットと、どこからも使われないアセットを決める
         const ExportScope scope = ExportScope::Build(plan.excludedScenes, pool);
         result.excludedScenes = static_cast<int>(plan.excludedScenes.size());
         result.excludedModels = scope.GetExcludedModelCount();
         result.excludedTextures = scope.GetExcludedTextureCount();
         result.excludedAudio = scope.GetExcludedAudioCount();
+        for (const ExportScope::ExcludedAsset& asset : scope.GetUnusedAssets()) {
+            result.unusedAssets.push_back(asset.relative);
+            switch (asset.type) {
+            case AssetType::Model:   ++result.unusedModels; break;
+            case AssetType::Texture: ++result.unusedTextures; break;
+            case AssetType::Audio:   ++result.unusedAudio; break;
+            default: break;
+            }
+        }
 
         // 写すファイルを先に集める（Release の exe と Binaries の DLL、各フォルダの中身）。
         // 画像のテクスチャは写さずに DDS へ変換する

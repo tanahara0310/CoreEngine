@@ -47,6 +47,10 @@ namespace CoreEngine::Editor
         int excludedModels = 0;   ///< 外したシーンだけが使うので書き出さなかったモデルの数
         int excludedTextures = 0; ///< 外したシーンだけが使うので書き出さなかったテクスチャの数
         int excludedAudio = 0;    ///< 外したシーンだけが使うので書き出さなかった音の数
+        int unusedModels = 0;     ///< どこからも使われないので書き出さなかったモデルの数
+        int unusedTextures = 0;   ///< どこからも使われないので書き出さなかったテクスチャの数
+        int unusedAudio = 0;      ///< どこからも使われないので書き出さなかった音の数
+        std::vector<std::string> unusedAssets; ///< どこからも使われないので書き出さなかったアセットの綴り（綴りの順）
         std::uintmax_t bytes = 0; ///< 書いた大きさ（バイト）
     };
 
@@ -62,7 +66,8 @@ namespace CoreEngine::Editor
     ///          書き出す先の根に、ゲームに入る外部ライブラリの表記（THIRD_PARTY_NOTICES.txt）を書く。
     ///          変換と写しはスレッドプールで並べて行う。変換できない物があれば全部集めてから、ファイルを写さずに止める。
     ///          書き出さないシーン（プロジェクト設定の exportExcludedScenes）のフォルダと、そのシーンだけが使う
-    ///          モデル・テクスチャ・音は書き出さない（ExportScope）。
+    ///          モデル・テクスチャ・音と、どこからも使われない Application のモデル・テクスチャ・音は書き出さない
+    ///          （ExportScope。Resources フォルダの中は書き出す）。
     namespace GameExporter
     {
         /// @brief 何をどこへ写すかを決める
