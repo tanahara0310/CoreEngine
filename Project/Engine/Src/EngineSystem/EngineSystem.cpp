@@ -543,6 +543,13 @@ namespace CoreEngine
                 (*it)->EndRender(frame);
             }
         }
+        {
+            CORE_PROFILE_ZONE("Subsystems BeforePresent");
+            for (const auto& subsystem : subsystems_) {
+                CORE_PROFILE_ZONE_TRANSIENT(subsystem->GetName());
+                subsystem->BeforePresent(frame);
+            }
+        }
 
         // ===== フレーム終了 =====
         // バックバッファを PRESENT へ戻し、Close / Execute / Signal / Present / 次フレーム準備を行う

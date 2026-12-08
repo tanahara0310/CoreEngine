@@ -5,6 +5,8 @@
 #include "EngineSystem/Subsystem/IEngineSubsystem.h"
 #include "LocalServer.h"
 #include "RemoteCommands.h"
+#include "RemoteFrameCapture.h"
+#include "RemoteInput.h"
 #include "RemoteLogRelay.h"
 
 #include <chrono>
@@ -22,7 +24,8 @@ namespace CoreEngine::Editor
     /// @brief 命令の口（127.0.0.1 で受け、届いた命令をメインスレッドで 1 つずつ実行する）
     /// @details 起動の引数 --no-remote で開かない。--remote-port N で番号を決め打ちする。
     ///          受けている番号は <プロジェクト>/Intermediate/RemoteControl.json に書く。
-    ///          つなぎが切れたら、一時的に変えた CVar を戻し、再生を止め、ログの購読をやめる。
+    ///          つなぎが切れたら、一時的に変えた CVar を戻し、押したことにした入力を離し、
+    ///          再生を止め、ログの購読と撮る頼みをやめる。
     class RemoteControlSubsystem : public IEngineSubsystem
     {
     public:
@@ -39,6 +42,12 @@ namespace CoreEngine::Editor
 
         /// @brief 届いた命令を実行し、待っている命令を進め、購読しているログを送る
         void BeginFrame() override;
+
+        /// @brief 撮る頼みがあれば、描き終えた絵を読み戻し用のバッファへ写す
+        void BeforePresent(const FrameContext& frame) override;
+
+        /// @brief 写しを積んだフレームを控える
+        void AfterPresent() override;
 
         /// @brief 受けている番号（受けていなければ 0）
         uint16_t GetPort() const noexcept { return server_.IsRunning() ? server_.GetPort() : 0; }
@@ -76,6 +85,8 @@ namespace CoreEngine::Editor
         EngineSystem* engine_ = nullptr;
         LocalServer server_;
         RemoteLogRelay logs_;
+        RemoteInput input_;
+        RemoteFrameCapture capture_;
         RemoteCommandContext context_;
 
         uint32_t connection_ = 0;

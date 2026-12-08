@@ -4,6 +4,7 @@
 #include "MouseInput.h"
 #include "GamepadInput.h"
 #include "TextInput.h"
+#include <algorithm>
 #include <cmath>
 
 namespace CoreEngine {
@@ -36,22 +37,26 @@ bool InputQuery::IsActionActive(InputAction action) const {
 }
 
 bool InputQuery::IsActionPressed(InputAction action, int player) const {
-    return IsActionActive(action) && AnyBinding<&InputQuery::EvaluatePressed>(action, player);
+    return IsActionActive(action)
+        && (AnyBinding<&InputQuery::EvaluatePressed>(action, player) || InjectedValue(action, player) > 0.0f);
 }
 
 bool InputQuery::IsActionTriggered(InputAction action, int player) const {
-    return IsActionActive(action) && AnyBinding<&InputQuery::EvaluateTriggered>(action, player);
+    if (!IsActionActive(action)) return false;
+    if (AnyBinding<&InputQuery::EvaluateTriggered>(action, player)) return true;
+    return InjectedValue(action, player) > 0.0f && InjectedValue(action, player, true) <= 0.0f;
 }
 
 bool InputQuery::IsActionReleased(InputAction action, int player) const {
     // 場面が切り替わった瞬間に「離した」を取りこぼさないよう、ここだけは場面を見ない。
     // 押している途中でメニューへ移っても、指を離せば押し下げの後始末が回る
-    return AnyBinding<&InputQuery::EvaluateReleased>(action, player);
+    if (AnyBinding<&InputQuery::EvaluateReleased>(action, player)) return true;
+    return InjectedValue(action, player) <= 0.0f && InjectedValue(action, player, true) > 0.0f;
 }
 
 float InputQuery::GetAxisValue(InputAction action, int player) const {
     if (!IsActionActive(action)) return 0.0f;
-    float maxVal = 0.0f;
+    float maxVal = InjectedValue(action, player);
     for (const auto& b : config_.GetBindings(action)) {
         const float val = EvaluateAxis(b, player);
         if (val > maxVal) maxVal = val;
@@ -265,6 +270,49 @@ std::optional<InputBinding> InputQuery::DetectAnyInput() const {
     }
 
     return std::nullopt;
+}
+
+// ─── 外からの差し込み ─────────────────────────────────────────
+
+#ifdef CORE_EDITOR
+void InputQuery::SetInjectedAction(InputAction action, float value) {
+    const auto index = static_cast<std::size_t>(action);
+    if (index >= kMaxInputActions) {
+        return;
+    }
+    injectedRequested_[index] = std::clamp(value, 0.0f, 1.0f);
+}
+
+void InputQuery::SetInjectedKey(uint8_t dikCode, bool pressed) {
+    if (keyboard_) {
+        keyboard_->SetInjected(dikCode, pressed);
+    }
+}
+
+void InputQuery::ClearInjected() {
+    injectedRequested_.fill(0.0f);
+    if (keyboard_) {
+        keyboard_->ClearInjected();
+    }
+}
+
+void InputQuery::LatchInjectedActions() {
+    injectedPrevious_ = injectedCurrent_;
+    injectedCurrent_ = injectedRequested_;
+}
+#endif
+
+float InputQuery::InjectedValue([[maybe_unused]] InputAction action, [[maybe_unused]] int player,
+                                [[maybe_unused]] bool previous) const {
+#ifdef CORE_EDITOR
+    const auto index = static_cast<std::size_t>(action);
+    if (player != kAnyGamepad || index >= kMaxInputActions) {
+        return 0.0f;
+    }
+    return previous ? injectedPrevious_[index] : injectedCurrent_[index];
+#else
+    return 0.0f;
+#endif
 }
 
 // ─── バインディング評価（内部） ───────────────────────────────

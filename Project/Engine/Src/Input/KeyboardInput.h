@@ -31,7 +31,24 @@ public:
     /// @param keyNumber キー番号
     bool IsKeyReleased(uint8_t keyNumber) const;
 
+#ifdef CORE_EDITOR
+    /// @brief 外から押したことにするキーを決める
+    /// @details 次の Update（窓が前面にないときは Reset）から、本物のキーと重ねて効く。
+    void SetInjected(uint8_t keyNumber, bool pressed);
+
+    /// @brief 外から押したことにしたキーを全部離す
+    void ClearInjected();
+#endif
+
 private:
+#ifdef CORE_EDITOR
+    /// @brief 外から押したことにしたキーを今の状態へ重ねる
+    void ApplyInjected();
+
+    BYTE injected_[256] = {}; ///< 外から押したことにしたキー
+    bool hasInjected_ = false;
+#endif
+
     Microsoft::WRL::ComPtr<IDirectInputDevice8> keyboard_; ///< キーボードデバイス
     BYTE key_[256] = {}; ///< 現在のキーの状態
     BYTE preKey_[256] = {}; ///< 1フレーム前のキーの状態

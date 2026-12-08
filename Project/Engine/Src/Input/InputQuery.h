@@ -139,7 +139,31 @@ namespace CoreEngine {
         /// @return 検出されたバインディング（何も押されていない場合は nullopt）
         std::optional<InputBinding> DetectAnyInput() const;
 
+#ifdef CORE_EDITOR
+        // ─── 外からの差し込み ─────────────────────────────────────
+
+        /// @brief アクションを外から押したことにする
+        /// @param value 0 で離す。0 より大きければ押している（`GetAxisValue` の値にもなる。1 を超えたら 1）
+        /// @details 次の `LatchInjectedActions()` から、割り当てた入力と重ねて効く。場面の判定は本物の入力と同じ。
+        ///          キーボードと同じく、パッドを指名した問い合わせには効かない。
+        void SetInjectedAction(InputAction action, float value);
+
+        /// @brief キーを外から押したことにする（次のフレームの取り込みから効く）
+        void SetInjectedKey(uint8_t dikCode, bool pressed);
+
+        /// @brief 外から押したことにしたアクションとキーを全部離す
+        void ClearInjected();
+
+        /// @brief 頼まれたアクションの値をこのフレームの値にし、今までの値を前のフレームの値にする
+        /// @note フレームの入力の取り込みで 1 回だけ呼ぶ。
+        void LatchInjectedActions();
+#endif
+
     private:
+        /// @brief 外から押したことにしたアクションの値（パッドを指名したときと、エディタの無いビルドでは 0）
+        /// @param previous true なら前のフレームの値
+        float InjectedValue(InputAction action, int player, bool previous = false) const;
+
         /// @brief 一緒に押すキーが揃っているか
         /// @details 指定したものが押されていることだけを見る（指定していないキーは問わない）。
         bool  ModifiersHeld(InputModifier modifiers) const;
@@ -217,6 +241,13 @@ namespace CoreEngine {
         KeyboardInput* keyboard_ = nullptr;
         MouseInput*    mouse_    = nullptr;
         std::array<GamepadInput*, kMaxGamepads> gamepads_{};
+
+#ifdef CORE_EDITOR
+        // 外から押したことにしたアクションの値（頼まれた値・このフレーム・前のフレーム）
+        std::array<float, kMaxInputActions> injectedRequested_{};
+        std::array<float, kMaxInputActions> injectedCurrent_{};
+        std::array<float, kMaxInputActions> injectedPrevious_{};
+#endif
     };
 
 }

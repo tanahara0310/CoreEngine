@@ -48,13 +48,45 @@ void KeyboardInput::Update()
     if (FAILED(hr)) {
         std::fill(std::begin(key_), std::end(key_), static_cast<BYTE>(0));
     }
+
+#ifdef CORE_EDITOR
+    ApplyInjected();
+#endif
 }
 
 void KeyboardInput::Reset()
 {
     std::copy(std::begin(key_), std::end(key_), std::begin(preKey_));
     std::fill(std::begin(key_), std::end(key_), static_cast<BYTE>(0));
+
+#ifdef CORE_EDITOR
+    ApplyInjected();
+#endif
 }
+
+#ifdef CORE_EDITOR
+void KeyboardInput::SetInjected(uint8_t keyNumber, bool pressed)
+{
+    injected_[keyNumber] = pressed ? static_cast<BYTE>(0x80) : static_cast<BYTE>(0);
+    hasInjected_ = std::any_of(std::begin(injected_), std::end(injected_), [](BYTE value) { return value != 0; });
+}
+
+void KeyboardInput::ClearInjected()
+{
+    std::fill(std::begin(injected_), std::end(injected_), static_cast<BYTE>(0));
+    hasInjected_ = false;
+}
+
+void KeyboardInput::ApplyInjected()
+{
+    if (!hasInjected_) {
+        return;
+    }
+    for (size_t i = 0; i < std::size(key_); ++i) {
+        key_[i] |= injected_[i];
+    }
+}
+#endif
 
 bool KeyboardInput::IsKeyPressed(uint8_t keyNumber) const
 {

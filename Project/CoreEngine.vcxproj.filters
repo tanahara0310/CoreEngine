@@ -1402,7 +1402,16 @@
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteControlSubsystem.cpp">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteFrameCapture.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteInput.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteLogRelay.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteObjectCommands.cpp">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Scene\PrefabSystem.cpp">
@@ -4179,10 +4188,19 @@
     <ClInclude Include="Engine\Src\Editor\Remote\LocalServer.h">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteCommandSupport.h">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteCommands.h">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteControlSubsystem.h">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteFrameCapture.h">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteInput.h">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteLogRelay.h">
