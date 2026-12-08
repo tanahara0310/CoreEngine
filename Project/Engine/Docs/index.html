@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.139.0">
+<meta name="engine-version" content="0.140.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12766,9 +12766,9 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </ul>
 </article>
 
-<article class="page" id="remote-control" data-group="困ったとき・資料" data-title="外からエディタを動かす（命令の口）" data-nav="命令の口" data-keywords="命令の口 リモート remote control 外部 自動 自動化 台本 powershell tcp 27980 remotecontrol.json cvar 一時的 撮影 試験 テスト ログ 待つ 再生 停止 シーンを開く 閉じる quit --no-remote --remote-port content-length json">
+<article class="page" id="remote-control" data-group="困ったとき・資料" data-title="外からエディタを動かす（命令の口）" data-nav="命令の口" data-keywords="命令の口 リモート remote control 外部 自動 自動化 台本 powershell tcp 27980 remotecontrol.json cvar 一時的 撮影 試験 テスト ログ 待つ 再生 停止 シーンを開く 閉じる quit --no-remote --remote-port content-length json 入力 差し込み input.action input.key input.clear アクション キー capture 撮る 写真 スクリーンショット png object.find object.get オブジェクト 位置 コンポーネント">
   <h1>外からエディタを動かす（命令の口）</h1>
-  <p class="lead">動いているエディタを、同じ PC の中の別のプログラム（PowerShell の台本など）から命令で動かせます。シーンを開く・再生する・CVar を一時的に変える・ログに行が出るのを待つ・閉じる、を手で触らずに順に行えるので、試験や撮影を自動にするときに使います。</p>
+  <p class="lead">動いているエディタを、同じ PC の中の別のプログラム（PowerShell の台本など）から命令で動かせます。シーンを開く・再生する・CVar を一時的に変える・ゲームの入力を押したことにする・画面を撮る・オブジェクトの位置を読む・ログに行が出るのを待つ・閉じる、を手で触らずに順に行えるので、試験や撮影を自動にするときに使います。</p>
 
   <h2 id="remote-connect">つなぎ方</h2>
   <p>エディタのあるビルド（Debug・Development）は、起動すると <code>127.0.0.1</code> の 27980 番から空いている番号で受け始め、その番号を <span class="path">&lt;プロジェクト&gt;/Intermediate/RemoteControl.json</span> に書きます。閉じると消えます。同じ PC の中からしかつなげず、同時につなげるのは 1 本だけです（2 本目は「ほかの道具がつないでいます」と返して閉じます）。書き出したゲーム（Release）には入っていません。</p>
@@ -12800,11 +12800,11 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </script>
   <ul>
     <li><strong>ログを受け取る</strong>：<code>Invoke-CoreEngine $e log.subscribe @{ level = 'warn' }</code> の後は、ログの行が届くたびに画面へ出ます。<code>Connect-CoreEngine -LogFile 控え.log</code> でつなぐと、画面の代わりにファイルへ書きます。届いた行は <code>$e.Logs</code> にも残ります。命令を送っていない間に届いた行は <code>Receive-CoreEngineEvents $e -Seconds 5</code> で読みます。</li>
-    <li><strong>切る</strong>：<code>Disconnect-CoreEngine $e</code>。切れると、一時的に変えた CVar が元の値へ戻り、再生中なら止まります（<a href="#remote-disconnect">切れたとき</a>）。</li>
+    <li><strong>切る</strong>：<code>Disconnect-CoreEngine $e</code>。切れると、一時的に変えた CVar が元の値へ戻り、押したことにした入力が離され、再生中なら止まります（<a href="#remote-disconnect">切れたとき</a>）。</li>
   </ul>
 
   <h2 id="remote-commands">命令の一覧</h2>
-  <p>命令は届いた順に 1 つずつ実行します。待つ命令（<code>wait.</code> で始まるもの・<code>play</code>・<code>stop</code>・<code>scene.open</code>）は、そろうまで返事をせず、その間は次の命令を始めません。ログの知らせは待っている間も届きます。<code>hello</code> の返事にも一覧が入っています。エディタが前面になくてもフレームは進むので、台本を動かしている間は別の窓で作業できます（前面にないときはキーとマウスの入力だけが止まります）。</p>
+  <p>命令は届いた順に 1 つずつ実行します。待つ命令（<code>wait.</code> で始まるもの・<code>play</code>・<code>stop</code>・<code>scene.open</code>・<code>capture</code>・<code>mode</code> が <code>tap</code> の <code>input.action</code> と <code>input.key</code>）は、そろうまで返事をせず、その間は次の命令を始めません。ログの知らせは待っている間も届きます。<code>hello</code> の返事にも一覧が入っています。エディタが前面になくてもフレームは進むので、台本を動かしている間は別の窓で作業できます（前面にないときはキーとマウスの入力だけが止まります）。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>命令</th><th>引数</th><th>動きと返事</th></tr></thead>
@@ -12824,10 +12824,82 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td><code>wait.log</code></td><td><code>contains</code>・<code>category</code>・<code>after</code>・<code>timeoutSec</code>（既定 30）</td><td>本文に <code>contains</code> を含む行（<code>category</code> を渡すとそのカテゴリの行）が出るのを待ち、その行を返す。探すのは一つ前の命令を始めたとき以降の行（<code>after</code> に行の番号を渡すとそこから）。探せるのは info 以上の直近の 4096 行</td></tr>
       <tr><td><code>log.subscribe</code></td><td><code>level</code>（既定 <code>info</code>）・<code>categories</code></td><td>この後に出たログの行を知らせで送る。<code>level</code> は <code>trace</code>・<code>debug</code>・<code>info</code>・<code>warn</code>・<code>error</code>・<code>critical</code>。<code>categories</code> に <code>"Graphics"</code> を渡すと <code>Graphics/Heap</code> なども入る</td></tr>
       <tr><td><code>log.unsubscribe</code></td><td>—</td><td>ログの知らせをやめる</td></tr>
+      <tr><td><code>input.action</code></td><td><code>id</code>・<code>mode</code>（既定 <code>tap</code>）・<code>frames</code>・<code>value</code>（既定 1）</td><td>アクションを押したことにする（<a href="#remote-input">入力を差し込む</a>）。<code>tap</code> は離したのがゲームに届くまで待つ</td></tr>
+      <tr><td><code>input.key</code></td><td><code>key</code>・<code>mode</code>（既定 <code>tap</code>）・<code>frames</code></td><td>キーを押したことにする。<code>key</code> は <code>Space</code>・<code>A</code>・<code>Up</code> など、キーコンフィグと同じ綴り</td></tr>
+      <tr><td><code>input.clear</code></td><td>—</td><td>押したことにした入力を全部離す</td></tr>
+      <tr><td><code>capture</code></td><td><code>target</code>（既定 <code>game</code>）・<code>path</code>・<code>timeoutSec</code>（既定 10）</td><td>画面を PNG に撮り、書き終えるまで待つ（<a href="#remote-capture">画面を撮る</a>）。書いたファイルと大きさを返す</td></tr>
+      <tr><td><code>object.find</code></td><td><code>name</code>・<code>tag</code>（無ければ全部）</td><td>名前やタグが一致するオブジェクトの番号・名前・タグ・有効か・位置（<a href="#remote-object">オブジェクトを読む</a>）</td></tr>
+      <tr><td><code>object.get</code></td><td><code>id</code> か <code>name</code></td><td>1 つのオブジェクトの位置・大きさと、全部のコンポーネントの中身（シーンのファイルと同じ形）</td></tr>
       <tr><td><code>quit</code></td><td><code>discard</code>（既定 false）</td><td>返事を送ってから、ウィンドウの × と同じ終わり方で閉じる。保存していない変更があるときは断り、<code>discard: true</code> のときだけ捨てて閉じる</td></tr>
     </tbody>
   </table>
   </div>
+
+  <h2 id="remote-input">入力を差し込む</h2>
+  <p><code>input.action</code> と <code>input.key</code> で押したことにした入力は、ゲームから見て本物のキーやパッドと同じに扱われます。スクリプトの <code>Input::IsActionTriggered</code> や <code>Input::IsKeyPressed</code> がそのまま反応します。エディタが前面になくても効くので、別の窓で作業している間も試せます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th><code>mode</code></th><th>動き</th></tr></thead>
+    <tbody>
+      <tr><td><code>tap</code></td><td>押して、<code>frames</code>（既定 1）フレームの間押したままにしてから離す。離したのがゲームに届き、そのフレームの更新が済むまで返事を待つ</td></tr>
+      <tr><td><code>hold</code></td><td>押したままにして、すぐ返事をする。<code>release</code> を送るまで離さない。<code>frames</code> を渡すと、そのフレーム数で離す</td></tr>
+      <tr><td><code>release</code></td><td>離す</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <script type="text/x-code" data-lang="shell" data-file="PowerShell 7">
+    Invoke-CoreEngine $e play
+    # 押した瞬間で動くゲームを 1 回動かす
+    Invoke-CoreEngine $e input.action @{ id = 'MoveRight' }
+    # 60 フレームの間、前へ進む
+    Invoke-CoreEngine $e input.action @{ id = 'MoveForward'; mode = 'hold'; frames = 60 }
+    Invoke-CoreEngine $e wait.frames @{ count = 60 }
+    # キーで送る
+    Invoke-CoreEngine $e input.key @{ key = 'Space' }
+  </script>
+  <ul>
+    <li>押した・離したがゲームに届くのは次のフレームからです。<code>hold</code> の直後に <code>release</code> を送ると、ゲームには届きません。間に <code>wait.frames</code> を挟みます。</li>
+    <li>場面の決まりは本物の入力と同じです。UI を選んでいる間は Game のアクションが効きません（<a href="#input-context">UI を選んでいる間は、ゲームの操作が止まる</a>）。</li>
+    <li>キーボードと同じ扱いなので、プレイヤーの番号（0〜3）を指名して読むパッドの問い合わせには効きません。</li>
+    <li>ゲームが入力を読むのは再生中だけです。編集中や一時停止中に送っても、ゲームは動きません。返事の <code>state</code> に今の状態が入ります。</li>
+    <li>エディタの画面（ボタンや入力欄）の操作には効きません。</li>
+  </ul>
+
+  <h2 id="remote-capture">画面を撮る</h2>
+  <p><code>capture</code> は、そのフレームに描いた絵を PNG に書きます。窓が別の窓の後ろに隠れていても撮れます。最小化していると描かないので撮れません。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th><code>target</code></th><th>撮るもの</th></tr></thead>
+    <tbody>
+      <tr><td><code>game</code></td><td>ゲームの画面（Game の窓に出している絵。ポストエフェクトと UI まで入る）を 1920×1080 で。エディタの UI や選んでいる物の縁は入らない</td></tr>
+      <tr><td><code>window</code></td><td>エディタの窓に見えているとおり（エディタの UI も入る）。窓の中の大きさで</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><code>path</code> を渡さなければ、<span class="path">Application/Saved/RemoteCaptures/</span> に <code>game-20261209-143015-1.png</code> のような名前で書きます。相対パスはプロジェクトのフォルダから辿ります。</p>
+  <script type="text/x-code" data-lang="shell" data-file="PowerShell 7">
+    $shot = Invoke-CoreEngine $e capture @{ target = 'game'; path = 'C:\Shots\after.png' }
+    $shot.path     # C:\Shots\after.png
+    $shot.width    # 1920
+  </script>
+
+  <h2 id="remote-object">オブジェクトを読む</h2>
+  <p><code>object.find</code> で今のシーンのオブジェクトを探し、<code>object.get</code> で 1 つの中身を読みます。再生中は動いている最中の値です。読むだけで、書き換える命令はありません。</p>
+  <script type="text/x-code" data-lang="shell" data-file="PowerShell 7">
+    $player = (Invoke-CoreEngine $e object.find @{ name = 'Player' }).objects[0]
+    $before = $player.position[0]    # ワールドの x
+
+    Invoke-CoreEngine $e input.action @{ id = 'MoveRight' }
+    Invoke-CoreEngine $e wait.frames @{ count = 30 }
+
+    $after = (Invoke-CoreEngine $e object.get @{ id = $player.id }).position[0]
+    if ($after -le $before) { throw '右へ動いていません' }
+  </script>
+  <ul>
+    <li><code>id</code> は 16 桁の 16 進の文字です。同じシーンの中では変わらないので、<code>object.find</code> で 1 回引いてから使い回せます。</li>
+    <li><code>position</code> と <code>scale</code> はワールドでの値です。親の中での値は、<code>components</code> の Transform にあります。</li>
+    <li><code>components</code> は、シーンのファイルに書くのと同じ形（<code>type</code>・<code>enabled</code>・<code>parameters</code>）です。</li>
+  </ul>
 
   <h2 id="remote-cvar">外から変えた CVar は保存されない</h2>
   <p><code>cvar.set</code> で変えた値は、画面にはすぐ効きますが、ファイルには残りません。</p>
@@ -12840,11 +12912,13 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </ul>
 
   <h2 id="remote-disconnect">切れたとき</h2>
-  <p>つなぎが切れると、エディタは次の 3 つを行い、Console に「命令の口: つなぎが切れました」と出します。</p>
+  <p>つなぎが切れると、エディタは次の 5 つを行い、Console に「命令の口: つなぎが切れました」と出します。</p>
   <ol>
     <li>一時的に変えた CVar を元の値へ戻す</li>
+    <li>押したことにした入力を全部離す</li>
     <li>再生中なら停止する（再生中の変更は捨てられ、再生前の状態へ戻ります）</li>
     <li>ログの知らせをやめる</li>
+    <li>撮る頼みを取り消す</li>
   </ol>
   <p>開いたシーンはそのままです。命令でシーンのファイルを書き換えることはありません。</p>
 
@@ -13357,6 +13431,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-140-0">v0.140.0 <span class="dim">（2026-12-09）</span></h3>
+  <p>命令の口に、ゲームの入力の差し込み・画面の撮影・オブジェクトの読み出しを足した版です（<a href="#remote-input">入力を差し込む</a>・<a href="#remote-capture">画面を撮る</a>・<a href="#remote-object">オブジェクトを読む</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>入力を差し込む</strong>：<code>input.action</code>・<code>input.key</code>・<code>input.clear</code> を足しました。ゲームからは本物の入力と同じに見え、エディタが前面になくても効きます。つなぎが切れると全部離します。</li>
+    <li><strong>画面を撮る</strong>：<code>capture</code> を足しました。ゲームの画面（1920×1080）かエディタの窓を PNG に書きます。窓が隠れていても撮れます。</li>
+    <li><strong>オブジェクトを読む</strong>：<code>object.find</code>・<code>object.get</code> を足しました。位置とコンポーネントの中身を、シーンのファイルと同じ形で返します。</li>
+    <li><strong>サブシステム</strong>：<code>IEngineSubsystem</code> に <code>BeforePresent</code> を足しました。全部の <code>EndRender</code> の後、バックバッファを提示の状態へ戻す前に呼ばれます。</li>
+  </ul>
 
   <h3 id="changelog-v0-139-0">v0.139.0 <span class="dim">（2026-12-09）</span></h3>
   <p>動いているエディタを、同じ PC の中の別のプログラムから命令で動かせるようにした版です（<a href="#remote-control">外からエディタを動かす</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>

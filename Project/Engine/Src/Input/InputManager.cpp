@@ -94,6 +94,11 @@ void InputManager::Update()
     // 前のフレームで打ち終えた入力欄があれば、ここからキーボードのアクションを戻す
     TextInput::Get().BeginFrame();
 
+#ifdef CORE_EDITOR
+    // 外から押したことにしたアクションを、このフレームの値にする
+    query_.LatchInjectedActions();
+#endif
+
     PollGamepadEvents();
     UpdateVibration();
 

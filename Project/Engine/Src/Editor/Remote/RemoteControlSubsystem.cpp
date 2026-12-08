@@ -7,6 +7,10 @@
 #include "EngineSystem/EngineSystem.h"
 #include "EngineSystem/EngineVersion.h"
 #include "EngineSystem/PlaybackState.h"
+#include "Graphics/PostEffect/Effect/PostEffectManager.h"
+#include "Graphics/RHI/Command/FrameSync.h"
+#include "Graphics/RHI/GraphicsCore.h"
+#include "Input/InputManager.h"
 #include "Utility/CommandLine/CommandLine.h"
 #include "Utility/CVar/CVarTemporaryValues.h"
 #include "Utility/Logger/Logger.h"
@@ -88,8 +92,14 @@ namespace CoreEngine::Editor
         }
 
         logs_.Start();
+        if (InputManager* const inputManager = engine->GetService<InputManager>()) {
+            input_.Initialize(&inputManager->GetQuery());
+        }
+        capture_.Initialize(engine->GetService<GraphicsCore>(), engine->GetService<PostEffectManager>());
         context_.engine = engine;
         context_.logs = &logs_;
+        context_.input = &input_;
+        context_.capture = &capture_;
         context_.port = server_.GetPort();
         WriteConnectionFile();
         Log(LogLevel::Info, std::format("127.0.0.1:{} で受けています", server_.GetPort()));
@@ -98,6 +108,8 @@ namespace CoreEngine::Editor
     void RemoteControlSubsystem::Finalize()
     {
         CVarTemporaryValues::RestoreAll();
+        input_.ReleaseAll();
+        capture_.Finalize();
         wait_.reset();
         pendingMessages_.clear();
         logs_.Unsubscribe();
@@ -113,6 +125,9 @@ namespace CoreEngine::Editor
         if (!server_.IsRunning()) {
             return;
         }
+
+        input_.Advance();
+        capture_.Complete();
 
         for (LocalServer::Inbound& inbound : server_.TakeInbound()) {
             switch (inbound.kind) {
@@ -147,6 +162,20 @@ namespace CoreEngine::Editor
             if (WinApp* const app = engine_ ? engine_->GetWinApp() : nullptr) {
                 app->RequestQuit();
             }
+        }
+    }
+
+    void RemoteControlSubsystem::BeforePresent(const FrameContext& frame)
+    {
+        if (server_.IsRunning()) {
+            capture_.Record(frame.cmdList);
+        }
+    }
+
+    void RemoteControlSubsystem::AfterPresent()
+    {
+        if (server_.IsRunning()) {
+            capture_.AfterPresent();
         }
     }
 
@@ -313,6 +342,8 @@ namespace CoreEngine::Editor
         wait_.reset();
         pendingMessages_.clear();
         logs_.Unsubscribe();
+        capture_.CancelAll();
+        const size_t released = input_.ReleaseAll();
         const size_t restored = CVarTemporaryValues::RestoreAll();
 
         PlaybackStateManager& playback = PlaybackStateManager::GetInstance();
@@ -320,8 +351,8 @@ namespace CoreEngine::Editor
         playback.Stop();
 
         connection_ = 0;
-        Log(LogLevel::Info, std::format("つなぎが切れました（{}）。一時的に変えた CVar を {} 個戻しました{}",
-            reason, restored, wasInPlayMode ? "。再生を止めます" : ""));
+        Log(LogLevel::Info, std::format("つなぎが切れました（{}）。一時的に変えた CVar を {} 個戻し、押したことにした入力を {} 個離しました{}",
+            reason, restored, released, wasInPlayMode ? "。再生を止めます" : ""));
     }
 
     void RemoteControlSubsystem::WriteConnectionFile()

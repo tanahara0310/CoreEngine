@@ -42,6 +42,11 @@ namespace CoreEngine
         /// @param frame 記録先のコマンドリストとフレームの添字
         virtual void EndRender(const FrameContext& /*frame*/) {}
 
+        /// @brief 全サブシステムの EndRender の後、バックバッファを提示の状態へ戻す前に呼ばれる（登録の順）
+        /// @details バックバッファにはエディタの UI まで描き終えている。
+        /// @param frame 記録先のコマンドリストとフレームの添字
+        virtual void BeforePresent(const FrameContext& /*frame*/) {}
+
         /// @brief フレームを提示した後に呼ばれる
         virtual void AfterPresent() {}
     };

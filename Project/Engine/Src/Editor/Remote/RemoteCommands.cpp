@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "RemoteCommands.h"
+#include "RemoteCommandSupport.h"
 #include "RemoteLogRelay.h"
 
 #include "Diagnostics/EngineStats.h"
@@ -44,109 +45,6 @@ namespace CoreEngine::Editor
 #endif
         }
 
-        /// @brief 命令の引数を読む（型が違えば最初の理由を覚える）
-        class Arguments
-        {
-        public:
-            explicit Arguments(const json& arguments) : json_(arguments) {}
-
-            const json* Find(const char* key) const
-            {
-                if (!json_.is_object()) {
-                    return nullptr;
-                }
-                const auto it = json_.find(key);
-                return (it == json_.end() || it->is_null()) ? nullptr : &*it;
-            }
-
-            std::string String(const char* key, std::string fallback = {})
-            {
-                const json* const node = Find(key);
-                if (!node) {
-                    return fallback;
-                }
-                if (!node->is_string()) {
-                    SetError(std::format("引数 {} は文字列で渡してください", key));
-                    return fallback;
-                }
-                return node->get<std::string>();
-            }
-
-            std::string RequiredString(const char* key)
-            {
-                if (!Find(key)) {
-                    SetError(std::format("引数 {} がありません", key));
-                    return {};
-                }
-                return String(key);
-            }
-
-            bool Bool(const char* key, bool fallback)
-            {
-                const json* const node = Find(key);
-                if (!node) {
-                    return fallback;
-                }
-                if (!node->is_boolean()) {
-                    SetError(std::format("引数 {} は true か false で渡してください", key));
-                    return fallback;
-                }
-                return node->get<bool>();
-            }
-
-            double Number(const char* key, double fallback)
-            {
-                const json* const node = Find(key);
-                if (!node) {
-                    return fallback;
-                }
-                if (!node->is_number()) {
-                    SetError(std::format("引数 {} は数で渡してください", key));
-                    return fallback;
-                }
-                return node->get<double>();
-            }
-
-            std::vector<std::string> StringList(const char* key)
-            {
-                std::vector<std::string> list;
-                const json* const node = Find(key);
-                if (!node) {
-                    return list;
-                }
-                if (node->is_string()) {
-                    list.push_back(node->get<std::string>());
-                    return list;
-                }
-                if (!node->is_array()) {
-                    SetError(std::format("引数 {} は文字列の配列で渡してください", key));
-                    return list;
-                }
-                for (const json& item : *node) {
-                    if (!item.is_string()) {
-                        SetError(std::format("引数 {} は文字列の配列で渡してください", key));
-                        return {};
-                    }
-                    list.push_back(item.get<std::string>());
-                }
-                return list;
-            }
-
-            bool HasError() const { return !error_.empty(); }
-            const std::string& Error() const { return error_; }
-
-        private:
-            void SetError(std::string message)
-            {
-                if (error_.empty()) {
-                    error_ = std::move(message);
-                }
-            }
-
-            const json& json_;
-            std::string error_;
-        };
-
         SceneManager* FindSceneManager(const RemoteCommandContext& context)
         {
             return context.engine ? context.engine->GetSceneManager() : nullptr;
@@ -185,18 +83,6 @@ namespace CoreEngine::Editor
         }
 
         // ── CVar ──────────────────────────────────────────
-
-        /// @brief float を、float として読み戻せるいちばん短い 10 進の値にする（0.05f を 0.05 と書く）
-        double ShortestDouble(float value)
-        {
-            char buffer[32];
-            const auto written = std::to_chars(buffer, buffer + sizeof(buffer), value);
-            double result = value;
-            if (written.ec == std::errc{}) {
-                std::from_chars(buffer, written.ptr, result);
-            }
-            return result;
-        }
 
         json ValueToJson(const CVarValue& value)
         {
@@ -484,7 +370,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunSceneOpen(RemoteCommandContext& context, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const std::string name = args.RequiredString("name");
             const bool discard = args.Bool("discard", false);
             const double timeoutSec = args.Number("timeoutSec", kSceneTimeoutSec);
@@ -531,7 +417,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunCVarGet(RemoteCommandContext&, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const std::string name = args.RequiredString("name");
             if (args.HasError()) {
                 return RemoteReply::Fail(args.Error());
@@ -546,7 +432,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunCVarList(RemoteCommandContext&, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const std::string prefix = args.String("prefix");
             if (args.HasError()) {
                 return RemoteReply::Fail(args.Error());
@@ -560,7 +446,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunCVarSet(RemoteCommandContext&, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const std::string name = args.RequiredString("name");
             const json* const valueNode = args.Find("value");
             if (args.HasError()) {
@@ -592,7 +478,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunCVarReset(RemoteCommandContext&, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const std::string name = args.String("name");
             if (args.HasError()) {
                 return RemoteReply::Fail(args.Error());
@@ -614,7 +500,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunWaitFrames(RemoteCommandContext&, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const double count = args.Number("count", 1.0);
             const double timeoutSec = args.Number("timeoutSec", 0.0);
             if (args.HasError()) {
@@ -637,7 +523,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunWaitScene(RemoteCommandContext& context, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const double timeoutSec = args.Number("timeoutSec", kSceneTimeoutSec);
             if (args.HasError()) {
                 return RemoteReply::Fail(args.Error());
@@ -660,7 +546,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunWaitLog(RemoteCommandContext& context, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const std::string contains = args.String("contains");
             const std::string category = args.String("category");
             const double after = args.Number("after", static_cast<double>(context.logMark));
@@ -690,7 +576,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunLogSubscribe(RemoteCommandContext& context, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const std::string levelName = args.String("level", "info");
             std::vector<std::string> categories = args.StringList("categories");
             if (args.HasError()) {
@@ -713,7 +599,7 @@ namespace CoreEngine::Editor
 
         RemoteOutcome RunQuit(RemoteCommandContext& context, const json& arguments)
         {
-            Arguments args(arguments);
+            RemoteArguments args(arguments);
             const bool discard = args.Bool("discard", false);
             if (args.HasError()) {
                 return RemoteReply::Fail(args.Error());
@@ -741,8 +627,42 @@ namespace CoreEngine::Editor
             { "wait.log",        "ログに行が出るのを待つ {contains, category, after, timeoutSec}（既定は一つ前の命令から）", RunWaitLog },
             { "log.subscribe",   "ログを知らせで受け取る {level, categories}", RunLogSubscribe },
             { "log.unsubscribe", "ログの知らせをやめる", RunLogUnsubscribe },
+            { "input.action",    "アクションを押したことにする {id, mode, frames, value}（tap は離すまで待つ）", RunInputAction },
+            { "input.key",       "キーを押したことにする {key, mode, frames}（tap は離すまで待つ）", RunInputKey },
+            { "input.clear",     "押したことにした入力を全部離す", RunInputClear },
+            { "capture",         "画面を PNG に撮る {target, path}（書き終えるまで待つ）", RunCapture },
+            { "object.find",     "オブジェクトを探す {name, tag}（無ければ全部）", RunObjectFind },
+            { "object.get",      "オブジェクトの位置とコンポーネントの中身 {id か name}", RunObjectGet },
             { "quit",            "エディタを閉じる {discard}", RunQuit },
         };
+    }
+
+    double ShortestDouble(float value)
+    {
+        char buffer[32];
+        const auto written = std::to_chars(buffer, buffer + sizeof(buffer), value);
+        double result = value;
+        if (written.ec == std::errc{}) {
+            std::from_chars(buffer, written.ptr, result);
+        }
+        return result;
+    }
+
+    void ShortenFloats(nlohmann::json& value)
+    {
+        if (value.is_number_float()) {
+            const double number = value.get<double>();
+            const float narrow = static_cast<float>(number);
+            if (std::isfinite(number) && static_cast<double>(narrow) == number) {
+                value = ShortestDouble(narrow);
+            }
+            return;
+        }
+        if (value.is_structured()) {
+            for (nlohmann::json& item : value) {
+                ShortenFloats(item);
+            }
+        }
     }
 
     RemoteReply RemoteReply::Ok(nlohmann::json body)

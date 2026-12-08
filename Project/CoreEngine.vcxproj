@@ -675,7 +675,10 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Remote\LocalServer.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteCommands.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteControlSubsystem.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteFrameCapture.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteInput.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteLogRelay.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteObjectCommands.cpp" />
     <ClCompile Include="Engine\Src\Scene\PrefabSystem.cpp" />
     <ClCompile Include="Engine\Src\Scene\SceneHierarchy.cpp" />
     <ClCompile Include="Engine\Src\Scene\SceneEnvironmentIO.cpp" />
@@ -2141,8 +2144,11 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Scene\SceneNameList.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneOpenUI.h" />
     <ClInclude Include="Engine\Src\Editor\Remote\LocalServer.h" />
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteCommandSupport.h" />
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteCommands.h" />
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteControlSubsystem.h" />
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteFrameCapture.h" />
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteInput.h" />
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteLogRelay.h" />
     <ClInclude Include="Engine\Src\Scene\PrefabSystem.h" />
     <ClInclude Include="Engine\Src\Scene\SceneHierarchy.h" />
