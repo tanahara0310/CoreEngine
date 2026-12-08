@@ -138,8 +138,13 @@ namespace CoreEngine
     bool SceneEnvironmentIO::HasConflict(const std::string& sceneName)
     {
         return !sceneName.empty()
-            && SceneSaveSystem::DecideSettingsFileWrite(sceneName, kFileName, JsonManager::ToFileText(BuildRoot()))
+            && SceneSaveSystem::DecideSettingsFileWrite(sceneName, kFileName, BuildFileText())
                 == SceneSaveSystem::FileWrite::Conflict;
+    }
+
+    std::string SceneEnvironmentIO::BuildFileText()
+    {
+        return JsonManager::ToFileText(BuildRoot());
     }
 
     uint64_t SceneEnvironmentIO::GetChangeRevision()

@@ -5,7 +5,9 @@
 #include <unordered_map>
 #include <chrono>
 #include <filesystem>
+#include <functional>
 #include <mutex>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -236,6 +238,25 @@ namespace CoreEngine
 
         /// @brief コンソールUI転送用コールバックを解除
         void ClearConsoleCallback();
+
+#ifdef CORE_EDITOR
+        /// @brief 書き出されたログの 1 行（受け取る処理の中だけ有効）
+        struct Record
+        {
+            std::chrono::system_clock::time_point time;
+            LogLevel level = LogLevel::Info;
+            std::string_view category;  ///< "Script" や "Graphics/Heap"
+            std::string_view text;
+        };
+
+        /// @brief 全ロガーの出力を受け取る処理を足す
+        /// @details ログのワーカースレッドから呼ばれる。中でログを出さないこと
+        /// @return 外すときに渡す番号
+        int AddListener(std::function<void(const Record&)> listener);
+
+        /// @brief AddListener で足した処理を外す（戻った後は呼ばれない）
+        void RemoveListener(int id);
+#endif
 
     private:
         static const size_t kMaxLogFiles = 10; // 最大ログファイル数

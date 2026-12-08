@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <string>
 
 namespace CoreEngine
 {
@@ -54,6 +55,9 @@ namespace CoreEngine
         /// @details CVars.json へ自動保存していた頃と同じ間合い。動かしている間は書かず、
         ///          手を止めてから 1 回だけ書く。
         void AutoSaveEnvironment(SceneContext& ctx);
+
+        /// @brief 書く中身が最後に読み書きしたときと違えば、シーンへ書く
+        void SaveEnvironmentIfChanged(SceneContext& ctx);
 #endif
 
         /// @brief フォグの毎フレーム更新
@@ -76,6 +80,8 @@ namespace CoreEngine
         uint64_t lastEnvironmentRevision_ = 0;
         bool environmentDirty_ = false;
         std::chrono::steady_clock::time_point lastEnvironmentChange_{};
+        // 最後に読み書きしたときの、書く中身の文字列（同じなら書き直さない）
+        std::string lastEnvironmentText_;
 #endif
     };
 }

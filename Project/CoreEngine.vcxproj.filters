@@ -727,6 +727,9 @@
     <ClCompile Include="Engine\Src\Utility\CVar\CVarSerialization.cpp">
       <Filter>Engine\Src\Utility\CVar</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Utility\CVar\CVarTemporaryValues.cpp">
+      <Filter>Engine\Src\Utility\CVar</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Utility\CVar\CVarUndoStack.cpp">
       <Filter>Engine\Src\Utility\CVar</Filter>
     </ClCompile>
@@ -1389,6 +1392,18 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Scene\SceneOpenUI.cpp">
       <Filter>Engine\Src\Editor\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\LocalServer.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteCommands.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteControlSubsystem.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteLogRelay.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Scene\PrefabSystem.cpp">
       <Filter>Engine\Src\Scene</Filter>
@@ -3033,6 +3048,9 @@
     <ClInclude Include="Engine\Src\Utility\CVar\CVarSerialization.h">
       <Filter>Engine\Src\Utility\CVar</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Utility\CVar\CVarTemporaryValues.h">
+      <Filter>Engine\Src\Utility\CVar</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Utility\CVar\CVarUndoStack.h">
       <Filter>Engine\Src\Utility\CVar</Filter>
     </ClInclude>
@@ -4157,6 +4175,18 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Scene\SceneOpenUI.h">
       <Filter>Engine\Src\Editor\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Remote\LocalServer.h">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteCommands.h">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteControlSubsystem.h">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteLogRelay.h">
+      <Filter>Engine\Src\Editor\Remote</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Scene\PrefabSystem.h">
       <Filter>Engine\Src\Scene</Filter>
@@ -5284,6 +5314,9 @@
     </Filter>
     <Filter Include="Engine\Src\Editor\Project">
       <UniqueIdentifier>{D793745C-C54E-49A6-A041-91222E1BC343}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Editor\Remote">
+      <UniqueIdentifier>{E690CB6F-5DBB-4F0F-8B1C-B2DFB48699AC}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Editor\Scene">
       <UniqueIdentifier>{8EEC7EC7-38CE-4B25-84B4-1C1FD0F26A22}</UniqueIdentifier>

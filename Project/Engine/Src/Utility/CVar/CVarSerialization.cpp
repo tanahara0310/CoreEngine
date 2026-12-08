@@ -3,6 +3,7 @@
 #include "CVar.h"
 #include "CVarRegistry.h"
 #include "CVarScope.h"
+#include "CVarTemporaryValues.h"
 #include "Utility/JsonManager/JsonManager.h"
 #include "externals/nlohmann/single_include/nlohmann/json.hpp"
 
@@ -39,18 +40,22 @@ namespace CoreEngine
             if (!CVarScopes::Matches(*cvar, scope)) {
                 continue;
             }
-            if (skipDefaults && !cvar->IsModified()) {
-                continue;
-            }
             if (!excludePrefix.empty()
                 && std::string_view(cvar->GetName()).starts_with(excludePrefix)) {
                 continue;
             }
 
+            // 一時的に変えた CVar は元の値を書く
+            const CVarValue* const saved = CVarTemporaryValues::FindSaved(*cvar);
             const char* key = cvar->GetName();
             VisitCVarType(cvar->GetType(), [&](auto* tag) {
                 using T = std::remove_pointer_t<decltype(tag)>;
-                const T& value = cvar->As<T>()->Get();
+                const CVar<T>& typed = *cvar->As<T>();
+                const T* const savedValue = saved ? std::get_if<T>(saved) : nullptr;
+                const T& value = savedValue ? *savedValue : typed.Get();
+                if (skipDefaults && detail::CVarValueEquals(value, typed.GetDefault())) {
+                    return;
+                }
                 if constexpr (std::is_arithmetic_v<T>) {
                     out[key] = value;
                 } else {
