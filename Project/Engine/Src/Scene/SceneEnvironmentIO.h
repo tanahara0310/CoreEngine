@@ -48,6 +48,9 @@ namespace CoreEngine
         /// @brief 今の見た目を書いたら、外の変更とぶつかるかを調べる（書かない）
         static bool HasConflict(const std::string& sceneName);
 
+        /// @brief Save が書く中身の文字列（書かない）
+        static std::string BuildFileText();
+
         /// @brief シーンが持つ CVar の変更通番の合計
         /// @details 「シーンが持つ値のどれかが変わったか」を毎フレーム安く見るために使う。
         static uint64_t GetChangeRevision();

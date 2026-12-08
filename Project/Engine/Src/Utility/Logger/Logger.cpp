@@ -146,6 +146,76 @@ namespace
         static const spdlog::sink_ptr sink = std::make_shared<profiler_sink_mt>();
         return sink;
     }
+
+    /// @brief 書き出されたログを Logger::AddListener で足された処理へ渡す spdlog の Sink
+    class listener_sink_mt : public spdlog::sinks::base_sink<std::mutex> {
+    public:
+        using ListenerFn = std::function<void(const ::CoreEngine::Logger::Record&)>;
+
+        int add(ListenerFn listener)
+        {
+            std::lock_guard<std::mutex> lock(listenersMutex_);
+            const int id = ++nextId_;
+            listeners_.push_back({ id, std::move(listener) });
+            return id;
+        }
+
+        void remove(int id)
+        {
+            std::lock_guard<std::mutex> lock(listenersMutex_);
+            std::erase_if(listeners_, [id](const Entry& entry) { return entry.id == id; });
+        }
+
+    protected:
+        void sink_it_(const spdlog::details::log_msg& msg) override
+        {
+            std::lock_guard<std::mutex> lock(listenersMutex_);
+            if (listeners_.empty()) {
+                return;
+            }
+            const ::CoreEngine::Logger::Record record{
+                msg.time,
+                ToLogLevel(msg.level),
+                std::string_view(msg.logger_name.data(), msg.logger_name.size()),
+                std::string_view(msg.payload.data(), msg.payload.size()),
+            };
+            for (const Entry& entry : listeners_) {
+                entry.listener(record);
+            }
+        }
+
+        void flush_() override {}
+
+    private:
+        struct Entry
+        {
+            int id = 0;
+            ListenerFn listener;
+        };
+
+        static ::CoreEngine::LogLevel ToLogLevel(spdlog::level::level_enum level)
+        {
+            switch (level) {
+            case spdlog::level::trace:    return ::CoreEngine::LogLevel::Trace;
+            case spdlog::level::debug:    return ::CoreEngine::LogLevel::Debug;
+            case spdlog::level::warn:     return ::CoreEngine::LogLevel::Warn;
+            case spdlog::level::err:      return ::CoreEngine::LogLevel::Error;
+            case spdlog::level::critical: return ::CoreEngine::LogLevel::Critical;
+            default:                      return ::CoreEngine::LogLevel::Info;
+            }
+        }
+
+        std::mutex listenersMutex_;
+        std::vector<Entry> listeners_;
+        int nextId_ = 0;
+    };
+
+    /// @brief 全ロガーで共有する、ログを受け取る処理への Sink
+    const std::shared_ptr<listener_sink_mt>& ListenerSink()
+    {
+        static const std::shared_ptr<listener_sink_mt> sink = std::make_shared<listener_sink_mt>();
+        return sink;
+    }
 #endif
 }
 
@@ -388,9 +458,9 @@ namespace CoreEngine
         const std::filesystem::path& logFilePath,
         spdlog::level::level_enum defaultLevel)
     {
-        // シンクの作成（ローテーションファイル + コンソールUI転送 + Tracy）
+        // シンクの作成（ローテーションファイル + コンソールUI転送 + Tracy + ログを受け取る処理）
         std::vector<spdlog::sink_ptr> sinks;
-        sinks.reserve(3);
+        sinks.reserve(4);
 
         // ファイルサイズが上限を超えたらローテーションする。ファイル名はワイド文字で渡す
         auto rotatingFileSink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
@@ -407,6 +477,7 @@ namespace CoreEngine
         }
 #ifdef CORE_EDITOR
         sinks.push_back(ProfilerSink());
+        sinks.push_back(ListenerSink());
 #endif
 
         // ロガーを非同期モードで作成する（高頻度ログでメイン処理を止めにくくする）。
@@ -477,6 +548,18 @@ namespace CoreEngine
             sink->clear_callback();
         }
     }
+
+#ifdef CORE_EDITOR
+    int Logger::AddListener(std::function<void(const Record&)> listener)
+    {
+        return ListenerSink()->add(std::move(listener));
+    }
+
+    void Logger::RemoveListener(int id)
+    {
+        ListenerSink()->remove(id);
+    }
+#endif
 
     void Logger::CleanupOldLogFiles()
     {

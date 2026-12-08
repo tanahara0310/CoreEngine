@@ -59,6 +59,9 @@ public:
     /// @brief 今すぐシーンを組み直せるか（トランジションや読み込みの途中でない）
     bool CanLoadSceneNow() const;
 
+    /// @brief ChangeScene の頼みがまだ始まっていないか
+    bool IsSceneChangePending() const { return isSceneChangeRequested_; }
+
     /// @brief メモリの控えからシーンを組み直す（トランジション無し・完了まで戻らない）
     /// @param name 組み直すシーン名
     /// @param snapshot オブジェクトの値の元（保存ファイルの代わりに読む）

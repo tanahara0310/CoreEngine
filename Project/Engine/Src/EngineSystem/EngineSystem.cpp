@@ -7,6 +7,7 @@
 
 #ifdef CORE_EDITOR
 #include "Settings/EditorSettingsSubsystem.h"
+#include "Editor/Remote/RemoteControlSubsystem.h"
 #endif
 // ImGui 無しビルドでも CVar の保存値を適用するために常に必要
 #include "Settings/CVarSettingsSection.h"
@@ -89,8 +90,8 @@ namespace CoreEngine
         /// @brief エンジンが持つサブシステム（この順に生成して初期化する）
 #ifdef CORE_EDITOR
         // エディタ設定の自動保存（EditorSettingsSubsystem）はセクション登録元より先に生成しておく
-        using EngineSubsystems =
-            TypeList<RayTracingSubsystem, ScriptSubsystem, EditorSettingsSubsystem, DebugSubsystem>;
+        using EngineSubsystems = TypeList<RayTracingSubsystem, ScriptSubsystem, EditorSettingsSubsystem,
+            DebugSubsystem, Editor::RemoteControlSubsystem>;
 #else
         using EngineSubsystems = TypeList<RayTracingSubsystem, ScriptSubsystem>;
 #endif // CORE_EDITOR

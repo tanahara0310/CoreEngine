@@ -39,6 +39,7 @@ namespace CoreEngine
 #ifdef CORE_EDITOR
         // 復元直後の通番を基準にする（そろえないと、開いた直後に読んだ値をそのまま書き戻す）
         lastEnvironmentRevision_ = SceneEnvironmentIO::GetChangeRevision();
+        lastEnvironmentText_ = SceneEnvironmentIO::BuildFileText();
 #endif
     }
 
@@ -67,7 +68,7 @@ namespace CoreEngine
         // 書き待ちのまま閉じると最後の調整が消えるので、ここで書き切る
         if (environmentDirty_ && ctx.saveSystem) {
             environmentDirty_ = false;
-            SceneEnvironmentIO::Save(ctx.saveSystem->GetSceneName());
+            SaveEnvironmentIfChanged(ctx);
         }
 #endif
 
@@ -126,7 +127,19 @@ namespace CoreEngine
         }
 
         environmentDirty_ = false;
-        SceneEnvironmentIO::Save(ctx.saveSystem->GetSceneName());
+        SaveEnvironmentIfChanged(ctx);
+    }
+
+    void EnvironmentFeature::SaveEnvironmentIfChanged(SceneContext& ctx)
+    {
+        // 書く中身が読み書きした後から変わっていなければ書かない
+        std::string text = SceneEnvironmentIO::BuildFileText();
+        if (text == lastEnvironmentText_) {
+            return;
+        }
+        if (SceneEnvironmentIO::Save(ctx.saveSystem->GetSceneName())) {
+            lastEnvironmentText_ = std::move(text);
+        }
     }
 #endif
 
