@@ -5,6 +5,7 @@
 #include "Utility/Logger/Logger.h"
 
 #include <fstream>
+#include <unordered_set>
 
 namespace CoreEngine
 {
@@ -15,6 +16,12 @@ namespace CoreEngine
         // 読めるようにするため。テキストにしてあるのは
         //「なぜ無効化されなかったのか」を調べるときに目で読めるようにするため
         constexpr size_t kHashHexLength = 64;
+
+        /// @brief .deps の、元 .hlsl の中身の SHA-256 を書く行の頭
+        constexpr std::string_view kSourceHashPrefix = "#source ";
+
+        /// @brief 元 .hlsl のパスを書く先頭のコメント行（"# <パス> (<プロファイル>)"）の頭
+        constexpr std::string_view kSourcePathPrefix = "# ";
     }
 
     ShaderCacheStore& ShaderCacheStore::GetInstance()
@@ -273,7 +280,10 @@ namespace CoreEngine
             }
             // 先頭のコメント行は人間向け。キーはハッシュ文字列なので、これが無いと
             // どのファイルがどのシェーダのキャッシュか分からない（TryLoad 側は読み飛ばす）
-            depsFile << "# " << info.sourcePathUtf8 << " (" << info.profile << ")\n";
+            depsFile << kSourcePathPrefix << info.sourcePathUtf8 << " (" << info.profile << ")\n";
+            if (!info.sourceHash.empty()) {
+                depsFile << kSourceHashPrefix << info.sourceHash << "\n";
+            }
             for (const auto& entry : dependencyHashes) {
                 depsFile << entry.first << " " << entry.second << "\n";
             }
@@ -283,6 +293,131 @@ namespace CoreEngine
             std::lock_guard<std::mutex> lock(mutex_);
             savedBytes_ += size;
         }
+    }
+
+    bool ShaderCacheStore::IsCurrent(const std::filesystem::path& depsPath,
+        std::unordered_map<std::string, std::string>& sourceHashes)
+    {
+        std::ifstream depsFile(depsPath);
+        if (!depsFile) {
+            return true;
+        }
+
+        Logger& log = Logger::GetInstance();
+        std::string sourcePathUtf8;
+        std::string sourceHash;
+        std::string line;
+        bool first = true;
+        while (std::getline(depsFile, line)) {
+            if (first) {
+                first = false;
+                const size_t profile = line.rfind(" (");
+                if (line.starts_with(kSourcePathPrefix) && profile != std::string::npos && profile > kSourcePathPrefix.size()) {
+                    sourcePathUtf8 = line.substr(kSourcePathPrefix.size(), profile - kSourcePathPrefix.size());
+                }
+                continue;
+            }
+            if (line.starts_with(kSourceHashPrefix)) {
+                sourceHash = line.substr(kSourceHashPrefix.size());
+                continue;
+            }
+            if (line.empty() || line[0] == 0x23 || line.size() <= kHashHexLength + 1) {
+                continue;
+            }
+            const std::string currentHash = GetFileHashCached(log.Utf8ToPath(line.substr(kHashHexLength + 1)));
+            if (currentHash.empty() || currentHash != line.substr(0, kHashHexLength)) {
+                return false;
+            }
+        }
+        if (sourcePathUtf8.empty()) {
+            return true;
+        }
+
+        // 元 .hlsl は、控えた中身と比べる（控えが無ければ .deps より後に書き換えたかで見る）
+        const std::filesystem::path sourcePath = log.Utf8ToPath(sourcePathUtf8);
+        std::error_code errorCode;
+        if (!std::filesystem::is_regular_file(sourcePath, errorCode)) {
+            return false;
+        }
+        if (!sourceHash.empty()) {
+            auto [it, inserted] = sourceHashes.try_emplace(sourcePathUtf8);
+            if (inserted) {
+                it->second = ShaderCacheKey::HashFile(sourcePath);
+            }
+            return it->second == sourceHash;
+        }
+        const auto sourceTime = std::filesystem::last_write_time(sourcePath, errorCode);
+        if (errorCode) {
+            return true;
+        }
+        const auto depsTime = std::filesystem::last_write_time(depsPath, errorCode);
+        return errorCode || sourceTime <= depsTime;
+    }
+
+    ShaderCacheStore::RemoveStats ShaderCacheStore::RemoveStale(std::filesystem::file_time_type startedAt, std::stop_token stop)
+    {
+        RemoveStats stats;
+        if (!enabled_) {
+            return stats;
+        }
+
+        std::error_code errorCode;
+        std::vector<std::filesystem::path> files;
+        for (const auto& entry : std::filesystem::directory_iterator(cacheDirectory_, errorCode)) {
+            if (entry.is_regular_file(errorCode)) {
+                files.push_back(entry.path());
+            }
+        }
+        const std::unordered_set<std::wstring> present = [&files] {
+            std::unordered_set<std::wstring> names;
+            for (const std::filesystem::path& file : files) {
+                names.insert(file.native());
+            }
+            return names;
+        }();
+        const auto writtenBefore = [startedAt](const std::filesystem::path& path) {
+            std::error_code timeError;
+            const std::filesystem::file_time_type written = std::filesystem::last_write_time(path, timeError);
+            return !timeError && written < startedAt;
+        };
+        const auto removeFile = [&stats](const std::filesystem::path& path) {
+            std::error_code fileError;
+            const std::uintmax_t size = std::filesystem::file_size(path, fileError);
+            if (std::filesystem::remove(path, fileError)) {
+                stats.bytes += size;
+            }
+        };
+
+        std::unordered_map<std::string, std::string> sourceHashes;
+        for (const std::filesystem::path& file : files) {
+            if (stop.stop_requested()) {
+                break;
+            }
+            const std::wstring extension = file.extension().native();
+            std::filesystem::path partner = file;
+            if (extension == L".deps") {
+                partner.replace_extension(L".dxil");
+            } else if (extension == L".dxil") {
+                partner.replace_extension(L".deps");
+            } else {
+                continue;
+            }
+            if (!writtenBefore(file)) {
+                continue;
+            }
+            // 片割れ（.deps の無い .dxil・.dxil の無い .deps）
+            if (!present.contains(partner.native())) {
+                removeFile(file);
+                ++stats.files;
+                continue;
+            }
+            if (extension == L".deps" && !IsCurrent(file, sourceHashes)) {
+                removeFile(partner);
+                removeFile(file);
+                ++stats.files;
+            }
+        }
+        return stats;
     }
 
     void ShaderCacheStore::LogSummary()

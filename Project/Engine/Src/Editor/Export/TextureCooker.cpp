@@ -3,17 +3,14 @@
 
 #ifdef CORE_EDITOR
 
+#include "Editor/Project/AssetReferences.h"
 #include "Graphics/Asset/AssetDatabase.h"
-#include "Graphics/Material/ShaderMaterial.h"
-#include "Graphics/Model/Derived/ModelDerivedData.h"
 #include "Graphics/Texture/Cook/CookedTexture.h"
 #include "Graphics/Texture/Derived/TextureDerivedData.h"
-#include "Graphics/Texture/Path/TexturePathResolver.h"
 #include "Utility/Compression/CompressedFile.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
 
-#include <cwctype>
 #include <format>
 #include <fstream>
 #include <unordered_map>
@@ -25,34 +22,6 @@ namespace CoreEngine::Editor
         /// @brief Windows で扱えるパスの長さの上限（終端の文字を除く）
         constexpr size_t kMaxPathLength = 259;
 
-        /// @brief 画像の使い道
-        struct Usage
-        {
-            bool srgb = false;
-            bool linear = false;
-            bool normal = false;
-        };
-
-        /// @brief 色空間の版を作る印を立てる
-        void Mark(CookTarget& target, TextureColorSpace colorSpace)
-        {
-            switch (colorSpace) {
-            case TextureColorSpace::Linear: target.linear = true; break;
-            case TextureColorSpace::Normal: target.normal = true; break;
-            default: target.srgb = true; break;
-            }
-        }
-
-        /// @brief パスを照合用のキーにする
-        std::wstring MakeKey(const std::filesystem::path& path)
-        {
-            std::wstring key = path.lexically_normal().wstring();
-            for (wchar_t& c : key) {
-                c = static_cast<wchar_t>(std::towlower(c));
-            }
-            return key;
-        }
-
         /// @brief path を UTF-8 にする
         std::string ToUtf8(const std::filesystem::path& path)
         {
@@ -62,42 +31,15 @@ namespace CoreEngine::Editor
 
     std::vector<CookTarget> TextureCooker::PlanTargets(const std::vector<std::filesystem::path>& sources)
     {
-        // モデルの .cmesh のマテリアルと .mat から、画像ごとの使い道を集める（テクスチャのパスの解き方は実行時と同じ）
-        std::unordered_map<std::wstring, Usage> usages;
-        const TexturePathResolver resolver;
-        const auto mark = [&](const std::string& texture, TextureColorSpace colorSpace) {
-            if (texture.empty()) {
-                return;
-            }
-            Usage& usage = usages[MakeKey(resolver.ResolveAssetPath(texture))];
-            switch (colorSpace) {
-            case TextureColorSpace::Linear: usage.linear = true; break;
-            case TextureColorSpace::Normal: usage.normal = true; break;
-            default: usage.srgb = true; break;
-            }
-        };
+        // モデルの .cmesh のマテリアルと .mat から、画像ごとに頼まれる色空間を集める
+        std::vector<AssetReferences::ReachedAsset> models;
         for (const AssetInfo* model : AssetDatabase::GetInstance().GetAssetsOfType(AssetType::Model)) {
-            MeshAsset asset;
-            if (!ModelDerivedData::Load(model->fullPath, asset)) {
-                continue;
-            }
-            for (const MaterialAsset& material : asset.model.materials) {
-                mark(material.baseColorTexture, TextureColorSpace::SRGB);
-                mark(material.emissiveTexture, TextureColorSpace::SRGB);
-                mark(material.metallicRoughnessTexture, TextureColorSpace::Linear);
-                mark(material.normalTexture, TextureColorSpace::Normal);
-                mark(material.occlusionTexture, TextureColorSpace::Linear);
-            }
+            models.push_back({ model->fullPath, model->type });
         }
-        std::vector<MaterialTexture> materialTextures;
-        for (const AssetInfo* material : AssetDatabase::GetInstance().GetAssetsOfType(AssetType::Material)) {
-            if (material->fullPath.extension() != ".mat" || !ShaderMaterial::ReadTextures(material->fullPath, materialTextures)) {
-                continue;
-            }
-            for (const MaterialTexture& texture : materialTextures) {
-                mark(texture.path, texture.linear ? TextureColorSpace::Linear : TextureColorSpace::SRGB);
-            }
-        }
+        AssetReferences::TextureUsageMap usages;
+        AssetReferences::AddModelUsages(
+            AssetReferences::LoadModelTextures(models, nullptr, AssetReferences::ModelLoad::ImportIfNeeded), usages);
+        AssetReferences::AddMaterialUsages(usages);
 
         std::vector<CookTarget> targets;
         targets.reserve(sources.size());
@@ -108,20 +50,12 @@ namespace CoreEngine::Editor
             if (target.relative.empty() || !CookedTexture::IsCookable(source)) {
                 continue;
             }
-            const auto found = usages.find(MakeKey(source));
-            const Usage usage = (found != usages.end()) ? found->second : Usage{};
-
-            // 使い道ごとに、取り込み設定を当てた後の色空間（実行時に読む版）を作る
-            const std::string setting = AssetDatabase::GetInstance().GetImportColorSpace(ToUtf8(source));
-            if (usage.srgb || (!usage.linear && !usage.normal)) {
-                Mark(target, ApplyImportColorSpace(setting, TextureColorSpace::SRGB));
-            }
-            if (usage.linear) {
-                Mark(target, ApplyImportColorSpace(setting, TextureColorSpace::Linear));
-            }
-            if (usage.normal) {
-                Mark(target, ApplyImportColorSpace(setting, TextureColorSpace::Normal));
-            }
+            const auto found = usages.find(AssetReferences::MakeFileKey(source));
+            const AssetReferences::TextureUsage usage = AssetReferences::ResolveColorSpaces(source,
+                (found != usages.end()) ? found->second : AssetReferences::TextureUsage{});
+            target.srgb = usage.srgb;
+            target.linear = usage.linear;
+            target.normal = usage.normal;
             targets.push_back(std::move(target));
         }
         return targets;

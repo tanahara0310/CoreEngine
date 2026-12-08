@@ -22,6 +22,7 @@
 #ifdef CORE_EDITOR
 #include "Editor/Launcher/ProjectLauncher.h"
 #include "Editor/Launcher/ProjectList.h"
+#include "Editor/Project/CacheCleanup.h"
 #endif
 #include <chrono>
 #include <cwchar>
@@ -275,6 +276,13 @@ namespace CoreEngine
         // 最初のフレームを描ける状態になったのでメインウィンドウを表示する
         winApp_->ShowMainWindow();
 
+#ifdef CORE_EDITOR
+        // 使わなくなったキャッシュを裏のスレッドで片付ける
+        if (!CookedPath::IsCookedBuild()) {
+            Editor::CacheCleanup::Start();
+        }
+#endif
+
         // ──────────────────────────────────────────────────────────
         // ゲームループ
         // ──────────────────────────────────────────────────────────
@@ -321,6 +329,10 @@ namespace CoreEngine
         // ──────────────────────────────────────────────────────────
         // 終了フェーズ
         // ──────────────────────────────────────────────────────────
+
+#ifdef CORE_EDITOR
+        Editor::CacheCleanup::Stop();
+#endif
 
         // 起動の後でコンパイルしたシェーダも一覧に足す
         ShaderManifest::GetInstance().Save();

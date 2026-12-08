@@ -471,6 +471,9 @@ namespace CoreEngine
         // 実際に開いた include を依存として記録する。自前の #include スキャンでは
         // 条件付きインクルードや検索パス解決を取りこぼす
         if (cacheStore.IsEnabled() && shaderBlob) {
+            Sha256Hasher sourceHasher;
+            sourceHasher.Update(shaderSourceBuffer.Ptr, shaderSourceBuffer.Size);
+            cacheEntry.sourceHash = sourceHasher.Finish();
             cacheStore.Save(
                 cacheEntry,
                 shaderBlob->GetBufferPointer(),
