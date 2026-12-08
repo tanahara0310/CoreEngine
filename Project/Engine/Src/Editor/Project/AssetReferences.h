@@ -20,7 +20,7 @@ namespace CoreEngine
 namespace CoreEngine::Editor
 {
     /// @brief プロジェクトのファイルから、それが指すアセットをたどる部品
-    /// @details JSON（`{"guid", "path"}` の組と文字列）・スクリプトの文字列リテラル・CSV のセルを引く。
+    /// @details JSON（`{"guid", "path"}` の組と文字列）・スクリプトの文字列リテラル・CSV とテキストのセルを引く。
     ///          モデルのマテリアルが使うテクスチャと、テクスチャを読む色空間も決める（解き方は実行時と同じ）。
     namespace AssetReferences
     {
@@ -83,7 +83,7 @@ namespace CoreEngine::Editor
             /// @param loose ファイル名だけの文字列も引く（false なら `{"guid", "path"}` と `/` を含むパスだけ引く）
             explicit ReferenceWalker(bool loose) : loose_(loose) {}
 
-            /// @brief ファイル 1 つの中から、指すアセットを集める（JSON・スクリプト・CSV のほかは見ない）
+            /// @brief ファイル 1 つの中から、指すアセットを集める（JSON・スクリプト・CSV・.txt のほかは見ない）
             void AddFile(const std::filesystem::path& file);
 
             /// @brief 文字列 1 つをアセットのパスか名前として引く

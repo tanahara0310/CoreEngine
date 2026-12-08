@@ -23,6 +23,9 @@ namespace CoreEngine::Editor
     {
         constexpr const char* kTitle = "ゲームを書き出す";
 
+        /// @brief 書き出さなかったものの一覧を、スクロールせずに見せる行の数
+        constexpr size_t kUnusedListRows = 12;
+
         /// @brief path を表示用の UTF-8 にする
         std::string ToUtf8(const std::filesystem::path& path)
         {
@@ -258,6 +261,21 @@ namespace CoreEngine::Editor
                 ImGui::TextUnformatted(std::format("書き出さなかったもの: シーン {} 個と、そのシーンだけが使うモデル {} 個・"
                     "テクスチャ {} 枚・音 {} 個", result_.excludedScenes, result_.excludedModels,
                     result_.excludedTextures, result_.excludedAudio).c_str());
+            }
+            if (!result_.unusedAssets.empty()) {
+                ImGui::TextUnformatted(std::format("どこからも使われないので書き出さなかったもの: モデル {} 個・テクスチャ {} 枚・音 {} 個"
+                    "（スクリプトで名前を組み立てて読むものは Resources フォルダに置くと書き出します）",
+                    result_.unusedModels, result_.unusedTextures, result_.unusedAudio).c_str());
+                if (ImGui::TreeNode("書き出さなかったものの一覧")) {
+                    const float rows = static_cast<float>(std::min<size_t>(result_.unusedAssets.size(), kUnusedListRows));
+                    ImGui::BeginChild("##UnusedAssets", ImVec2(0.0f, rows * ImGui::GetTextLineHeightWithSpacing() +
+                        ImGui::GetStyle().WindowPadding.y * 2.0f), ImGuiChildFlags_Borders);
+                    for (const std::string& asset : result_.unusedAssets) {
+                        ImGui::TextUnformatted(asset.c_str());
+                    }
+                    ImGui::EndChild();
+                    ImGui::TreePop();
+                }
             }
             if (result_.cookedShaders == 0) {
                 ImGui::TextColored(Theme::kWarn, "%s",
