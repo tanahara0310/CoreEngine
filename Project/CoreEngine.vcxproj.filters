@@ -112,6 +112,12 @@
     <ClCompile Include="Engine\Src\Editor\Project\AssetFileOperations.cpp">
       <Filter>Engine\Src\Editor\Project</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Project\AssetReferences.cpp">
+      <Filter>Engine\Src\Editor\Project</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Project\CacheCleanup.cpp">
+      <Filter>Engine\Src\Editor\Project</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Inspector\InspectorLayout.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
@@ -2542,6 +2548,12 @@
       <Filter>Engine\Src\Editor\Launcher</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Project\AssetFileOperations.h">
+      <Filter>Engine\Src\Editor\Project</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Project\AssetReferences.h">
+      <Filter>Engine\Src\Editor\Project</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Project\CacheCleanup.h">
       <Filter>Engine\Src\Editor\Project</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Inspector\InspectorLayout.h">

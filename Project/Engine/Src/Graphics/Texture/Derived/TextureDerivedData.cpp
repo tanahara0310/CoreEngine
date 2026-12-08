@@ -13,8 +13,6 @@ namespace CoreEngine
 {
     namespace
     {
-        constexpr const char* kKind = "Texture";
-
         /// @brief クック済みの DDS が無いときに代わりに読む色空間（Linear は SRGB、ほかは Linear）
         TextureColorSpace Other(TextureColorSpace colorSpace)
         {
@@ -32,7 +30,7 @@ namespace CoreEngine
             TextureCompression compression)
         {
             DerivedData::Request request;
-            request.kind = kKind;
+            request.kind = TextureDerivedData::kKind;
             request.source = source;
             request.intermediate = TextureDerivedData::IntermediatePath(source, colorSpace);
             request.settings = TextureImporter::Settings(colorSpace, compression);
@@ -51,6 +49,18 @@ namespace CoreEngine
     std::filesystem::path TextureDerivedData::IntermediatePath(const std::filesystem::path& source, TextureColorSpace colorSpace)
     {
         return DerivedData::IntermediatePath(kKind, source, std::string(".") + ColorSpaceName(colorSpace) + ".dds");
+    }
+
+    std::optional<TextureColorSpace> TextureDerivedData::ColorSpaceOfIntermediate(const std::filesystem::path& derived)
+    {
+        const std::string name = Logger::GetInstance().PathToUtf8(derived.filename());
+        for (const TextureColorSpace colorSpace : { TextureColorSpace::SRGB, TextureColorSpace::Linear, TextureColorSpace::Normal }) {
+            const std::string suffix = std::string(".") + ColorSpaceName(colorSpace) + ".dds";
+            if (name.size() > suffix.size() && name.ends_with(suffix)) {
+                return colorSpace;
+            }
+        }
+        return std::nullopt;
     }
 
     DerivedData::Result TextureDerivedData::Find(const std::filesystem::path& source, TextureColorSpace colorSpace)

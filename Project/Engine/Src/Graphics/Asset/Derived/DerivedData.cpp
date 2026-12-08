@@ -2,6 +2,7 @@
 #include "DerivedData.h"
 #include "Graphics/Asset/AssetDatabase.h"
 #include "Graphics/Shader/Cache/ShaderCacheKey.h"
+#include "Utility/Compression/CompressedFile.h"
 #include "Utility/JsonManager/JsonManager.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Path/CookedPath.h"
@@ -43,6 +44,30 @@ namespace CoreEngine
         std::mutex g_importMutex;
         std::condition_variable g_importDone;
         std::set<std::filesystem::path> g_importing;
+
+        // この起動で Find・EnsureIntermediate が返した開発中の置き場の派生データ
+        std::mutex g_usedMutex;
+        std::set<std::filesystem::path> g_used;
+
+        void MarkUsed(const std::filesystem::path& path)
+        {
+            std::lock_guard lock(g_usedMutex);
+            g_used.insert(path);
+        }
+
+        bool IsUsed(const std::filesystem::path& path)
+        {
+            std::lock_guard lock(g_usedMutex);
+            return g_used.contains(path);
+        }
+
+        /// @brief 派生データの隣に置く一時ファイルの名前（拡張子は .tmp）
+        std::filesystem::path TempPath(const std::filesystem::path& derived, std::wstring_view tag)
+        {
+            std::filesystem::path temp = derived;
+            temp += std::format(L".{}{}.tmp", ::GetCurrentProcessId(), tag);
+            return temp;
+        }
 
         /// @brief 元のファイルの大きさと最終更新日時
         struct SourceStamp
@@ -200,6 +225,7 @@ namespace CoreEngine
 
         ImportGuard guard(request.intermediate);
         if (std::string key = FreshKey(request); !key.empty()) {
+            MarkUsed(request.intermediate);
             return { request.intermediate, Origin::Intermediate, std::move(key) };
         }
 
@@ -210,27 +236,171 @@ namespace CoreEngine
             return {};
         }
 
-        // 別の名前に書いてから置き換える（読む側が書きかけの物を開かない）
+        // 別の名前に変換して zstd で圧縮してから置き換える（読む側が書きかけの物を開かない）
         std::error_code ec;
         std::filesystem::create_directories(request.intermediate.parent_path(), ec);
-        std::filesystem::path temp = request.intermediate;
-        temp += std::format(L".{}.tmp", ::GetCurrentProcessId());
+        const std::filesystem::path temp = TempPath(request.intermediate, {});
+        const std::filesystem::path packed = TempPath(request.intermediate, L".zst");
         std::filesystem::remove(temp, ec);
+        std::filesystem::remove(packed, ec);
         if (!importer(request.source, temp)) {
             std::filesystem::remove(temp, ec);
             return {};
         }
-        std::filesystem::rename(temp, request.intermediate, ec);
-        if (ec) {
+        const bool compressed = CompressedFile::WriteCompressed(temp, packed, CompressedFile::kIntermediateCompressionLevel);
+        std::filesystem::remove(temp, ec);
+        if (compressed) {
+            std::filesystem::rename(packed, request.intermediate, ec);
+        }
+        if (!compressed || ec) {
             std::error_code removeError;
-            std::filesystem::remove(temp, removeError);
+            std::filesystem::remove(packed, removeError);
             log.Logf(LogLevel::WARNING, LogCategory::Resource, "派生データを置けません: {}", ToUtf8(request.intermediate));
             return {};
         }
         WriteInfo(request, key, stamp);
+        MarkUsed(request.intermediate);
         log.Logf(LogLevel::INFO, LogCategory::Resource, "派生データを作りました: {} -> {}",
             ToUtf8(request.source), ToUtf8(request.intermediate));
         return { request.intermediate, Origin::Imported, key };
+    }
+
+    bool DerivedData::ReadExisting(const Request& request, bool allowStale, const Reader& reader)
+    {
+        std::error_code ec;
+        if (!request.cooked.empty() && std::filesystem::is_regular_file(request.cooked, ec)) {
+            return reader(request.cooked);
+        }
+        if (!request.cookedFallback.empty() && std::filesystem::is_regular_file(request.cookedFallback, ec)) {
+            return reader(request.cookedFallback);
+        }
+        if (request.intermediate.empty()) {
+            return false;
+        }
+        ImportGuard guard(request.intermediate);
+        const bool usable = allowStale
+            ? std::filesystem::is_regular_file(request.intermediate, ec) && std::filesystem::is_regular_file(InfoPath(request.intermediate), ec)
+            : !FreshKey(request).empty();
+        return usable && reader(request.intermediate);
+    }
+
+    DerivedData::CleanupStats DerivedData::RemoveUnused(std::string_view kind,
+        const std::function<bool(const IntermediateEntry&)>& keep, std::filesystem::file_time_type startedAt,
+        std::stop_token stop)
+    {
+        CleanupStats stats;
+        std::error_code ec;
+        std::vector<std::filesystem::path> files;
+        for (const auto& entry : std::filesystem::directory_iterator(IntermediateDirectory(kind), ec)) {
+            if (entry.is_regular_file(ec)) {
+                files.push_back(entry.path());
+            }
+        }
+        const std::set<std::filesystem::path> present(files.begin(), files.end());
+
+        const auto writtenBefore = [startedAt](const std::filesystem::path& path) {
+            std::error_code timeError;
+            const std::filesystem::file_time_type written = std::filesystem::last_write_time(path, timeError);
+            return !timeError && written < startedAt;
+        };
+        const auto removeFile = [&stats](const std::filesystem::path& path, bool count) {
+            std::error_code sizeError;
+            const std::uintmax_t size = std::filesystem::file_size(path, sizeError);
+            std::error_code removeError;
+            if (!std::filesystem::remove(path, removeError)) {
+                return;
+            }
+            stats.files += count ? 1 : 0;
+            stats.bytes += sizeError ? 0 : size;
+        };
+
+        for (const std::filesystem::path& file : files) {
+            if (stop.stop_requested()) {
+                break;
+            }
+            // 変換の途中で残った一時ファイル
+            if (file.extension() == L".tmp") {
+                if (writtenBefore(file)) {
+                    removeFile(file, true);
+                }
+                continue;
+            }
+            // 派生データが無い .ddinfo
+            if (file.extension() == kInfoExtension) {
+                std::filesystem::path derived = file;
+                derived.replace_extension();
+                if (!present.contains(derived) && writtenBefore(file)) {
+                    removeFile(file, false);
+                }
+                continue;
+            }
+
+            ImportGuard guard(file);
+            if (IsUsed(file) || !writtenBefore(file)) {
+                continue;
+            }
+            // .ddinfo が無い派生データは消す
+            const std::filesystem::path info = InfoPath(file);
+            IntermediateEntry entry{ file, {} };
+            if (present.contains(info)) {
+                const json data = JsonManager::GetInstance().LoadJson(ToUtf8(info));
+                const std::string source = JsonManager::SafeGet<std::string>(data, "source", "");
+                if (!source.empty()) {
+                    entry.source = ProjectPaths::Resolve(source);
+                }
+                if (!entry.source.empty() && keep(entry)) {
+                    continue;
+                }
+            }
+            removeFile(file, true);
+            removeFile(info, false);
+        }
+        return stats;
+    }
+
+    DerivedData::CleanupStats DerivedData::CompressUncompressed(std::string_view kind, std::stop_token stop)
+    {
+        CleanupStats stats;
+        std::error_code ec;
+        std::vector<std::filesystem::path> files;
+        for (const auto& entry : std::filesystem::directory_iterator(IntermediateDirectory(kind), ec)) {
+            const std::filesystem::path& file = entry.path();
+            if (entry.is_regular_file(ec) && file.extension() != kInfoExtension && file.extension() != L".tmp") {
+                files.push_back(file);
+            }
+        }
+
+        for (const std::filesystem::path& file : files) {
+            if (stop.stop_requested()) {
+                break;
+            }
+            if (CompressedFile::IsCompressed(file)) {
+                continue;
+            }
+            ImportGuard guard(file);
+            std::error_code sizeError;
+            const std::uintmax_t before = std::filesystem::file_size(file, sizeError);
+            if (sizeError || CompressedFile::IsCompressed(file)) {
+                continue;
+            }
+            // 別の名前に圧縮してから置き換える（読んでいる最中で置き換えられなければ次の機会に回す）
+            const std::filesystem::path packed = TempPath(file, L".zst");
+            std::error_code renameError;
+            if (CompressedFile::WriteCompressed(file, packed, CompressedFile::kIntermediateCompressionLevel)) {
+                std::filesystem::rename(packed, file, renameError);
+            } else {
+                renameError = std::make_error_code(std::errc::io_error);
+            }
+            if (renameError) {
+                std::error_code removeError;
+                std::filesystem::remove(packed, removeError);
+                continue;
+            }
+            const std::uintmax_t after = std::filesystem::file_size(file, sizeError);
+            ++stats.files;
+            stats.bytes += (!sizeError && after < before) ? before - after : 0;
+        }
+        return stats;
     }
 
     DerivedData::Result DerivedData::Find(const Request& request, const Importer& importer)

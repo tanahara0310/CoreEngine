@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.136.0">
+<meta name="engine-version" content="0.137.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2679,7 +2679,7 @@ kbd {
       <tr><td><span class="path">Saved/Thumbnail.png</span></td><td>プロジェクト一覧の縮小画像（エディタを閉じるときに撮る）</td></tr>
       <tr><td><span class="path">Intermediate/Logs/</span></td><td>ログのファイル（種類ごと。スクリプトのログは <span class="path">Script/</span>）</td></tr>
       <tr><td><span class="path">Intermediate/TextureCache/</span></td><td>HDR の空の画像から作ったキューブマップ。ほかの画像の古い DDS が残っていれば、起動のときにエンジンが消す</td></tr>
-      <tr><td><span class="path">Intermediate/DerivedData/</span></td><td>画像やモデルから作ったデータ（テクスチャの DDS・モデルの .cmesh）。消しても次に使うときに作り直される（<a href="#export-cooking">テクスチャの変換</a>・<a href="#export-models">モデルの変換</a>）</td></tr>
+      <tr><td><span class="path">Intermediate/DerivedData/</span></td><td>画像やモデルから作ったデータ（テクスチャの DDS・モデルの .cmesh。zstd で圧縮して置く）。どこからも使われない物はエディタが起動のあとで消す。消しても次に使うときに作り直される（<a href="#export-cooking">テクスチャの変換</a>・<a href="#export-models">モデルの変換</a>・<a href="#export-cache-cleanup">キャッシュの片付け</a>）</td></tr>
     </tbody>
   </table>
   </div>
@@ -3764,21 +3764,36 @@ kbd {
   </table>
   </div>
   <p>モデルのマテリアルで法線に使う画像は法線マップ、メタリック/ラフネス・遮蔽に使う画像と、マテリアル（<span class="path">.mat</span>）で <code>linear</code> にしたテクスチャはリニア、それ以外の画像は sRGB で変換します。<span class="path">.meta</span> の取り込み設定で色空間を決めた画像は、設定を当てた後の版（実行時に読む版）だけを作ります（<a href="#project-texture-color">画像の取り込み設定</a>）。</p>
-  <p>エディタでも、画像は元のファイルを直接は読まず、同じ変換で作った DDS を読みます。作った DDS は <span class="path">Intermediate/DerivedData/Texture/</span> に置き（名前は画像の GUID と <code>.srgb.dds</code>・<code>.linear.dds</code>・<code>.normal.dds</code> のどれか）、書き出しはそれを圧縮して写します（<a href="#export-compression">書き出しの圧縮</a>）。隣の <span class="path">.ddinfo</span> に元の画像の大きさ・日時と、中身から計算した印を控えておき、元の画像の中身か変換の設定が変わったときだけ作り直します（日時だけを古いまま差し替えても作り直します）。初めて開くときや画像を描き直したあとは、変換のぶん時間がかかります。</p>
+  <p>エディタでも、画像は元のファイルを直接は読まず、同じ変換で作った DDS を読みます。作った DDS は zstd で圧縮して <span class="path">Intermediate/DerivedData/Texture/</span> に置き（名前は画像の GUID と <code>.srgb.dds</code>・<code>.linear.dds</code>・<code>.normal.dds</code> のどれか）、書き出しはそれを圧縮し直して写します（<a href="#export-compression">書き出しの圧縮</a>）。隣の <span class="path">.ddinfo</span> に元の画像の大きさ・日時と、中身から計算した印を控えておき、元の画像の中身か変換の設定が変わったときだけ作り直します（日時だけを古いまま差し替えても作り直します）。初めて開くときや画像を描き直したあとは、変換のぶん時間がかかります。</p>
   <p>別々のモデルが中身の同じ画像を持っているとき（色違いの木が同じ葉の画像を持つなど）は、変換した DDS を 1 つだけ置きます。置かなかった DDS の名前は、書き出し先の根の <span class="path">CookedTextureAliases.txt</span>（1 行に「置かなかった DDS の綴り」と「代わりに読む DDS の綴り」をタブで区切って書いた一覧）に書き、書き出したゲームはそこから代わりの DDS を読みます。中身が同じかは、元の画像の中身と変換の設定から計算した印で決めるので、ファイル名や置き場所が違ってもまとめられます。まとめた数は書き出しの結果に出ます。</p>
   <p>書き出しの最後に、変換したものの一覧 <span class="path">CookManifest.json</span> を書き出し先の根に置きます。一覧のある書き出したゲームは元の画像から DDS を作りません。DDS が無い画像は Console にエラーを出して代わりの画像（<span class="path">error.png</span>）を使うので、書き出し直してください。起動のログの <code>[DerivedData] Texture: クック済み … / 中間 … / 取り込み … / 無し …</code> の行で、どこから読んだかを数えられます（書き出したゲームでは「クック済み」だけになります）。</p>
 
   <h2 id="export-models">モデルの変換</h2>
   <p>モデル（glTF・GLB・OBJ・FBX）は、エンジンがそのまま読める形 <span class="path">.cmesh</span> に変換して使います。<span class="path">.cmesh</span> には、頂点とインデックス・遠くで使う簡略化した形（LOD）・マテリアル・ボーン・ファイルに入っているアニメーションをまとめて入れ、GPU が速く描ける順に並べ替えてあります。ゲームの起動やシーンの切り替えでは、モデルのファイルを解析せずにこれを読むだけです。</p>
-  <p>エディタでは、モデルを初めて読むときに変換して <span class="path">Intermediate/DerivedData/Mesh/</span> に置きます（名前はモデルの GUID と <code>.cmesh</code>）。テクスチャと同じく、元のファイルの中身か変換の設定が変わったときだけ作り直します。書き出すときはそれを圧縮して <span class="path">Cooked/</span> に写します（<a href="#export-compression">書き出しの圧縮</a>。例：<span class="path">Application/Assets/Models/Rock/rock.gltf</span> は <span class="path">Application/Cooked/Models/Rock/rock.gltf.cmesh</span>）。書き出したゲームは元のモデルのファイルを読まないので、書き出しには入れません。OBJ が使う <span class="path">.mtl</span> と、glTF が外に持つバッファ（<span class="path">.bin</span> など）も入れません。隣の <span class="path">.meta</span> は入るので、スクリプトやシーンからは今までどおり <span class="path">.gltf</span> などの名前で使えます。</p>
+  <p>エディタでは、モデルを初めて読むときに変換して、zstd で圧縮して <span class="path">Intermediate/DerivedData/Mesh/</span> に置きます（名前はモデルの GUID と <code>.cmesh</code>）。テクスチャと同じく、元のファイルの中身か変換の設定が変わったときだけ作り直します。書き出すときはそれを圧縮して <span class="path">Cooked/</span> に写します（<a href="#export-compression">書き出しの圧縮</a>。例：<span class="path">Application/Assets/Models/Rock/rock.gltf</span> は <span class="path">Application/Cooked/Models/Rock/rock.gltf.cmesh</span>）。書き出したゲームは元のモデルのファイルを読まないので、書き出しには入れません。OBJ が使う <span class="path">.mtl</span> と、glTF が外に持つバッファ（<span class="path">.bin</span> など）も入れません。隣の <span class="path">.meta</span> は入るので、スクリプトやシーンからは今までどおり <span class="path">.gltf</span> などの名前で使えます。</p>
 
   <h2 id="export-compression">書き出しの圧縮</h2>
   <p>書き出しは、<span class="path">Cooked/</span> に置くテクスチャの DDS とモデルの .cmesh を、zstd（画質や中身を落とさない圧縮）で 1 ファイルずつ圧縮して書きます。書き出したゲームは読むときにメモリの上で元に戻すので、見た目も動きも変わりません。大きさは、見本の Sandbox でおよそ 4 割になります。</p>
   <ul>
-    <li>エディタが使う <span class="path">Intermediate/DerivedData/</span> の DDS と .cmesh は圧縮しません。読む側は、ファイルの先頭の印で圧縮してあるかを見分けます。</li>
-    <li>圧縮した DDS は、画像を見る道具では開けません。中身を確かめたいときは、<span class="path">Intermediate/DerivedData/Texture/</span> の DDS を見てください。</li>
+    <li>エディタが使う <span class="path">Intermediate/DerivedData/</span> の DDS と .cmesh も、読むのが速い弱めの強さ（3）で圧縮して置きます。書き出しは、それを元に戻してから強めの強さ（9）で圧縮し直します。読む側は、ファイルの先頭の印で圧縮してあるかを見分けます。</li>
+    <li>圧縮した DDS は、画像を見る道具では開けません。</li>
     <li>書き出したフォルダを zip にまとめて配るときは、DDS と .cmesh がもう圧縮してあるので、zip にしてもほとんど縮みません。</li>
   </ul>
+
+  <h2 id="export-cache-cleanup">キャッシュの片付け</h2>
+  <p>エディタは起動して窓を出したあと、裏で次のキャッシュを片付けます。編集の操作は待たせません。終わると Console（Resource）に <code>[キャッシュの片付け] 終わりました（… 秒）</code> を出し、その前の行に消した数と大きさを出します。</p>
+  <ul>
+    <li><strong>シェーダーのコンパイル結果</strong>（エンジンの <span class="path">Intermediate/ShaderCache</span>）：元のシェーダーか、それが include するファイルの中身が変わって、もう使われない物を消します。</li>
+    <li><strong>画像とモデルの変換結果</strong>（プロジェクトの <span class="path">Intermediate/DerivedData</span>）：元のファイルが無くなった物・プロジェクトのどこからも使われない画像とモデルの物・実行時に読まない色空間の版（法線マップの古いリニア版など）を消します。</li>
+    <li><strong>圧縮</strong>：前の版のエディタが作った、圧縮していない変換結果を zstd で圧縮し直します（変換はやり直しません）。時間がかかるのは最初の 1 回だけです。</li>
+  </ul>
+  <p>使われるかは、<span class="path">Application/Assets</span> と <span class="path">Application/Config</span> のシーン・プレハブ・マテリアル・シェーダーグラフ・データの JSON・スクリプトの文字列・CSV から、指している画像とモデルと、そのモデルのマテリアルが使う画像をたどって決めます。画像の色空間の版は、書き出しと同じ決め方で要る物だけを残します（<a href="#export-cooking">テクスチャの変換</a>）。次の物は消しません。</p>
+  <ul>
+    <li>エンジンの画像とモデル（<span class="path">Engine/Assets</span>）</li>
+    <li><span class="path">Application/Assets</span> の下の <span class="path">Resources</span> という名前のフォルダの中の物。スクリプトで名前を組み立てて読む画像やモデルは、ここに置いてください</li>
+    <li>この起動で読んだ物と、片付けを始めた後に作った物</li>
+  </ul>
+  <p>消した物は、次に使うときに作り直されます（その画像やモデルを初めて開くときだけ、変換のぶん時間がかかります）。まだ一度も変換していないモデルは、使う画像が分からないので、そのモデルと同じフォルダ（とその下）の画像の物は残します。</p>
 
   <h2 id="export-json">JSON のバイナリ化</h2>
   <p>シーン・プレハブ・マテリアル（<span class="path">.mat</span>）・物理の材質（<span class="path">.physmat</span>）・水面プロファイル（<span class="path">.waterprofile</span>）・アニメーター設定（<span class="path">.animator</span>）・<span class="path">.meta</span>・データ（<a href="#api-DataFile"><code>DataFile</code></a> の JSON）・プロジェクトの設定など、中身が JSON のファイルは、書き出すときに <strong>MessagePack</strong>（JSON と同じ中身をバイナリにした形）へ変換して、同じ名前で書きます。書き出したゲームはこれを読みます。遊ぶ人がメモ帳で開いても中身は読めず、ファイルも小さくなります。暗号ではないので、書き換えを完全に防ぐものではありません。</p>
@@ -13238,6 +13253,16 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-137-0">v0.137.0 <span class="dim">（2026-12-08）</span></h3>
+  <p>エディタのキャッシュ（画像とモデルの変換結果・シェーダーのコンパイル結果）が溜まり続けて大きくなっていたのを、起動のたびに裏で片付け、圧縮して置くようにした版です（<a href="#export-cache-cleanup">キャッシュの片付け</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>使わない物を消す</strong>：エディタは起動して窓を出したあと、裏のスレッドで、元のファイルが無くなった物・プロジェクトのどこからも使われない画像とモデルの物・実行時に読まない色空間の版（法線マップの古いリニア版など）を <span class="path">Intermediate/DerivedData</span> から消します。<span class="path">Engine/Assets</span> と <span class="path">Resources</span> フォルダの中の物と、その起動で読んだ物は消しません。消した物は、次に使うときに作り直されます。</li>
+    <li><strong>圧縮して置く</strong>：<span class="path">Intermediate/DerivedData</span> の DDS と .cmesh を zstd で圧縮して置くようにしました。前の版で作った物は、この版で最初に開いたときに裏で圧縮し直します（見本の Sandbox で約 80 秒。次からは片付け全体で数秒）。エディタの起動の時間は変わりません（Sandbox で約 5.7 秒）。</li>
+    <li><strong>シェーダーのキャッシュ</strong>：元のシェーダーか、それが include するファイルの中身が変わって、もう使われないコンパイル結果をエンジンの <span class="path">Intermediate/ShaderCache</span> から消します。そのために、コンパイル結果の隣の <span class="path">.deps</span> に元のシェーダーの中身の印を控えるようにしました。</li>
+    <li><strong>大きさ</strong>：見本の Sandbox では、画像の変換結果が 2,021 MB から 697 MB、モデルの変換結果が 269 MB から 82 MB、シェーダーのキャッシュが 189 MB から 54 MB になりました（合わせて約 2.5 GB から約 0.8 GB）。</li>
+    <li><strong>書き出し</strong>：書き出す DDS と .cmesh の中身は前の版と同じです。シェーダーグラフ（<span class="path">.shadergraph</span>）がテクスチャのプロパティの既定値に使う画像も、マテリアルが使う画像と同じく扱うようにしました。シーンを外して書き出しても外したシーンの画像として外さず、リニアにした画像はリニア版も書き出します。</li>
+  </ul>
 
   <h3 id="changelog-v0-136-0">v0.136.0 <span class="dim">（2026-12-08）</span></h3>
   <p>エディタの Game ビューで、選んでいるオブジェクトの縁をオレンジの線で囲むようにした版です（<a href="#editor-viewport">Game ビューとカメラ操作</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>

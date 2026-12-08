@@ -12,6 +12,9 @@ namespace CoreEngine
     ///          開発中は `<プロジェクト>/Intermediate/DerivedData/Mesh/<GUID>.cmesh`（GUID が無ければ綴りのハッシュ）。
     namespace ModelDerivedData
     {
+        /// @brief 種類の名前（開発中の置き場のフォルダの名前）
+        inline constexpr const char* kKind = "Mesh";
+
         /// @brief 元のファイルの綴りから、クック済みの .cmesh の綴りを作る（Assets の下でなければ空）
         std::filesystem::path ToCookedPath(const std::filesystem::path& sourceRelative);
 
@@ -27,5 +30,10 @@ namespace CoreEngine
         /// @brief 元のファイルの .cmesh を探して読む
         /// @return 読めたら true
         bool Load(const std::filesystem::path& source, MeshAsset& asset);
+
+        /// @brief 元のファイルの .cmesh が既にあれば読む（無ければ変換しない）
+        /// @details 元のファイルや変換の設定が変わって古くなった .cmesh も読む
+        /// @return 読めたら true
+        bool LoadExisting(const std::filesystem::path& source, MeshAsset& asset);
     }
 }

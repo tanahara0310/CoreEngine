@@ -237,6 +237,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Launcher\ProjectList.cpp" />
     <ClCompile Include="Engine\Src\Editor\Launcher\ProjectThumbnails.cpp" />
     <ClCompile Include="Engine\Src\Editor\Project\AssetFileOperations.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Project\AssetReferences.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Project\CacheCleanup.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\InspectorLayout.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\InspectorRenderer.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ObjectInspector.cpp" />
@@ -1596,6 +1598,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Launcher\ProjectList.h" />
     <ClInclude Include="Engine\Src\Editor\Launcher\ProjectThumbnails.h" />
     <ClInclude Include="Engine\Src\Editor\Project\AssetFileOperations.h" />
+    <ClInclude Include="Engine\Src\Editor\Project\AssetReferences.h" />
+    <ClInclude Include="Engine\Src\Editor\Project\CacheCleanup.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\InspectorLayout.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\InspectorRenderer.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ObjectInspector.h" />

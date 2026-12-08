@@ -130,15 +130,24 @@ namespace CoreEngine
         return true;
     }
 
-    bool CompressedFile::WriteCompressed(const std::filesystem::path& source, const std::filesystem::path& destination)
+    bool CompressedFile::IsCompressed(const std::filesystem::path& path)
+    {
+        std::ifstream file(path, std::ios::binary);
+        uint8_t head[sizeof(kFrameMagic)] = {};
+        file.read(reinterpret_cast<char*>(head), static_cast<std::streamsize>(sizeof(head)));
+        return file.gcount() == static_cast<std::streamsize>(sizeof(head)) && StartsWithMagic(head, sizeof(head));
+    }
+
+    bool CompressedFile::WriteCompressed(const std::filesystem::path& source, const std::filesystem::path& destination,
+        int level)
     {
         std::vector<uint8_t> raw;
-        if (!ReadRaw(source, raw)) {
+        if (!Read(source, raw)) {
             return false;
         }
         std::vector<uint8_t> packed(ZSTD_compressBound(raw.size()));
         const size_t written = ZSTD_compressCCtx(CompressContext(), packed.data(), packed.size(), raw.data(), raw.size(),
-            kCompressionLevel);
+            level);
         if (ZSTD_isError(written)) {
             return false;
         }

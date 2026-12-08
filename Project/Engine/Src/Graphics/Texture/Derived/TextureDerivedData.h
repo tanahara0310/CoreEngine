@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 
 #include "Graphics/Asset/Derived/DerivedData.h"
@@ -14,8 +15,14 @@ namespace CoreEngine
     ///          GUID の無い画像は、GUID の代わりに綴りのハッシュを名前にする。
     namespace TextureDerivedData
     {
+        /// @brief 種類の名前（開発中の置き場のフォルダの名前）
+        inline constexpr const char* kKind = "Texture";
+
         /// @brief 開発中の置き場
         std::filesystem::path IntermediatePath(const std::filesystem::path& source, TextureColorSpace colorSpace);
+
+        /// @brief 開発中の置き場の DDS の名前から色空間を読む（`.srgb.dds` などで終わらなければ空）
+        std::optional<TextureColorSpace> ColorSpaceOfIntermediate(const std::filesystem::path& derived);
 
         /// @brief 元の画像に対応する DDS を探す（クック済み → 開発中の置き場 → いま変換）
         /// @param source 元の画像の絶対パス（書き出したゲームではファイルが無くてもよい）

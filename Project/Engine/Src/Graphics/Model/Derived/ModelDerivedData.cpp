@@ -10,15 +10,14 @@ namespace CoreEngine
 {
     namespace
     {
-        constexpr const char* kKind = "Mesh";
         constexpr const char* kExtension = ".cmesh";
 
         DerivedData::Request MakeRequest(const std::filesystem::path& source)
         {
             DerivedData::Request request;
-            request.kind = kKind;
+            request.kind = ModelDerivedData::kKind;
             request.source = source;
-            request.intermediate = DerivedData::IntermediatePath(kKind, source, kExtension);
+            request.intermediate = DerivedData::IntermediatePath(ModelDerivedData::kKind, source, kExtension);
             request.settings = MeshImporter::Settings();
             request.importerVersion = MeshImporter::kVersion;
             return request;
@@ -27,6 +26,16 @@ namespace CoreEngine
         bool Import(const std::filesystem::path& source, const std::filesystem::path& output)
         {
             return MeshImporter::Import(source, output);
+        }
+
+        /// @brief 探す頼み（クック済みの置き場も入れる）
+        DerivedData::Request MakeFindRequest(const std::filesystem::path& source)
+        {
+            DerivedData::Request request = MakeRequest(source);
+            if (const std::filesystem::path relative = ProjectPaths::MakeRelative(source); !relative.empty()) {
+                request.cooked = CookedPath::Resolve(ModelDerivedData::ToCookedPath(relative));
+            }
+            return request;
         }
     }
 
@@ -53,11 +62,7 @@ namespace CoreEngine
 
     DerivedData::Result ModelDerivedData::Find(const std::filesystem::path& source)
     {
-        DerivedData::Request request = MakeRequest(source);
-        if (const std::filesystem::path relative = ProjectPaths::MakeRelative(source); !relative.empty()) {
-            request.cooked = CookedPath::Resolve(ToCookedPath(relative));
-        }
-        return DerivedData::Find(request, Import);
+        return DerivedData::Find(MakeFindRequest(source), Import);
     }
 
     DerivedData::Result ModelDerivedData::EnsureIntermediate(const std::filesystem::path& source)
@@ -87,5 +92,11 @@ namespace CoreEngine
         }
         log.Logf(LogLevel::Error, LogCategory::Resource, "モデルの .cmesh を読めません: {}", log.PathToUtf8(derived.path));
         return false;
+    }
+
+    bool ModelDerivedData::LoadExisting(const std::filesystem::path& source, MeshAsset& asset)
+    {
+        return DerivedData::ReadExisting(MakeFindRequest(source), true,
+            [&asset](const std::filesystem::path& derived) { return CmeshFile::Read(derived, asset); });
     }
 }
