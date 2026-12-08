@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    2.4,
+                    0.0,
+                    3.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "model": {
+                    "guid": "fd0ce2a1-f28b-49fa-b282-353f5ecccb96",
+                    "path": "Application/Assets/Models/AnimRobot/AnimRobot.gltf"
+                }
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "model": "",
+                "controller": null,
+                "speed": 1.0,
+                "clips": [
+                    {
+                        "name": "Walk",
+                        "sourceName": "Walk"
+                    }
+                ]
+            },
+            "type": "Animator"
+        }
+    ],
+    "id": "93a5f1c8e27d0b46",
+    "name": "Robot",
+    "order": 12
+}

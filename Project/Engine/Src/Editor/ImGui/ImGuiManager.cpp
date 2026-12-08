@@ -18,6 +18,7 @@
 #include <implot.h>
 #include <format>
 #include <string>
+#include <utility>
 
 namespace CoreEngine
 {
@@ -271,6 +272,7 @@ namespace CoreEngine
         if (postEffectManager) {
             textureHandle = postEffectManager->GetFinalDisplayTextureHandle();
         }
+        const D3D12_GPU_DESCRIPTOR_HANDLE gameViewTexture = std::exchange(gameViewTexture_, D3D12_GPU_DESCRIPTOR_HANDLE{});
 
         // 「ゲーム画面のみのウィンドウ」は専用の Win32 ウィンドウ（GameOutputWindow）が担当する。
         // ImGui のビューポートは混在 DPI 環境でサイズがずれるため、映像確認用途には使わない。
@@ -308,7 +310,9 @@ namespace CoreEngine
         float offsetX = (contentRegionSize.x - drawW) * 0.5f;
         float offsetY = (contentRegionSize.y - drawH) * 0.5f;
         ImGui::SetCursorScreenPos(ImVec2(contentPos.x + offsetX, contentPos.y + offsetY));
-        ImGui::Image((ImTextureID)textureHandle.ptr, ImVec2(drawW, drawH));
+        const D3D12_GPU_DESCRIPTOR_HANDLE windowTexture = (gameViewTexture.ptr != 0) ? gameViewTexture : textureHandle;
+        ImGui::Image((ImTextureID)windowTexture.ptr, ImVec2(drawW, drawH));
+        gameViewImageWidth_ = drawW;
 
         // デバッグ窓が中間結果や印を重ねる（クリックを使ったら、ギズモと物の選択へ渡さない）
         const bool overlayUsedClick = Editor::GameViewportOverlay::DrawAll(

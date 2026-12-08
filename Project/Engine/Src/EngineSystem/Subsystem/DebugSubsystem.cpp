@@ -8,6 +8,7 @@
 #include "EngineProfileScope.h"
 #include "Editor/Inspector/ComponentInspectors.h"
 #include "Editor/Scene/EditorSceneAccess.h"
+#include "Editor/Scene/SceneDebugEditor.h"
 #include "Editor/Scene/SceneOverlayOcclusion.h"
 #include "../EngineConfig.h"
 #include "../Settings/EditorSettingsSubsystem.h"
@@ -554,6 +555,10 @@ namespace CoreEngine
         fogVolumeGizmos_ = std::make_unique<Editor::SceneFogVolumeGizmos>();
         fogVolumeGizmos_->Initialize();
 
+        // シーンビューで選んでいる物の縁を線で囲む
+        selectionOutline_ = std::make_unique<Editor::SceneSelectionOutline>();
+        selectionOutline_->Initialize(*dx);
+
         // LoggerからConsoleUIへのログ転送を接続
         if (auto* console = GetConsole()) {
             Logger::GetInstance().SetConsoleCallback(
@@ -933,6 +938,7 @@ namespace CoreEngine
         // シーンビューのライトのアイコンと、深度と比べて描く PSO（GPU より先に放す）
         lightGizmos_.reset();
         fogVolumeGizmos_.reset();
+        selectionOutline_.reset();
         Editor::SceneOverlayOcclusion::Get().Finalize();
 
         // プロファイラーの終了処理（ImGui より先に解放）
@@ -1031,6 +1037,11 @@ namespace CoreEngine
 
         // シェーダーグラフの窓が頼んだプレビューを描く
         Editor::ShaderGraph::ShaderGraphEditor::Get().RecordPreview(frame.cmdList);
+
+        // 選んでいる物の縁を描くのに使うカメラの行列とシーンの深度を控える
+        if (selectionOutline_) {
+            selectionOutline_->BeginFrame(context);
+        }
     }
 
     void DebugSubsystem::EndRender(const FrameContext& frame)
@@ -1051,6 +1062,18 @@ namespace CoreEngine
         {
             CORE_PROFILE_ZONE("ProfilePlots");
             profilePlots_.EndRender();
+        }
+
+        // Game の窓にだけ、選んでいる物の縁を線で囲んだ絵を出す
+        if (selectionOutline_ && imGui_ && imGui_->IsEditorUiVisible()) {
+            CORE_PROFILE_ZONE("SelectionOutline");
+            GpuProfileZone gpuZone(frame.cmdList, "SelectionOutline");
+            const SceneDebugEditor* const sceneEditor = gameDebugUI_ ? gameDebugUI_->GetSceneDebugEditor() : nullptr;
+            const GameObject* const selected = sceneEditor ? sceneEditor->GetSelectedObject() : nullptr;
+            if (selectionOutline_->Record(frame.cmdList, selected, sceneEditor ? sceneEditor->GetGameObjectManager() : nullptr,
+                    imGui_->GetGameViewImageWidth())) {
+                imGui_->SetGameViewTexture(selectionOutline_->GetOutputHandle());
+            }
         }
 
         {

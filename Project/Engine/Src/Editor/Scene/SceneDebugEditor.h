@@ -56,6 +56,9 @@ namespace CoreEngine
         /// @brief 選択中のシーンオブジェクトを取得する
         GameObject* GetSelectedObject() const { return objectSelector_.GetSelectedObject(); }
 
+        /// @brief 編集しているシーンのオブジェクトの一覧（選択はこの中から引く）
+        const GameObjectManager* GetGameObjectManager() const { return gameObjectManager_; }
+
         /// @brief シーンオブジェクトを選択する
         /// @details Canvas ビューでの選択を Hierarchy / Inspector と共有するための入口。
         ///          ここを通さないと「Canvas で掴んだ要素と Inspector の表示が食い違う」

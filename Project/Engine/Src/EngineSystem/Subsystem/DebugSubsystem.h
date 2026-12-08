@@ -31,6 +31,7 @@
 #include "Editor/Scene/PlayModeController.h"
 #include "Editor/Scene/SceneFogVolumeGizmos.h"
 #include "Editor/Scene/SceneLightGizmos.h"
+#include "Editor/Scene/SceneSelectionOutline.h"
 #include "EngineSystem/Settings/CVarSettingsSection.h"
 #include "Graphics/Render/Pass/RenderPass.h"
 #include "Graphics/Render/Pass/RenderPipeline.h"
@@ -131,6 +132,9 @@ namespace CoreEngine
 
         // シーンビューの局所の霧の輪郭
         std::unique_ptr<Editor::SceneFogVolumeGizmos> fogVolumeGizmos_;
+
+        // シーンビューで選んでいる物の縁の線
+        std::unique_ptr<Editor::SceneSelectionOutline> selectionOutline_;
 
         // エディタ設定の自動保存セクション（大気物性・雲。太陽/月ライトはシーン寿命のため
         // EnvironmentFeature 側が別セクションで扱う）。cloudEditor_ を参照するため

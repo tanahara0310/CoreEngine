@@ -126,6 +126,11 @@ namespace CoreEngine
         /// @note 水面の映り込みのヒットシェーディングが、BLAS と同じ変形後の頂点を読むのに使う
         uint32_t GetSkinnedVertexBufferHeapIndex() const;
 
+        /// @brief 今フレームの形の頂点バッファを、頂点バッファとして読める状態にして返す
+        /// @param cmdList 積み先（骨で変形するモデルは、今フレームのスキニングがまだならここで済ませる）
+        /// @return 骨で変形するモデルは変形後の頂点、それ以外は元の頂点（どちらも VertexData の並びで位置が先頭）
+        D3D12_VERTEX_BUFFER_VIEW PrepareCurrentVertexBuffer(ID3D12GraphicsCommandList* cmdList);
+
         /// @brief 骨ごとのスケルトン空間の行列で SkinCluster のマトリックスパレットを更新する
         /// @param skeletonSpaceMatrices 骨の並びと同じ数の行列（SkinCluster が無ければ何もしない）
         void UpdateSkinCluster(std::span<const Matrix4x4> skeletonSpaceMatrices);
