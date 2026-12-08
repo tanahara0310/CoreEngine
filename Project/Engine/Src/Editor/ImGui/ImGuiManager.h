@@ -73,6 +73,13 @@ bool IsEditorUiVisible() const { return editorUiVisible_; }
 /// @brief エディタUIの表示/非表示を切り替える
 void ToggleEditorUi() { editorUiVisible_ = !editorUiVisible_; }
 
+/// @brief 次に描く Game の窓の絵を差し替える（描いたら戻る。全面表示と映像専用ウィンドウには使わない）
+/// @param handle 出す絵の SRV（ptr が 0 ならポストエフェクトの最終出力）
+void SetGameViewTexture(D3D12_GPU_DESCRIPTOR_HANDLE handle) { gameViewTexture_ = handle; }
+
+/// @brief 前に描いた Game の窓の絵の幅 [px]（まだ描いていなければ 0）
+float GetGameViewImageWidth() const { return gameViewImageWidth_; }
+
 #ifdef CORE_EDITOR
 /// @brief Canvasプレビュービューポートへのアクセッサ
 /// @return CanvasViewportへのポインタ
@@ -103,6 +110,8 @@ private:
 #endif
 
     bool editorUiVisible_ = true; ///< false = Game のみ全面表示（F11 で切り替え）
+    D3D12_GPU_DESCRIPTOR_HANDLE gameViewTexture_{}; ///< 次に描く Game の窓の絵（ptr が 0 ならポストエフェクトの最終出力）
+    float gameViewImageWidth_ = 0.0f;               ///< 前に描いた Game の窓の絵の幅 [px]
 
 private: // メンバ関数
     /// @brief Game ビューをメインビューポート全面へ描く（エディタUI非表示時）

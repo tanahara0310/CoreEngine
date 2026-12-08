@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.135.0">
+<meta name="engine-version" content="0.136.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2917,7 +2917,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="editor-viewport" data-group="エディタ" data-title="Game ビューとカメラ操作" data-nav="Game ビューとカメラ" data-keywords="シーンビュー ビューポート カメラ 視点 操作 移動 回転 ズーム ギズモ 選択 クリック フォーカス wasd 中ボタン 2d 平行投影 正面 スプライト ライト アイコン 範囲 届く距離 点光源 スポット エリア 平行光源 d.light.visualize">
+<article class="page" id="editor-viewport" data-group="エディタ" data-title="Game ビューとカメラ操作" data-nav="Game ビューとカメラ" data-keywords="シーンビュー ビューポート カメラ 視点 操作 移動 回転 ズーム ギズモ 選択 クリック フォーカス wasd 中ボタン 2d 平行投影 正面 スプライト ライト アイコン 範囲 届く距離 点光源 スポット エリア 平行光源 d.light.visualize 縁取り アウトライン 輪郭 選択 オレンジ 枠 d.selectionoutline">
   <h1>Game ビューとカメラ操作</h1>
   <p class="lead">中央の <span class="ui">Game</span> ビューで、シーンを見て、オブジェクトを選び、ギズモで動かします。エディタ用の視点とゲームのカメラの視点を、キー 1 つで切り替えられます。</p>
 
@@ -2978,6 +2978,28 @@ kbd {
     <li>選ぶと Hierarchy がその行までスクロールします。</li>
     <li>3D の位置を持たないもの（UI など）はクリックでは選べません。Hierarchy か Canvas タブで選びます。</li>
   </ul>
+
+  <h3 id="viewport-select-outline">選んだ物の縁取り</h3>
+  <p>選んでいるオブジェクトは、縁がオレンジの線で囲まれます。Hierarchy で選んでも、Game ビューのクリックで選んでも同じです。編集中も再生中も出ます。</p>
+  <ul>
+    <li>子と孫のメッシュも一緒に囲みます。親を選ぶと、まとまり全体の外側に線が出ます。</li>
+    <li>物に隠れた所の縁は薄い線で出ます（シーンの奥行きと比べます）。隠れている物の形も分かります。</li>
+    <li>囲むのは <a href="#api-MeshRenderer">MeshRenderer</a> を持つオブジェクトです（骨で動くモデルは、今の姿勢の形で囲みます）。スプライト・3D テキスト・パーティクルと、メッシュを持たないもの（ライト・カメラ・空のオブジェクト）には線が出ません。ライトは選ぶとアイコンに輪が付きます。</li>
+    <li>線が出るのはエディタの <span class="ui">Game</span> ビューだけです。ゲーム映像専用ウィンドウ、<kbd>F11</kbd> の全面表示、Canvas タブ、書き出したゲームには出ません。</li>
+    <li>線の太さは画面のピクセルで決まり、Game ビューの窓を小さくしても細くなりません（窓をごく小さくしたときだけ細くなります）。</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>CVar</th><th>既定</th><th>中身</th></tr></thead>
+    <tbody>
+      <tr><td><code>d.SelectionOutline.Enabled</code></td><td>入</td><td>縁取りを出す</td></tr>
+      <tr><td><code>d.SelectionOutline.Color</code></td><td>(240, 180, 64)</td><td>線の色（sRGB。ライトの選択の輪と同じオレンジ）</td></tr>
+      <tr><td><code>d.SelectionOutline.Width</code></td><td>2</td><td>線の太さ（画面のピクセル。1〜4）</td></tr>
+      <tr><td><code>d.SelectionOutline.HiddenOpacity</code></td><td>0.35</td><td>物に隠れた所の線の濃さ（0 で隠れた所は出さない）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>どれも <span class="ui">Window<span class="arrow">▸</span>Editor<span class="arrow">▸</span>Project Settings</span> の <span class="ui">個人の作業状態<span class="arrow">▸</span>エディタ（d.）<span class="arrow">▸</span>SelectionOutline</span> で変えられます。<code>d.</code> の設定は自分の PC だけに保存され、チームのほかの人には移りません（<a href="#editor-settings">プロジェクト設定</a>）。</p>
 
   <h2 id="viewport-light-icons">ライトのアイコンと届く範囲</h2>
   <p>ライトを持つオブジェクトの位置に、ライトの種類ごとのアイコンが出ます。アイコンはライトの色で塗られ、物に隠れず、カメラから離れても同じ大きさです。コンポーネントを切ったライトや、止めたオブジェクトのライトは灰色になります。編集中も再生中も出ますが、書き出したゲームには出ません。</p>
@@ -13216,6 +13238,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-136-0">v0.136.0 <span class="dim">（2026-12-08）</span></h3>
+  <p>エディタの Game ビューで、選んでいるオブジェクトの縁をオレンジの線で囲むようにした版です（<a href="#editor-viewport">Game ビューとカメラ操作</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>選んだ物の縁取り</strong>：Hierarchy で選んでも、Game ビューのクリックで選んでも、選んだオブジェクトとその子と孫のメッシュの外側にオレンジの線が出ます。編集中も再生中も出ます。骨で動くモデルは今の姿勢の形で囲みます。</li>
+    <li><strong>隠れた所は薄く</strong>：ほかの物に隠れた所の縁は薄い線で出るので、壁の向こうに置いた物でも形と位置が分かります。</li>
+    <li><strong>Game ビューだけ</strong>：線が出るのはエディタの Game ビューだけで、ゲーム映像専用ウィンドウ・<kbd>F11</kbd> の全面表示・Canvas タブ・書き出したゲームには出ません。</li>
+    <li><strong>設定</strong>：エディタの CVar <code>d.SelectionOutline.Enabled</code>・<code>Color</code>・<code>Width</code>・<code>HiddenOpacity</code> で、出すかどうか・色・太さ・隠れた所の濃さを変えられます（<a href="#viewport-select-outline">選んだ物の縁取り</a>）。</li>
+  </ul>
 
   <h3 id="changelog-v0-135-0">v0.135.0 <span class="dim">（2026-12-08）</span></h3>
   <p>水面のレイトレーシング（映り込み・屈折・コースティクス）を画面の半分の解像度で撃つようにして、GPU の時間を減らした版です（<a href="#api-WaterSurface">水面</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>

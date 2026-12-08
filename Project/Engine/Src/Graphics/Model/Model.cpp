@@ -133,6 +133,17 @@ namespace CoreEngine
         return skinCluster_->outputRawSrvHandle.Index();
     }
 
+    D3D12_VERTEX_BUFFER_VIEW Model::PrepareCurrentVertexBuffer(ID3D12GraphicsCommandList* cmdList)
+    {
+        assert(cmdList);
+        if (!skinCluster_) {
+            return resource_->GetVertexBufferView();
+        }
+        EnsureGPUSkinning(cmdList, nullptr);
+        Barrier::Transition(cmdList, skinCluster_->outputVertexResource, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
+        return skinCluster_->outputVertexBufferView;
+    }
+
     bool Model::IsMotionHistoryUsable(bool isGameView, uint64_t frame) const
     {
         // GameView で「ちょうど 1 フレーム前に描いた」ときだけ前フレーム WVP を信用する。
