@@ -20,6 +20,7 @@ namespace CoreEngine
 
 namespace CoreEngine::Editor
 {
+    class RemoteEditorUi;
     class RemoteFrameCapture;
     class RemoteInput;
     class RemoteLogRelay;
@@ -64,6 +65,7 @@ namespace CoreEngine::Editor
         RemoteLogRelay* logs = nullptr;
         RemoteInput* input = nullptr;
         RemoteFrameCapture* capture = nullptr;
+        RemoteEditorUi* ui = nullptr;
         uint16_t port = 0;
         uint64_t logMark = 0;        ///< 一つ前の命令を始めたときのログの番号（wait.log はここから探す）
         bool quitRequested = false;  ///< 返事を送った後にエディタを閉じる

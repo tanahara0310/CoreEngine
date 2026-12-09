@@ -19,6 +19,7 @@
 #include "Script/Binding/SceneBinding.h"
 #include "Script/Binding/ScriptInputBinding.h"
 #include "Script/Binding/SessionBinding.h"
+#include "Script/Binding/TestBinding.h"
 #include "Script/Binding/TimeBinding.h"
 #include "Script/Binding/TweenBinding.h"
 #include "Script/Binding/UIBinding.h"
@@ -403,6 +404,7 @@ namespace CoreEngine
         configured = Script::RegisterRandomBinding(engine_) && configured;
         configured = Script::RegisterCVarBinding(engine_) && configured;
         configured = Script::RegisterGizmosBinding(engine_) && configured;
+        configured = Script::RegisterTestBinding(engine_) && configured;
 #ifdef CORE_EDITOR
         configured = Editor::ScriptBinding::RegisterEditorGUI(engine_) && configured;
         configured = Editor::ScriptBinding::RegisterEditorScene(engine_) && configured;
@@ -932,8 +934,39 @@ namespace CoreEngine
         return engine ? static_cast<ScriptHost*>(engine->GetUserData(kHostUserDataType)) : nullptr;
     }
 
+    bool ScriptHost::Invoke(asIScriptFunction* function, asIScriptObject* object,
+                            const std::function<int(asIScriptContext*)>& setArguments,
+                            const std::function<void(asIScriptContext*)>& readResult,
+                            const std::function<std::string()>& describeCaller,
+                            std::string* failure, std::uint32_t lineBudget)
+    {
+        if (!engine_ || !function) {
+            if (failure) {
+                *failure = "スクリプトのエンジンか関数がありません";
+            }
+            return false;
+        }
+        asIScriptContext* const context = engine_->RequestContext();
+        if (!context) {
+            if (failure) {
+                *failure = "スクリプトのコンテキストを用意できませんでした";
+            }
+            return false;
+        }
+
+        int result = context->Prepare(function);
+        if (result >= 0 && object) {
+            result = context->SetObject(object);
+        }
+        if (result >= 0 && setArguments) {
+            result = setArguments(context);
+        }
+        return RunPrepared(context, result, describeCaller, lineBudget, readResult, failure);
+    }
+
     bool ScriptHost::RunPrepared(asIScriptContext* context, int result,
-                                 const std::function<std::string()>& describeCaller, std::uint32_t lineBudget)
+                                 const std::function<std::string()>& describeCaller, std::uint32_t lineBudget,
+                                 const std::function<void(asIScriptContext*)>& readResult, std::string* failure)
     {
 #ifdef CORE_EDITOR
         LineBudget budget;
@@ -947,16 +980,27 @@ namespace CoreEngine
         }
 
         const bool finished = result == asEXECUTION_FINISHED;
-        if (!finished) {
+        if (finished) {
+            if (readResult) {
+                readResult(context);
+            }
+        } else {
             const std::string caller = describeCaller ? describeCaller() : std::string("スクリプト");
+            std::string headline;
             if (result == asEXECUTION_EXCEPTION) {
-                Script::LogFailedExecution(context, caller + " で例外が起きました");
+                headline = caller + " で例外が起きました";
             } else if (result == asEXECUTION_ABORTED) {
-                Script::LogFailedExecution(context,
-                    caller + " が 1 回の呼び出しで " + std::to_string(lineBudget) + " 行を超えたので中断しました");
+                headline = caller + " が 1 回の呼び出しで " + std::to_string(lineBudget) + " 行を超えたので中断しました";
             } else {
-                Script::LogFailedExecution(context,
-                    caller + " を実行できませんでした（" + std::to_string(result) + "）");
+                headline = caller + " を実行できませんでした（" + std::to_string(result) + "）";
+            }
+            Script::LogFailedExecution(context, headline);
+            if (failure) {
+                *failure = headline;
+                const std::string exception = Script::DescribeException(context);
+                if (!exception.empty()) {
+                    *failure += "（" + exception + "）";
+                }
             }
         }
 

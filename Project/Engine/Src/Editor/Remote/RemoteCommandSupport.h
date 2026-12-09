@@ -10,6 +10,11 @@
 /// @file
 /// @brief 命令の実装で使う道具（引数の読み方・数の書き方）と、RemoteCommands.cpp の外にある命令
 
+namespace CoreEngine
+{
+    class GameObjectManager;
+}
+
 namespace CoreEngine::Editor
 {
     /// @brief 命令の引数を読む（型が違えば最初の理由を覚える）
@@ -121,6 +126,11 @@ namespace CoreEngine::Editor
     /// @brief JSON の中の数のうち、float に収まるものを `ShortestDouble` の値にする
     void ShortenFloats(nlohmann::json& value);
 
+    /// @brief 今のシーンのオブジェクトの管理
+    /// @param error 使えないときの理由を受け取る
+    /// @return 読み込み中かシーンが無ければ nullptr
+    GameObjectManager* FindRemoteObjectManager(const RemoteCommandContext& context, std::string& error);
+
     // ── RemoteCommands.cpp の外にある命令 ────────────────────
 
     RemoteOutcome RunInputAction(RemoteCommandContext& context, const nlohmann::json& arguments);
@@ -129,4 +139,9 @@ namespace CoreEngine::Editor
     RemoteOutcome RunCapture(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunObjectFind(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunObjectGet(RemoteCommandContext& context, const nlohmann::json& arguments);
+    RemoteOutcome RunScriptCall(RemoteCommandContext& context, const nlohmann::json& arguments);
+    RemoteOutcome RunUiItems(RemoteCommandContext& context, const nlohmann::json& arguments);
+    RemoteOutcome RunUiClick(RemoteCommandContext& context, const nlohmann::json& arguments);
+    RemoteOutcome RunUiDrag(RemoteCommandContext& context, const nlohmann::json& arguments);
+    RemoteOutcome RunUiType(RemoteCommandContext& context, const nlohmann::json& arguments);
 }

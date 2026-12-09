@@ -1863,6 +1863,12 @@ void DrawWireCube(const CoreEngine::Vector3&in center, const CoreEngine::Vector3
 void DrawWireSphere(const CoreEngine::Vector3&in center, float radius);
 void DrawSphere(const CoreEngine::Vector3&in center, float radius);
 }
+namespace CoreEngine::Test {
+bool Check(bool condition, const string&in message);
+void Pass(const string&in message);
+void Fail(const string&in message);
+void Done();
+}
 namespace CoreEngine::EditorGUI {
 void Label(const string&in text);
 void Label(const string&in label, const string&in value);

@@ -5,6 +5,7 @@
 
 #include <angelscript.h>
 
+#include <format>
 #include <set>
 #include <string>
 
@@ -57,5 +58,17 @@ namespace CoreEngine::Script
             logger.Logf(LogLevel::Error, LogCategory::Script, "  #{} {} @ {}({}, {})",
                 level, function ? function->GetDeclaration() : "?", section ? section : "", row, column);
         }
+    }
+
+    std::string DescribeException(asIScriptContext* context)
+    {
+        if (!context || context->GetState() != asEXECUTION_EXCEPTION) {
+            return {};
+        }
+        int column = 0;
+        const char* section = nullptr;
+        const int row = context->GetExceptionLineNumber(&column, &section);
+        const char* exception = context->GetExceptionString();
+        return std::format("{} @ {}({}, {})", exception ? exception : "", section ? section : "", row, column);
     }
 }

@@ -5,6 +5,7 @@
 #include "EngineSystem/Subsystem/IEngineSubsystem.h"
 #include "LocalServer.h"
 #include "RemoteCommands.h"
+#include "RemoteEditorUi.h"
 #include "RemoteFrameCapture.h"
 #include "RemoteInput.h"
 #include "RemoteLogRelay.h"
@@ -24,7 +25,7 @@ namespace CoreEngine::Editor
     /// @brief 命令の口（127.0.0.1 で受け、届いた命令をメインスレッドで 1 つずつ実行する）
     /// @details 起動の引数 --no-remote で開かない。--remote-port N で番号を決め打ちする。
     ///          受けている番号は <プロジェクト>/Intermediate/RemoteControl.json に書く。
-    ///          つなぎが切れたら、一時的に変えた CVar を戻し、押したことにした入力を離し、
+    ///          つなぎが切れたら、一時的に変えた CVar を戻し、押したことにした入力（エディタの画面へのものも）を離し、
     ///          再生を止め、ログの購読と撮る頼みをやめる。
     class RemoteControlSubsystem : public IEngineSubsystem
     {
@@ -87,6 +88,7 @@ namespace CoreEngine::Editor
         RemoteLogRelay logs_;
         RemoteInput input_;
         RemoteFrameCapture capture_;
+        RemoteEditorUi ui_;
         RemoteCommandContext context_;
 
         uint32_t connection_ = 0;

@@ -6,6 +6,7 @@
 - 既定で入るもの（既定の床・空の環境光・雲・霧・自動露出・ローカル露出・ブルーム・レンズフレア）は、シーンの `_scene.json` と `_environment.json` で切ります。TAA・CAS は `Application/Config/EngineSettings/CVars.json` で切っています。AO（`r.SSAO.Enabled`）は既定のまま入れています（RTAO を確かめるため）。AO は空の環境光だけを暗くするので、空の環境光を切ったシーンには効きません。
 - カメラは固定です。
 - このプロジェクトでは組み合わせの不具合は見つかりません。確かめ終わったら、いつものシーン（アラハなど）も 1 回開いてください。
+- 全部のシーンを順に開いて再生し、撮った絵と合否を 1 枚の HTML にまとめるには `Project/Tools/RemoteControl/Invoke-CoreEngineSceneTests.ps1 -Project <このフォルダ>` を使います。スクリプトの `Test::` で合否を出すシーンは合格か失敗、出さないシーンは error のログが無ければ「動いた」になります（今 `Test::` を使っているのは RemoteControl_Script だけです）。見た目は撮った絵で確かめます。
 
 ## RTShadow_LocalLights
 
@@ -1084,3 +1085,44 @@ UI 入力欄（UIInputField）を確かめます。押すと文字を打てる�
 11. ReadOnly は打っても Backspace を押しても変わらない。選んで Ctrl+C でコピーはできる。日本語の変換は ON にならない。
 12. Disabled は押しても打てない。
 13. 打っている間も、エディタの Inspector などの文字の欄は今まで通り打てる。エディタの欄で打った文字は、ゲームの欄には入らない。
+
+## RemoteControl_Input
+
+命令の口の `input.action`・`input.key` で押したことにした入力が、ゲームから本物の入力と同じに見えることを確かめます。本物のキー（D・→・Space・E・Esc）でも同じように動きます。
+
+| 物 | 見るところ |
+|---|---|
+| Mover | 青い立方体。MoveRight の量に合わせて右へ動く（量 1 で 1 秒に 2m）。タグは Player |
+| MenuButton | 左上のボタン。Interact（E）で選ばれ、UICancel（Esc）で外れる。選ばれている間は UI の場面になり、MoveRight が効かない |
+| Status | 左上の文字。MoveRight の押している／離している・量・押した回数と離した回数・Space・今の場面。UI の場面の間に押していた分も「離した」は数える（離した瞬間だけは場面を見ない決まり）ので、離した回数が押した回数より多くなることがある |
+| Probe | 試験のスクリプト（RemoteInputProbe）。押した・離した・選んだ・外したを Console に出す |
+
+確かめ方（PowerShell 7 で `Project/Tools/RemoteControl/CoreEngineRemote.ps1` を読み込み、`$e = Connect-CoreEngine -Project <このフォルダ>` でつないでから）:
+
+1. `Invoke-CoreEngine $e scene.open @{ name = 'RemoteControl_Input' }`・`Invoke-CoreEngine $e play` で再生する。
+2. `input.action @{ id = 'MoveRight'; value = 0.5 }` で、コンソールに「MoveRight を押した 量=0.50 プレイヤー0=false」と「MoveRight を離した 押していたフレーム=1」が出る。
+3. `input.action @{ id = 'MoveRight'; mode = 'hold'; frames = 30 }` で、30 フレームの間 Mover が右へ動き、「押していたフレーム=30」が出る。
+4. `input.key @{ key = 'Space' }` で「Jump を押した Space=true」と「Space を離した」が出る。
+5. `input.action @{ id = 'Interact' }` で「ボタンを選んだ（UI の場面）」が出る。この間に MoveRight を送っても「MoveRight を押した」は出ず、Mover も動かない。
+6. `input.action @{ id = 'UICancel' }` で「選択を外した（Game の場面）」が出て、MoveRight がまた効く。
+7. `object.find @{ tag = 'Player' }` で Mover が 1 つだけ返る。
+
+## RemoteControl_Script
+
+命令の口の `script.call` でスクリプトの関数を呼べることと、`Test::` の合否がログに決まった形で出ることを確かめます。`Project/Tools/RemoteControl/Invoke-CoreEngineSceneTests.ps1` で回すと「合格」になるシーンです。
+
+| 物 | 見るところ |
+|---|---|
+| Target | 橙の立方体。`MoveTarget(x)` で横へ動く |
+| Status | 左上の文字。呼ばれた回数・最後に呼ばれた関数・bonus の値 |
+| Probe | 試験のスクリプト（RemoteScriptProbe）。呼ばれた関数を Console に出す。再生して 30 フレーム目に `Test::Check` を 2 つと `Test::Done()` を出す |
+
+確かめ方（RemoteControl_Input と同じにつないでから）:
+
+1. `scene.open @{ name = 'RemoteControl_Script' }`・`play` で再生する。Console の Script/Test に「PASS: Add(2, 3) が 5 + bonus を返す」「PASS: Greet が名前を入れて返す」「DONE」が出る。
+2. `script.call @{ object = 'Probe'; function = 'Add'; args = @(2, 3) }` が `value = 5` を返す。
+3. `script.call @{ object = 'Probe'; function = 'Greet'; args = @('命令') }` が「こんにちは、命令」を返す。
+4. `script.call @{ object = 'Probe'; function = 'MoveTarget'; args = @(2.5) }` で Target が右へ動き、`value` は null。
+5. `script.call @{ function = 'RemoteScriptProbeTwice'; args = @(21) }`（クラスの外の関数）が 42 を返す。
+6. `script.call @{ object = 'Probe'; function = 'Broken' }` は失敗し、理由に「例外」と「RemoteScriptProbe.as」の行が入る。
+7. 停止中に `script.call` を送ると「再生中か一時停止中だけ」と断られる。

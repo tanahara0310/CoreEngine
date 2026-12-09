@@ -18,4 +18,9 @@ namespace CoreEngine::Script
     /// @param context 止まったコンテキスト（Unprepare する前のもの）
     /// @param headline 1 行目に出す見出し
     void LogFailedExecution(asIScriptContext* context, const std::string& headline);
+
+    /// @brief 例外で止まった実行の例外の文と場所（`文 @ ファイル(行, 列)`）
+    /// @param context 止まったコンテキスト（Unprepare する前のもの）
+    /// @return 例外で止まっていなければ空
+    std::string DescribeException(asIScriptContext* context);
 }

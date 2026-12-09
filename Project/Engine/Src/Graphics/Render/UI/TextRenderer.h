@@ -121,7 +121,11 @@ namespace CoreEngine
         /// 積んでいる頂点を切る四角（切る四角が変わったらフラッシュ）
         bool batchClipped_ = false;
         UIRect batchClip_{};
-        /// 直近にログへ出したドローコール数（変化したときだけ出す）
+        /// 直近にログへ出した、1 フレームの合計のドローコール数（変化したときだけ出す）
         uint32_t loggedDrawCalls_ = 0;
+        /// 合計を数えているフレームと、そのフレームの全パスの合計
+        uint64_t countingFrame_ = 0;
+        uint32_t frameDrawCalls_ = 0;
+        uint32_t frameGlyphs_ = 0;
     };
 }

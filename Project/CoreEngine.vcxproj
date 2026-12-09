@@ -260,6 +260,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Script\Binding\LogBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\BindingRegistrar.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\MathBinding.cpp" />
+    <ClCompile Include="Engine\Src\Script\Binding\TestBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\TimeBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\GameObjectBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp" />
@@ -675,10 +676,12 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Remote\LocalServer.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteCommands.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteControlSubsystem.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteEditorUi.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteFrameCapture.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteInput.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteLogRelay.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteObjectCommands.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteScriptCommands.cpp" />
     <ClCompile Include="Engine\Src\Scene\PrefabSystem.cpp" />
     <ClCompile Include="Engine\Src\Scene\SceneHierarchy.cpp" />
     <ClCompile Include="Engine\Src\Scene\SceneEnvironmentIO.cpp" />
@@ -1644,6 +1647,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Script\Binding\ScriptRefCounted.h" />
     <ClInclude Include="Engine\Src\Script\Binding\ScriptComponentHandle.h" />
     <ClInclude Include="Engine\Src\Script\Binding\MathBinding.h" />
+    <ClInclude Include="Engine\Src\Script\Binding\TestBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\TimeBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\GameObjectBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h" />
@@ -2148,6 +2152,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteCommands.h" />
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteControlSubsystem.h" />
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteFrameCapture.h" />
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteEditorUi.h" />
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteInput.h" />
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteLogRelay.h" />
     <ClInclude Include="Engine\Src\Scene\PrefabSystem.h" />

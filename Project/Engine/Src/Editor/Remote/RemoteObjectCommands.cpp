@@ -14,26 +14,6 @@ namespace CoreEngine::Editor
     {
         using json = nlohmann::json;
 
-        /// @brief 今のシーンのオブジェクトの管理（読み込み中なら理由を返す）
-        GameObjectManager* FindObjectManager(const RemoteCommandContext& context, std::string& error)
-        {
-            SceneManager* const scenes = context.engine ? context.engine->GetSceneManager() : nullptr;
-            if (!scenes) {
-                error = "シーンの管理がまだありません";
-                return nullptr;
-            }
-            if (scenes->IsSceneChangePending()) {
-                error = "シーンを読み込み中です（wait.scene で待ってから）";
-                return nullptr;
-            }
-            IScene* const scene = scenes->GetCurrentScene();
-            GameObjectManager* const objects = scene ? scene->GetGameObjectManager() : nullptr;
-            if (!objects) {
-                error = "今のシーンにはオブジェクトがありません";
-            }
-            return objects;
-        }
-
         json ToJson(const Vector3& value)
         {
             return json::array({ ShortestDouble(value.x), ShortestDouble(value.y), ShortestDouble(value.z) });
@@ -51,6 +31,25 @@ namespace CoreEngine::Editor
         }
     }
 
+    GameObjectManager* FindRemoteObjectManager(const RemoteCommandContext& context, std::string& error)
+    {
+        SceneManager* const scenes = context.engine ? context.engine->GetSceneManager() : nullptr;
+        if (!scenes) {
+            error = "シーンの管理がまだありません";
+            return nullptr;
+        }
+        if (scenes->IsSceneChangePending()) {
+            error = "シーンを読み込み中です（wait.scene で待ってから）";
+            return nullptr;
+        }
+        IScene* const scene = scenes->GetCurrentScene();
+        GameObjectManager* const objects = scene ? scene->GetGameObjectManager() : nullptr;
+        if (!objects) {
+            error = "今のシーンにはオブジェクトがありません";
+        }
+        return objects;
+    }
+
     RemoteOutcome RunObjectFind(RemoteCommandContext& context, const nlohmann::json& arguments)
     {
         RemoteArguments args(arguments);
@@ -60,7 +59,7 @@ namespace CoreEngine::Editor
             return RemoteReply::Fail(args.Error());
         }
         std::string error;
-        const GameObjectManager* const objects = FindObjectManager(context, error);
+        const GameObjectManager* const objects = FindRemoteObjectManager(context, error);
         if (!objects) {
             return RemoteReply::Fail(error);
         }
@@ -94,7 +93,7 @@ namespace CoreEngine::Editor
             return RemoteReply::Fail("id か name を渡してください");
         }
         std::string error;
-        const GameObjectManager* const objects = FindObjectManager(context, error);
+        const GameObjectManager* const objects = FindRemoteObjectManager(context, error);
         if (!objects) {
             return RemoteReply::Fail(error);
         }
