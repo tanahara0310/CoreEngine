@@ -181,6 +181,9 @@
     <ClCompile Include="Engine\Src\Script\Binding\MathBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Script\Binding\TestBinding.cpp">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Script\Binding\TimeBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
@@ -1402,6 +1405,9 @@
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteControlSubsystem.cpp">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteEditorUi.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteFrameCapture.cpp">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClCompile>
@@ -1412,6 +1418,9 @@
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteObjectCommands.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteScriptCommands.cpp">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Scene\PrefabSystem.cpp">
@@ -2686,6 +2695,9 @@
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Script\Binding\MathBinding.h">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Script\Binding\TestBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Script\Binding\TimeBinding.h">
@@ -4198,6 +4210,9 @@
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteFrameCapture.h">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Remote\RemoteEditorUi.h">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Remote\RemoteInput.h">

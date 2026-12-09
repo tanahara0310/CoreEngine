@@ -37,6 +37,9 @@ function Connect-CoreEngine {
     if ($Port -eq 0 -and -not $Project) {
         throw 'Pass -Project <folder> or -Port <number>.'
     }
+    if ($LogFile) {
+        $LogFile = [System.IO.Path]::GetFullPath($LogFile, (Get-Location).ProviderPath)
+    }
 
     $deadline = (Get-Date).AddSeconds($ConnectTimeoutSec)
     $lastError = $null
@@ -66,10 +69,13 @@ function Connect-CoreEngine {
                     Stream  = $client.GetStream()
                     Port    = $target
                     Seq     = 0
-                    Pending    = [byte[]]::new(0)
+                    PendingBuffer = [byte[]]::new(262144)
+                    PendingStart  = 0
+                    PendingCount  = 0
                     ReadBuffer = [byte[]]::new(65536)
                     ReadTask   = $null
                     LogFile = $LogFile
+                    LogWriter = $null
                     Logs    = [System.Collections.Generic.List[object]]::new()
                     Info    = $null
                 }
@@ -96,6 +102,10 @@ function Disconnect-CoreEngine {
     param([Parameter(Mandatory, Position = 0)] $Session)
     if ($Session.Client) {
         $Session.Client.Dispose()
+    }
+    if ($Session.LogWriter) {
+        $Session.LogWriter.Dispose()
+        $Session.LogWriter = $null
     }
 }
 
@@ -184,37 +194,60 @@ function Read-CoreEngineMessage($Session, [datetime]$Deadline) {
         if ($count -le 0) {
             throw 'The editor closed the connection.'
         }
-        $Session.Pending = [byte[]]($Session.Pending + $Session.ReadBuffer[0..($count - 1)])
+        Add-CoreEnginePending $Session $Session.ReadBuffer $count
     }
 }
 
+function Add-CoreEnginePending($Session, [byte[]]$Source, [int]$Count) {
+    $buffer = $Session.PendingBuffer
+    $start = $Session.PendingStart
+    $used = $Session.PendingCount
+    if ($start + $used + $Count -gt $buffer.Length) {
+        # Move the unread bytes to the front, into a larger buffer when they do not fit.
+        $size = $buffer.Length
+        while ($used + $Count -gt $size) {
+            $size *= 2
+        }
+        $target = if ($size -eq $buffer.Length) { $buffer } else { [byte[]]::new($size) }
+        [System.Array]::Copy($buffer, $start, $target, 0, $used)
+        $Session.PendingBuffer = $target
+        $Session.PendingStart = 0
+        $buffer = $target
+        $start = 0
+    }
+    [System.Array]::Copy($Source, 0, $buffer, $start + $used, $Count)
+    $Session.PendingCount = $used + $Count
+}
+
 function Get-CoreEngineBufferedMessage($Session) {
-    $bytes = $Session.Pending
-    if ($bytes.Length -eq 0) {
+    $count = $Session.PendingCount
+    if ($count -eq 0) {
         return $null
     }
-    # Latin1 maps each byte to one char, so string indexes equal byte indexes.
-    $text = [System.Text.Encoding]::Latin1.GetString($bytes)
-    $separator = $text.IndexOf("`r`n`r`n")
+    $buffer = $Session.PendingBuffer
+    $start = $Session.PendingStart
+    # The header is short ASCII. Latin1 maps each byte to one char, so string indexes equal byte indexes.
+    $peek = [System.Text.Encoding]::Latin1.GetString($buffer, $start, [Math]::Min($count, 256))
+    $separator = $peek.IndexOf("`r`n`r`n")
     if ($separator -lt 0) {
+        if ($count -ge 256) {
+            throw "Bad header from the editor: $peek"
+        }
         return $null
     }
-    $header = $text.Substring(0, $separator)
+    $header = $peek.Substring(0, $separator)
     if ($header -notmatch '(?im)^\s*Content-Length\s*:\s*(\d+)\s*$') {
         throw "Bad header from the editor: $header"
     }
     $length = [int]$Matches[1]
-    $start = $separator + 4
-    if ($bytes.Length - $start -lt $length) {
+    $bodyStart = $separator + 4
+    if ($count - $bodyStart -lt $length) {
         return $null
     }
-    $json = [System.Text.Encoding]::UTF8.GetString($bytes, $start, $length)
-    $rest = $bytes.Length - $start - $length
-    if ($rest -gt 0) {
-        $Session.Pending = [byte[]]$bytes[($start + $length)..($bytes.Length - 1)]
-    } else {
-        $Session.Pending = [byte[]]::new(0)
-    }
+    $json = [System.Text.Encoding]::UTF8.GetString($buffer, $start + $bodyStart, $length)
+    $consumed = $bodyStart + $length
+    $Session.PendingCount = $count - $consumed
+    $Session.PendingStart = if ($Session.PendingCount -eq 0) { 0 } else { $start + $consumed }
     return $json | ConvertFrom-Json -Depth 64
 }
 
@@ -225,7 +258,11 @@ function Write-CoreEngineEvent($Session, $Message) {
             $line = '{0} [{1}] [{2}] {3}' -f $body.time, $body.level, $body.category, $body.text
             $Session.Logs.Add($body)
             if ($Session.LogFile) {
-                Add-Content -LiteralPath $Session.LogFile -Value $line -Encoding utf8
+                if (-not $Session.LogWriter) {
+                    $Session.LogWriter = [System.IO.StreamWriter]::new($Session.LogFile, $true, [System.Text.UTF8Encoding]::new($false))
+                    $Session.LogWriter.AutoFlush = $true
+                }
+                $Session.LogWriter.WriteLine($line)
             } else {
                 Write-Host $line
             }

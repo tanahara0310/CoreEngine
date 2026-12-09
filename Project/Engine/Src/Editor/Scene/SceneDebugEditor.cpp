@@ -789,6 +789,7 @@ namespace CoreEngine
         const ImVec2 rowMin = ImGui::GetCursorScreenPos();
         const float rowHeight = ImGui::GetTextLineHeight();
         const bool open = ImGui::TreeNodeEx("##row", flags, "%s", "");
+        UI::Bar::NameLastItem(object.GetDisplayName());
         // 矢印を押したときは開閉だけ。選び直さない
         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
             objectSelector_.SelectObject(&object);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.140.0">
+<meta name="engine-version" content="0.141.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12766,9 +12766,9 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </ul>
 </article>
 
-<article class="page" id="remote-control" data-group="困ったとき・資料" data-title="外からエディタを動かす（命令の口）" data-nav="命令の口" data-keywords="命令の口 リモート remote control 外部 自動 自動化 台本 powershell tcp 27980 remotecontrol.json cvar 一時的 撮影 試験 テスト ログ 待つ 再生 停止 シーンを開く 閉じる quit --no-remote --remote-port content-length json 入力 差し込み input.action input.key input.clear アクション キー capture 撮る 写真 スクリーンショット png object.find object.get オブジェクト 位置 コンポーネント">
+<article class="page" id="remote-control" data-group="困ったとき・資料" data-title="外からエディタを動かす（命令の口）" data-nav="命令の口" data-keywords="命令の口 リモート remote control 外部 自動 自動化 台本 powershell tcp 27980 remotecontrol.json cvar 一時的 撮影 試験 テスト ログ 待つ 再生 停止 シーンを開く 閉じる quit --no-remote --remote-port content-length json 入力 差し込み input.action input.key input.clear アクション キー capture 撮る 写真 スクリーンショット png object.find object.get オブジェクト 位置 コンポーネント script.call 関数を呼ぶ 戻り値 ui.items ui.click ui.drag ui.type エディタの画面 ボタンを押す 文字を打つ imgui test 合否 試験シーン 順に回す invoke-coreenginescenetests report unsaved">
   <h1>外からエディタを動かす（命令の口）</h1>
-  <p class="lead">動いているエディタを、同じ PC の中の別のプログラム（PowerShell の台本など）から命令で動かせます。シーンを開く・再生する・CVar を一時的に変える・ゲームの入力を押したことにする・画面を撮る・オブジェクトの位置を読む・ログに行が出るのを待つ・閉じる、を手で触らずに順に行えるので、試験や撮影を自動にするときに使います。</p>
+  <p class="lead">動いているエディタを、同じ PC の中の別のプログラム（PowerShell の台本など）から命令で動かせます。シーンを開く・再生する・CVar を一時的に変える・ゲームの入力を押したことにする・スクリプトの関数を呼ぶ・エディタの画面のボタンを押す・画面を撮る・オブジェクトの位置を読む・ログに行が出るのを待つ・閉じる、を手で触らずに順に行えるので、試験や撮影を自動にするときに使います。試験シーンを順に回して結果を HTML にまとめる台本もあります。</p>
 
   <h2 id="remote-connect">つなぎ方</h2>
   <p>エディタのあるビルド（Debug・Development）は、起動すると <code>127.0.0.1</code> の 27980 番から空いている番号で受け始め、その番号を <span class="path">&lt;プロジェクト&gt;/Intermediate/RemoteControl.json</span> に書きます。閉じると消えます。同じ PC の中からしかつなげず、同時につなげるのは 1 本だけです（2 本目は「ほかの道具がつないでいます」と返して閉じます）。書き出したゲーム（Release）には入っていません。</p>
@@ -12804,12 +12804,12 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </ul>
 
   <h2 id="remote-commands">命令の一覧</h2>
-  <p>命令は届いた順に 1 つずつ実行します。待つ命令（<code>wait.</code> で始まるもの・<code>play</code>・<code>stop</code>・<code>scene.open</code>・<code>capture</code>・<code>mode</code> が <code>tap</code> の <code>input.action</code> と <code>input.key</code>）は、そろうまで返事をせず、その間は次の命令を始めません。ログの知らせは待っている間も届きます。<code>hello</code> の返事にも一覧が入っています。エディタが前面になくてもフレームは進むので、台本を動かしている間は別の窓で作業できます（前面にないときはキーとマウスの入力だけが止まります）。</p>
+  <p>命令は届いた順に 1 つずつ実行します。待つ命令（<code>wait.</code> と <code>ui.</code> で始まるもの・<code>play</code>・<code>stop</code>・<code>scene.open</code>・<code>capture</code>・<code>mode</code> が <code>tap</code> の <code>input.action</code> と <code>input.key</code>）は、そろうまで返事をせず、その間は次の命令を始めません。ログの知らせは待っている間も届きます。<code>hello</code> の返事にも一覧が入っています。エディタが前面になくてもフレームは進むので、台本を動かしている間は別の窓で作業できます（前面にないときはキーとマウスの入力だけが止まります）。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>命令</th><th>引数</th><th>動きと返事</th></tr></thead>
     <tbody>
-      <tr><td><code>hello</code></td><td>—</td><td>版・構成（Debug／Development）・プロジェクト・プロセスの番号・今のシーン・再生の状態（<code>editing</code>・<code>playing</code>・<code>paused</code>）・フレームの番号・命令の一覧</td></tr>
+      <tr><td><code>hello</code></td><td>—</td><td>版・構成（Debug／Development）・プロジェクト・プロセスの番号・今のシーン・再生の状態（<code>editing</code>・<code>playing</code>・<code>paused</code>）・保存していない変更があるか（<code>unsaved</code>）・フレームの番号・命令の一覧</td></tr>
       <tr><td><code>play</code></td><td>—</td><td>再生する。一時停止中なら続きを再生する。再生が始まるまで待つ（10 秒で時間切れ）</td></tr>
       <tr><td><code>stop</code></td><td>—</td><td>停止して編集へ戻る。戻るまで待つ</td></tr>
       <tr><td><code>pause</code></td><td>—</td><td>再生を一時停止する。編集中は断る</td></tr>
@@ -12830,6 +12830,11 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td><code>capture</code></td><td><code>target</code>（既定 <code>game</code>）・<code>path</code>・<code>timeoutSec</code>（既定 10）</td><td>画面を PNG に撮り、書き終えるまで待つ（<a href="#remote-capture">画面を撮る</a>）。書いたファイルと大きさを返す</td></tr>
       <tr><td><code>object.find</code></td><td><code>name</code>・<code>tag</code>（無ければ全部）</td><td>名前やタグが一致するオブジェクトの番号・名前・タグ・有効か・位置（<a href="#remote-object">オブジェクトを読む</a>）</td></tr>
       <tr><td><code>object.get</code></td><td><code>id</code> か <code>name</code></td><td>1 つのオブジェクトの位置・大きさと、全部のコンポーネントの中身（シーンのファイルと同じ形）</td></tr>
+      <tr><td><code>script.call</code></td><td><code>function</code>・<code>object</code>（名前か番号）・<code>component</code>・<code>args</code>（配列）</td><td>スクリプトの関数を呼んで戻り値を返す（<a href="#remote-script-call">スクリプトの関数を呼ぶ</a>）。再生中と一時停止中だけ</td></tr>
+      <tr><td><code>ui.items</code></td><td><code>window</code>・<code>contains</code>・<code>all</code>（既定 false）</td><td>エディタの画面に描いた部品の名前・窓・位置の一覧（<a href="#remote-ui">エディタの画面を操作する</a>）。<code>all</code> が false なら、見える名前の無い部品は入れない</td></tr>
+      <tr><td><code>ui.click</code></td><td><code>label</code> か <code>x</code>・<code>y</code>、<code>window</code>・<code>button</code>（既定 <code>left</code>）・<code>double</code>（既定 false）</td><td>部品の真ん中か座標を押して離す。離したフレームが終わるまで待ち、押した部品を返す</td></tr>
+      <tr><td><code>ui.drag</code></td><td><code>label</code> か <code>x</code>・<code>y</code>、<code>dx</code>・<code>dy</code>・<code>frames</code>（既定 10）・<code>window</code>・<code>button</code></td><td>押したまま <code>frames</code> フレームかけて <code>dx</code>・<code>dy</code> だけ動かし、離す</td></tr>
+      <tr><td><code>ui.type</code></td><td><code>text</code> か <code>key</code>、<code>ctrl</code>・<code>shift</code>・<code>alt</code></td><td>文字を打つか、キーを押して離す。<code>key</code> は <code>Enter</code>・<code>Tab</code>・<code>Escape</code>・<code>Delete</code>・<code>Backspace</code>・<code>A</code>・<code>F5</code>・<code>LeftArrow</code> など（ImGui のキーの名前）</td></tr>
       <tr><td><code>quit</code></td><td><code>discard</code>（既定 false）</td><td>返事を送ってから、ウィンドウの × と同じ終わり方で閉じる。保存していない変更があるときは断り、<code>discard: true</code> のときだけ捨てて閉じる</td></tr>
     </tbody>
   </table>
@@ -12862,11 +12867,11 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
     <li>場面の決まりは本物の入力と同じです。UI を選んでいる間は Game のアクションが効きません（<a href="#input-context">UI を選んでいる間は、ゲームの操作が止まる</a>）。</li>
     <li>キーボードと同じ扱いなので、プレイヤーの番号（0〜3）を指名して読むパッドの問い合わせには効きません。</li>
     <li>ゲームが入力を読むのは再生中だけです。編集中や一時停止中に送っても、ゲームは動きません。返事の <code>state</code> に今の状態が入ります。</li>
-    <li>エディタの画面（ボタンや入力欄）の操作には効きません。</li>
+    <li>エディタの画面（ボタンや入力欄）には効きません。エディタの画面は <code>ui.click</code>・<code>ui.type</code> で操作します（<a href="#remote-ui">エディタの画面を操作する</a>）。</li>
   </ul>
 
   <h2 id="remote-capture">画面を撮る</h2>
-  <p><code>capture</code> は、そのフレームに描いた絵を PNG に書きます。窓が別の窓の後ろに隠れていても撮れます。最小化していると描かないので撮れません。</p>
+  <p><code>capture</code> は、そのフレームに描いた絵を PNG に書きます。窓が別の窓の後ろに隠れていても、最小化していても撮れます。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th><code>target</code></th><th>撮るもの</th></tr></thead>
@@ -12901,6 +12906,92 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
     <li><code>components</code> は、シーンのファイルに書くのと同じ形（<code>type</code>・<code>enabled</code>・<code>parameters</code>）です。</li>
   </ul>
 
+  <h2 id="remote-script-call">スクリプトの関数を呼ぶ</h2>
+  <p><code>script.call</code> は、スクリプトの関数を名前で呼び、戻り値を返します。<code>object</code> を渡すと、そのオブジェクトに付いたスクリプトのコンポーネントのメソッドを呼びます。渡さなければ、クラスの外に書いた関数を呼びます。試験の準備（敵を出す・所持金を足す）や、ゲームの中の値を読むのに使います。</p>
+  <script type="text/x-code" data-lang="shell" data-file="PowerShell 7">
+    Invoke-CoreEngine $e play
+
+    # Player に付いたスクリプトの int AddCoins(int amount) を呼ぶ
+    $r = Invoke-CoreEngine $e script.call @{ object = 'Player'; function = 'AddCoins'; args = @(100) }
+    $r.value      # 戻り値（void なら null）
+
+    # クラスの外の関数 string CurrentStage() を呼ぶ
+    (Invoke-CoreEngine $e script.call @{ function = 'CurrentStage' }).value
+  </script>
+  <ul>
+    <li>再生中と一時停止中だけ使えます。編集中は断ります（スクリプトがシーンを変えても、元に戻す（Undo）に載らないため）。</li>
+    <li>引数と戻り値に使える型は <code>bool</code>・整数・<code>float</code>・<code>double</code>・<code>string</code>（値か <code>const string &amp;in</code>）・列挙（数か値の名前）です。ハンドルや <code>Vector3</code> を受け取る関数は呼べません。</li>
+    <li>同じ名前の関数が 2 つ以上あるときは、引数の数が合うものを呼びます。オブジェクトにスクリプトのコンポーネントが 2 つ以上付いているときは、<code>component</code> に型名を渡します。</li>
+    <li>命令はそのフレームのシーンの更新より前に実行するので、関数の中で変えた値は、そのフレームの Update から見えます。</li>
+    <li>呼んだ関数の中で例外が起きると、断って理由（例外の文とファイル・行）を返します。Console にもいつもと同じに出ます。1 回の呼び出しで 200,000 行を超えると中断します。</li>
+  </ul>
+
+  <h2 id="remote-ui">エディタの画面を操作する</h2>
+  <p><code>ui.click</code>・<code>ui.drag</code>・<code>ui.type</code> で、エディタの画面（ボタン・入力欄・メニュー）を押したり打ったりできます。実際のマウスカーソルは動かしません。エディタが前面になくても効くので、別の窓で作業している間も試せます。</p>
+  <script type="text/x-code" data-lang="shell" data-file="PowerShell 7">
+    # 描いている部品を見る（名前・窓・位置）
+    (Invoke-CoreEngine $e ui.items @{ contains = 'Collider' }).items
+
+    # ツールバーの再生ボタンを押す（見える名前の無い部品は ## から書く）
+    Invoke-CoreEngine $e ui.click @{ label = '##Play' }
+
+    # インスペクタの名前の欄へ打つ
+    Invoke-CoreEngine $e ui.click @{ label = '##objName' }
+    Invoke-CoreEngine $e ui.type @{ key = 'A'; ctrl = $true }
+    Invoke-CoreEngine $e ui.type @{ text = 'Player2' }
+    Invoke-CoreEngine $e ui.type @{ key = 'Enter' }
+  </script>
+  <ul>
+    <li>部品は名前（<code>label</code>）か座標（<code>x</code>・<code>y</code>）で指します。名前は見えている文字（<code>##</code> より前）で探し、無ければ ImGui に渡した名前そのまま（<code>##Play</code> など）で探します。同じ名前が見える所に 2 つ以上あるときは断って候補を返すので、<code>window</code>（窓の名前）で絞ります。</li>
+    <li>座標は ImGui の座標です。エディタの窓を別のモニターへ出しているときも含めた、モニターの座標です。<code>ui.items</code> の <code>center</code> をそのまま <code>x</code>・<code>y</code> に渡せます。</li>
+    <li>ヒエラルキーの行はオブジェクトの名前で、ドッキングしたタブは窓の名前（<code>Console</code> など）で押せます。後ろに隠れたタブの中身は描いていないので、先にタブを押して前に出します。</li>
+    <li>名前の無い部品（プロジェクトビューの格子の札・窓の仕切りなど）は、<code>ui.items</code> の <code>all</code> で位置を見て、<code>x</code>・<code>y</code> で押します。</li>
+    <li>ツールバーの再生ボタンは <span class="ui">一時停止</span> の印が入っていると、一時停止したまま始まります（手で押したときと同じ）。</li>
+    <li>部品を集めるのは頼まれたフレームだけなので、ふだんの重さは変わりません。押す・打つは 1 フレームに 1 つずつ差し込み、終わるまで待ちます（1 回押すのに 4 フレームほど）。</li>
+    <li>押し終わると、マウスはエディタの画面の外へ出たことにします（ホバーの吹き出しが残らないように）。</li>
+    <li>実際のマウスがエディタの窓の上を通ると、そのフレームの差し込みとまざることがあります。</li>
+    <li>ImGui で読んでいないキー操作（ゲームの入力など）には効きません。ゲームの入力は <code>input.action</code>・<code>input.key</code> で送ります。</li>
+    <li>つなぎが切れると、押したままのボタンとキーを離します。</li>
+  </ul>
+
+  <h2 id="remote-scene-tests">試験シーンを順に回す</h2>
+  <p><span class="path">Project/Tools/RemoteControl/Invoke-CoreEngineSceneTests.ps1</span> は、プロジェクトのシーンを 1 つずつ開いて再生し、ゲームの画面を撮り、ログを集めて、結果を <span class="path">report.html</span> と <span class="path">results.json</span> にまとめます。エディタを開いていなければ前面に出さずに起動し、終わったら閉じます。開いていれば、そのエディタを使って開いたままにします。</p>
+  <script type="text/x-code" data-lang="shell" data-file="PowerShell 7">
+    # 全部のシーンを回す（1 シーン 180 フレーム）。結果は Application/Saved/SceneTests/日時/
+    C:\CoreEngine\Project\Tools\RemoteControl\Invoke-CoreEngineSceneTests.ps1 -Project C:\CoreEngine\Projects\EngineTests
+
+    # 選んだシーンだけを長めに回し、結果の置き場を決める
+    C:\CoreEngine\Project\Tools\RemoteControl\Invoke-CoreEngineSceneTests.ps1 -Project C:\CoreEngine\Projects\EngineTests `
+        -Scenes UI_Mask, RemoteControl_Script -Frames 300 -Out C:\SceneTests
+  </script>
+  <p>合否はシーンの側で、スクリプトの <code>Test::</code>（<a href="#api-Test">Test</a>）を使って決めます。</p>
+  <script type="text/x-code" data-lang="as">
+    void Update()
+    {
+        if (++frame_ == 60) {
+            Test::Check(score_ == 0, "始めはスコアが 0");
+            Test::Check(owner.transform.position.y > 0.0f, "床より上にいる");
+            Test::Done();   // このシーンの試験はここまで
+        }
+    }
+  </script>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>結果</th><th>決まり</th></tr></thead>
+    <tbody>
+      <tr><td>合格</td><td><code>Test::Done()</code> を呼び、FAIL も error 以上のログも無い</td></tr>
+      <tr><td>失敗</td><td><code>Test::Fail</code> か <code>Test::Check(false, …)</code> を呼んだ・error 以上のログが出た・シーンを開けなかった・<code>Test::</code> を使ったのに <code>Test::Done()</code> を呼ばなかった</td></tr>
+      <tr><td>動いた</td><td><code>Test::</code> を使っていないシーンで、error 以上のログが出なかった</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li><code>Test::</code> のログは、Console の <span class="ui">Script</span>（<code>Script/Test</code>）に「PASS: …」「FAIL: …」「DONE」と出ます。書き出したゲームでも呼べます（ログに出るだけです）。</li>
+    <li><code>Test::</code> を使うシーンは、<code>-Frames</code> フレームを過ぎても DONE が出ていなければ、<code>-DoneTimeoutSec</code> 秒（既定 60）まで待ちます。</li>
+    <li>台本の終わりのコードは、失敗したシーンの数です。</li>
+    <li>開いているシーンに保存していない変更があると、始める前に止まります。</li>
+  </ul>
+
   <h2 id="remote-cvar">外から変えた CVar は保存されない</h2>
   <p><code>cvar.set</code> で変えた値は、画面にはすぐ効きますが、ファイルには残りません。</p>
   <ul>
@@ -12915,7 +13006,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p>つなぎが切れると、エディタは次の 5 つを行い、Console に「命令の口: つなぎが切れました」と出します。</p>
   <ol>
     <li>一時的に変えた CVar を元の値へ戻す</li>
-    <li>押したことにした入力を全部離す</li>
+    <li>押したことにした入力を全部離す（エディタの画面へ差し込んだボタンとキーも）</li>
     <li>再生中なら停止する（再生中の変更は捨てられ、再生前の状態へ戻ります）</li>
     <li>ログの知らせをやめる</li>
     <li>撮る頼みを取り消す</li>
@@ -13431,6 +13522,19 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-141-0">v0.141.0 <span class="dim">（2026-12-09）</span></h3>
+  <p>命令の口から、スクリプトの関数を呼べるようにし、エディタの画面を操作できるようにした版です。試験シーンを順に回す台本も足しました（<a href="#remote-script-call">スクリプトの関数を呼ぶ</a>・<a href="#remote-ui">エディタの画面を操作する</a>・<a href="#remote-scene-tests">試験シーンを順に回す</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>スクリプトの関数を呼ぶ</strong>：<code>script.call</code> を足しました。再生中に、オブジェクトのスクリプトのメソッドか、クラスの外の関数を名前で呼び、戻り値を返します。</li>
+    <li><strong>エディタの画面を操作する</strong>：<code>ui.items</code>・<code>ui.click</code>・<code>ui.drag</code>・<code>ui.type</code> を足しました。実際のマウスカーソルは動かさず、エディタが前面になくても効きます。ImGui の試験の口（<code>IMGUI_ENABLE_TEST_ENGINE</code>）を、エディタのあるビルドだけ有効にしました。</li>
+    <li><strong>試験の合否</strong>：スクリプトに <code>Test::Check</code>・<code>Test::Pass</code>・<code>Test::Fail</code>・<code>Test::Done</code> を足しました（<a href="#api-Test">Test</a>）。</li>
+    <li><strong>試験シーンを順に回す</strong>：<span class="path">Project/Tools/RemoteControl/Invoke-CoreEngineSceneTests.ps1</span> を足しました。結果を <span class="path">report.html</span> と <span class="path">results.json</span> にまとめます。</li>
+    <li><strong>hello</strong>：保存していない変更があるか（<code>unsaved</code>）を返すようにしました。</li>
+    <li><strong>画面を撮る</strong>：エディタを最小化していても撮れます。「最小化していると撮れない」と書いていたのを直しました。</li>
+    <li><strong>台本の受け取り</strong>：<span class="path">CoreEngineRemote.ps1</span> が、ログが 1 秒に 100 行を超えると受け取りが追いつかず、命令の返事が何分も遅れていたのを直しました。</li>
+    <li><strong>文字のログ</strong>：UI の文字を描くシーンで「MsdfText: テキスト描画 …」が毎フレーム Console に出ていたのを直しました。1 フレームに 2 回以上描くと、変わったときだけ出す決まりが効いていませんでした。</li>
+  </ul>
 
   <h3 id="changelog-v0-140-0">v0.140.0 <span class="dim">（2026-12-09）</span></h3>
   <p>命令の口に、ゲームの入力の差し込み・画面の撮影・オブジェクトの読み出しを足した版です（<a href="#remote-input">入力を差し込む</a>・<a href="#remote-capture">画面を撮る</a>・<a href="#remote-object">オブジェクトを読む</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
@@ -15490,6 +15594,37 @@ try {
       }
     ],
     see: [["script-debug", "デバッグとホットリロード"], ["editor-console", "コンソール"]]
+  },
+  {
+    id: "Test", kind: "namespace", cat: "基本", brief: "試験の合否をログへ出す",
+    keywords: "試験 テスト 合否 合格 失敗 assert check pass fail done 自動 命令の口",
+    summary: "試験の結果を、Console の <code>Script/Test</code> に決まった形で出します。<a href=\"#remote-scene-tests\">試験シーンを順に回す</a> 台本が、このログを読んで合否を決めます。",
+    sections: [
+      {
+        title: "関数", members: [
+          { n: "Check", s: "bool Check(bool condition, const string&in message)", t: "f", d: "条件が true なら「PASS: 文」を情報として、false なら「FAIL: 文」をエラーとして出し、条件をそのまま返します。" },
+          { n: "Pass", s: "void Pass(const string&in message)", t: "f", d: "「PASS: 文」を情報として出します。" },
+          { n: "Fail", s: "void Fail(const string&in message)", t: "f", d: "「FAIL: 文」をエラーとして出します。実行は止まりません。" },
+          { n: "Done", s: "void Done()", t: "f", d: "「DONE」を出します。このシーンの試験がここで終わったことを台本へ知らせます。" }
+        ]
+      }
+    ],
+    examples: [
+      {
+        title: "例：60 フレーム目に確かめる",
+        code: `
+private int frame_ = 0;
+
+void Update()
+{
+    if (++frame_ == 60) {
+        Test::Check(owner.transform.position.y > 0.0f, "床より上にいる");
+        Test::Done();
+    }
+}`
+      }
+    ],
+    see: [["remote-scene-tests", "試験シーンを順に回す"], ["api-Log", "ログと例外"]]
   },
 
   // =================================================================== 数学

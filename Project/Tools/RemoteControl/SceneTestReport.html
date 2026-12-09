@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>試験シーンの結果</title>
+<style>
+  body { font-family: "Yu Gothic UI", "Meiryo", sans-serif; margin: 24px; color: #1d1d1f; background: #fafafa; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .meta { color: #555; font-size: 13px; margin-bottom: 16px; }
+  .totals span { display: inline-block; margin-right: 16px; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 13px; }
+  th, td { border: 1px solid #ddd; padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { background: #f0f0f0; }
+  .pass { color: #1a7f37; font-weight: bold; }
+  .fail { color: #c62828; font-weight: bold; }
+  .ran { color: #555; }
+  img { width: 240px; border: 1px solid #ccc; }
+  pre { margin: 0; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; }
+  .warn { color: #a15c00; }
+  .error { color: #c62828; }
+  .nowrap { white-space: nowrap; }
+  tr.failed td { background: #fff1f1; }
+  #failures { margin: 0 0 16px; padding-left: 20px; font-size: 14px; }
+  #failures a { color: #c62828; }
+</style>
+</head>
+<body>
+<h1>試験シーンの結果</h1>
+<div class="meta" id="meta"></div>
+<div class="totals" id="totals"></div>
+<ul id="failures"></ul>
+<table>
+  <thead><tr><th>#</th><th>シーン</th><th>結果</th><th>理由</th><th>時間</th><th>試験のログ・警告・誤り</th><th>絵</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script>
+const DATA = /*SCENE_TEST_DATA*/null;
+const LABELS = { pass: "合格", fail: "失敗", ran: "動いた" };
+function describeReason(reason) {
+  if (!reason) return "";
+  let m = reason.match(/^Test::Fail x(\d+)$/);
+  if (m) return `Test::Fail が ${m[1]} 件`;
+  m = reason.match(/^error log x(\d+)$/);
+  if (m) return `error 以上のログが ${m[1]} 件`;
+  if (reason === "Test::Done() was not called") return "Test:: を使ったのに Test::Done() を呼ばなかった";
+  return reason;
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+if (DATA) {
+  document.getElementById("meta").textContent =
+    `プロジェクト ${DATA.project} ・ エンジン ${DATA.engineVersion}（${DATA.build}）・ 始めた時刻 ${DATA.startedAt} ・ 1 シーン ${DATA.frames} フレーム`;
+  const counts = { pass: 0, fail: 0, ran: 0 };
+  for (const r of DATA.results) counts[r.verdict]++;
+  const totals = document.getElementById("totals");
+  totals.append(el("span", "pass", `合格 ${counts.pass}`), el("span", "fail", `失敗 ${counts.fail}`), el("span", "ran", `動いた（試験の印なし） ${counts.ran}`));
+  const rows = document.getElementById("rows");
+  DATA.results.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    tr.id = `scene-${i + 1}`;
+    if (r.verdict === "fail") {
+      tr.className = "failed";
+      const li = el("li");
+      const link = el("a", "", `${i + 1}. ${r.scene}`);
+      link.href = `#scene-${i + 1}`;
+      li.append(link, document.createTextNode(` ― ${describeReason(r.reason)}`));
+      document.getElementById("failures").append(li);
+    }
+    tr.append(el("td", "", String(i + 1)), el("td", "nowrap", r.scene), el("td", `${r.verdict} nowrap`, LABELS[r.verdict] || r.verdict),
+              el("td", "", describeReason(r.reason)), el("td", "nowrap", `${(r.seconds || 0).toFixed(1)} 秒`));
+    const logs = el("td");
+    const pre = el("pre");
+    for (const line of r.logs || []) {
+      const span = el("span", line.level === "warn" ? "warn" : (line.level === "error" || line.level === "critical") ? "error" : "",
+                      `[${line.level}] [${line.category}] ${line.text}\n`);
+      pre.append(span);
+    }
+    logs.append(pre);
+    tr.append(logs);
+    const shot = el("td");
+    if (r.image) {
+      const a = el("a"); a.href = r.image; a.target = "_blank";
+      const img = el("img"); img.src = r.image; img.alt = r.scene;
+      a.append(img); shot.append(a);
+    }
+    tr.append(shot);
+    rows.append(tr);
+  });
+}
+</script>
+</body>
+</html>

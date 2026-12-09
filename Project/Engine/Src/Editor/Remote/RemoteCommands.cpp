@@ -288,6 +288,7 @@ namespace CoreEngine::Editor
                 { "port", context.port },
                 { "scene", scenes ? scenes->GetCurrentSceneName() : std::string{} },
                 { "state", PlaybackStateName() },
+                { "unsaved", IsSceneDirty(context) },
                 { "frame", Time::FrameCount() },
                 { "commands", std::move(commands) },
             });
@@ -612,7 +613,7 @@ namespace CoreEngine::Editor
         }
 
         constexpr RemoteCommand kCommands[] = {
-            { "hello",           "版・構成・プロジェクト・今のシーン・再生の状態・命令の一覧", RunHello },
+            { "hello",           "版・構成・プロジェクト・今のシーン・再生の状態・保存していない変更・命令の一覧", RunHello },
             { "play",            "再生する（再生が始まるまで待つ）", RunPlay },
             { "stop",            "停止して編集へ戻る（戻るまで待つ）", RunStop },
             { "pause",           "再生を一時停止する", RunPause },
@@ -633,6 +634,11 @@ namespace CoreEngine::Editor
             { "capture",         "画面を PNG に撮る {target, path}（書き終えるまで待つ）", RunCapture },
             { "object.find",     "オブジェクトを探す {name, tag}（無ければ全部）", RunObjectFind },
             { "object.get",      "オブジェクトの位置とコンポーネントの中身 {id か name}", RunObjectGet },
+            { "script.call",     "スクリプトの関数を呼んで戻り値を返す {function, object, component, args}（再生中だけ）", RunScriptCall },
+            { "ui.items",        "エディタの画面に描いた部品の一覧 {window, contains}", RunUiItems },
+            { "ui.click",        "エディタの画面の部品を押す {label か x・y, window, button, double}（離すまで待つ）", RunUiClick },
+            { "ui.drag",         "エディタの画面をドラッグする {label か x・y, dx, dy, frames, window, button}", RunUiDrag },
+            { "ui.type",         "エディタの画面へ文字かキーを打つ {text か key, ctrl, shift, alt}", RunUiType },
             { "quit",            "エディタを閉じる {discard}", RunQuit },
         };
     }

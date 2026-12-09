@@ -151,6 +151,24 @@ namespace CoreEngine
                           const std::function<std::string()>& describeCaller,
                           std::uint32_t lineBudget = kLineBudget);
 
+        /// @brief 関数を呼び、最後まで実行できたら戻り値を読んでからコンテキストを返す
+        /// @param object メソッドを呼ぶ相手（クラスの外の関数なら nullptr）
+        /// @param setArguments コンテキストへ引数を積む（負の値を返したら実行しない。nullptr なら引数なし）
+        /// @param readResult 最後まで実行できたときに戻り値を読む（nullptr なら読まない）
+        /// @param describeCaller 止まったときのログに出す呼び出し元の名前を作る（止まったときだけ呼ぶ）
+        /// @param failure 止まったときの理由（見出しと例外の文・場所）を受け取る（nullptr なら受け取らない）
+        /// @param lineBudget 1 回の呼び出しで実行してよい行数（超えたら中断する）
+        /// @return 最後まで実行できたら true。止まったときはログにも出して false
+        bool Invoke(asIScriptFunction* function, asIScriptObject* object,
+                    const std::function<int(asIScriptContext*)>& setArguments,
+                    const std::function<void(asIScriptContext*)>& readResult,
+                    const std::function<std::string()>& describeCaller,
+                    std::string* failure,
+                    std::uint32_t lineBudget = kLineBudget);
+
+        /// @brief 今のモジュール（コンパイルできていなければ nullptr）
+        asIScriptModule* GetModule() const { return module_; }
+
         /// @brief エンジンを作った実行環境（無ければ nullptr）
         static ScriptHost* FromEngine(asIScriptEngine* engine);
 
@@ -206,7 +224,8 @@ namespace CoreEngine
 
         /// @brief 用意したコンテキストを実行し、止まったらログへ出して、コンテキストを返す
         bool RunPrepared(asIScriptContext* context, int result, const std::function<std::string()>& describeCaller,
-                         std::uint32_t lineBudget);
+                         std::uint32_t lineBudget, const std::function<void(asIScriptContext*)>& readResult = {},
+                         std::string* failure = nullptr);
 
         /// @brief 型を捨ててからモジュールを捨てる
         void DiscardModule();

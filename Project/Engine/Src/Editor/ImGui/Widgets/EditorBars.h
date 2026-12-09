@@ -93,6 +93,17 @@ namespace CoreEngine::UI::Bar
             ImVec2(min.x + 4.0f, min.y + 1.0f), ImGui::GetColorU32(color), text);
     }
 
+    /// @brief 直前の部品に、命令の口から探すときの名前を付ける（文字を自分で描く部品に使う）
+    inline void NameLastItem(const char* label)
+    {
+#ifdef IMGUI_ENABLE_TEST_ENGINE
+        ImGuiContext& g = *GImGui;
+        IMGUI_TEST_ENGINE_ITEM_INFO(g.LastItemData.ID, label, g.LastItemData.StatusFlags);
+#else
+        (void)label;
+#endif
+    }
+
     /// @brief 範囲に収まらない文字を省略記号で詰めて描く
     /// @param min 文字の左上
     /// @param max 描いてよい範囲の右下

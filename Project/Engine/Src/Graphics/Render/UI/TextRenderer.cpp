@@ -2,6 +2,7 @@
 #include "TextRenderer.h"
 
 #include "Graphics/RHI/GraphicsCore.h"
+#include "Utility/FrameRate/Time.h"
 #include "Utility/Logger/Logger.h"
 
 #include <cstdint>
@@ -53,14 +54,21 @@ namespace CoreEngine
         // 1 フレーム（1 パス）の集計を確定させる
         batch_.EndFrame();
 
-        // バッチの効き具合が変わったときだけ残す（毎フレームは出さない）
-        const uint32_t drawCalls = batch_.GetLastFrameDrawCallCount();
-        if (drawCalls != loggedDrawCalls_ && drawCalls > 0) {
-            loggedDrawCalls_ = drawCalls;
-            Logger::GetInstance().Logf(LogLevel::Info, LogCategory::Graphics,
-                "MsdfText: テキスト描画 {} ドローコール / {} グリフ（バッチング後）",
-                drawCalls, batch_.GetLastFrameGlyphCount());
+        // 1 フレームに描いた全パスの合計が、前に出した値から変わったときだけ残す（毎フレームは出さない）
+        const uint64_t frame = Time::FrameCount();
+        if (frame != countingFrame_) {
+            if (frameDrawCalls_ > 0 && frameDrawCalls_ != loggedDrawCalls_) {
+                loggedDrawCalls_ = frameDrawCalls_;
+                Logger::GetInstance().Logf(LogLevel::Info, LogCategory::Graphics,
+                    "MsdfText: テキスト描画 {} ドローコール / {} グリフ（バッチング後）",
+                    frameDrawCalls_, frameGlyphs_);
+            }
+            countingFrame_ = frame;
+            frameDrawCalls_ = 0;
+            frameGlyphs_ = 0;
         }
+        frameDrawCalls_ += batch_.GetLastFrameDrawCallCount();
+        frameGlyphs_ += batch_.GetLastFrameGlyphCount();
 
         cmdList_ = nullptr;
 

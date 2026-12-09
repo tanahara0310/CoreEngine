@@ -100,6 +100,7 @@ namespace CoreEngine::Editor
         context_.logs = &logs_;
         context_.input = &input_;
         context_.capture = &capture_;
+        context_.ui = &ui_;
         context_.port = server_.GetPort();
         WriteConnectionFile();
         Log(LogLevel::Info, std::format("127.0.0.1:{} で受けています", server_.GetPort()));
@@ -109,6 +110,7 @@ namespace CoreEngine::Editor
     {
         CVarTemporaryValues::RestoreAll();
         input_.ReleaseAll();
+        ui_.Detach();
         capture_.Finalize();
         wait_.reset();
         pendingMessages_.clear();
@@ -344,6 +346,7 @@ namespace CoreEngine::Editor
         logs_.Unsubscribe();
         capture_.CancelAll();
         const size_t released = input_.ReleaseAll();
+        ui_.CancelAll();
         const size_t restored = CVarTemporaryValues::RestoreAll();
 
         PlaybackStateManager& playback = PlaybackStateManager::GetInstance();
