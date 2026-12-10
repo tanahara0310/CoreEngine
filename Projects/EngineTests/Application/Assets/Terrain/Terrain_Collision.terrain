@@ -1,0 +1,39 @@
+{
+    "heightRange": 65.535,
+    "layers": [
+        {
+            "type": "noise",
+            "enabled": true,
+            "name": "丘",
+            "blend": "add",
+            "strength": 1.0,
+            "shape": "whole",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "size": [
+                256.0,
+                256.0
+            ],
+            "feather": 32.0,
+            "noise": {
+                "noiseType": 0,
+                "fractalType": 1,
+                "scale": 90.0,
+                "amplitude": 4.0,
+                "baseHeight": 3.0,
+                "octaves": 4,
+                "lacunarity": 2.0,
+                "gain": 0.5,
+                "seed": 7,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            }
+        }
+    ],
+    "minHeight": -10.0,
+    "resolutionIndex": 2,
+    "spacing": 1.0,
+    "version": 1
+}

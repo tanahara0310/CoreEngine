@@ -1287,24 +1287,6 @@ class Terrain {
 	float get_heightRange() const property;
 	void set_heightRange(float) property;
 	float get_sizeMeters() const property;
-	int get_noiseType() const property;
-	void set_noiseType(int) property;
-	int get_fractalType() const property;
-	void set_fractalType(int) property;
-	float get_noiseScale() const property;
-	void set_noiseScale(float) property;
-	float get_amplitude() const property;
-	void set_amplitude(float) property;
-	float get_baseHeight() const property;
-	void set_baseHeight(float) property;
-	int get_octaves() const property;
-	void set_octaves(int) property;
-	float get_lacunarity() const property;
-	void set_lacunarity(float) property;
-	float get_gain() const property;
-	void set_gain(float) property;
-	int get_seed() const property;
-	void set_seed(int) property;
 	float GetHeight(float, float);
 }
 class Text3DRenderer {

@@ -1,0 +1,119 @@
+{
+    "heightRange": 393.21,
+    "layers": [
+        {
+            "type": "noise",
+            "enabled": true,
+            "name": "山",
+            "blend": "add",
+            "strength": 1.0,
+            "shape": "whole",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "size": [
+                256.0,
+                256.0
+            ],
+            "feather": 32.0,
+            "noise": {
+                "noiseType": 0,
+                "fractalType": 1,
+                "scale": 380.0,
+                "amplitude": 70.0,
+                "baseHeight": 40.0,
+                "octaves": 6,
+                "lacunarity": 2.0,
+                "gain": 0.5,
+                "seed": 2024,
+                "warpAmplitude": 40.0,
+                "warpScale": 300.0
+            }
+        },
+        {
+            "type": "image",
+            "enabled": true,
+            "name": "火山",
+            "blend": "add",
+            "strength": 1.0,
+            "shape": "circle",
+            "center": [
+                220.0,
+                160.0
+            ],
+            "size": [
+                320.0,
+                320.0
+            ],
+            "feather": 30.0,
+            "image": {
+                "path": "Application/Assets/Terrain/Terrain_Layers_Volcano.png",
+                "heightScale": 140.0,
+                "heightOffset": 0.0
+            }
+        },
+        {
+            "type": "erosion",
+            "enabled": true,
+            "name": "浸食",
+            "blend": "replace",
+            "strength": 1.0,
+            "shape": "whole",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "size": [
+                256.0,
+                256.0
+            ],
+            "feather": 32.0,
+            "erosion": {
+                "droplets": 1.0,
+                "radius": 3,
+                "lifetime": 30,
+                "inertia": 0.05,
+                "capacity": 4.0,
+                "erodeSpeed": 0.3,
+                "depositSpeed": 0.3,
+                "evaporateSpeed": 0.01,
+                "seed": 1
+            }
+        },
+        {
+            "type": "noise",
+            "enabled": true,
+            "name": "平原",
+            "blend": "replace",
+            "strength": 1.0,
+            "shape": "circle",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "size": [
+                360.0,
+                360.0
+            ],
+            "feather": 100.0,
+            "noise": {
+                "noiseType": 0,
+                "fractalType": 1,
+                "scale": 100.0,
+                "amplitude": 0.0,
+                "baseHeight": 0.0,
+                "octaves": 5,
+                "lacunarity": 2.0,
+                "gain": 0.5,
+                "seed": 1337,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            }
+        }
+    ],
+    "minHeight": -40.0,
+    "resolutionIndex": 4,
+    "spacing": 1.0,
+    "version": 1
+}

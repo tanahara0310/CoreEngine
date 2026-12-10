@@ -2,19 +2,27 @@
 #include "TerrainHeightfield.h"
 
 #include "Utility/Compression/CompressedFile.h"
+#include "Utility/Path/ProjectPaths.h"
+
+#include <DirectXPackedVector.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <fstream>
+#include <iterator>
 
 namespace CoreEngine
 {
     namespace
     {
         constexpr char kMagic[4] = { 'C', 'E', 'T', 'D' };
-        constexpr uint32_t kVersion = 1;
+        constexpr uint32_t kVersion = 2;
 
-        /// @brief .terraindata の先頭
+        /// @brief FileHeader::flags の印
+        constexpr uint32_t kHasBrushDelta = 1u << 0;
+
+        /// @brief .terraindata の先頭（続けて高さ、印があればブラシで盛った分を半精度で）
         struct FileHeader
         {
             char magic[4];
@@ -24,6 +32,8 @@ namespace CoreEngine
             float minHeight;
             float heightRange;
             uint64_t settingsHash;
+            uint32_t flags;
+            uint32_t reserved;
         };
 
         /// @brief FNV-1a で値を混ぜる
@@ -36,6 +46,87 @@ namespace CoreEngine
                 hash *= 1099511628211ull;
             }
         }
+
+        void MixBytes(uint64_t& hash, const void* data, size_t size)
+        {
+            const auto* bytes = static_cast<const uint8_t*>(data);
+            for (size_t i = 0; i < size; ++i) {
+                hash ^= bytes[i];
+                hash *= 1099511628211ull;
+            }
+        }
+
+        void MixString(uint64_t& hash, const std::string& text)
+        {
+            Mix(hash, text.size());
+            MixBytes(hash, text.data(), text.size());
+        }
+
+        /// @brief ファイルの中身を混ぜる（読めなければ大きさ 0 として混ぜる）
+        void MixFileContents(uint64_t& hash, const std::string& path)
+        {
+            std::ifstream file(ProjectPaths::Resolve(path), std::ios::binary);
+            if (!file) {
+                Mix(hash, size_t{ 0 });
+                return;
+            }
+            const std::vector<char> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+            Mix(hash, bytes.size());
+            MixBytes(hash, bytes.data(), bytes.size());
+        }
+
+        void MixLayer(uint64_t& hash, const TerrainLayer& source)
+        {
+            const TerrainLayer l = source.Clamped();
+            Mix(hash, l.type);
+            Mix(hash, l.blend);
+            Mix(hash, l.strength);
+            Mix(hash, l.shape);
+            Mix(hash, l.center.x);
+            Mix(hash, l.center.y);
+            Mix(hash, l.size.x);
+            Mix(hash, l.size.y);
+            Mix(hash, l.feather);
+            switch (l.type) {
+            case TerrainLayerType::Noise:
+                Mix(hash, l.noise.noiseType);
+                Mix(hash, l.noise.fractalType);
+                Mix(hash, l.noise.scale);
+                Mix(hash, l.noise.amplitude);
+                Mix(hash, l.noise.baseHeight);
+                Mix(hash, l.noise.octaves);
+                Mix(hash, l.noise.lacunarity);
+                Mix(hash, l.noise.gain);
+                Mix(hash, l.noise.seed);
+                Mix(hash, l.noise.warpAmplitude);
+                Mix(hash, l.noise.warpScale);
+                break;
+            case TerrainLayerType::Erosion:
+                Mix(hash, l.erosion.droplets);
+                Mix(hash, l.erosion.radius);
+                Mix(hash, l.erosion.lifetime);
+                Mix(hash, l.erosion.inertia);
+                Mix(hash, l.erosion.capacity);
+                Mix(hash, l.erosion.erodeSpeed);
+                Mix(hash, l.erosion.depositSpeed);
+                Mix(hash, l.erosion.evaporateSpeed);
+                Mix(hash, l.erosion.seed);
+                break;
+            case TerrainLayerType::Image:
+                MixString(hash, l.image.path);
+                MixFileContents(hash, l.image.path);
+                Mix(hash, l.image.heightScale);
+                Mix(hash, l.image.heightOffset);
+                break;
+            }
+        }
+    }
+
+    std::vector<TerrainLayer> TerrainSettings::DefaultLayers()
+    {
+        TerrainLayer layer = TerrainLayer::Make(TerrainLayerType::Noise);
+        layer.noise = TerrainNoiseParams{};
+        return { layer };
     }
 
     TerrainSettings TerrainSettings::Clamped() const
@@ -49,31 +140,34 @@ namespace CoreEngine
         s.resolution = cells + 1;
         s.spacing = std::clamp(s.spacing, 0.1f, 16.0f);
         s.heightRange = std::clamp(s.heightRange, 1.0f, 4000.0f);
-        s.noiseScale = (std::max)(s.noiseScale, 0.5f);
-        s.octaves = std::clamp(s.octaves, 1, 12);
-        s.lacunarity = std::clamp(s.lacunarity, 1.0f, 4.0f);
-        s.gain = std::clamp(s.gain, 0.0f, 1.0f);
+        for (TerrainLayer& layer : s.layers) {
+            layer = layer.Clamped();
+        }
         return s;
     }
 
-    uint64_t TerrainSettings::ComputeHash() const
+    uint64_t TerrainSettings::ComputeLayerPrefixHash(size_t layerCount) const
     {
         const TerrainSettings s = Clamped();
         uint64_t hash = 14695981039346656037ull;
         Mix(hash, kVersion);
         Mix(hash, s.resolution);
         Mix(hash, s.spacing);
+        const size_t count = (std::min)(layerCount, s.layers.size());
+        for (size_t i = 0; i < count; ++i) {
+            if (s.layers[i].enabled) {
+                MixLayer(hash, s.layers[i]);
+            }
+        }
+        return hash;
+    }
+
+    uint64_t TerrainSettings::ComputeHash() const
+    {
+        const TerrainSettings s = Clamped();
+        uint64_t hash = ComputeLayerPrefixHash(s.layers.size());
         Mix(hash, s.minHeight);
         Mix(hash, s.heightRange);
-        Mix(hash, s.noiseType);
-        Mix(hash, s.fractalType);
-        Mix(hash, s.noiseScale);
-        Mix(hash, s.amplitude);
-        Mix(hash, s.baseHeight);
-        Mix(hash, s.octaves);
-        Mix(hash, s.lacunarity);
-        Mix(hash, s.gain);
-        Mix(hash, s.seed);
         return hash;
     }
 
@@ -105,9 +199,10 @@ namespace CoreEngine
         return h11 + (h01 - h11) * (1.0f - fx) + (h10 - h11) * (1.0f - fz);
     }
 
-    bool TerrainDataFile::Write(const std::filesystem::path& path, const TerrainHeightfield& field, uint64_t settingsHash)
+    bool TerrainDataFile::Write(const std::filesystem::path& path, const TerrainHeightfield& field, uint64_t settingsHash,
+                                const std::vector<float>& brushDelta)
     {
-        if (!field.IsValid()) {
+        if (!field.IsValid() || (!brushDelta.empty() && brushDelta.size() != field.heights.size())) {
             return false;
         }
         FileHeader header{};
@@ -118,18 +213,25 @@ namespace CoreEngine
         header.minHeight = field.minHeight;
         header.heightRange = field.heightRange;
         header.settingsHash = settingsHash;
+        header.flags = brushDelta.empty() ? 0u : kHasBrushDelta;
 
         const size_t heightBytes = field.heights.size() * sizeof(uint16_t);
-        std::vector<uint8_t> bytes(sizeof(header) + heightBytes);
+        const size_t deltaBytes = brushDelta.size() * sizeof(uint16_t);
+        std::vector<uint8_t> bytes(sizeof(header) + heightBytes + deltaBytes);
         std::memcpy(bytes.data(), &header, sizeof(header));
         std::memcpy(bytes.data() + sizeof(header), field.heights.data(), heightBytes);
+        auto* const halves = reinterpret_cast<uint16_t*>(bytes.data() + sizeof(header) + heightBytes);
+        for (size_t i = 0; i < brushDelta.size(); ++i) {
+            halves[i] = DirectX::PackedVector::XMConvertFloatToHalf(brushDelta[i]);
+        }
 
         std::error_code ec;
         std::filesystem::create_directories(path.parent_path(), ec);
         return CompressedFile::WriteCompressedData(bytes, path);
     }
 
-    bool TerrainDataFile::Read(const std::filesystem::path& path, TerrainHeightfield& field, uint64_t& settingsHash)
+    bool TerrainDataFile::Read(const std::filesystem::path& path, TerrainHeightfield& field, uint64_t& settingsHash,
+                               std::vector<float>* brushDelta)
     {
         std::vector<uint8_t> bytes;
         if (!CompressedFile::Read(path, bytes) || bytes.size() < sizeof(FileHeader)) {
@@ -142,7 +244,8 @@ namespace CoreEngine
             return false;
         }
         const size_t count = static_cast<size_t>(header.resolution) * header.resolution;
-        if (bytes.size() != sizeof(header) + count * sizeof(uint16_t)) {
+        const bool hasDelta = (header.flags & kHasBrushDelta) != 0;
+        if (bytes.size() != sizeof(header) + count * sizeof(uint16_t) * (hasDelta ? 2 : 1)) {
             return false;
         }
         field.resolution = header.resolution;
@@ -152,6 +255,18 @@ namespace CoreEngine
         field.heights.resize(count);
         std::memcpy(field.heights.data(), bytes.data() + sizeof(header), count * sizeof(uint16_t));
         settingsHash = header.settingsHash;
+        if (brushDelta) {
+            brushDelta->clear();
+            if (hasDelta) {
+                brushDelta->resize(count);
+                const uint8_t* const halves = bytes.data() + sizeof(header) + count * sizeof(uint16_t);
+                for (size_t i = 0; i < count; ++i) {
+                    uint16_t half = 0;
+                    std::memcpy(&half, halves + i * sizeof(uint16_t), sizeof(half));
+                    (*brushDelta)[i] = DirectX::PackedVector::XMConvertHalfToFloat(half);
+                }
+            }
+        }
         return true;
     }
 }

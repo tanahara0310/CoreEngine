@@ -13525,9 +13525,12 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <h2 id="changelog-history">更新履歴</h2>
 
   <h3 id="changelog-v0-142-0">v0.142.0 <span class="dim">（2026-12-10）</span></h3>
-  <p>ノイズで山と谷を作る、起伏のある地面「地形」を足した版です（<a href="#api-Terrain">地形</a>）。シーンとプロジェクトの保存の形は、メッシュ描画に「画面に描く」（<code>drawOnScreen</code>。無ければ描く）が増えたほかは前の版と同じです。</p>
+  <p>ノイズ・画像・浸食の層を重ねて山と谷を作り、ブラシで盛って削れる、起伏のある地面「地形」を足した版です（<a href="#api-Terrain">地形</a>）。シーンとプロジェクトの保存の形は、メッシュ描画に「画面に描く」（<code>drawOnScreen</code>。無ければ描く）が増えたほかは前の版と同じです。</p>
   <ul>
-    <li><strong>地形</strong>：コンポーネント「地形」（Terrain）を足しました。インスペクタでノイズの種類・模様の大きさ・起伏の高さなどを変えると、その場で山と谷が変わります。設定は <span class="path">.terrain</span>、作った高さは同じ名前の <span class="path">.terraindata</span>（zstd で圧縮した 2 進）に書き、書き出したゲームは読むだけです。ノイズは FastNoiseLite（MIT）で作ります。エディタだけで使い、書き出したゲームには入りません。</li>
+    <li><strong>地形</strong>：コンポーネント「地形」（Terrain）を足しました。インスペクタで層を足して値を変えると、その場で山と谷が変わります。設定（層の並び）は <span class="path">.terrain</span>、作った高さとブラシの分は同じ名前の <span class="path">.terraindata</span>（zstd で圧縮した 2 進）に書き、書き出したゲームは読むだけです。</li>
+    <li><strong>層</strong>：ノイズ・画像（灰色の PNG）・浸食の層を下から重ねます。層ごとに混ぜ方（足す・置き換える・高い方・低い方）と効かせる範囲（全体・円・矩形。縁をぼかす）を決めます。ノイズは FastNoiseLite（MIT）で作ります。層を重ねる処理はエディタだけにあり、書き出したゲームには入りません。</li>
+    <li><strong>浸食</strong>：雨粒を落として斜面を流し、土を削って運んで、流れが緩んだ所に積もらせ、谷を刻みます。CPU で並列に回し、1025 × 1025 で雨粒 100 万粒がおよそ 0.4 秒です。欄をドラッグしている間は回さず、手を離してから回します。</li>
+    <li><strong>ブラシ</strong>：盛る・削る・ならす・平らにで、シーンビューを左ドラッグして形を直します。1 回のドラッグずつ Ctrl+Z で戻せます。ブラシの分は層とは別に持ち、層を作り直しても残ります。</li>
     <li><strong>描き方</strong>：カメラの真下の細かい格子と、外へ行くほど間隔を 2 倍にした 6 本の輪で、カメラから 2km 先まで描きます。色は傾きで決めた仮の色（草・土・岩）です。地表の材質は後の版で足します。</li>
     <li><strong>影・水・当たり</strong>：地形を 128 マスの区画に分け、区画ごとに三角形を減らしたモデルを作ります。このモデルは画面には描かず、レイトレーシングの影と水の映り込み・屈折、メッシュの当たり判定に使います。剛体やキャラクタは地形の上に立ち、転がります。</li>
     <li><strong>メッシュ描画</strong>：「画面に描く」（<code>drawOnScreen</code>）を足しました。切ると画面には描かず、影・水面の反射と屈折・当たり判定にだけ使います。</li>
@@ -20551,9 +20554,9 @@ void Update()
 
   {
     id: "Terrain", kind: "component", cat: "環境", display: "地形", type: "Terrain",
-    accessor: "owner.terrain", title: "地形（Terrain）", brief: "ノイズで作る起伏のある地面",
-    keywords: "地形 地面 山 谷 丘 起伏 高さ 高さの図 ハイトマップ heightmap ノイズ simplex perlin fbm 尾根 terrain 生成 手続き 広い",
-    summary: "ノイズで山と谷を作り、起伏のある広い地面を描きます。インスペクタで値を変えると、その場で形が変わります。影を落とし、水に映り、剛体やキャラクタが上に立ちます。",
+    accessor: "owner.terrain", title: "地形（Terrain）", brief: "層を重ねて作り、ブラシで直す起伏のある地面",
+    keywords: "地形 地面 山 谷 丘 起伏 高さ 高さの図 ハイトマップ heightmap ノイズ simplex perlin fbm 尾根 terrain 生成 手続き 広い 層 レイヤー 浸食 侵食 雨粒 erosion 画像 PNG ブラシ 盛る 削る ならす 平らに brush",
+    summary: "ノイズ・画像・浸食の層を下から重ねて山と谷を作り、ブラシで盛ったり削ったりして仕上げる、起伏のある広い地面です。インスペクタで値を変えると、その場で形が変わります。影を落とし、水に映り、剛体やキャラクタが上に立ちます。",
     requires: "トランスフォーム（位置が地形の真ん中で、高さは位置の Y から。回転とスケールは使いません）",
     props: [
       ["地形の資産", "asset", "string（地形）", "なし", ".terrain ファイル。指すと、その設定と、同じ名前の .terraindata に作った高さを読みます。インスペクタの <span class=\"ui\">資産を作る</span> で今の設定から作れます。"],
@@ -20562,15 +20565,8 @@ void Update()
       ["いちばん低い高さ", "minHeight", "float", "-20", "高さの図の 0 に当たる高さ（m。オブジェクトの位置の Y から）。"],
       ["高さの幅", "heightRange", "float", "131.07", "いちばん低い所から高い所までの幅（m）。高さは 16bit で刻むので、刻みは 幅 ÷ 65535（131m なら 2mm）。範囲の外は切ります。"],
       ["一辺の長さ", "sizeMeters", "float", "", "読み取り専用。(サンプル数 − 1) × 間隔（m）。"],
-      ["ノイズの種類", "noiseType", "int", "0", "0 = OpenSimplex2、1 = OpenSimplex2S、2 = セル、3 = パーリン、4 = バリュー（なめらか）、5 = バリュー"],
-      ["ノイズの重ね方", "fractalType", "int", "1", "0 = 重ねない、1 = fBm（細かい起伏を足していく）、2 = 尾根（尖った稜線）、3 = ピンポン（段々の模様）"],
-      ["模様の大きさ", "noiseScale", "float", "300", "いちばん大きい起伏の 1 周期のおよその長さ（m）。"],
-      ["起伏の高さ", "amplitude", "float", "40", "ノイズの −1〜1 に掛ける高さ（m）。"],
-      ["基準の高さ", "baseHeight", "float", "20", "ノイズが 0 の所の高さ（m。オブジェクトの位置の Y から）。"],
-      ["重ねる数", "octaves", "int", "5", "重ねるノイズの数（1〜12）。"],
-      ["細かくする倍率", "lacunarity", "float", "2", "重ねるたびに模様を細かくする倍率。"],
-      ["弱める倍率", "gain", "float", "0.5", "重ねるたびに起伏を弱める倍率。"],
-      ["乱数の種", "seed", "int", "1337", "変えると、同じ設定で別の山と谷になります。"]
+      ["層", "", "", "ノイズ 1 枚", "下から順に重ねる層の並び。<span class=\"ui\">層を足す</span> でノイズ・浸食・画像の層を足し、<span class=\"ui\">上</span>・<span class=\"ui\">下</span>・<span class=\"ui\">消す</span> で並べ替えます。チェックを外した層は重ねません。中身は <a href=\"#api-Terrain-layers\">層</a> にあります。スクリプトからは変えられません。"],
+      ["ブラシ", "", "", "", "盛る・削る・ならす・平らに。押してからシーンビューを左ドラッグで塗ります。<a href=\"#api-Terrain-brush\">ブラシ</a> を見てください。"]
     ],
     sections: [
       {
@@ -20579,9 +20575,60 @@ void Update()
         ]
       }
     ],
-    notes: "<ul>" +
-      "<li><strong>資産</strong>：インスペクタの <span class=\"ui\">資産を作る</span> で、今の設定を <span class=\"path\">Assets/Terrain/名前.terrain</span> に、作った高さを同じ名前の <span class=\"path\">.terraindata</span> に書きます。資産を作るまでは、シーンを開くたびに高さを作り直し、書き出したゲームには地形が出ません。</li>" +
-      "<li><strong>値を変えたとき</strong>：停止中に値を変えると、その場で高さを作り直して描きます。欄から手を離したときに、影と当たりのモデルを作り直し、資産へ書きます。再生中に変えた値は資産へ書きません。ノイズの処理はエディタにだけあり、書き出したゲームは <span class=\"path\">.terraindata</span> を読むだけです。</li>" +
+    notesTitle: "層・ブラシと気をつけること",
+    notes: "<h3 id=\"api-Terrain-layers\">層</h3>" +
+      "<p>層は下から順に、それまでの高さへ混ぜます。どの層にも次の項目があります。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>名前</strong></td><td>種類の名前</td><td>並びに出る名前。</td></tr>" +
+      "<tr><td><strong>混ぜ方</strong></td><td>足す</td><td>足す・置き換える・高い方・低い方。浸食の層には無く、削った高さで置き換えます。</td></tr>" +
+      "<tr><td><strong>強さ</strong></td><td>1</td><td>混ぜる強さ（0〜1）。</td></tr>" +
+      "<tr><td><strong>範囲</strong></td><td>全体</td><td>層を効かせる範囲。全体・円・矩形。</td></tr>" +
+      "<tr><td><strong>中心</strong></td><td>(0, 0)</td><td>円・矩形の中心（地形の真ん中から XZ、m）。</td></tr>" +
+      "<tr><td><strong>直径</strong>／<strong>大きさ</strong></td><td>256 m</td><td>円の直径、矩形の XZ の大きさ（m）。</td></tr>" +
+      "<tr><td><strong>縁のぼかし</strong></td><td>32 m</td><td>範囲の縁の内側を、この幅でぼかします。</td></tr>" +
+      "</tbody></table>" +
+      "<p><strong>ノイズ</strong>の層は FastNoiseLite のノイズで起伏を作ります。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>ノイズの種類</strong></td><td>OpenSimplex2</td><td>OpenSimplex2・OpenSimplex2S・セル・パーリン・バリュー（なめらか）・バリュー。</td></tr>" +
+      "<tr><td><strong>ノイズの重ね方</strong></td><td>fBm</td><td>重ねない・fBm（細かい起伏を足していく）・尾根（尖った稜線）・ピンポン（段々の模様）。</td></tr>" +
+      "<tr><td><strong>模様の大きさ</strong></td><td>300 m</td><td>いちばん大きい起伏の 1 周期のおよその長さ。</td></tr>" +
+      "<tr><td><strong>起伏の高さ</strong></td><td>40 m</td><td>ノイズの −1〜1 に掛ける高さ。</td></tr>" +
+      "<tr><td><strong>基準の高さ</strong></td><td>20 m</td><td>ノイズが 0 の所の高さ（オブジェクトの位置の Y から）。</td></tr>" +
+      "<tr><td><strong>重ねる数</strong></td><td>5</td><td>重ねるノイズの数（1〜12）。</td></tr>" +
+      "<tr><td><strong>細かくする倍率</strong>・<strong>弱める倍率</strong></td><td>2・0.5</td><td>重ねるたびに模様を細かくする倍率と、起伏を弱める倍率。</td></tr>" +
+      "<tr><td><strong>乱数の種</strong></td><td>1337</td><td>変えると、同じ設定で別の山と谷になります。</td></tr>" +
+      "<tr><td><strong>ずらしの量</strong>・<strong>ずらしの模様</strong></td><td>0 m・200 m</td><td>読む位置を別のノイズでずらす量と、その模様の大きさ。増やすと地形がうねります。</td></tr>" +
+      "</tbody></table>" +
+      "<p><strong>画像</strong>の層は、灰色の PNG の明るさを高さにします（16bit なら細かく刻めます。8bit は 256 段です）。画像は範囲いっぱいに伸ばし、画像の上が +Z です。Project の画像を欄へ落としても指せます。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>画像</strong></td><td>なし</td><td>PNG のパス（<span class=\"path\">Application/Assets/…</span>）。</td></tr>" +
+      "<tr><td><strong>白の高さ</strong>・<strong>黒の高さ</strong></td><td>100 m・0 m</td><td>白に当たる高さ（黒からの差）と、黒に当たる高さ。</td></tr>" +
+      "</tbody></table>" +
+      "<p><strong>浸食</strong>の層は、下の層までの地面へ雨粒を落とします。雨粒は斜面を下りながら土を削って運び、流れが緩んだ所や運べる量を超えた所に積もらせるので、斜面に枝分かれした谷が刻まれ、谷の出口に土がたまります。地面の色は傾きで決まるので、積もった所は草の色になります。1025 × 1025 の地形で雨粒 100 万粒がおよそ 0.4 秒です（CPU で並列に回します）。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>雨粒の数</strong></td><td>1 粒/マス</td><td>1 マスあたりに落とす雨粒の数（0〜20）。増やすほど深く削れ、谷がはっきりします。</td></tr>" +
+      "<tr><td><strong>削る半径</strong></td><td>3 マス</td><td>雨粒が周りを削る半径（1〜8）。大きいほど谷の幅が広くなります。</td></tr>" +
+      "<tr><td><strong>雨粒の寿命</strong></td><td>30</td><td>雨粒が乾くまでに進むマスの数（1〜100）。長いほど谷が長く伸びます。</td></tr>" +
+      "<tr><td><strong>運べる量</strong></td><td>4</td><td>雨粒が運べる土の量の倍率。</td></tr>" +
+      "<tr><td><strong>削る速さ</strong>・<strong>積もる速さ</strong></td><td>0.3・0.3</td><td>運べる量に届くまで削る割合と、超えた分を積もらせる割合（0〜1）。</td></tr>" +
+      "<tr><td><strong>乾く速さ</strong></td><td>0.01</td><td>1 マス進むごとに乾く割合。</td></tr>" +
+      "<tr><td><strong>向きの保ちやすさ</strong></td><td>0.05</td><td>大きいほど前の向きのまま流れ、谷がまっすぐになります。</td></tr>" +
+      "<tr><td><strong>乱数の種</strong></td><td>1</td><td>雨粒を落とす場所を決める乱数の種。同じ設定なら毎回同じ形になります。</td></tr>" +
+      "</tbody></table>" +
+      "<p>浸食は重いので、欄をドラッグしている間は回さず（インスペクタに「浸食は欄から手を離してから回す」と出ます）、手を離してから回します。浸食より下の層の結果は覚えておくので、浸食より上の層だけを変えたときは浸食を回し直しません。</p>" +
+      "<h3 id=\"api-Terrain-brush\">ブラシ</h3>" +
+      "<p>地形を選び、インスペクタの「ブラシ」で道具を押してから、シーンビューを左ドラッグで塗ります。黄色の円がブラシの範囲で、中心ほど強く効きます。もう一度押すと外れます。Alt を押している間は塗らず、カメラを回せます。</p>" +
+      "<ul>" +
+      "<li><strong>盛る</strong>：円の中を持ち上げます。<strong>ブラシの強さ</strong> 1 で毎秒 10m。Shift を押している間は削ります。</li>" +
+      "<li><strong>削る</strong>：円の中を下げます。Shift を押している間は盛ります。</li>" +
+      "<li><strong>ならす</strong>：円の中を周りの平均へ寄せ、角を丸めます。</li>" +
+      "<li><strong>平らに</strong>：円の中を、押し始めた点の高さへ寄せます。低い所から押せば盛った所を削り、高い所から押せば台地を作ります。</li>" +
+      "</ul>" +
+      "<p>1 回のドラッグずつ Ctrl+Z で戻せます。ブラシの分は層とは別に持ち、層の結果の上に足すので、層を変えても <span class=\"ui\">作り直す</span> を押しても残ります。<span class=\"ui\">盛った分を消す</span> で層だけの形に戻ります（これも Ctrl+Z で戻せます）。塗っている間は、塗った区画のモデルに影を落とさせず、手を離したときに影・当たりのモデルを作り直して資産へ書きます。</p>" +
+      "<h3 id=\"api-Terrain-notes2\">気をつけること</h3>" +
+      "<ul>" +
+      "<li><strong>資産</strong>：インスペクタの <span class=\"ui\">資産を作る</span> で、今の設定（層の並び）を <span class=\"path\">Assets/Terrain/名前.terrain</span> に、作った高さとブラシの分を同じ名前の <span class=\"path\">.terraindata</span> に書きます。資産を作るまでは、シーンを開くたびに高さを作り直し、書き出したゲームには地形が出ません。</li>" +
+      "<li><strong>値を変えたとき</strong>：停止中に値を変えると、その場で高さを作り直して描きます。欄から手を離したときに、影と当たりのモデルを作り直し、資産へ書きます。再生中に変えた値は資産へ書きません。層を重ねる処理とブラシはエディタにだけあり、書き出したゲームは <span class=\"path\">.terraindata</span> を読むだけです。</li>" +
       "<li><strong>描き方</strong>：カメラの真下を 0.5m 間隔の格子で描き、外へ間隔を 2 倍ずつにした 6 本の輪で囲みます（カメラから 2km 先まで）。地形の外は描きません。色は傾きで決めた仮の色です。CVar <code>r.Terrain.DebugLevels</code> を入れると、格子の段ごとに色を分けて描きます。</li>" +
       "<li><strong>影・映り込み・当たり</strong>：地形の子に <code>TerrainChunk_x_z</code> という物を 128 マスの区画ごとに作り（シーンには保存しません）、三角形を減らしたモデルを「画面に描かない」<a href=\"#api-MeshRenderer\">メッシュ描画</a> で持ちます。レイトレーシングの影、水面の反射と屈折、メッシュの当たり判定はこのモデルを見ます。減らすときに許す形の誤差は CVar <code>r.Terrain.ProxyError</code>（既定 0.02m）。</li>" +
       "<li><strong>既定の床</strong>：エンジンが置く床と重なります。インスペクタの <span class=\"ui\">既定の床を切る</span> か、シーンの設定の「既定の床を使う」で切ってください。</li>" +

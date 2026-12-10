@@ -7,6 +7,9 @@
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorPreview.cpp">
       <Filter>Engine\Src\Editor\Animation</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainErosion.cpp">
+      <Filter>Engine\Src\Editor\Terrain</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.cpp">
       <Filter>Engine\Src\Editor\Terrain</Filter>
     </ClCompile>
@@ -26,6 +29,9 @@
       <Filter>Engine\Src\Graphics\Terrain</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.cpp">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainLayer.cpp">
       <Filter>Engine\Src\Graphics\Terrain</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.cpp">
@@ -2517,6 +2523,12 @@
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorPreview.h">
       <Filter>Engine\Src\Editor\Animation</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Inspector\ComponentJsonUndo.h">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainErosion.h">
+      <Filter>Engine\Src\Editor\Terrain</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.h">
       <Filter>Engine\Src\Editor\Terrain</Filter>
     </ClInclude>
@@ -2536,6 +2548,9 @@
       <Filter>Engine\Src\Graphics\Terrain</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.h">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainLayer.h">
       <Filter>Engine\Src\Graphics\Terrain</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.h">

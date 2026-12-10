@@ -40,6 +40,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstring>
 #include <execution>
 #include <filesystem>
@@ -103,11 +104,64 @@ namespace CoreEngine
             path.replace_extension(".terraindata");
             return path.generic_string();
         }
+
+#ifdef CORE_EDITOR
+        /// @brief 高さ [m] を 16bit の値にする
+        uint16_t ToUnit(const TerrainHeightfield& field, float height)
+        {
+            const float unit = std::clamp((height - field.minHeight) * (65535.0f / field.heightRange), 0.0f, 65535.0f);
+            return static_cast<uint16_t>(std::lround(unit));
+        }
+
+        /// @brief 正方形の値の並びを、一辺の数を変えて補間し直す
+        std::vector<float> ResampleSquare(const std::vector<float>& source, uint32_t sourceResolution, uint32_t resolution)
+        {
+            std::vector<float> result(static_cast<size_t>(resolution) * resolution, 0.0f);
+            if (sourceResolution < 2 || resolution < 2) {
+                return result;
+            }
+            const float scale = static_cast<float>(sourceResolution - 1) / static_cast<float>(resolution - 1);
+            for (uint32_t z = 0; z < resolution; ++z) {
+                const float sz = static_cast<float>(z) * scale;
+                const uint32_t z0 = (std::min)(static_cast<uint32_t>(sz), sourceResolution - 2);
+                const float fz = sz - static_cast<float>(z0);
+                for (uint32_t x = 0; x < resolution; ++x) {
+                    const float sx = static_cast<float>(x) * scale;
+                    const uint32_t x0 = (std::min)(static_cast<uint32_t>(sx), sourceResolution - 2);
+                    const float fx = sx - static_cast<float>(x0);
+                    const float* const r0 = source.data() + static_cast<size_t>(z0) * sourceResolution;
+                    const float* const r1 = r0 + sourceResolution;
+                    const float top = r0[x0] + (r0[x0 + 1] - r0[x0]) * fx;
+                    const float bottom = r1[x0] + (r1[x0 + 1] - r1[x0]) * fx;
+                    result[static_cast<size_t>(z) * resolution + x] = top + (bottom - top) * fz;
+                }
+            }
+            return result;
+        }
+#endif
+    }
+
+    void TerrainComponent::SampleRect::Merge(const SampleRect& rect)
+    {
+        if (!rect.valid) {
+            return;
+        }
+        if (!valid) {
+            *this = rect;
+            return;
+        }
+        x0 = (std::min)(x0, rect.x0);
+        z0 = (std::min)(z0, rect.z0);
+        x1 = (std::max)(x1, rect.x1);
+        z1 = (std::max)(z1, rect.z1);
     }
 
     TerrainComponent::TerrainComponent()
         : serial_(NextSerial())
     {
+#ifdef CORE_EDITOR
+        generatorCache_ = std::make_unique<TerrainHeightGenerator::Cache>();
+#endif
     }
 
     TerrainComponent::~TerrainComponent()
@@ -165,6 +219,10 @@ namespace CoreEngine
         ReleaseHeightMap();
         pipeline_.reset();
         awake_ = false;
+#ifdef CORE_EDITOR
+        stroking_ = false;
+        strokeField_.reset();
+#endif
     }
 
     void TerrainComponent::OnPropertyChanged(const Reflection::PropertyDescriptor& property)
@@ -182,12 +240,33 @@ namespace CoreEngine
         }
 #ifdef CORE_EDITOR
         // 高さはすぐ作り直して描き、区画のモデルと資産は手を離してから移す
-        RegenerateHeights();
-        pendingEdits_ = true;
-        if (!ImGui::GetCurrentContext() || !ImGui::IsAnyItemActive()) {
-            CommitEdits();
+        OnLayersEdited(ImGui::GetCurrentContext() && ImGui::IsAnyItemActive());
+#endif
+    }
+
+    void TerrainComponent::SaveLayersToJson(json& parameters) const
+    {
+        parameters["layers"] = TerrainLayersToJson(settings_.layers);
+    }
+
+    void TerrainComponent::LoadLayersFromJson(const json& parameters)
+    {
+        ReadLayers(parameters);
+#ifdef CORE_EDITOR
+        if (awake_) {
+            OnLayersEdited(false);
         }
 #endif
+    }
+
+    void TerrainComponent::ReadLayers(const json& parameters)
+    {
+        if (!parameters.is_object()) {
+            return;
+        }
+        if (const auto it = parameters.find("layers"); it != parameters.end()) {
+            TerrainLayersFromJson(*it, settings_.layers);
+        }
     }
 
     int TerrainComponent::GetResolutionIndex() const
@@ -238,6 +317,11 @@ namespace CoreEngine
         if (!pendingEdits_) {
             return;
         }
+#ifdef CORE_EDITOR
+        if (regenerationDeferred_) {
+            RegenerateHeights(false);
+        }
+#endif
         pendingEdits_ = false;
         RebuildChunks();
 #ifdef CORE_EDITOR
@@ -250,9 +334,7 @@ namespace CoreEngine
     void TerrainComponent::Rebuild()
     {
 #ifdef CORE_EDITOR
-        RegenerateHeights();
-        pendingEdits_ = true;
-        CommitEdits();
+        OnLayersEdited(false);
 #endif
     }
 
@@ -265,6 +347,67 @@ namespace CoreEngine
         }
         const float half = field_->GetSizeMeters() * 0.5f;
         return position.y + field_->SampleHeight(worldX - (position.x - half), worldZ - (position.z - half));
+    }
+
+    bool TerrainComponent::Raycast(const Vector3& origin, const Vector3& direction, float maxDistance, Vector3& hit) const
+    {
+        const GameObject* const owner = GetOwner();
+        if (!owner || !field_ || !field_->IsValid() || maxDistance <= 0.0f) {
+            return false;
+        }
+        const Vector3 position = owner->GetWorldPosition();
+        const float half = field_->GetSizeMeters() * 0.5f;
+
+        // 地形の XZ の範囲に入っている間だけを調べる
+        float tMin = 0.0f;
+        float tMax = maxDistance;
+        const float origins[2] = { origin.x, origin.z };
+        const float directions[2] = { direction.x, direction.z };
+        const float centers[2] = { position.x, position.z };
+        for (int axis = 0; axis < 2; ++axis) {
+            const float low = centers[axis] - half;
+            const float high = centers[axis] + half;
+            if (std::abs(directions[axis]) < 1e-8f) {
+                if (origins[axis] < low || origins[axis] > high) {
+                    return false;
+                }
+                continue;
+            }
+            const float t1 = (low - origins[axis]) / directions[axis];
+            const float t2 = (high - origins[axis]) / directions[axis];
+            tMin = (std::max)(tMin, (std::min)(t1, t2));
+            tMax = (std::min)(tMax, (std::max)(t1, t2));
+        }
+        if (tMin > tMax) {
+            return false;
+        }
+
+        const auto above = [&](float t) {
+            const Vector3 p = origin + direction * t;
+            return p.y - GetHeight(p.x, p.z);
+        };
+        // サンプルの間隔の半分ずつ進み、地面の下へ入ったら二分して詰める
+        const float step = field_->spacing * 0.5f;
+        float previous = tMin;
+        if (above(previous) < 0.0f) {
+            return false;
+        }
+        for (float t = tMin + step; previous < tMax; t += step) {
+            t = (std::min)(t, tMax);
+            if (above(t) <= 0.0f) {
+                float low = previous;
+                float high = t;
+                for (int i = 0; i < 20; ++i) {
+                    const float middle = (low + high) * 0.5f;
+                    (above(middle) > 0.0f ? low : high) = middle;
+                }
+                hit = origin + direction * high;
+                hit.y = GetHeight(hit.x, hit.z);
+                return true;
+            }
+            previous = t;
+        }
+        return false;
     }
 
     std::string TerrainComponent::GetDataPath() const
@@ -286,51 +429,305 @@ namespace CoreEngine
         document.erase(kAssetKey);
         document.erase(kVersionKey);
         Reflection::PropertySerializer::Load(*descriptor, this, document);
+        ReadLayers(document);
     }
 
     bool TerrainComponent::LoadOrGenerateHeights()
     {
 #ifdef CORE_EDITOR
         const uint64_t hash = settings_.ComputeHash();
+        brushDelta_.clear();
 #endif
         if (asset_.IsSet()) {
             auto loaded = std::make_shared<TerrainHeightfield>();
             uint64_t savedHash = 0;
-            if (TerrainDataFile::Read(ProjectPaths::Resolve(GetDataPath()), *loaded, savedHash)) {
 #ifdef CORE_EDITOR
+            std::vector<float> savedDelta;
+            if (TerrainDataFile::Read(ProjectPaths::Resolve(GetDataPath()), *loaded, savedHash, &savedDelta)) {
+                // ブラシで盛った分は、層を作り直しても残す
+                if (savedDelta.size() == loaded->heights.size()) {
+                    const uint32_t resolution = static_cast<uint32_t>(settings_.Clamped().resolution);
+                    brushDelta_ = loaded->resolution == resolution
+                        ? std::move(savedDelta) : ResampleSquare(savedDelta, loaded->resolution, resolution);
+                }
                 if (savedHash == hash) {
+                    baseHeights_ = TerrainHeightGenerator::Dequantize(*loaded);
+                    for (size_t i = 0; i < brushDelta_.size() && i < baseHeights_.size(); ++i) {
+                        baseHeights_[i] -= brushDelta_[i];
+                    }
                     field_ = std::move(loaded);
                     return true;
                 }
+            }
 #else
+            if (TerrainDataFile::Read(ProjectPaths::Resolve(GetDataPath()), *loaded, savedHash)) {
                 field_ = std::move(loaded);
                 return true;
-#endif
             }
-#ifndef CORE_EDITOR
             Logger::GetInstance().Logf(LogLevel::Error, LogCategory::System,
                 "Terrain: 焼いた高さを読めません: {}", GetDataPath());
 #endif
         }
 #ifdef CORE_EDITOR
-        field_ = std::make_shared<const TerrainHeightfield>(TerrainHeightGenerator::Generate(settings_));
-        if (asset_.IsSet() && PlaybackStateManager::GetInstance().IsEditing()) {
-            TerrainDataFile::Write(ProjectPaths::Resolve(GetDataPath()), *field_, hash);
+        RegenerateHeights(false);
+        if (field_ && asset_.IsSet() && PlaybackStateManager::GetInstance().IsEditing()) {
+            TerrainDataFile::Write(ProjectPaths::Resolve(GetDataPath()), *field_, hash, brushDelta_);
         }
-        return true;
+        return field_ != nullptr;
 #else
         field_.reset();
         return false;
 #endif
     }
 
-    void TerrainComponent::RegenerateHeights()
+    void TerrainComponent::RegenerateHeights(bool interactive)
     {
 #ifdef CORE_EDITOR
-        field_ = std::make_shared<const TerrainHeightfield>(TerrainHeightGenerator::Generate(settings_));
+        TerrainHeightGenerator::Options options;
+        options.cache = generatorCache_.get();
+        options.allowErosion = !interactive;
+        std::optional<std::vector<float>> heights = TerrainHeightGenerator::GenerateHeights(settings_, options);
+        if (!heights) {
+            regenerationDeferred_ = true;
+            return;
+        }
+        regenerationDeferred_ = false;
+        baseHeights_ = std::move(*heights);
+
+        // ブラシで盛った分は一辺の数が変わったら補間し直す
+        const size_t count = baseHeights_.size();
+        if (!brushDelta_.empty() && brushDelta_.size() != count) {
+            const auto previous = static_cast<uint32_t>(std::lround(std::sqrt(static_cast<double>(brushDelta_.size()))));
+            const auto resolution = static_cast<uint32_t>(std::lround(std::sqrt(static_cast<double>(count))));
+            brushDelta_ = ResampleSquare(brushDelta_, previous, resolution);
+        }
+        field_ = std::make_shared<const TerrainHeightfield>(
+            TerrainHeightGenerator::Quantize(settings_, baseHeights_, brushDelta_));
         UploadHeightMap();
+#else
+        (void)interactive;
 #endif
     }
+
+#ifdef CORE_EDITOR
+    void TerrainComponent::OnLayersEdited(bool interactive)
+    {
+        if (stroking_) {
+            EndBrushStroke();
+        }
+        RegenerateHeights(interactive);
+        pendingEdits_ = true;
+        if (!interactive) {
+            CommitEdits();
+        }
+    }
+
+    TerrainComponent::SampleRect TerrainComponent::GetWholeRect() const
+    {
+        if (!field_ || !field_->IsValid()) {
+            return {};
+        }
+        return SampleRect{ 0, 0, field_->resolution - 1, field_->resolution - 1, true };
+    }
+
+    void TerrainComponent::BeginBrushStroke()
+    {
+        if (!field_ || !field_->IsValid() || stroking_) {
+            return;
+        }
+        const size_t count = field_->heights.size();
+        if (baseHeights_.size() != count) {
+            baseHeights_ = TerrainHeightGenerator::Dequantize(*field_);
+            for (size_t i = 0; i < brushDelta_.size() && i < count; ++i) {
+                baseHeights_[i] -= brushDelta_[i];
+            }
+        }
+        if (brushDelta_.size() != count) {
+            brushDelta_.assign(count, 0.0f);
+        }
+        strokeStartDelta_ = brushDelta_;
+        strokeRect_ = {};
+        strokeField_ = std::make_shared<TerrainHeightfield>(*field_);
+        field_ = strokeField_;
+        stroking_ = true;
+    }
+
+    void TerrainComponent::ApplyBrush(const TerrainBrush& brush, const Vector3& worldCenter, float deltaSeconds)
+    {
+        const GameObject* const owner = GetOwner();
+        if (!stroking_ || !strokeField_ || !owner || brush.tool == TerrainBrushTool::None || brush.radius <= 0.0f) {
+            return;
+        }
+        TerrainHeightfield& field = *strokeField_;
+        const int32_t resolution = static_cast<int32_t>(field.resolution);
+        const Vector3 position = owner->GetWorldPosition();
+        const float half = field.GetSizeMeters() * 0.5f;
+        const float centerX = (worldCenter.x - (position.x - half)) / field.spacing;
+        const float centerZ = (worldCenter.z - (position.z - half)) / field.spacing;
+        const float radiusCells = brush.radius / field.spacing;
+
+        SampleRect rect;
+        const int32_t x0 = (std::max)(0, static_cast<int32_t>(std::floor(centerX - radiusCells)));
+        const int32_t z0 = (std::max)(0, static_cast<int32_t>(std::floor(centerZ - radiusCells)));
+        const int32_t x1 = (std::min)(resolution - 1, static_cast<int32_t>(std::ceil(centerX + radiusCells)));
+        const int32_t z1 = (std::min)(resolution - 1, static_cast<int32_t>(std::ceil(centerZ + radiusCells)));
+        if (x0 > x1 || z0 > z1) {
+            return;
+        }
+        rect = SampleRect{ static_cast<uint32_t>(x0), static_cast<uint32_t>(z0),
+            static_cast<uint32_t>(x1), static_cast<uint32_t>(z1), true };
+
+        const auto heightAt = [&](int32_t x, int32_t z) {
+            x = std::clamp(x, 0, resolution - 1);
+            z = std::clamp(z, 0, resolution - 1);
+            const size_t i = static_cast<size_t>(z) * resolution + static_cast<size_t>(x);
+            return baseHeights_[i] + brushDelta_[i];
+        };
+
+        // 盛る速さは強さ 1 で毎秒 10m。ならす・平らにするは強さ 1 で 1 秒におよそ 20 回分寄せる
+        const float strength = std::clamp(brush.strength, 0.0f, 1.0f);
+        const float raise = strength * 10.0f * deltaSeconds;
+        const float pull = std::clamp(strength * 20.0f * deltaSeconds, 0.0f, 1.0f);
+        const float targetHeight = brush.targetHeight - position.y;
+
+        const uint32_t width = rect.x1 - rect.x0 + 1;
+        std::vector<float> next(static_cast<size_t>(width) * (rect.z1 - rect.z0 + 1));
+        for (int32_t z = z0; z <= z1; ++z) {
+            for (int32_t x = x0; x <= x1; ++x) {
+                const size_t i = static_cast<size_t>(z) * resolution + static_cast<size_t>(x);
+                const size_t local = static_cast<size_t>(z - z0) * width + static_cast<size_t>(x - x0);
+                next[local] = brushDelta_[i];
+                const float dx = static_cast<float>(x) - centerX;
+                const float dz = static_cast<float>(z) - centerZ;
+                const float distance = std::sqrt(dx * dx + dz * dz) / radiusCells;
+                if (distance >= 1.0f) {
+                    continue;
+                }
+                const float falloff = (1.0f - distance * distance) * (1.0f - distance * distance);
+                const float height = heightAt(x, z);
+                switch (brush.tool) {
+                case TerrainBrushTool::Raise:
+                    next[local] += raise * falloff;
+                    break;
+                case TerrainBrushTool::Lower:
+                    next[local] -= raise * falloff;
+                    break;
+                case TerrainBrushTool::Smooth: {
+                    float sum = 0.0f;
+                    for (int32_t oz = -1; oz <= 1; ++oz) {
+                        for (int32_t ox = -1; ox <= 1; ++ox) {
+                            sum += heightAt(x + ox, z + oz);
+                        }
+                    }
+                    next[local] += (sum / 9.0f - height) * pull * falloff;
+                    break;
+                }
+                case TerrainBrushTool::Flatten:
+                    next[local] += (targetHeight - height) * pull * falloff;
+                    break;
+                default:
+                    break;
+                }
+            }
+        }
+        for (int32_t z = z0; z <= z1; ++z) {
+            for (int32_t x = x0; x <= x1; ++x) {
+                const size_t i = static_cast<size_t>(z) * resolution + static_cast<size_t>(x);
+                brushDelta_[i] = next[static_cast<size_t>(z - z0) * width + static_cast<size_t>(x - x0)];
+                field.heights[i] = ToUnit(field, baseHeights_[i] + brushDelta_[i]);
+            }
+        }
+        strokeRect_.Merge(rect);
+        UploadHeightMap(rect);
+        // 区画のモデルは塗り終えるまで古い高さのままなので、塗った区画は影を落とさない
+        SetChunkShadows(GetChunkRange(rect), false);
+    }
+
+    TerrainComponent::BrushPatch TerrainComponent::EndBrushStroke()
+    {
+        BrushPatch before;
+        if (!stroking_) {
+            return before;
+        }
+        stroking_ = false;
+        strokeField_.reset();
+        if (strokeRect_.valid && field_) {
+            before.resolution = field_->resolution;
+            before.rect = strokeRect_;
+            const uint32_t width = strokeRect_.x1 - strokeRect_.x0 + 1;
+            before.values.reserve(static_cast<size_t>(width) * (strokeRect_.z1 - strokeRect_.z0 + 1));
+            for (uint32_t z = strokeRect_.z0; z <= strokeRect_.z1; ++z) {
+                const size_t row = static_cast<size_t>(z) * field_->resolution;
+                before.values.insert(before.values.end(), strokeStartDelta_.begin() + static_cast<ptrdiff_t>(row + strokeRect_.x0),
+                    strokeStartDelta_.begin() + static_cast<ptrdiff_t>(row + strokeRect_.x1 + 1));
+            }
+            RebuildChunks(strokeRect_);
+            if (asset_.IsSet() && PlaybackStateManager::GetInstance().IsEditing()) {
+                WriteAsset(asset_.GetPath());
+            }
+        }
+        strokeStartDelta_.clear();
+        strokeStartDelta_.shrink_to_fit();
+        strokeRect_ = {};
+        return before;
+    }
+
+    TerrainComponent::BrushPatch TerrainComponent::CaptureBrushPatch(const SampleRect& rect) const
+    {
+        BrushPatch patch;
+        if (!field_ || !rect.valid || rect.x1 >= field_->resolution || rect.z1 >= field_->resolution) {
+            return patch;
+        }
+        patch.resolution = field_->resolution;
+        patch.rect = rect;
+        for (uint32_t z = rect.z0; z <= rect.z1; ++z) {
+            for (uint32_t x = rect.x0; x <= rect.x1; ++x) {
+                const size_t i = static_cast<size_t>(z) * field_->resolution + x;
+                patch.values.push_back(i < brushDelta_.size() ? brushDelta_[i] : 0.0f);
+            }
+        }
+        return patch;
+    }
+
+    void TerrainComponent::RestoreBrushPatch(const BrushPatch& patch)
+    {
+        if (!field_ || !patch.rect.valid || patch.resolution != field_->resolution) {
+            return;
+        }
+        if (stroking_) {
+            EndBrushStroke();
+        }
+        const SampleRect& rect = patch.rect;
+        const uint32_t width = rect.x1 - rect.x0 + 1;
+        if (patch.values.size() != static_cast<size_t>(width) * (rect.z1 - rect.z0 + 1)) {
+            return;
+        }
+        const size_t count = field_->heights.size();
+        if (brushDelta_.size() != count) {
+            brushDelta_.assign(count, 0.0f);
+        }
+        if (baseHeights_.size() != count) {
+            return;
+        }
+        auto field = std::make_shared<TerrainHeightfield>(*field_);
+        for (uint32_t z = rect.z0; z <= rect.z1; ++z) {
+            for (uint32_t x = rect.x0; x <= rect.x1; ++x) {
+                const size_t i = static_cast<size_t>(z) * field->resolution + x;
+                brushDelta_[i] = patch.values[static_cast<size_t>(z - rect.z0) * width + (x - rect.x0)];
+                field->heights[i] = ToUnit(*field, baseHeights_[i] + brushDelta_[i]);
+            }
+        }
+        if (std::all_of(brushDelta_.begin(), brushDelta_.end(), [](float value) { return value == 0.0f; })) {
+            brushDelta_.clear();
+        }
+        field_ = std::move(field);
+        UploadHeightMap(rect);
+        RebuildChunks(rect);
+        if (asset_.IsSet() && PlaybackStateManager::GetInstance().IsEditing()) {
+            WriteAsset(asset_.GetPath());
+        }
+    }
+#endif
 
     bool TerrainComponent::WriteAsset(const std::string& assetPath) const
     {
@@ -340,15 +737,20 @@ namespace CoreEngine
         }
         json document = json::object();
         Reflection::PropertySerializer::Save(*descriptor, this, document);
+        SaveLayersToJson(document);
         document.erase(kAssetKey);
         document[kVersionKey] = descriptor->version;
         if (!JsonManager::GetInstance().SaveJson(assetPath, document)) {
             return false;
         }
+#ifdef CORE_EDITOR
+        return TerrainDataFile::Write(ProjectPaths::Resolve(ToDataPath(assetPath)), *field_, settings_.ComputeHash(), brushDelta_);
+#else
         return TerrainDataFile::Write(ProjectPaths::Resolve(ToDataPath(assetPath)), *field_, settings_.ComputeHash());
+#endif
     }
 
-    void TerrainComponent::UploadHeightMap()
+    void TerrainComponent::UploadHeightMap(const SampleRect& rect)
     {
         if (!graphics_ || !field_ || !field_->IsValid()) {
             return;
@@ -372,7 +774,8 @@ namespace CoreEngine
         desc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
         desc.Flags = D3D12_RESOURCE_FLAG_NONE;
 
-        if (!heightMap_.IsValid() || heightMapResolution_ != resolution) {
+        const bool recreate = !heightMap_.IsValid() || heightMapResolution_ != resolution;
+        if (recreate) {
             ReleaseHeightMap();
             Microsoft::WRL::ComPtr<ID3D12Resource> texture =
                 ResourceFactory::CreateTextureResource(device, desc, D3D12_RESOURCE_STATE_COPY_DEST);
@@ -392,11 +795,21 @@ namespace CoreEngine
             heightMapResolution_ = resolution;
         }
 
+        // 矩形が無ければ全部を写す
+        const bool whole = recreate || !rect.valid || rect.x1 >= resolution || rect.z1 >= resolution;
+        const uint32_t x0 = whole ? 0 : rect.x0;
+        const uint32_t z0 = whole ? 0 : rect.z0;
+        const uint32_t width = whole ? resolution : rect.x1 - rect.x0 + 1;
+        const uint32_t height = whole ? resolution : rect.z1 - rect.z0 + 1;
+        D3D12_RESOURCE_DESC regionDesc = desc;
+        regionDesc.Width = width;
+        regionDesc.Height = height;
+
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint{};
         UINT rowCount = 0;
         UINT64 rowBytes = 0;
         UINT64 totalBytes = 0;
-        device->GetCopyableFootprints(&desc, 0, 1, 0, &footprint, &rowCount, &rowBytes, &totalBytes);
+        device->GetCopyableFootprints(&regionDesc, 0, 1, 0, &footprint, &rowCount, &rowBytes, &totalBytes);
 
         Microsoft::WRL::ComPtr<ID3D12Resource> staging =
             ResourceFactory::CreateBufferResource(device, static_cast<size_t>(totalBytes));
@@ -404,10 +817,10 @@ namespace CoreEngine
         if (!staging || FAILED(staging->Map(0, nullptr, reinterpret_cast<void**>(&mapped)))) {
             return;
         }
-        const size_t sourceRowBytes = static_cast<size_t>(resolution) * sizeof(uint16_t);
-        for (uint32_t row = 0; row < resolution; ++row) {
+        const size_t sourceRowBytes = static_cast<size_t>(width) * sizeof(uint16_t);
+        for (uint32_t row = 0; row < height; ++row) {
             std::memcpy(mapped + footprint.Offset + static_cast<size_t>(row) * footprint.Footprint.RowPitch,
-                field_->heights.data() + static_cast<size_t>(row) * resolution, sourceRowBytes);
+                field_->heights.data() + static_cast<size_t>(z0 + row) * resolution + x0, sourceRowBytes);
         }
         staging->Unmap(0, nullptr);
 
@@ -424,7 +837,7 @@ namespace CoreEngine
         source.pResource = staging.Get();
         source.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
         source.PlacedFootprint = footprint;
-        recording.List()->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+        recording.List()->CopyTextureRegion(&destination, x0, z0, 0, &source, nullptr);
         Barrier::Transition(recording.List(), heightMap_,
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         recording.KeepAlive(std::move(staging));
@@ -442,37 +855,66 @@ namespace CoreEngine
         heightMapResolution_ = 0;
     }
 
-    void TerrainComponent::RebuildChunks()
+    TerrainComponent::ChunkRange TerrainComponent::GetChunkRange(const SampleRect& rect) const
     {
-        DestroyChunks();
+        const uint32_t perSide = (field_->resolution - 1 + kChunkCells - 1) / kChunkCells;
+        if (!rect.valid) {
+            return ChunkRange{ 0, 0, perSide - 1, perSide - 1 };
+        }
+        return ChunkRange{
+            rect.x0 > 0 ? (rect.x0 - 1) / kChunkCells : 0,
+            rect.z0 > 0 ? (rect.z0 - 1) / kChunkCells : 0,
+            (std::min)(perSide - 1, rect.x1 / kChunkCells),
+            (std::min)(perSide - 1, rect.z1 / kChunkCells) };
+    }
+
+    void TerrainComponent::RebuildChunks(const SampleRect& rect)
+    {
         GameObject* const owner = GetOwner();
         GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
         if (!manager || !field_ || !field_->IsValid()) {
+            DestroyChunks();
             return;
         }
 
+        // 作り直す区画（矩形が無ければ全部）
+        const bool whole = !rect.valid || chunks_.empty();
+        const auto [cx0, cz0, cx1, cz1] = GetChunkRange(whole ? SampleRect{} : rect);
+        if (whole) {
+            DestroyChunks();
+        } else {
+            std::erase_if(chunks_, [&](const Chunk& chunk) {
+                if (chunk.x < cx0 || chunk.x > cx1 || chunk.z < cz0 || chunk.z > cz1) {
+                    return false;
+                }
+                DestroyChunk(chunk);
+                return true;
+            });
+        }
+
         // 区画の形を並列に作る
-        const uint32_t perSide = (field_->resolution - 1 + kChunkCells - 1) / kChunkCells;
+        std::vector<std::pair<uint32_t, uint32_t>> targets;
+        for (uint32_t z = cz0; z <= cz1; ++z) {
+            for (uint32_t x = cx0; x <= cx1; ++x) {
+                targets.emplace_back(x, z);
+            }
+        }
         const float maxError = TerrainCVars::ProxyError.Get();
-        std::vector<std::shared_ptr<const ModelData>> meshes(static_cast<size_t>(perSide) * perSide);
-        std::vector<uint32_t> order(meshes.size());
+        std::vector<std::shared_ptr<const ModelData>> meshes(targets.size());
+        std::vector<uint32_t> order(targets.size());
         std::iota(order.begin(), order.end(), 0u);
         const TerrainHeightfield& field = *field_;
         std::for_each(std::execution::par, order.begin(), order.end(), [&](uint32_t i) {
             meshes[i] = std::make_shared<const ModelData>(
-                TerrainChunkMeshGenerator::Build(field, i % perSide, i / perSide, kChunkCells, maxError));
+                TerrainChunkMeshGenerator::Build(field, targets[i].first, targets[i].second, kChunkCells, maxError));
         });
 
         ++chunkGeneration_;
-        chunkTriangleCount_ = 0;
         TransformComponent* const parent = owner->GetComponent<TransformComponent>();
         const float half = field_->GetSizeMeters() * 0.5f;
         const bool active = IsActiveAndEnabled();
-        for (uint32_t i = 0; i < meshes.size(); ++i) {
-            const uint32_t x = i % perSide;
-            const uint32_t z = i / perSide;
-            chunkTriangleCount_ += static_cast<uint32_t>(meshes[i]->indices.size() / 3);
-
+        for (size_t i = 0; i < targets.size(); ++i) {
+            const auto [x, z] = targets[i];
             auto object = std::make_unique<GameObject>();
             object->SetName(std::format("TerrainChunk_{}_{}", x, z));
             GameObject* const chunk = manager->AddObject(std::move(object));
@@ -499,30 +941,36 @@ namespace CoreEngine
             }
 
             const Model* const model = renderer->GetModel();
-            chunks_.push_back(Chunk{ chunk->GetObjectId(), std::move(cacheKey),
-                model ? static_cast<const void*>(model->GetModelResource()) : nullptr });
+            chunks_.push_back(Chunk{ x, z, chunk->GetObjectId(), std::move(cacheKey),
+                model ? static_cast<const void*>(model->GetModelResource()) : nullptr,
+                static_cast<uint32_t>(meshes[i]->indices.size() / 3) });
+        }
+
+        chunkTriangleCount_ = 0;
+        for (const Chunk& chunk : chunks_) {
+            chunkTriangleCount_ += chunk.triangleCount;
+        }
+    }
+
+    void TerrainComponent::DestroyChunk(const Chunk& chunk)
+    {
+        const GameObject* const owner = GetOwner();
+        GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
+        if (GameObject* const object = manager ? manager->FindObject(chunk.object) : nullptr) {
+            object->Destroy();
+        }
+        if (chunk.modelResource) {
+            CollisionMeshLibrary::Forget(chunk.modelResource);
+        }
+        if (modelManager_) {
+            modelManager_->ReleasePrimitiveModel(chunk.cacheKey);
         }
     }
 
     void TerrainComponent::DestroyChunks()
     {
-        if (chunks_.empty()) {
-            return;
-        }
-        const GameObject* const owner = GetOwner();
-        GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
         for (const Chunk& chunk : chunks_) {
-            if (GameObject* const object = manager ? manager->FindObject(chunk.object) : nullptr) {
-                object->Destroy();
-            }
-        }
-        for (const Chunk& chunk : chunks_) {
-            if (chunk.modelResource) {
-                CollisionMeshLibrary::Forget(chunk.modelResource);
-            }
-            if (modelManager_) {
-                modelManager_->ReleasePrimitiveModel(chunk.cacheKey);
-            }
+            DestroyChunk(chunk);
         }
         chunks_.clear();
         chunkTriangleCount_ = 0;
@@ -541,6 +989,27 @@ namespace CoreEngine
             }
         }
     }
+
+#ifdef CORE_EDITOR
+    void TerrainComponent::SetChunkShadows(const ChunkRange& range, bool cast)
+    {
+        const GameObject* const owner = GetOwner();
+        GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
+        if (!manager) {
+            return;
+        }
+        const RTVisibility visibility = cast ? RTVisibility::Auto : RTVisibility::Off;
+        for (const Chunk& chunk : chunks_) {
+            if (chunk.x < range.x0 || chunk.x > range.x1 || chunk.z < range.z0 || chunk.z > range.z1) {
+                continue;
+            }
+            GameObject* const object = manager->FindObject(chunk.object);
+            if (auto* const renderer = object ? object->GetComponent<MeshRendererComponent>() : nullptr) {
+                renderer->SetCastShadows(visibility);
+            }
+        }
+    }
+#endif
 
     void TerrainComponent::DrawGBuffer(const RenderContext& context)
     {

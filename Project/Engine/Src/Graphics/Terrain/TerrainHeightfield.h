@@ -1,17 +1,13 @@
 #pragma once
 
+#include "Graphics/Terrain/TerrainLayer.h"
+
 #include <cstdint>
 #include <filesystem>
 #include <vector>
 
 namespace CoreEngine
 {
-    /// @brief 地形のノイズの種類（FastNoiseLite の NoiseType と同じ並び）
-    enum class TerrainNoiseType : int32_t { OpenSimplex2, OpenSimplex2S, Cellular, Perlin, ValueCubic, Value };
-
-    /// @brief ノイズの重ね方（FastNoiseLite の FractalType のうち 2D で使うもの）
-    enum class TerrainFractalType : int32_t { None, FBm, Ridged, PingPong };
-
     /// @brief 高さの図を作る設定
     struct TerrainSettings
     {
@@ -20,21 +16,20 @@ namespace CoreEngine
         float minHeight = -20.0f;     ///< 0 に当たる高さ [m]（オブジェクトの位置から）
         float heightRange = 131.07f;  ///< 0 から 65535 までの高さの幅 [m]
 
-        TerrainNoiseType noiseType = TerrainNoiseType::OpenSimplex2;
-        TerrainFractalType fractalType = TerrainFractalType::FBm;
-        float noiseScale = 300.0f;    ///< ノイズの 1 周期のおよその長さ [m]
-        float amplitude = 40.0f;      ///< ノイズの -1〜1 に掛ける高さ [m]
-        float baseHeight = 20.0f;     ///< ノイズが 0 の所の高さ [m]
-        int32_t octaves = 5;          ///< 重ねる数
-        float lacunarity = 2.0f;      ///< 重ねるたびに細かくする倍率
-        float gain = 0.5f;            ///< 重ねるたびに弱める倍率
-        int32_t seed = 1337;          ///< 乱数の種
+        /// @brief 下から順に重ねる層
+        std::vector<TerrainLayer> layers = DefaultLayers();
+
+        /// @brief 新しい地形の層（ノイズ 1 枚）
+        static std::vector<TerrainLayer> DefaultLayers();
 
         /// @brief 範囲に収めた設定
         TerrainSettings Clamped() const;
 
-        /// @brief 焼いたデータが今の設定から作ったものかを見分ける値
+        /// @brief 焼いたデータが今の設定から作ったものかを見分ける値（画像の層は画像の中身も混ぜる）
         uint64_t ComputeHash() const;
+
+        /// @brief 一辺のサンプル数・間隔と、下から layerCount 枚の層だけで決まる値
+        uint64_t ComputeLayerPrefixHash(size_t layerCount) const;
     };
 
     /// @brief 地形の高さの図（正方形・16bit の整数）
@@ -66,10 +61,14 @@ namespace CoreEngine
     namespace TerrainDataFile
     {
         /// @brief 書く（あれば上書き）
-        bool Write(const std::filesystem::path& path, const TerrainHeightfield& field, uint64_t settingsHash);
+        /// @param brushDelta ブラシで盛った分（空なら持たない。持つならサンプルと同じ数）
+        bool Write(const std::filesystem::path& path, const TerrainHeightfield& field, uint64_t settingsHash,
+                   const std::vector<float>& brushDelta = {});
 
         /// @brief 読む
         /// @param settingsHash 書いたときの設定の値
-        bool Read(const std::filesystem::path& path, TerrainHeightfield& field, uint64_t& settingsHash);
+        /// @param brushDelta ブラシで盛った分（持っていなければ空にする。nullptr なら読まない）
+        bool Read(const std::filesystem::path& path, TerrainHeightfield& field, uint64_t& settingsHash,
+                  std::vector<float>* brushDelta = nullptr);
     }
 }
