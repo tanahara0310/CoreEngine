@@ -73,7 +73,7 @@ namespace SceneSettingsPanel
                 ground->SetSuppressed(!enabled);
                 MarkDirty();
             }
-            UI::Hint("床の生成はシーンを組むときに決まるので、切り替えは次に開いたときに効きます。");
+            UI::Hint("切るとすぐ床を消します。入れたときは、次にシーンを開いたときに床を作ります。");
         }
 
         /// @brief レイヤー同士が当たるかの表

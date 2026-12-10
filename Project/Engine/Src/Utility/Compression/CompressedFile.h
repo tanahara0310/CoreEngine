@@ -35,5 +35,10 @@ namespace CoreEngine
         /// @return 読めない・書けないときは false
         bool WriteCompressed(const std::filesystem::path& source, const std::filesystem::path& destination,
             int level = kCompressionLevel);
+
+        /// @brief data を zstd で圧縮して destination に書く（あれば上書き）
+        /// @return 書けないときは false
+        bool WriteCompressedData(const std::vector<uint8_t>& data, const std::filesystem::path& destination,
+            int level = kCompressionLevel);
     }
 }

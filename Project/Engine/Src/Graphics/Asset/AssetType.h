@@ -23,7 +23,8 @@ namespace CoreEngine
         PhysicsMaterial,
         WaterProfile,
         ShaderGraph,
-        AnimatorController
+        AnimatorController,
+        Terrain
     };
 
     // AssetType と保存に使う名前の表（Unknown は載せない）
@@ -45,6 +46,7 @@ namespace CoreEngine
             { AssetType::WaterProfile,    "WaterProfile" },
             { AssetType::ShaderGraph,     "ShaderGraph" },
             { AssetType::AnimatorController, "AnimatorController" },
+            { AssetType::Terrain,         "Terrain" },
         };
         return kNames;
     }

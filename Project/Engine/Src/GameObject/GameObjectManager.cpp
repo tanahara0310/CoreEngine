@@ -3,6 +3,7 @@
 #include "Graphics/Render/RenderManager.h"
 #include "Collision/CollisionWorld.h"
 #include "Collision/ColliderComponent.h"
+#include "GameObject/Component/Render/IRenderableComponent.h"
 #include "GameObject/Component/Transform/TransformComponent.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Profiler/ProfileZone.h"
@@ -234,6 +235,10 @@ namespace CoreEngine
                 continue;
             }
             if (!IsShownInIsolation(*obj) && obj->GetRenderPassType() != RenderPassType::SkyBox) {
+                continue;
+            }
+            if (const IRenderableComponent* renderable = obj->GetComponent<IRenderableComponent>();
+                renderable && !renderable->IsDrawnOnScreen()) {
                 continue;
             }
             renderManager->AddRenderItem(obj->BuildRenderItem());

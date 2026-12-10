@@ -7,6 +7,30 @@
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorPreview.cpp">
       <Filter>Engine\Src\Editor\Animation</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.cpp">
+      <Filter>Engine\Src\Editor\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainInspector.cpp">
+      <Filter>Engine\Src\Editor\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.cpp">
+      <Filter>Engine\Src\Graphics\Render\GBuffer</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.cpp">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainComponent.cpp">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainCVars.cpp">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.cpp">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.cpp">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Script\Binding\AnimationBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
@@ -2492,6 +2516,30 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorPreview.h">
       <Filter>Engine\Src\Editor\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.h">
+      <Filter>Engine\Src\Editor\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainInspector.h">
+      <Filter>Engine\Src\Editor\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.h">
+      <Filter>Engine\Src\Graphics\Render\GBuffer</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.h">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainComponent.h">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainCVars.h">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.h">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.h">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Script\Binding\AnimationBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
@@ -5366,6 +5414,9 @@
     <Filter Include="Engine\Src\Editor\ShaderGraph">
       <UniqueIdentifier>{06566369-E7CB-4883-B6B1-587D9F9DCDB3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\Src\Editor\Terrain">
+      <UniqueIdentifier>{131BE307-C40B-41FF-90C0-D86032AD3511}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Engine\Src\Editor\Water">
       <UniqueIdentifier>{32FE3850-C2E5-459D-A623-BB1E995134B0}</UniqueIdentifier>
     </Filter>
@@ -5674,6 +5725,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\Shader\Cook">
       <UniqueIdentifier>{49AAB37D-830B-40FD-AD05-230415F29B24}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Terrain">
+      <UniqueIdentifier>{4A105CC9-3745-460C-88FB-FF5551E030C7}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\Texture">
       <UniqueIdentifier>{95DC8CAB-0112-41D4-9C1B-1D5308D6FCE6}</UniqueIdentifier>

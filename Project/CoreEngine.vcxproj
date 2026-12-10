@@ -202,6 +202,14 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
   <ItemGroup>
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorLayerPanel.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorPreview.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainInspector.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainComponent.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\AnimationBinding.cpp" />
     <ClCompile Include="Engine\Src\Animation\BlendTree.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorLiveView.cpp" />
@@ -1579,6 +1587,14 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
   <ItemGroup>
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorLayerPanel.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorPreview.h" />
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.h" />
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainInspector.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainComponent.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainCVars.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.h" />
     <ClInclude Include="Engine\Src\Script\Binding\AnimationBinding.h" />
     <ClInclude Include="Engine\Src\Animation\AnimationEvent.h" />
     <ClInclude Include="Engine\Src\Animation\BlendTree.h" />

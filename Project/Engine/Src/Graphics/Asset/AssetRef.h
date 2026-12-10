@@ -37,6 +37,8 @@ namespace CoreEngine
     struct ShaderMaterialAsset { static constexpr AssetType kType = AssetType::Material; };
     /// @brief アニメーター設定（.animator）を指す参照の種類
     struct AnimatorControllerAsset { static constexpr AssetType kType = AssetType::AnimatorController; };
+    /// @brief 地形（.terrain）を指す参照の種類
+    struct TerrainAsset { static constexpr AssetType kType = AssetType::Terrain; };
 
     /// @brief アセットの、プロジェクトの根からの相対パス（区切りは `/`）
     std::string ToAssetPath(const AssetInfo& info);

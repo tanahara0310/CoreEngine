@@ -11,6 +11,7 @@
 #include "Editor/Command/EditorCommandStack.h"
 #include "Editor/ImGui/ImGuiAll.h"
 #include "Editor/Scene/EditorSceneAccess.h"
+#include "Editor/Terrain/TerrainInspector.h"
 #include "GameObject/Component/Core/ComponentFactory.h"
 #include "GameObject/Component/Core/IRawSavedParameters.h"
 #include "GameObject/Component/Core/MissingComponent.h"
@@ -24,6 +25,7 @@
 #include "Particle/Gpu/GpuParticleSystemComponent.h"
 #include "Particle/ParticleSystemComponent.h"
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/Terrain/TerrainComponent.h"
 #include "Reflection/TypeDescriptor.h"
 #include "UI/UIImageComponent.h"
 
@@ -246,6 +248,12 @@ namespace CoreEngine::Editor::ComponentInspectors
             });
         AddPermanent("GpuParticleSystem", {
             .drawBody = [](IComponent& component) { return DrawParticleModules<GpuParticleSystemComponent>(component); },
+            });
+
+        AddPermanent("Terrain", {
+            .drawProperties = [](IComponent& component, const InspectorRenderer::DrawContext& context) {
+                return TerrainInspector::Draw(static_cast<TerrainComponent&>(component), context);
+            },
             });
     }
 

@@ -109,6 +109,11 @@ public:
     /// @return 作成されたModelのユニークポインタ
     std::unique_ptr<Model> CreatePrimitiveModel(const std::string& key, const IPrimitiveMeshGenerator& generator);
 
+    /// @brief プリミティブのモデルの資源をキャッシュから外し、GPU が使い終えてから放す
+    /// @param key CreatePrimitiveModel に渡したキー（無ければ何もしない）
+    /// @note そのキーで作ったモデルを全部消してから呼ぶこと
+    void ReleasePrimitiveModel(const std::string& key);
+
     /// @brief スレッドプールを取得（デバッグ用）
     ThreadPool* GetThreadPool() const { return threadPool_.get(); }
 

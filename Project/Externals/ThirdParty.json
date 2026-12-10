@@ -101,6 +101,15 @@
       "usage": "メッシュの最適化と LOD"
     },
     {
+      "name": "FastNoiseLite",
+      "version": "1.1.1",
+      "source": "https://github.com/Auburn/FastNoiseLite",
+      "license": "MIT",
+      "licenseFiles": [ "FastNoiseLite/LICENSE" ],
+      "inGame": false,
+      "usage": "地形の高さの図を作るノイズ（エディタだけ）"
+    },
+    {
       "name": "msdfgen",
       "version": "不明（CoreEngine が使う分だけに削った版。msdfgen/USAGE_IN_COREENGINE.md を参照）",
       "source": "https://github.com/Chlumsky/msdfgen",

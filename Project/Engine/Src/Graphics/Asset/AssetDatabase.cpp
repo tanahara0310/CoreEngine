@@ -690,6 +690,12 @@ namespace CoreEngine
             return AssetType::WaterProfile;
         }
 
+        // 地形
+        if (ext == ".terrain")
+        {
+            return AssetType::Terrain;
+        }
+
         // シェーダーグラフとサブグラフ
         if (ext == ".shadergraph" || ext == ".shadersubgraph")
         {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.141.0">
+<meta name="engine-version" content="0.142.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3804,12 +3804,12 @@ kbd {
   <p>消した物は、次に使うときに作り直されます（その画像やモデルを初めて開くときだけ、変換のぶん時間がかかります）。まだ一度も変換していないモデルは、使う画像が分からないので、そのモデルと同じフォルダ（とその下）の画像の物は残します。</p>
 
   <h2 id="export-json">JSON のバイナリ化</h2>
-  <p>シーン・プレハブ・マテリアル（<span class="path">.mat</span>）・物理の材質（<span class="path">.physmat</span>）・水面プロファイル（<span class="path">.waterprofile</span>）・アニメーター設定（<span class="path">.animator</span>）・<span class="path">.meta</span>・データ（<a href="#api-DataFile"><code>DataFile</code></a> の JSON）・プロジェクトの設定など、中身が JSON のファイルは、書き出すときに <strong>MessagePack</strong>（JSON と同じ中身をバイナリにした形）へ変換して、同じ名前で書きます。書き出したゲームはこれを読みます。遊ぶ人がメモ帳で開いても中身は読めず、ファイルも小さくなります。暗号ではないので、書き換えを完全に防ぐものではありません。</p>
+  <p>シーン・プレハブ・マテリアル（<span class="path">.mat</span>）・物理の材質（<span class="path">.physmat</span>）・水面プロファイル（<span class="path">.waterprofile</span>）・アニメーター設定（<span class="path">.animator</span>）・地形（<span class="path">.terrain</span>）・<span class="path">.meta</span>・データ（<a href="#api-DataFile"><code>DataFile</code></a> の JSON）・プロジェクトの設定など、中身が JSON のファイルは、書き出すときに <strong>MessagePack</strong>（JSON と同じ中身をバイナリにした形）へ変換して、同じ名前で書きます。書き出したゲームはこれを読みます。遊ぶ人がメモ帳で開いても中身は読めず、ファイルも小さくなります。暗号ではないので、書き換えを完全に防ぐものではありません。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>ファイル</th><th>書き出したゲーム</th></tr></thead>
     <tbody>
-      <tr><td><span class="path">.json</span>・<span class="path">.prefab</span>・<span class="path">.mat</span>・<span class="path">.physmat</span>・<span class="path">.waterprofile</span>・<span class="path">.animator</span>・<span class="path">.meta</span></td><td>MessagePack に変換して書く（名前は変えない）</td></tr>
+      <tr><td><span class="path">.json</span>・<span class="path">.prefab</span>・<span class="path">.mat</span>・<span class="path">.physmat</span>・<span class="path">.waterprofile</span>・<span class="path">.animator</span>・<span class="path">.terrain</span>・<span class="path">.meta</span></td><td>MessagePack に変換して書く（名前は変えない）</td></tr>
       <tr><td><span class="path">CookManifest.json</span></td><td>テキストの JSON のまま（変換したものの一覧）</td></tr>
       <tr><td><span class="path">CookedTextureAliases.txt</span></td><td>テキストのまま（1 つにまとめた DDS の一覧）</td></tr>
       <tr><td>スクリプトの <a href="#api-SaveFile"><code>SaveFile</code></a> が書くセーブデータ</td><td>遊ぶ人の PC でテキストの JSON のまま書く</td></tr>
@@ -13452,6 +13452,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td>水面プロファイル</td><td><span class="path">.waterprofile</span>（<a href="#api-WaterSurface">水面</a>のインスペクタで作る）</td></tr>
       <tr><td>マテリアル（スプライト・UI 画像）</td><td><span class="path">.mat</span>（<a href="#format-material">書き方</a>）・シェーダは <span class="path">.hlsl</span></td></tr>
       <tr><td>アニメーター設定</td><td><span class="path">.animator</span>（JSON。<a href="#script-animator">アニメーター</a> の窓で作る）</td></tr>
+      <tr><td>地形</td><td><span class="path">.terrain</span>（JSON）と、作った高さの <span class="path">.terraindata</span>（<a href="#api-Terrain">地形</a> のインスペクタで作る）</td></tr>
     </tbody>
   </table>
   </div>
@@ -13522,6 +13523,18 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-142-0">v0.142.0 <span class="dim">（2026-12-10）</span></h3>
+  <p>ノイズで山と谷を作る、起伏のある地面「地形」を足した版です（<a href="#api-Terrain">地形</a>）。シーンとプロジェクトの保存の形は、メッシュ描画に「画面に描く」（<code>drawOnScreen</code>。無ければ描く）が増えたほかは前の版と同じです。</p>
+  <ul>
+    <li><strong>地形</strong>：コンポーネント「地形」（Terrain）を足しました。インスペクタでノイズの種類・模様の大きさ・起伏の高さなどを変えると、その場で山と谷が変わります。設定は <span class="path">.terrain</span>、作った高さは同じ名前の <span class="path">.terraindata</span>（zstd で圧縮した 2 進）に書き、書き出したゲームは読むだけです。ノイズは FastNoiseLite（MIT）で作ります。エディタだけで使い、書き出したゲームには入りません。</li>
+    <li><strong>描き方</strong>：カメラの真下の細かい格子と、外へ行くほど間隔を 2 倍にした 6 本の輪で、カメラから 2km 先まで描きます。色は傾きで決めた仮の色（草・土・岩）です。地表の材質は後の版で足します。</li>
+    <li><strong>影・水・当たり</strong>：地形を 128 マスの区画に分け、区画ごとに三角形を減らしたモデルを作ります。このモデルは画面には描かず、レイトレーシングの影と水の映り込み・屈折、メッシュの当たり判定に使います。剛体やキャラクタは地形の上に立ち、転がります。</li>
+    <li><strong>メッシュ描画</strong>：「画面に描く」（<code>drawOnScreen</code>）を足しました。切ると画面には描かず、影・水面の反射と屈折・当たり判定にだけ使います。</li>
+    <li><strong>水面</strong>：カメラを囲む格子の輪を、地形と共用の部品に切り出しました。水面の絵は前の版と同じです。</li>
+    <li><strong>既定の床</strong>：シーンの設定の「既定の床を使う」を切ると、すぐ床を消すようにしました（前の版は次にシーンを開いたときに効きました）。地形のインスペクタにも <span class="ui">既定の床を切る</span> を出します。</li>
+    <li><strong>書き出し</strong>：<span class="path">.terrain</span> を MessagePack にして書き、シーンから指された地形の資産をたどります。</li>
+  </ul>
 
   <h3 id="changelog-v0-141-0">v0.141.0 <span class="dim">（2026-12-09）</span></h3>
   <p>命令の口から、スクリプトの関数を呼べるようにし、エディタの画面を操作できるようにした版です。試験シーンを順に回す台本も足しました（<a href="#remote-script-call">スクリプトの関数を呼ぶ</a>・<a href="#remote-ui">エディタの画面を操作する</a>・<a href="#remote-scene-tests">試験シーンを順に回す</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
@@ -20002,6 +20015,7 @@ void Update()
       ["ブレンド", "blendMode", "int", "0", "0 = なし、1 = アルファ、2 = 加算、3 = 減算、4 = 乗算、5 = スクリーン"],
       ["マテリアル", "material", "string（マテリアル）", "なし", "描き方を決めるシェーダ（名前.Surface.hlsl）と値（.mat）。指さなければモデルのテクスチャとマテリアルの値で描く（<a href=\"#script-material-3d\">3D のマテリアル</a>）。"],
       ["境界の余白", "boundsPadding", "float", "0", "画面の外かを決める箱を各向きへ広げる量（m）。マテリアルで頂点を大きく動かして、画面の端で消えるときに増やす。"],
+      ["画面に描く", "drawOnScreen", "bool", "true", "false にすると画面には描かず、影・水面の反射と屈折・メッシュの当たり判定にだけ使う（見えない影の受け皿・粗い影の形など）。"],
       ["レイトレーシング", "rayTracing", "bool", "true", "false にすると、影・水面の反射と屈折・海底の高さのどれにも出ない（<a href=\"#g3d-shadow\">影と映り込み</a>）。"],
       ["影を落とす", "castShadows", "int", "0", "0 = 自動（ブレンドがなしなら落とす）、1 = 落とす、2 = 落とさない"],
       ["反射・屈折に映る", "visibleInReflections", "int", "0", "水面の反射と屈折に映るか。0 = 自動（ブレンドがなしなら映る）、1 = 映る、2 = 映らない"]
@@ -20533,6 +20547,59 @@ void Update()
       "<li>停止中は波紋を起こしません。</li>" +
       "</ul>",
     see: [["physics-water-ripple-objects", "物から波紋を起こす"], ["api-Buoyancy", "浮力"], ["api-Water", "Water::AddRipple"]]
+  },
+
+  {
+    id: "Terrain", kind: "component", cat: "環境", display: "地形", type: "Terrain",
+    accessor: "owner.terrain", title: "地形（Terrain）", brief: "ノイズで作る起伏のある地面",
+    keywords: "地形 地面 山 谷 丘 起伏 高さ 高さの図 ハイトマップ heightmap ノイズ simplex perlin fbm 尾根 terrain 生成 手続き 広い",
+    summary: "ノイズで山と谷を作り、起伏のある広い地面を描きます。インスペクタで値を変えると、その場で形が変わります。影を落とし、水に映り、剛体やキャラクタが上に立ちます。",
+    requires: "トランスフォーム（位置が地形の真ん中で、高さは位置の Y から。回転とスケールは使いません）",
+    props: [
+      ["地形の資産", "asset", "string（地形）", "なし", ".terrain ファイル。指すと、その設定と、同じ名前の .terraindata に作った高さを読みます。インスペクタの <span class=\"ui\">資産を作る</span> で今の設定から作れます。"],
+      ["サンプル数", "resolutionIndex", "int", "4（1025）", "一辺の高さのサンプルの数。65・129・257・513・1025・2049・4097 から選びます（スクリプトでは 0〜6 の番号）。"],
+      ["サンプルの間隔", "spacing", "float", "1", "サンプルどうしの間（m）。一辺の長さは (サンプル数 − 1) × 間隔。"],
+      ["いちばん低い高さ", "minHeight", "float", "-20", "高さの図の 0 に当たる高さ（m。オブジェクトの位置の Y から）。"],
+      ["高さの幅", "heightRange", "float", "131.07", "いちばん低い所から高い所までの幅（m）。高さは 16bit で刻むので、刻みは 幅 ÷ 65535（131m なら 2mm）。範囲の外は切ります。"],
+      ["一辺の長さ", "sizeMeters", "float", "", "読み取り専用。(サンプル数 − 1) × 間隔（m）。"],
+      ["ノイズの種類", "noiseType", "int", "0", "0 = OpenSimplex2、1 = OpenSimplex2S、2 = セル、3 = パーリン、4 = バリュー（なめらか）、5 = バリュー"],
+      ["ノイズの重ね方", "fractalType", "int", "1", "0 = 重ねない、1 = fBm（細かい起伏を足していく）、2 = 尾根（尖った稜線）、3 = ピンポン（段々の模様）"],
+      ["模様の大きさ", "noiseScale", "float", "300", "いちばん大きい起伏の 1 周期のおよその長さ（m）。"],
+      ["起伏の高さ", "amplitude", "float", "40", "ノイズの −1〜1 に掛ける高さ（m）。"],
+      ["基準の高さ", "baseHeight", "float", "20", "ノイズが 0 の所の高さ（m。オブジェクトの位置の Y から）。"],
+      ["重ねる数", "octaves", "int", "5", "重ねるノイズの数（1〜12）。"],
+      ["細かくする倍率", "lacunarity", "float", "2", "重ねるたびに模様を細かくする倍率。"],
+      ["弱める倍率", "gain", "float", "0.5", "重ねるたびに起伏を弱める倍率。"],
+      ["乱数の種", "seed", "int", "1337", "変えると、同じ設定で別の山と谷になります。"]
+    ],
+    sections: [
+      {
+        title: "スクリプトから使えるメンバー", members: [
+          { n: "GetHeight", s: "float GetHeight(float x, float z)", t: "m", d: "世界の位置 (x, z) の地面の高さ（ワールドの Y）。描いている面と同じ高さです。地形の外は端の高さを返します。" }
+        ]
+      }
+    ],
+    notes: "<ul>" +
+      "<li><strong>資産</strong>：インスペクタの <span class=\"ui\">資産を作る</span> で、今の設定を <span class=\"path\">Assets/Terrain/名前.terrain</span> に、作った高さを同じ名前の <span class=\"path\">.terraindata</span> に書きます。資産を作るまでは、シーンを開くたびに高さを作り直し、書き出したゲームには地形が出ません。</li>" +
+      "<li><strong>値を変えたとき</strong>：停止中に値を変えると、その場で高さを作り直して描きます。欄から手を離したときに、影と当たりのモデルを作り直し、資産へ書きます。再生中に変えた値は資産へ書きません。ノイズの処理はエディタにだけあり、書き出したゲームは <span class=\"path\">.terraindata</span> を読むだけです。</li>" +
+      "<li><strong>描き方</strong>：カメラの真下を 0.5m 間隔の格子で描き、外へ間隔を 2 倍ずつにした 6 本の輪で囲みます（カメラから 2km 先まで）。地形の外は描きません。色は傾きで決めた仮の色です。CVar <code>r.Terrain.DebugLevels</code> を入れると、格子の段ごとに色を分けて描きます。</li>" +
+      "<li><strong>影・映り込み・当たり</strong>：地形の子に <code>TerrainChunk_x_z</code> という物を 128 マスの区画ごとに作り（シーンには保存しません）、三角形を減らしたモデルを「画面に描かない」<a href=\"#api-MeshRenderer\">メッシュ描画</a> で持ちます。レイトレーシングの影、水面の反射と屈折、メッシュの当たり判定はこのモデルを見ます。減らすときに許す形の誤差は CVar <code>r.Terrain.ProxyError</code>（既定 0.02m）。</li>" +
+      "<li><strong>既定の床</strong>：エンジンが置く床と重なります。インスペクタの <span class=\"ui\">既定の床を切る</span> か、シーンの設定の「既定の床を使う」で切ってください。</li>" +
+      "</ul>",
+    examples: [
+      {
+        title: "例：地面の上に物を置く",
+        code: `
+void Start()
+{
+    Terrain@ terrain = owner.FindObject("Terrain").terrain;
+    Vector3 position = owner.transform.position;
+    position.y = terrain.GetHeight(position.x, position.z) + 1.0f;
+    owner.transform.position = position;
+}`
+      }
+    ],
+    see: [["api-MeshRenderer", "メッシュ描画"], ["file-formats", "ファイルの形式"]]
   },
 
   // =================================================================== 物理

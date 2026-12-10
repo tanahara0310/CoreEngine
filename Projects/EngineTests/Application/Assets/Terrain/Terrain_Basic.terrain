@@ -1,0 +1,16 @@
+{
+    "amplitude": 40.0,
+    "baseHeight": 20.0,
+    "fractalType": 1,
+    "gain": 0.5,
+    "heightRange": 131.07,
+    "lacunarity": 2.0,
+    "minHeight": -20.0,
+    "noiseScale": 300.0,
+    "noiseType": 0,
+    "octaves": 5,
+    "resolutionIndex": 4,
+    "seed": 1337,
+    "spacing": 1.0,
+    "version": 1
+}

@@ -3,6 +3,7 @@
 
 #include "Utility/Logger/Logger.h"
 
+#include <climits>
 #include <map>
 #include <mutex>
 #include <utility>
@@ -108,6 +109,15 @@ namespace CoreEngine
         LibraryState& state = State();
         std::lock_guard<std::mutex> lock(state.mutex);
         return state.meshes.find({ key, (std::max)(lod, 0) }) != state.meshes.end();
+    }
+
+    void CollisionMeshLibrary::Forget(const void* key)
+    {
+        LibraryState& state = State();
+        std::lock_guard<std::mutex> lock(state.mutex);
+        for (auto it = state.meshes.lower_bound({ key, INT_MIN }); it != state.meshes.end() && it->first.first == key;) {
+            it = state.meshes.erase(it);
+        }
     }
 
     void CollisionMeshLibrary::Clear()

@@ -36,7 +36,7 @@ namespace CoreEngine::Editor
             const std::wstring extension = LowerExtension(path);
             return extension == L".json" || extension == L".prefab" || extension == L".mat" ||
                 extension == L".physmat" || extension == L".waterprofile" || extension == L".animator" ||
-                extension == L".shadergraph" || extension == L".shadersubgraph";
+                extension == L".shadergraph" || extension == L".shadersubgraph" || extension == L".terrain";
         }
 
         /// @brief CSV のセルを文字列として集める

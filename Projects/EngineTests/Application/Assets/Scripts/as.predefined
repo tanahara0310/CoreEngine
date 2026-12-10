@@ -459,6 +459,7 @@ class GameObject {
 	CoreEngine::SkyBox@ get_skyBox() property;
 	CoreEngine::SpriteAnimator@ get_spriteAnimator() property;
 	CoreEngine::SpriteRenderer@ get_spriteRenderer() property;
+	CoreEngine::Terrain@ get_terrain() property;
 	CoreEngine::Text3DRenderer@ get_text3DRenderer() property;
 	CoreEngine::UIContentSizeFitter@ get_uiContentSizeFitter() property;
 	CoreEngine::UIDropdown@ get_uiDropdown() property;
@@ -1054,6 +1055,8 @@ class MeshRenderer {
 	void set_material(const string&in) property;
 	float get_boundsPadding() const property;
 	void set_boundsPadding(float) property;
+	bool get_drawOnScreen() const property;
+	void set_drawOnScreen(bool) property;
 	bool get_rayTracing() const property;
 	void set_rayTracing(bool) property;
 	int get_castShadows() const property;
@@ -1267,6 +1270,42 @@ class SpriteRenderer {
 	void ClearMaterialOverrides();
 	float GetMaterialFloat(const string&in);
 	CoreEngine::Vector4 GetMaterialVector(const string&in);
+}
+class Terrain {
+	bool get_exists() const property;
+	bool get_enabled() const property;
+	void set_enabled(bool) property;
+	CoreEngine::GameObject@ get_gameObject() const property;
+	string get_asset() const property;
+	void set_asset(const string&in) property;
+	int get_resolutionIndex() const property;
+	void set_resolutionIndex(int) property;
+	float get_spacing() const property;
+	void set_spacing(float) property;
+	float get_minHeight() const property;
+	void set_minHeight(float) property;
+	float get_heightRange() const property;
+	void set_heightRange(float) property;
+	float get_sizeMeters() const property;
+	int get_noiseType() const property;
+	void set_noiseType(int) property;
+	int get_fractalType() const property;
+	void set_fractalType(int) property;
+	float get_noiseScale() const property;
+	void set_noiseScale(float) property;
+	float get_amplitude() const property;
+	void set_amplitude(float) property;
+	float get_baseHeight() const property;
+	void set_baseHeight(float) property;
+	int get_octaves() const property;
+	void set_octaves(int) property;
+	float get_lacunarity() const property;
+	void set_lacunarity(float) property;
+	float get_gain() const property;
+	void set_gain(float) property;
+	int get_seed() const property;
+	void set_seed(int) property;
+	float GetHeight(float, float);
 }
 class Text3DRenderer {
 	bool get_exists() const property;

@@ -53,6 +53,13 @@ namespace CoreEngine
             ID3D12GraphicsCommandList* cmdList,
             SceneDepth* sceneDepth);
 
+        /// @brief 全ターゲットと深度を、クリアせずに描画先として束ねる
+        /// @param cmdList コマンドリスト
+        /// @param sceneDepth 共有するシーン深度（DSV の供給元）
+        void BindGeometryTargets(
+            ID3D12GraphicsCommandList* cmdList,
+            SceneDepth* sceneDepth);
+
         /// @brief 指定ターゲットのリソース
         ID3D12Resource* GetResource(Target target) const;
         /// @brief 指定ターゲットの RTV ハンドル

@@ -1,0 +1,39 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "TerrainProbe",
+            "parameters": {
+                "checkSeconds": 12.0,
+                "rollSeconds": 7.0,
+                "ballRadius": 2.0
+            }
+        }
+    ],
+    "id": "9b3e7d1f5a0c2846",
+    "name": "Probe",
+    "order": 7
+}
