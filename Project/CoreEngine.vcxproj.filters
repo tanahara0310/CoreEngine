@@ -904,6 +904,9 @@
     <ClCompile Include="Engine\Src\Graphics\Primitive\CubeMeshGenerator.cpp">
       <Filter>Engine\Src\Graphics\Primitive</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Primitive\NestedGridMesh.cpp">
+      <Filter>Engine\Src\Graphics\Primitive</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Primitive\PlaneMeshGenerator.cpp">
       <Filter>Engine\Src\Graphics\Primitive</Filter>
     </ClCompile>
@@ -3283,6 +3286,9 @@
       <Filter>Engine\Src\Graphics\Primitive</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Primitive\IPrimitiveMeshGenerator.h">
+      <Filter>Engine\Src\Graphics\Primitive</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Primitive\NestedGridMesh.h">
       <Filter>Engine\Src\Graphics\Primitive</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Primitive\PlaneMeshGenerator.h">
