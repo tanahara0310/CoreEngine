@@ -61,7 +61,9 @@ namespace CoreEngine
         graphics_ = &graphics;
         ID3D12Device* const device = graphics.GetDevice();
 
-        const ShaderProgram* const program = shaders.GetOrCreateGraphics(L"Terrain.VS.hlsl", L"Terrain.PS.hlsl", "Terrain");
+        // 材質の画像はヒープから番号で引く
+        const ShaderProgram* const program = shaders.GetOrCreateGraphics(
+            L"Terrain.VS.hlsl", L"Terrain.PS.hlsl", "Terrain", L"vs_6_6", L"ps_6_6");
         if (!program) {
             return false;
         }
@@ -69,6 +71,11 @@ namespace CoreEngine
         RootSignatureConfig config;
         config.SetDefaultCBVStrategy(BindingStrategy::RootDescriptor);
         config.SetDefaultSRVStrategy(BindingStrategy::DescriptorTable);
+        config.ConfigureResource("gMaterials", BindingStrategy::RootDescriptor);
+        config.ConfigureSampler("gSurfaceSampler", SamplerConfig::Anisotropic(8));
+        config.ConfigureSampler("gColorMapSampler", SamplerConfig::LinearClamp());
+        config.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT
+            | D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED);
 
         rootSignature_ = std::make_shared<RootSignatureManager>();
         const RootSignatureBuildResult rootResult = rootSignature_->Build(device, program->GetReflection(), config);
@@ -78,6 +85,10 @@ namespace CoreEngine
         }
         constantsSlot_ = rootSignature_->GetRootSlot("gTerrain");
         heightMapSlot_ = rootSignature_->GetRootSlot("gHeightMap");
+        surfaceConstantsSlot_ = rootSignature_->GetRootSlot("gTerrainSurface");
+        controlMapSlot_ = rootSignature_->GetRootSlot("gControlMap");
+        colorMapSlot_ = rootSignature_->GetRootSlot("gColorMap");
+        materialsSlot_ = rootSignature_->GetRootSlot("gMaterials");
 
         pipelineStates_ = std::make_shared<PipelineStateManager>();
         PipelineStateBuilder builder = pipelineStates_->CreateBuilder();

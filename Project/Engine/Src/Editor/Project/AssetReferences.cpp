@@ -7,6 +7,7 @@
 #include "Graphics/Asset/AssetRef.h"
 #include "Graphics/Material/ShaderMaterial.h"
 #include "Graphics/Model/Derived/ModelDerivedData.h"
+#include "Graphics/Terrain/TerrainSurface.h"
 #include "Graphics/Texture/Path/TexturePathResolver.h"
 #include "Threading/ThreadPool.h"
 #include "Utility/File/ReadFileText.h"
@@ -36,7 +37,8 @@ namespace CoreEngine::Editor
             const std::wstring extension = LowerExtension(path);
             return extension == L".json" || extension == L".prefab" || extension == L".mat" ||
                 extension == L".physmat" || extension == L".waterprofile" || extension == L".animator" ||
-                extension == L".shadergraph" || extension == L".shadersubgraph" || extension == L".terrain";
+                extension == L".shadergraph" || extension == L".shadersubgraph" || extension == L".terrain" ||
+                extension == L".terrainmat";
         }
 
         /// @brief CSV のセルを文字列として集める
@@ -370,6 +372,22 @@ namespace CoreEngine::Editor
             for (const MaterialTexture& texture : textures) {
                 mark(texture.path, texture.linear);
             }
+        }
+
+        // 地形の材質の画像（色は sRGB、法線は法線、ほかはリニア）
+        std::vector<std::filesystem::path> terrainMaterials;
+        for (const AssetInfo* material : database.GetAssetsOfType(AssetType::TerrainMaterial)) {
+            terrainMaterials.push_back(material->fullPath);
+        }
+        for (const std::filesystem::path& path : terrainMaterials) {
+            const TerrainMaterial material = TerrainMaterial::FromJson(JsonManager::ParseFile(path));
+            mark(material.albedo, false);
+            if (!material.normal.empty()) {
+                usages[MakeFileKey(resolver.ResolveAssetPath(material.normal))].Mark(TextureColorSpace::Normal);
+            }
+            mark(material.roughnessMap, true);
+            mark(material.occlusion, true);
+            mark(material.height, true);
         }
 
         // シェーダーグラフのテクスチャのプロパティの既定値

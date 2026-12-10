@@ -1,5 +1,5 @@
-// 地形の画素：内側の段が描く所を捨て、画素を高さの図の面まで動かした深度と、傾きで塗り分けた色を G バッファへ書く
-#include "TerrainCommon.hlsli"
+// 地形の画素：内側の段が描く所を捨て、画素を高さの図の面まで動かした深度と、地表の材質の色を G バッファへ書く
+#include "TerrainSurface.hlsli"
 
 struct TerrainGBufferOutput
 {
@@ -10,7 +10,7 @@ struct TerrainGBufferOutput
     float depth : SV_Depth;               // 高さの図の面の深度
 };
 
-// 仮の色（リニア）
+// 材質の枠が無いときの仮の色（リニア）
 static const float3 kGrassColor = float3(0.085f, 0.140f, 0.030f);
 static const float3 kDirtColor = float3(0.180f, 0.130f, 0.075f);
 static const float3 kRockColor = float3(0.190f, 0.170f, 0.150f);
@@ -36,18 +36,33 @@ TerrainGBufferOutput main(TerrainVertexOutput input)
     const float3 surfacePosition = ProjectOntoTerrainSurface(
         input.worldPosition, normal, 2.0f * GetTerrainLevelCell(level) + gSampleSpacing);
 
-    // 平らな所は草、傾くほど土、急な斜面は岩
-    const float flatness = normal.y;
-    float3 albedo = lerp(kDirtColor, kGrassColor, smoothstep(0.86f, 0.94f, flatness));
-    albedo = lerp(kRockColor, albedo, smoothstep(0.70f, 0.80f, flatness));
+    float3 albedo;
+    float3 shadingNormal = normal;
+    float roughness = 0.92f;
+    float occlusion = 1.0f;
+    if (gMaterialCount > 0u)
+    {
+        const TerrainSurfaceSample surface = SampleTerrainSurface(surfacePosition, normal);
+        albedo = surface.albedo;
+        shadingNormal = surface.normal;
+        roughness = surface.roughness;
+        occlusion = surface.occlusion;
+    }
+    else
+    {
+        // 平らな所は草、傾くほど土、急な斜面は岩
+        const float flatness = normal.y;
+        albedo = lerp(kDirtColor, kGrassColor, smoothstep(0.86f, 0.94f, flatness));
+        albedo = lerp(kRockColor, albedo, smoothstep(0.70f, 0.80f, flatness));
+    }
     if (gDebugMode == 1u)
     {
         albedo = kLevelColors[min(level, 7u)] * 0.5f;
     }
 
     TerrainGBufferOutput output;
-    output.albedoAO = float4(albedo, 1.0f);
-    output.normalRoughness = float4(normal * 0.5f + 0.5f, 0.92f);
+    output.albedoAO = float4(albedo, occlusion);
+    output.normalRoughness = float4(shadingNormal * 0.5f + 0.5f, roughness);
     output.emissiveMetallic = float4(0.0f, 0.0f, 0.0f, 0.0f);
     const float4 clipCurrent = mul(float4(surfacePosition, 1.0f), gViewProjection);
     const float4 clipPrev = mul(float4(surfacePosition, 1.0f), gPrevViewProjection);

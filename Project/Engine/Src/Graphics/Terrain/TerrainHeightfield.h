@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Graphics/Terrain/TerrainLayer.h"
+#include "Graphics/Terrain/TerrainSurface.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -19,6 +20,15 @@ namespace CoreEngine
         /// @brief 下から順に重ねる層
         std::vector<TerrainLayer> layers = DefaultLayers();
 
+        /// @brief 材質の枠（.terrainmat の綴り。最大 TerrainSurfaceMaps::kMaxMaterials）
+        std::vector<std::string> materials;
+
+        /// @brief 上から順に重ねる地表の規則
+        std::vector<TerrainSurfaceRule> surfaceRules;
+
+        /// @brief 凹みを測る周りの半径 [m]
+        float concavityRadius = 8.0f;
+
         /// @brief 新しい地形の層（ノイズ 1 枚）
         static std::vector<TerrainLayer> DefaultLayers();
 
@@ -30,6 +40,9 @@ namespace CoreEngine
 
         /// @brief 一辺のサンプル数・間隔と、下から layerCount 枚の層だけで決まる値
         uint64_t ComputeLayerPrefixHash(size_t layerCount) const;
+
+        /// @brief 地表の図を焼く元の、材質の枠とそのファイルの中身・規則・凹みの半径で決まる値
+        uint64_t ComputeSurfaceHash() const;
     };
 
     /// @brief 地形の高さの図（正方形・16bit の整数）
@@ -62,13 +75,15 @@ namespace CoreEngine
     {
         /// @brief 書く（あれば上書き）
         /// @param brushDelta ブラシで盛った分（空なら持たない。持つならサンプルと同じ数）
+        /// @param surface 地表の図（nullptr か無効なら持たない。持つなら高さと同じサンプル数）
         bool Write(const std::filesystem::path& path, const TerrainHeightfield& field, uint64_t settingsHash,
-                   const std::vector<float>& brushDelta = {});
+                   const std::vector<float>& brushDelta = {}, const TerrainSurfaceMaps* surface = nullptr);
 
         /// @brief 読む
         /// @param settingsHash 書いたときの設定の値
         /// @param brushDelta ブラシで盛った分（持っていなければ空にする。nullptr なら読まない）
+        /// @param surface 地表の図（持っていなければ resolution を 0 にする。nullptr なら読まない）
         bool Read(const std::filesystem::path& path, TerrainHeightfield& field, uint64_t& settingsHash,
-                  std::vector<float>* brushDelta = nullptr);
+                  std::vector<float>* brushDelta = nullptr, TerrainSurfaceMaps* surface = nullptr);
     }
 }

@@ -16,6 +16,9 @@
     <ClCompile Include="Engine\Src\Editor\Terrain\TerrainInspector.cpp">
       <Filter>Engine\Src\Editor\Terrain</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainSurfaceBaker.cpp">
+      <Filter>Engine\Src\Editor\Terrain</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.cpp">
       <Filter>Engine\Src\Graphics\Render\GBuffer</Filter>
     </ClCompile>
@@ -33,6 +36,15 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainLayer.cpp">
       <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainSurface.cpp">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainSurfaceGpu.cpp">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Texture\Runtime\CpuWritableTexture2D.cpp">
+      <Filter>Engine\Src\Graphics\Texture\Runtime</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.cpp">
       <Filter>Engine\Src\Graphics\Terrain</Filter>
@@ -2552,6 +2564,21 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainLayer.h">
       <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainSurface.h">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainSurfaceGpu.h">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Texture\Runtime\CpuWritableTexture2D.h">
+      <Filter>Engine\Src\Graphics\Texture\Runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainSurfaceBaker.h">
+      <Filter>Engine\Src\Editor\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Math\ColorSpace.h">
+      <Filter>Engine\Src\Math</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.h">
       <Filter>Engine\Src\Graphics\Terrain</Filter>

@@ -295,7 +295,7 @@ namespace CoreEngine::Editor::ScriptBinding
         {
             std::vector<AssetType> types;
             if (type.empty()) {
-                for (int value = static_cast<int>(AssetType::Texture); value <= static_cast<int>(AssetType::Terrain); ++value) {
+                for (int value = static_cast<int>(AssetType::Texture); value <= static_cast<int>(AssetType::TerrainMaterial); ++value) {
                     types.push_back(static_cast<AssetType>(value));
                 }
             } else {

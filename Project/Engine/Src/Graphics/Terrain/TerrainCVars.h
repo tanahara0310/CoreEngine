@@ -9,5 +9,11 @@ namespace CoreEngine
     {
         extern CVar<float> ProxyError;
         extern CVar<bool>  DebugLevels;
+        extern CVar<bool>  SurfacePhoto;
+        extern CVar<float> SurfaceNearDistance;
+        extern CVar<bool>  SurfaceHexTiling;
+        extern CVar<bool>  SurfaceMacro;
+        extern CVar<bool>  SurfaceCliff;
+        extern CVar<bool>  SurfaceHeightBlend;
     }
 }

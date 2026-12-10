@@ -1,0 +1,40 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Terrain",
+            "parameters": {
+                "asset": {
+                    "guid": "",
+                    "path": "Application/Assets/Terrain/Terrain_Surface.terrain"
+                }
+            }
+        }
+    ],
+    "id": "a6e2c8f4b0d19357",
+    "name": "Terrain",
+    "order": 2
+}

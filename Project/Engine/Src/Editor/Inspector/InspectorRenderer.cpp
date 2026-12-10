@@ -1062,6 +1062,18 @@ namespace CoreEngine
         }
         return true;
     }
+
+    bool InspectorRenderer::DrawAssetPathPicker(AssetType type, std::string& path)
+    {
+        Reflection::PropertyDescriptor descriptor{};
+        descriptor.assetType = type;
+        Reflection::AssetRefValue ref{ {}, path };
+        if (!DrawAssetRef(descriptor, ref, nullptr)) {
+            return false;
+        }
+        path = ref.path;
+        return true;
+    }
 }
 
 #endif // CORE_EDITOR

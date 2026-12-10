@@ -49,9 +49,12 @@ namespace CoreEngine
         /// @param vsPath    頂点シェーダーのパス（AssetDatabase が解決できるファイル名も可）
         /// @param psPath    ピクセルシェーダーのパス
         /// @param debugName ログ用の識別名
+        /// @param vsProfile 頂点シェーダーのプロファイル（キーに含まれる）
+        /// @param psProfile ピクセルシェーダーのプロファイル（キーに含まれる）
         /// @return 失敗時は nullptr
         const ShaderProgram* GetOrCreateGraphics(
-            const std::wstring& vsPath, const std::wstring& psPath, const std::string& debugName);
+            const std::wstring& vsPath, const std::wstring& psPath, const std::string& debugName,
+            const wchar_t* vsProfile = L"vs_6_0", const wchar_t* psProfile = L"ps_6_0");
 
         /// @brief CS のプログラムを取得する（無ければコンパイルして作る）
         /// @param profile シェーダープロファイル（キーに含まれる）

@@ -3804,12 +3804,12 @@ kbd {
   <p>消した物は、次に使うときに作り直されます（その画像やモデルを初めて開くときだけ、変換のぶん時間がかかります）。まだ一度も変換していないモデルは、使う画像が分からないので、そのモデルと同じフォルダ（とその下）の画像の物は残します。</p>
 
   <h2 id="export-json">JSON のバイナリ化</h2>
-  <p>シーン・プレハブ・マテリアル（<span class="path">.mat</span>）・物理の材質（<span class="path">.physmat</span>）・水面プロファイル（<span class="path">.waterprofile</span>）・アニメーター設定（<span class="path">.animator</span>）・地形（<span class="path">.terrain</span>）・<span class="path">.meta</span>・データ（<a href="#api-DataFile"><code>DataFile</code></a> の JSON）・プロジェクトの設定など、中身が JSON のファイルは、書き出すときに <strong>MessagePack</strong>（JSON と同じ中身をバイナリにした形）へ変換して、同じ名前で書きます。書き出したゲームはこれを読みます。遊ぶ人がメモ帳で開いても中身は読めず、ファイルも小さくなります。暗号ではないので、書き換えを完全に防ぐものではありません。</p>
+  <p>シーン・プレハブ・マテリアル（<span class="path">.mat</span>）・物理の材質（<span class="path">.physmat</span>）・水面プロファイル（<span class="path">.waterprofile</span>）・アニメーター設定（<span class="path">.animator</span>）・地形（<span class="path">.terrain</span>）・地形の材質（<span class="path">.terrainmat</span>）・<span class="path">.meta</span>・データ（<a href="#api-DataFile"><code>DataFile</code></a> の JSON）・プロジェクトの設定など、中身が JSON のファイルは、書き出すときに <strong>MessagePack</strong>（JSON と同じ中身をバイナリにした形）へ変換して、同じ名前で書きます。書き出したゲームはこれを読みます。遊ぶ人がメモ帳で開いても中身は読めず、ファイルも小さくなります。暗号ではないので、書き換えを完全に防ぐものではありません。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>ファイル</th><th>書き出したゲーム</th></tr></thead>
     <tbody>
-      <tr><td><span class="path">.json</span>・<span class="path">.prefab</span>・<span class="path">.mat</span>・<span class="path">.physmat</span>・<span class="path">.waterprofile</span>・<span class="path">.animator</span>・<span class="path">.terrain</span>・<span class="path">.meta</span></td><td>MessagePack に変換して書く（名前は変えない）</td></tr>
+      <tr><td><span class="path">.json</span>・<span class="path">.prefab</span>・<span class="path">.mat</span>・<span class="path">.physmat</span>・<span class="path">.waterprofile</span>・<span class="path">.animator</span>・<span class="path">.terrain</span>・<span class="path">.terrainmat</span>・<span class="path">.meta</span></td><td>MessagePack に変換して書く（名前は変えない）</td></tr>
       <tr><td><span class="path">CookManifest.json</span></td><td>テキストの JSON のまま（変換したものの一覧）</td></tr>
       <tr><td><span class="path">CookedTextureAliases.txt</span></td><td>テキストのまま（1 つにまとめた DDS の一覧）</td></tr>
       <tr><td>スクリプトの <a href="#api-SaveFile"><code>SaveFile</code></a> が書くセーブデータ</td><td>遊ぶ人の PC でテキストの JSON のまま書く</td></tr>
@@ -13453,6 +13453,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td>マテリアル（スプライト・UI 画像）</td><td><span class="path">.mat</span>（<a href="#format-material">書き方</a>）・シェーダは <span class="path">.hlsl</span></td></tr>
       <tr><td>アニメーター設定</td><td><span class="path">.animator</span>（JSON。<a href="#script-animator">アニメーター</a> の窓で作る）</td></tr>
       <tr><td>地形</td><td><span class="path">.terrain</span>（JSON）と、作った高さの <span class="path">.terraindata</span>（<a href="#api-Terrain">地形</a> のインスペクタで作る）</td></tr>
+      <tr><td>地形の材質</td><td><span class="path">.terrainmat</span>（JSON。<a href="#api-Terrain-surface">地形の地表</a> のインスペクタで作る）</td></tr>
     </tbody>
   </table>
   </div>
@@ -13525,18 +13526,21 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <h2 id="changelog-history">更新履歴</h2>
 
   <h3 id="changelog-v0-142-0">v0.142.0 <span class="dim">（2026-12-10）</span></h3>
-  <p>ノイズ・画像・浸食の層を重ねて山と谷を作り、ブラシで盛って削れる、起伏のある地面「地形」を足した版です（<a href="#api-Terrain">地形</a>）。シーンとプロジェクトの保存の形は、メッシュ描画に「画面に描く」（<code>drawOnScreen</code>。無ければ描く）が増えたほかは前の版と同じです。</p>
+  <p>ノイズ・画像・浸食の層を重ねて山と谷を作り、ブラシで盛って削れ、傾きや凹みで草・土・岩などの写真の材質を塗り分ける、起伏のある地面「地形」を足した版です（<a href="#api-Terrain">地形</a>）。シーンとプロジェクトの保存の形は、メッシュ描画に「画面に描く」（<code>drawOnScreen</code>。無ければ描く）が増えたほかは前の版と同じです。</p>
   <ul>
-    <li><strong>地形</strong>：コンポーネント「地形」（Terrain）を足しました。インスペクタで層を足して値を変えると、その場で山と谷が変わります。設定（層の並び）は <span class="path">.terrain</span>、作った高さとブラシの分は同じ名前の <span class="path">.terraindata</span>（zstd で圧縮した 2 進）に書き、書き出したゲームは読むだけです。</li>
+    <li><strong>地形</strong>：コンポーネント「地形」（Terrain）を足しました。インスペクタで層を足して値を変えると、その場で山と谷が変わります。設定（層の並び・材質の枠・規則）は <span class="path">.terrain</span>、作った高さ・ブラシの分・焼いた地表は同じ名前の <span class="path">.terraindata</span>（zstd で圧縮した 2 進）に書き、書き出したゲームは読むだけです。</li>
     <li><strong>層</strong>：ノイズ・画像（灰色の PNG）・浸食の層を下から重ねます。層ごとに混ぜ方（足す・置き換える・高い方・低い方）と効かせる範囲（全体・円・矩形。縁をぼかす）を決めます。ノイズは FastNoiseLite（MIT）で作ります。層を重ねる処理はエディタだけにあり、書き出したゲームには入りません。</li>
     <li><strong>浸食</strong>：雨粒を落として斜面を流し、土を削って運んで、流れが緩んだ所に積もらせ、谷を刻みます。CPU で並列に回し、1025 × 1025 で雨粒 100 万粒がおよそ 0.4 秒です。欄をドラッグしている間は回さず、手を離してから回します。</li>
     <li><strong>ブラシ</strong>：盛る・削る・ならす・平らにで、シーンビューを左ドラッグして形を直します。1 回のドラッグずつ Ctrl+Z で戻せます。ブラシの分は層とは別に持ち、層を作り直しても残ります。</li>
-    <li><strong>描き方</strong>：カメラの真下の細かい格子と、外へ行くほど間隔を 2 倍にした 6 本の輪で、カメラから 2km 先まで描きます。色は傾きで決めた仮の色（草・土・岩）です。地表の材質は後の版で足します。</li>
+    <li><strong>描き方</strong>：カメラの真下の細かい格子と、外へ行くほど間隔を 2 倍にした 6 本の輪で、カメラから 2km 先まで描きます。材質の枠が空の地形は、傾きで決めた仮の色（草・土・岩）で塗ります。</li>
+    <li><strong>地表</strong>：材質（<span class="path">.terrainmat</span>。色・法線・粗さ・AO・高さの画像）を 32 枠まで並べ、規則（傾き・高さ・凹みの範囲と、ノイズのまだら）で上から重ねて塗り分けます。規則は CPU で図に焼き、1025 × 1025 でおよそ 40ms です。カメラから 140m までは材質の写真で、その先は焼いた色の図で塗ります（<a href="#api-Terrain-surface">地表</a>）。</li>
+    <li><strong>写真の読み方</strong>：六角タイルで回して読んで繰り返しを崩し、6.1 倍と 29.3 倍の大きさで読んだ明暗のむらを足し、急な崖は横の 2 方向から当て、材質の境目は高さの画像で出っ張った方を先に出します。どれも CVar で切れます。六角タイルは hextile-demo の <code>hextiling.h</code>（MIT）を使います。</li>
+    <li><strong>材質を塗る</strong>：選んだ材質をシーンビューで左ドラッグで塗ります（Shift で消す）。1 回のドラッグずつ Ctrl+Z で戻せます。塗った分は規則の上に重ね、規則を変えても残ります。</li>
     <li><strong>影・水・当たり</strong>：地形を 128 マスの区画に分け、区画ごとに三角形を減らしたモデルを作ります。このモデルは画面には描かず、レイトレーシングの影と水の映り込み・屈折、メッシュの当たり判定に使います。剛体やキャラクタは地形の上に立ち、転がります。</li>
     <li><strong>メッシュ描画</strong>：「画面に描く」（<code>drawOnScreen</code>）を足しました。切ると画面には描かず、影・水面の反射と屈折・当たり判定にだけ使います。</li>
     <li><strong>水面</strong>：カメラを囲む格子の輪を、地形と共用の部品に切り出しました。水面の絵は前の版と同じです。</li>
     <li><strong>既定の床</strong>：シーンの設定の「既定の床を使う」を切ると、すぐ床を消すようにしました（前の版は次にシーンを開いたときに効きました）。地形のインスペクタにも <span class="ui">既定の床を切る</span> を出します。</li>
-    <li><strong>書き出し</strong>：<span class="path">.terrain</span> を MessagePack にして書き、シーンから指された地形の資産をたどります。</li>
+    <li><strong>書き出し</strong>：<span class="path">.terrain</span> と <span class="path">.terrainmat</span> を MessagePack にして書き、シーンから指された地形の資産と、その材質と画像をたどります。</li>
   </ul>
 
   <h3 id="changelog-v0-141-0">v0.141.0 <span class="dim">（2026-12-09）</span></h3>
@@ -20555,8 +20559,8 @@ void Update()
   {
     id: "Terrain", kind: "component", cat: "環境", display: "地形", type: "Terrain",
     accessor: "owner.terrain", title: "地形（Terrain）", brief: "層を重ねて作り、ブラシで直す起伏のある地面",
-    keywords: "地形 地面 山 谷 丘 起伏 高さ 高さの図 ハイトマップ heightmap ノイズ simplex perlin fbm 尾根 terrain 生成 手続き 広い 層 レイヤー 浸食 侵食 雨粒 erosion 画像 PNG ブラシ 盛る 削る ならす 平らに brush",
-    summary: "ノイズ・画像・浸食の層を下から重ねて山と谷を作り、ブラシで盛ったり削ったりして仕上げる、起伏のある広い地面です。インスペクタで値を変えると、その場で形が変わります。影を落とし、水に映り、剛体やキャラクタが上に立ちます。",
+    keywords: "地形 地面 山 谷 丘 起伏 高さ 高さの図 ハイトマップ heightmap ノイズ simplex perlin fbm 尾根 terrain 生成 手続き 広い 層 レイヤー 浸食 侵食 雨粒 erosion 画像 PNG ブラシ 盛る 削る ならす 平らに brush 地表 材質 マテリアル テクスチャ 写真 塗る 塗り分け 規則 傾き 凹み スプラット splat 六角 タイル 繰り返し 崖 トライプラナー triplanar terrainmat",
+    summary: "ノイズ・画像・浸食の層を下から重ねて山と谷を作り、ブラシで盛ったり削ったりして仕上げ、傾きや凹みの規則で草・土・岩などの材質を塗り分ける、起伏のある広い地面です。インスペクタで値を変えると、その場で形が変わります。影を落とし、水に映り、剛体やキャラクタが上に立ちます。",
     requires: "トランスフォーム（位置が地形の真ん中で、高さは位置の Y から。回転とスケールは使いません）",
     props: [
       ["地形の資産", "asset", "string（地形）", "なし", ".terrain ファイル。指すと、その設定と、同じ名前の .terraindata に作った高さを読みます。インスペクタの <span class=\"ui\">資産を作る</span> で今の設定から作れます。"],
@@ -20566,7 +20570,11 @@ void Update()
       ["高さの幅", "heightRange", "float", "131.07", "いちばん低い所から高い所までの幅（m）。高さは 16bit で刻むので、刻みは 幅 ÷ 65535（131m なら 2mm）。範囲の外は切ります。"],
       ["一辺の長さ", "sizeMeters", "float", "", "読み取り専用。(サンプル数 − 1) × 間隔（m）。"],
       ["層", "", "", "ノイズ 1 枚", "下から順に重ねる層の並び。<span class=\"ui\">層を足す</span> でノイズ・浸食・画像の層を足し、<span class=\"ui\">上</span>・<span class=\"ui\">下</span>・<span class=\"ui\">消す</span> で並べ替えます。チェックを外した層は重ねません。中身は <a href=\"#api-Terrain-layers\">層</a> にあります。スクリプトからは変えられません。"],
-      ["ブラシ", "", "", "", "盛る・削る・ならす・平らに。押してからシーンビューを左ドラッグで塗ります。<a href=\"#api-Terrain-brush\">ブラシ</a> を見てください。"]
+      ["ブラシ", "", "", "", "盛る・削る・ならす・平らに。押してからシーンビューを左ドラッグで塗ります。<a href=\"#api-Terrain-brush\">ブラシ</a> を見てください。"],
+      ["凹みを測る半径", "", "", "8 m", "「地表」の欄。規則の「凹み」と凹みの暗さに使う半径（m）。この半径の中の平均の高さより低い分を凹みにします。"],
+      ["材質の枠", "", "", "なし", "地表に使う材質（.terrainmat）を 32 枠まで並べます。枠 1 は規則が当たらない所の材質です。空なら傾きで決めた仮の色で塗ります。<a href=\"#api-Terrain-surface\">地表</a> を見てください。スクリプトからは変えられません。"],
+      ["規則", "", "", "なし", "どこにどの枠の材質を重ねるか。枠 1 の上に、上から順に重ねます。スクリプトからは変えられません。"],
+      ["材質を塗る", "", "", "", "選んだ材質をシーンビューで左ドラッグで塗ります。"]
     ],
     sections: [
       {
@@ -20575,7 +20583,7 @@ void Update()
         ]
       }
     ],
-    notesTitle: "層・ブラシと気をつけること",
+    notesTitle: "層・ブラシ・地表と気をつけること",
     notes: "<h3 id=\"api-Terrain-layers\">層</h3>" +
       "<p>層は下から順に、それまでの高さへ混ぜます。どの層にも次の項目があります。</p>" +
       "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
@@ -20604,7 +20612,7 @@ void Update()
       "<tr><td><strong>画像</strong></td><td>なし</td><td>PNG のパス（<span class=\"path\">Application/Assets/…</span>）。</td></tr>" +
       "<tr><td><strong>白の高さ</strong>・<strong>黒の高さ</strong></td><td>100 m・0 m</td><td>白に当たる高さ（黒からの差）と、黒に当たる高さ。</td></tr>" +
       "</tbody></table>" +
-      "<p><strong>浸食</strong>の層は、下の層までの地面へ雨粒を落とします。雨粒は斜面を下りながら土を削って運び、流れが緩んだ所や運べる量を超えた所に積もらせるので、斜面に枝分かれした谷が刻まれ、谷の出口に土がたまります。地面の色は傾きで決まるので、積もった所は草の色になります。1025 × 1025 の地形で雨粒 100 万粒がおよそ 0.4 秒です（CPU で並列に回します）。</p>" +
+      "<p><strong>浸食</strong>の層は、下の層までの地面へ雨粒を落とします。雨粒は斜面を下りながら土を削って運び、流れが緩んだ所や運べる量を超えた所に積もらせるので、斜面に枝分かれした谷が刻まれ、谷の出口に土がたまります。積もった所はなだらかで周りより低くなるので、地表の規則の「傾き」や「凹み」で草や土を塗り分けられます。1025 × 1025 の地形で雨粒 100 万粒がおよそ 0.4 秒です（CPU で並列に回します）。</p>" +
       "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
       "<tr><td><strong>雨粒の数</strong></td><td>1 粒/マス</td><td>1 マスあたりに落とす雨粒の数（0〜20）。増やすほど深く削れ、谷がはっきりします。</td></tr>" +
       "<tr><td><strong>削る半径</strong></td><td>3 マス</td><td>雨粒が周りを削る半径（1〜8）。大きいほど谷の幅が広くなります。</td></tr>" +
@@ -20625,12 +20633,49 @@ void Update()
       "<li><strong>平らに</strong>：円の中を、押し始めた点の高さへ寄せます。低い所から押せば盛った所を削り、高い所から押せば台地を作ります。</li>" +
       "</ul>" +
       "<p>1 回のドラッグずつ Ctrl+Z で戻せます。ブラシの分は層とは別に持ち、層の結果の上に足すので、層を変えても <span class=\"ui\">作り直す</span> を押しても残ります。<span class=\"ui\">盛った分を消す</span> で層だけの形に戻ります（これも Ctrl+Z で戻せます）。塗っている間は、塗った区画のモデルに影を落とさせず、手を離したときに影・当たりのモデルを作り直して資産へ書きます。</p>" +
+      "<h3 id=\"api-Terrain-surface\">地表</h3>" +
+      "<p>地表は、材質の枠に並べた材質を、規則で上から重ねて塗り分けます。まず全体を枠 1 の材質にし、規則を上から順に、条件に合う所へ重ねます。最後にブラシで塗った材質を重ねます。規則と塗った分は、変えるたびに CPU で 2 枚の図（どの 2 つの材質をどの割合で混ぜるかの図と、材質の平均の色の図）に焼き、<span class=\"path\">.terraindata</span> に入れます。1025 × 1025 でおよそ 40ms です。</p>" +
+      "<p>画面には、カメラから 140m（CVar <code>r.Terrain.Surface.NearDistance</code>）までは材質の写真で塗り、その 1/4 の幅で色の図へ移り、その先は色の図だけで塗ります。凹みは、写真でも色の図でも少し暗くします。</p>" +
+      "<p><strong>材質</strong>（<span class=\"path\">.terrainmat</span>）は、材質の枠の <span class=\"ui\">材質を作る</span> で <span class=\"path\">Application/Assets/Terrain/Materials</span> に作り、枠を開いて直します。Project の画像を欄へ落としても指せます。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>色</strong></td><td>灰色</td><td>色の画像に掛ける色。画像が無ければこの色で塗ります。</td></tr>" +
+      "<tr><td><strong>色の画像</strong></td><td>なし</td><td>地表の色の写真。繰り返して貼ります。</td></tr>" +
+      "<tr><td><strong>法線の画像</strong></td><td>なし</td><td>DirectX の向き（緑が画像の下向き）の法線の画像。</td></tr>" +
+      "<tr><td><strong>粗さの画像</strong></td><td>なし</td><td>白ほど粗い。無ければ「粗さ」の値。</td></tr>" +
+      "<tr><td><strong>AO の画像</strong></td><td>なし</td><td>白ほど明るい。黒い所を暗くします。</td></tr>" +
+      "<tr><td><strong>高さの画像</strong></td><td>なし</td><td>白ほど高い。2 つの材質の境目で、出っ張った方を先に出します。</td></tr>" +
+      "<tr><td><strong>画像の大きさ</strong></td><td>4 m</td><td>画像 1 枚が覆う長さ。</td></tr>" +
+      "<tr><td><strong>法線の強さ</strong></td><td>1</td><td>法線の画像の凹凸の強さ（0〜4）。</td></tr>" +
+      "<tr><td><strong>粗さ</strong></td><td>0.9</td><td>粗さの画像が無いときの粗さ。</td></tr>" +
+      "<tr><td><strong>高さで混ぜる幅</strong></td><td>0.2</td><td>0 で規則の混ぜ具合のまま。大きいほど、高さの画像で高い方が広く勝ちます。境目の 2 つの材質の平均で効きます。</td></tr>" +
+      "</tbody></table>" +
+      "<p><strong>規則</strong>は <span class=\"ui\">規則を足す</span> で足し、<span class=\"ui\">上</span>・<span class=\"ui\">下</span>・<span class=\"ui\">消す</span> で並べ替えます。チェックを外した規則は重ねません。範囲の条件は、チェックを入れたものだけを見て、全部に合う所に重ねます。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>名前</strong></td><td>なし</td><td>並びに出る名前。</td></tr>" +
+      "<tr><td><strong>材質</strong></td><td>枠 1</td><td>条件に合う所に重ねる材質の枠。</td></tr>" +
+      "<tr><td><strong>強さ</strong></td><td>1</td><td>条件に合う所へ重ねる割合（0〜1）。</td></tr>" +
+      "<tr><td><strong>傾き</strong></td><td>切</td><td>斜面の傾き（度）がこの範囲の所。<strong>ぼかし</strong> の幅で範囲の外へ 0 に落とします。</td></tr>" +
+      "<tr><td><strong>高さ</strong></td><td>切</td><td>オブジェクトの位置の Y からの高さ（m）がこの範囲の所。</td></tr>" +
+      "<tr><td><strong>凹み</strong></td><td>切</td><td>「凹みを測る半径」の中の平均の高さより低い分（m）がこの範囲の所。谷・くぼみは正、尾根は負です。</td></tr>" +
+      "<tr><td><strong>まだら</strong></td><td>切</td><td>ノイズの模様で、ところどころだけに重ねます。<strong>模様の大きさ</strong>（30 m）・<strong>残す割合</strong>（0.5）・<strong>縁のぼかし</strong>（0.1）・<strong>乱数の種</strong>（1）。</td></tr>" +
+      "</tbody></table>" +
+      "<p><strong>材質を塗る</strong>：<span class=\"ui\">材質を塗る</span> を押し、<strong>塗る材質</strong> で枠を選んでから、シーンビューを左ドラッグで塗ります。Shift を押している間（または <span class=\"ui\">消す</span> を押したとき）は、塗った分を消して規則の材質に戻します。<strong>半径</strong>（8 m）と <strong>ブラシの強さ</strong>（0.5。1 で 0.2 秒ほどで塗りきる）を決めます。1 回のドラッグずつ Ctrl+Z で戻せ、<span class=\"ui\">塗った分を消す</span> で規則だけの地表に戻ります（これも Ctrl+Z で戻せます）。塗った分は規則と別に持つので、規則を変えても残ります。</p>" +
+      "<p>写真の読み方は、次の CVar で 1 つずつ切れます（どれも既定で入り）。見た目を比べるときに使ってください。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>CVar</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><code>r.Terrain.Surface.Photo</code></td><td>近くを材質の写真で塗る。切ると全部を色の図で塗ります。</td></tr>" +
+      "<tr><td><code>r.Terrain.Surface.HexTiling</code></td><td>写真を六角形のタイルに分け、タイルごとに回してずらした 3 か所を混ぜて読み、同じ模様の繰り返しを崩します。</td></tr>" +
+      "<tr><td><code>r.Terrain.Surface.Macro</code></td><td>写真を 6.1 倍と 29.3 倍の大きさでも粗く読み、広い範囲の明暗のむらを足します。</td></tr>" +
+      "<tr><td><code>r.Terrain.Surface.Cliff</code></td><td>急な斜面（44° から 53° で移る）は、写真を真上ではなく横の 2 方向から当て、縦に伸びないようにします。</td></tr>" +
+      "<tr><td><code>r.Terrain.Surface.HeightBlend</code></td><td>2 つの材質の境目を、高さの画像で出っ張った方を先に出して混ぜます。</td></tr>" +
+      "<tr><td><code>r.Terrain.Surface.NearDistance</code></td><td>写真で塗る距離（m。既定 140）。</td></tr>" +
+      "</tbody></table>" +
       "<h3 id=\"api-Terrain-notes2\">気をつけること</h3>" +
       "<ul>" +
-      "<li><strong>資産</strong>：インスペクタの <span class=\"ui\">資産を作る</span> で、今の設定（層の並び）を <span class=\"path\">Assets/Terrain/名前.terrain</span> に、作った高さとブラシの分を同じ名前の <span class=\"path\">.terraindata</span> に書きます。資産を作るまでは、シーンを開くたびに高さを作り直し、書き出したゲームには地形が出ません。</li>" +
+      "<li><strong>資産</strong>：インスペクタの <span class=\"ui\">資産を作る</span> で、今の設定（層の並び・材質の枠・規則）を <span class=\"path\">Assets/Terrain/名前.terrain</span> に、作った高さ・ブラシの分・焼いた地表を同じ名前の <span class=\"path\">.terraindata</span> に書きます。資産を作るまでは、シーンを開くたびに高さを作り直し、書き出したゲームには地形が出ません。</li>" +
       "<li><strong>値を変えたとき</strong>：停止中に値を変えると、その場で高さを作り直して描きます。欄から手を離したときに、影と当たりのモデルを作り直し、資産へ書きます。再生中に変えた値は資産へ書きません。層を重ねる処理とブラシはエディタにだけあり、書き出したゲームは <span class=\"path\">.terraindata</span> を読むだけです。</li>" +
-      "<li><strong>描き方</strong>：カメラの真下を 0.5m 間隔の格子で描き、外へ間隔を 2 倍ずつにした 6 本の輪で囲みます（カメラから 2km 先まで）。地形の外は描きません。色は傾きで決めた仮の色です。CVar <code>r.Terrain.DebugLevels</code> を入れると、格子の段ごとに色を分けて描きます。</li>" +
+      "<li><strong>描き方</strong>：カメラの真下を 0.5m 間隔の格子で描き、外へ間隔を 2 倍ずつにした 6 本の輪で囲みます（カメラから 2km 先まで）。地形の外は描きません。色は <a href=\"#api-Terrain-surface\">地表</a> の材質で塗ります（材質の枠が空なら、傾きで決めた仮の色）。CVar <code>r.Terrain.DebugLevels</code> を入れると、格子の段ごとに色を分けて描きます。</li>" +
       "<li><strong>影・映り込み・当たり</strong>：地形の子に <code>TerrainChunk_x_z</code> という物を 128 マスの区画ごとに作り（シーンには保存しません）、三角形を減らしたモデルを「画面に描かない」<a href=\"#api-MeshRenderer\">メッシュ描画</a> で持ちます。レイトレーシングの影、水面の反射と屈折、メッシュの当たり判定はこのモデルを見ます。減らすときに許す形の誤差は CVar <code>r.Terrain.ProxyError</code>（既定 0.02m）。</li>" +
+      "<li><strong>水やレイトレーシングに映る地形</strong>：区画のモデルなので、地表の材質は付かず、暗い緑の 1 色で映ります。</li>" +
       "<li><strong>既定の床</strong>：エンジンが置く床と重なります。インスペクタの <span class=\"ui\">既定の床を切る</span> か、シーンの設定の「既定の床を使う」で切ってください。</li>" +
       "</ul>",
     examples: [

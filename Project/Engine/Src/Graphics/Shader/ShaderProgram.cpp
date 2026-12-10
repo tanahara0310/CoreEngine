@@ -77,18 +77,19 @@ namespace CoreEngine
     }
 
     const ShaderProgram* ShaderProgramCache::GetOrCreateGraphics(
-        const std::wstring& vsPath, const std::wstring& psPath, const std::string& debugName)
+        const std::wstring& vsPath, const std::wstring& psPath, const std::string& debugName,
+        const wchar_t* vsProfile, const wchar_t* psProfile)
     {
         assert(initialized_ && "ShaderProgramCache::Initialize() を先に呼ぶこと");
 
-        const std::wstring key = MakeKey(vsPath, psPath);
+        const std::wstring key = MakeKey(MakeKey(vsPath, psPath), MakeKey(vsProfile, psProfile));
         if (auto it = programs_.find(key); it != programs_.end()) {
             ++hitCount_;
             return it->second.get();
         }
 
-        IDxcBlob* vs = GetOrCompile(vsPath, L"vs_6_0");
-        IDxcBlob* ps = GetOrCompile(psPath, L"ps_6_0");
+        IDxcBlob* vs = GetOrCompile(vsPath, vsProfile);
+        IDxcBlob* ps = GetOrCompile(psPath, psProfile);
         if (!vs || !ps) {
             Logger::GetInstance().Logf(LogLevel::Error, LogCategory::Shader,
                 "シェーダーのコンパイルに失敗しました: name={} (vs={}, ps={})",

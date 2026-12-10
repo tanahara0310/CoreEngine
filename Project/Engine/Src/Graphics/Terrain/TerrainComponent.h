@@ -4,9 +4,9 @@
 #include "GameObject/ObjectId.h"
 #include "Graphics/Asset/AssetRef.h"
 #include "Graphics/Render/GBuffer/GBufferDrawers.h"
-#include "Graphics/RHI/Descriptor/UniqueDescriptor.h"
-#include "Graphics/RHI/Resource/GpuResource.h"
 #include "Graphics/Terrain/TerrainHeightfield.h"
+#include "Graphics/Terrain/TerrainSurfaceGpu.h"
+#include "Graphics/Texture/Runtime/CpuWritableTexture2D.h"
 #include "Math/Matrix/Matrix4x4.h"
 #include "Math/Vector/Vector3.h"
 #include "Reflection/Reflect.h"
@@ -98,6 +98,18 @@ namespace CoreEngine
 
         /// @brief 保存形の層の並びを読み、起きていれば高さを作り直す
         void LoadLayersFromJson(const json& parameters);
+
+        /// @brief 地表の設定（材質の枠・規則・凹みの半径）を保存形で書き足す
+        void SaveSurfaceToJson(json& parameters) const;
+
+        /// @brief 保存形の地表の設定を読み、起きていれば地表の図を焼き直す
+        void LoadSurfaceFromJson(const json& parameters);
+
+        /// @brief 読み込んだ材質（材質の枠と同じ並び）
+        const std::vector<TerrainMaterial>& GetSurfaceMaterials() const { return surfaceGpu_.GetMaterials(); }
+
+        /// @brief 地表の図
+        const TerrainSurfaceMaps& GetSurfaceMaps() const { return surface_; }
         const AssetRef<TerrainAsset>& GetAsset() const { return asset_; }
 
         /// @brief 資産を指し、その設定と高さを読み込む
@@ -108,7 +120,7 @@ namespace CoreEngine
         bool CreateAsset(const std::string& assetPath);
 
         /// @brief 変えた設定を、区画のモデルと資産へまだ移していないか
-        bool HasPendingEdits() const { return pendingEdits_; }
+        bool HasPendingEdits() const { return pendingEdits_ || surfacePending_; }
 
         /// @brief 変えた設定を区画のモデルと資産へ移す
         void CommitEdits();
@@ -154,6 +166,14 @@ namespace CoreEngine
             std::vector<float> values;
         };
 
+        /// @brief 塗った材質の矩形の写し
+        struct PaintPatch
+        {
+            uint32_t resolution = 0;
+            SampleRect rect;
+            std::vector<uint16_t> values;
+        };
+
 #ifdef CORE_EDITOR
         /// @brief 層の並び（変えたら OnLayersEdited を呼ぶ）
         std::vector<TerrainLayer>& EditLayers() { return settings_.layers; }
@@ -190,6 +210,48 @@ namespace CoreEngine
 
         /// @brief 地形の全部の矩形
         SampleRect GetWholeRect() const;
+
+        /// @brief 材質の枠（変えたら OnSurfaceEdited(…, true) を呼ぶ）
+        std::vector<std::string>& EditSurfaceMaterials() { return settings_.materials; }
+
+        /// @brief 地表の規則（変えたら OnSurfaceEdited を呼ぶ）
+        std::vector<TerrainSurfaceRule>& EditSurfaceRules() { return settings_.surfaceRules; }
+
+        /// @brief 凹みを測る半径 [m]（変えたら OnSurfaceEdited を呼ぶ）
+        float& EditConcavityRadius() { return settings_.concavityRadius; }
+
+        /// @brief 地表の設定を変えた後に地表の図を焼き直す
+        /// @param interactive 欄を動かしている途中なら true（資産へは手を離してから書く）
+        /// @param reloadMaterials 材質の枠を変えたら true（材質のファイルと画像を読み直す）
+        void OnSurfaceEdited(bool interactive, bool reloadMaterials);
+
+        /// @brief 材質の中身を変えて地表の図を焼き直す（材質のファイルと資産へは、interactive でなくなってから書く）
+        void SetSurfaceMaterial(size_t index, const TerrainMaterial& material, bool interactive);
+
+        /// @brief 材質を塗った所があるか
+        bool HasSurfacePaint() const;
+
+        /// @brief 材質を塗り始める
+        void BeginPaintStroke();
+
+        /// @brief 材質を 1 回塗る
+        /// @param material 材質の枠の番号（TerrainSurfaceMaps::kMaxMaterials 以上なら塗った分を消す）
+        /// @param worldCenter 当てる中心（世界の位置）
+        /// @param strength 強さ（0〜1。1 で 0.2 秒ほどで塗りきる）
+        void ApplyPaint(uint32_t material, const Vector3& worldCenter, float radius, float strength, float deltaSeconds);
+
+        /// @brief 材質を塗り終え、資産を書き直す
+        /// @return 塗り始めの写し（何も変えていなければ rect が無効）
+        PaintPatch EndPaintStroke();
+
+        /// @brief 材質を塗っている途中か
+        bool IsPaintStroking() const { return painting_; }
+
+        /// @brief 塗った材質のうち rect の写し
+        PaintPatch CapturePaintPatch(const SampleRect& rect) const;
+
+        /// @brief 写しを戻し、地表の図と資産を書き直す
+        void RestorePaintPatch(const PaintPatch& patch);
 #endif
 
     private:
@@ -214,8 +276,24 @@ namespace CoreEngine
         /// @brief サンプルの矩形にかかる区画の範囲（矩形が無効なら全部）。区画の境のサンプルは両隣の区画が使う
         ChunkRange GetChunkRange(const SampleRect& rect) const;
 
-        /// @brief 保存形の層の並びを読む（無ければ変えない）
+        /// @brief 保存形の層の並びと地表の設定を読む（無ければ変えない）
         void ReadLayers(const json& parameters);
+
+        /// @brief 保存形の地表の設定を読む（無いキーは変えない）
+        void ReadSurface(const json& parameters);
+
+        /// @brief 資産から設定・高さ・地表を読み込み、GPU と区画のモデルへ移す
+        void LoadFromAsset();
+
+        /// @brief 材質のファイルと画像を読み込む
+        void LoadSurfaceMaterials();
+
+        /// @brief 地表の図が今の高さと設定に合わなければ、焼き直す（エディタ）か材質 0 だけの図にする
+        /// @return 図を変えたら true
+        bool EnsureSurface();
+
+        /// @brief 地表の図の矩形を GPU へ写す（矩形が無効なら全部）
+        void UploadSurface(const SampleRect& rect = {});
 
         void LoadSettingsFromAsset();
         bool LoadOrGenerateHeights();
@@ -230,6 +308,12 @@ namespace CoreEngine
 #ifdef CORE_EDITOR
         /// @brief 範囲の区画のモデルに影を落とさせるか切り替える
         void SetChunkShadows(const ChunkRange& range, bool cast);
+
+        /// @brief 地表の図の矩形を焼く（矩形が無効なら全部）
+        void BakeSurface(const SampleRect& rect = {});
+
+        /// @brief 高さを変えた矩形から、地表の図を焼き直す矩形（凹みを測る半径の分を広げる）
+        SampleRect ExpandSurfaceRect(const SampleRect& rect) const;
 #endif
         std::string GetDataPath() const;
 
@@ -240,9 +324,9 @@ namespace CoreEngine
         GraphicsCore* graphics_ = nullptr;
         ModelManager* modelManager_ = nullptr;
         std::shared_ptr<TerrainRenderPipeline> pipeline_;
-        GpuResource heightMap_;
-        UniqueDescriptor heightMapSrv_;
-        uint32_t heightMapResolution_ = 0;
+        CpuWritableTexture2D heightMap_;
+        TerrainSurfaceMaps surface_;
+        TerrainSurfaceGpu surfaceGpu_;
 
         std::vector<Chunk> chunks_;
         uint32_t chunkTriangleCount_ = 0;
@@ -255,6 +339,7 @@ namespace CoreEngine
         bool awake_ = false;
         bool registered_ = false;
         bool pendingEdits_ = false;
+        bool surfacePending_ = false;
 
 #ifdef CORE_EDITOR
         /// @brief 層を重ねた高さ [m]（ブラシで盛った分を足す前）
@@ -268,6 +353,17 @@ namespace CoreEngine
         std::vector<float> strokeStartDelta_;
         SampleRect strokeRect_;
         std::shared_ptr<TerrainHeightfield> strokeField_;
+
+        /// @brief 材質の色の画像の平均（リニア。材質の枠と同じ並び）
+        std::vector<Vector3> materialImageAverages_;
+        /// @brief 中身を変えてまだファイルへ書いていない材質（材質の枠と同じ並び）
+        std::vector<bool> materialsDirty_;
+        /// @brief .terraindata を書き直すべきか（読み込んだときに高さか地表を作り直した）
+        bool dataFileStale_ = false;
+
+        bool painting_ = false;
+        std::vector<uint16_t> paintStart_;
+        SampleRect paintRect_;
 #endif
     };
 }

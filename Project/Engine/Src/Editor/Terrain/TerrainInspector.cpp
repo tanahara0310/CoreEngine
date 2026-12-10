@@ -42,6 +42,12 @@ namespace CoreEngine::Editor::TerrainInspector
         constexpr const char* kGroundLabel = "既定の床を切る";
         constexpr const char* kAddLayerLabel = "層を足す";
         constexpr const char* kClearBrushLabel = "盛った分を消す";
+        constexpr const char* kMaterialFolder = "Application/Assets/Terrain/Materials";
+        constexpr const char* kAddSlotLabel = "枠を足す";
+        constexpr const char* kCreateMaterialLabel = "材質を作る";
+        constexpr const char* kAddRuleLabel = "規則を足す";
+        constexpr const char* kPaintLabel = "材質を塗る";
+        constexpr const char* kClearPaintLabel = "塗った分を消す";
 
         /// @brief ブラシの名前（TerrainBrushTool の None を除いた並び）
         constexpr const char* kBrushNames[] = { "盛る", "削る", "ならす", "平らに" };
@@ -316,6 +322,13 @@ namespace CoreEngine::Editor::TerrainInspector
         public:
             TerrainBrush brush;
 
+            /// @brief 材質を塗るブラシを選んでいるか（高さのブラシとはどちらか片方）
+            bool paintSelected = false;
+            int32_t paintMaterial = 0;
+            bool paintErase = false;
+            float paintRadius = 8.0f;
+            float paintStrength = 0.5f;
+
             static BrushTool& Get()
             {
                 static BrushTool tool;
@@ -340,7 +353,8 @@ namespace CoreEngine::Editor::TerrainInspector
                 } else if (context.selected && !context.selected->IsMarkedForDestroy()) {
                     terrain = context.selected->GetComponent<TerrainComponent>();
                 }
-                if (!terrain || brush.tool == TerrainBrushTool::None || !context.camera || context.size.x <= 0.0f
+                const bool selected = paintSelected || brush.tool != TerrainBrushTool::None;
+                if (!terrain || !selected || !context.camera || context.size.x <= 0.0f
                     || context.size.y <= 0.0f) {
                     if (terrain && stroking_) {
                         EndStroke(*terrain);
@@ -358,7 +372,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 const bool onTerrain = (context.hovered || stroking_) && terrain->Raycast(ray.origin, ray.direction, 100000.0f, hit);
 
                 if (onTerrain) {
-                    DrawCircle(*terrain, hit);
+                    DrawCircle(*terrain, hit, paintSelected ? paintRadius : brush.radius);
                     SceneViewTools::Get().RequestMouse();
                 }
 
@@ -373,8 +387,14 @@ namespace CoreEngine::Editor::TerrainInspector
 
                 if (!stroking_ && onTerrain && context.hovered && !io.KeyAlt && !Gizmo::IsOver() && !Gizmo::IsUsing()
                     && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                    terrain->BeginBrushStroke();
-                    stroking_ = terrain->IsBrushStroking();
+                    strokeIsPaint_ = paintSelected;
+                    if (strokeIsPaint_) {
+                        terrain->BeginPaintStroke();
+                        stroking_ = terrain->IsPaintStroking();
+                    } else {
+                        terrain->BeginBrushStroke();
+                        stroking_ = terrain->IsBrushStroking();
+                    }
                     strokingObject_ = terrain->GetOwner()->GetObjectId();
                     flattenHeight_ = hit.y;
                 }
@@ -382,7 +402,11 @@ namespace CoreEngine::Editor::TerrainInspector
                     return;
                 }
                 if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                    if (onTerrain) {
+                    if (onTerrain && strokeIsPaint_) {
+                        const bool erase = paintErase || io.KeyShift;
+                        terrain->ApplyPaint(erase ? TerrainSurfaceMaps::kMaxMaterials : static_cast<uint32_t>((std::max)(paintMaterial, 0)),
+                            hit, paintRadius, paintStrength, io.DeltaTime);
+                    } else if (onTerrain) {
                         applied.targetHeight = flattenHeight_;
                         terrain->ApplyBrush(applied, hit, io.DeltaTime);
                     }
@@ -394,6 +418,13 @@ namespace CoreEngine::Editor::TerrainInspector
             void EndStroke(TerrainComponent& terrain)
             {
                 stroking_ = false;
+                if (strokeIsPaint_) {
+                    TerrainComponent::PaintPatch before = terrain.EndPaintStroke();
+                    if (before.rect.valid) {
+                        PushPaintUndo(terrain, std::move(before), "地形に材質を塗る");
+                    }
+                    return;
+                }
                 TerrainComponent::BrushPatch before = terrain.EndBrushStroke();
                 if (!before.rect.valid) {
                     return;
@@ -401,14 +432,14 @@ namespace CoreEngine::Editor::TerrainInspector
                 PushBrushUndo(terrain, std::move(before), std::string("地形を") + kBrushNames[static_cast<int>(brush.tool) - 1]);
             }
 
-            void DrawCircle(const TerrainComponent& terrain, const Vector3& center) const
+            void DrawCircle(const TerrainComponent& terrain, const Vector3& center, float radius) const
             {
                 constexpr int kSegments = 64;
                 Vector3 points[kSegments];
                 for (int i = 0; i < kSegments; ++i) {
                     const float angle = static_cast<float>(i) * (6.2831853f / kSegments);
-                    const float x = center.x + std::cos(angle) * brush.radius;
-                    const float z = center.z + std::sin(angle) * brush.radius;
+                    const float x = center.x + std::cos(angle) * radius;
+                    const float z = center.z + std::sin(angle) * radius;
                     points[i] = Vector3{ x, terrain.GetHeight(x, z) + 0.05f, z };
                 }
                 SceneOverlay::Polyline(points, kSegments, true, IM_COL32(255, 236, 160, 230), 2.0f);
@@ -419,6 +450,7 @@ namespace CoreEngine::Editor::TerrainInspector
             ObjectId strokingObject_{};
             float flattenHeight_ = 0.0f;
             bool stroking_ = false;
+            bool strokeIsPaint_ = false;
 
         public:
             /// @brief 盛った分の矩形を戻す Undo を積む（変えた後の分は最初に戻すときに控える）
@@ -429,6 +461,16 @@ namespace CoreEngine::Editor::TerrainInspector
                     std::move(label), terrain, std::move(before),
                     [rect](TerrainComponent& target) { return target.CaptureBrushPatch(rect); },
                     [](TerrainComponent& target, const TerrainComponent::BrushPatch& patch) { target.RestoreBrushPatch(patch); }));
+            }
+
+            /// @brief 塗った材質の矩形を戻す Undo を積む
+            static void PushPaintUndo(const TerrainComponent& terrain, TerrainComponent::PaintPatch before, std::string label)
+            {
+                const TerrainComponent::SampleRect rect = before.rect;
+                EditorCommandStack::Get().Push(std::make_unique<ComponentStateCommand<TerrainComponent, TerrainComponent::PaintPatch>>(
+                    std::move(label), terrain, std::move(before),
+                    [rect](TerrainComponent& target) { return target.CapturePaintPatch(rect); },
+                    [](TerrainComponent& target, const TerrainComponent::PaintPatch& patch) { target.RestorePaintPatch(patch); }));
             }
         };
 
@@ -446,6 +488,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 const auto kind = static_cast<TerrainBrushTool>(i + 1);
                 if (UI::Bar::Button(kBrushNames[i], brush.tool == kind, kBrushTips[i])) {
                     brush.tool = brush.tool == kind ? TerrainBrushTool::None : kind;
+                    tool.paintSelected = false;
                 }
             }
             DragFloatRow("半径", brush.radius, 0.1f, 0.5f, 1000.0f, "%.1f m");
@@ -466,6 +509,369 @@ namespace CoreEngine::Editor::TerrainInspector
                     BrushTool::PushBrushUndo(terrain, std::move(before), "地形の盛った分を消す");
                     changed = true;
                 }
+            }
+            return changed;
+        }
+
+        // ===== 地表 =====
+
+        /// @brief `…/名前.拡張子` の名前
+        std::string FileStem(const std::string& path)
+        {
+            const size_t slash = path.find_last_of("/\\");
+            std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+            if (const size_t dot = name.find_last_of('.'); dot != std::string::npos && dot > 0) {
+                name.resize(dot);
+            }
+            return name;
+        }
+
+        /// @brief 材質の枠の表示名
+        std::string SlotName(const std::vector<std::string>& slots, int32_t index)
+        {
+            if (index < 0 || index >= static_cast<int32_t>(slots.size())) {
+                return "（なし）";
+            }
+            const std::string& path = slots[static_cast<size_t>(index)];
+            return std::format("{}. {}", index + 1, path.empty() ? std::string("（空き）") : FileStem(path));
+        }
+
+        /// @brief 材質の枠を選ぶ欄
+        bool SlotCombo(const char* id, const std::vector<std::string>& slots, int32_t& index)
+        {
+            bool changed = false;
+            if (ImGui::BeginCombo(id, SlotName(slots, index).c_str())) {
+                for (int32_t i = 0; i < static_cast<int32_t>(slots.size()); ++i) {
+                    if (ImGui::Selectable(SlotName(slots, i).c_str(), i == index)) {
+                        index = i;
+                        changed = true;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            return changed;
+        }
+
+        bool TextureRow(const char* label, std::string& path, const char* tooltip)
+        {
+            ImGui::PushID(label);
+            Row(label, tooltip);
+            const bool changed = InspectorRenderer::DrawAssetPathPicker(AssetType::Texture, path);
+            ImGui::PopID();
+            return changed;
+        }
+
+        bool DrawMaterialBody(TerrainMaterial& m)
+        {
+            bool changed = false;
+            ImGui::PushID("material");
+            Row("色", "画像に掛ける色（画像が無ければこの色で塗る）");
+            changed |= ImGui::ColorEdit3("##color", &m.color.x);
+            changed |= TextureRow("色の画像", m.albedo, "地表の色の写真（繰り返して貼る）");
+            changed |= TextureRow("法線の画像", m.normal, "DirectX の向き（緑が画像の下向き）の法線の画像");
+            changed |= TextureRow("粗さの画像", m.roughnessMap, "白ほど粗い（無ければ下の「粗さ」）");
+            changed |= TextureRow("AO の画像", m.occlusion, "白ほど明るい。黒い所を暗くする");
+            changed |= TextureRow("高さの画像", m.height, "白ほど高い。2 つの材質の境目で、高い方を勝たせる");
+            changed |= DragFloatRow("画像の大きさ", m.tileSize, 0.05f, 0.05f, 1000.0f, "%.2f m", "画像 1 枚が覆う長さ");
+            changed |= DragFloatRow("法線の強さ", m.normalStrength, 0.01f, 0.0f, 4.0f, "%.2f");
+            changed |= DragFloatRow("粗さ", m.roughness, 0.01f, 0.0f, 1.0f, "%.2f", "粗さの画像が無いときの粗さ");
+            changed |= DragFloatRow("高さで混ぜる幅", m.heightBlend, 0.01f, 0.0f, 1.0f, "%.2f",
+                "0 で混ぜ具合のまま。大きいほど高い方が広く勝つ");
+            ImGui::PopID();
+            return changed;
+        }
+
+        /// @brief 新しい材質のファイルを作り、枠に足す
+        bool CreateMaterial(TerrainComponent& terrain)
+        {
+            std::string path;
+            for (int n = 1;; ++n) {
+                path = std::format("{}/TerrainMaterial_{}.terrainmat", kMaterialFolder, n);
+                if (!JsonManager::GetInstance().FileExists(path)) {
+                    break;
+                }
+            }
+            if (!TerrainMaterial{}.Save(path)) {
+                return false;
+            }
+            AssetDatabase::GetInstance().ImportAsset(ProjectPaths::Resolve(path));
+            terrain.EditSurfaceMaterials().push_back(path);
+            terrain.OnSurfaceEdited(false, true);
+            return true;
+        }
+
+        bool DrawMaterialSlots(TerrainComponent& terrain)
+        {
+            std::vector<std::string>& slots = terrain.EditSurfaceMaterials();
+            const std::vector<TerrainMaterial>& materials = terrain.GetSurfaceMaterials();
+            bool changed = false;
+            bool slotsChanged = false;
+            bool removeLast = false;
+            const float removeWidth = ImGui::CalcTextSize("消す").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+            for (int32_t i = 0; i < static_cast<int32_t>(slots.size()); ++i) {
+                ImGui::PushID(i);
+                const bool open = ImGui::TreeNodeEx("##slot", ImGuiTreeNodeFlags_AllowOverlap, "%s%s",
+                    SlotName(slots, i).c_str(), i == 0 ? "（規則が無い所）" : "");
+                // 枠の番号は規則と塗った分が指すので、消せるのは最後の枠だけ
+                if (i == static_cast<int32_t>(slots.size()) - 1) {
+                    ImGui::SameLine();
+                    InspectorLayout::AlignToRight(removeWidth);
+                    if (ImGui::SmallButton("消す")) {
+                        removeLast = true;
+                    }
+                }
+                if (open) {
+                    ImGui::PushID("pick");
+                    Row("材質", "この枠で使う .terrainmat（Project から選ぶ）");
+                    slotsChanged |= InspectorRenderer::DrawAssetPathPicker(AssetType::TerrainMaterial, slots[static_cast<size_t>(i)]);
+                    ImGui::PopID();
+                    if (!slotsChanged && !slots[static_cast<size_t>(i)].empty() && static_cast<size_t>(i) < materials.size()) {
+                        TerrainMaterial edited = materials[static_cast<size_t>(i)];
+                        if (DrawMaterialBody(edited)) {
+                            terrain.SetSurfaceMaterial(static_cast<size_t>(i), edited, ImGui::IsAnyItemActive());
+                            changed = true;
+                        }
+                    }
+                    ImGui::TreePop();
+                }
+                ImGui::PopID();
+            }
+            if (removeLast && !slots.empty()) {
+                slots.pop_back();
+                slotsChanged = true;
+            }
+
+            const float buttonsWidth = UI::Bar::ButtonWidth(kAddSlotLabel) + UI::Bar::ButtonWidth(kCreateMaterialLabel)
+                + ImGui::GetStyle().ItemSpacing.x;
+            InspectorLayout::AlignToRight(buttonsWidth);
+            ImGui::BeginDisabled(slots.size() >= TerrainSurfaceMaps::kMaxMaterials);
+            if (UI::Bar::Button(kAddSlotLabel, false, "空きの枠を足す（材質は欄で選ぶ）")) {
+                slots.emplace_back();
+                slotsChanged = true;
+            }
+            ImGui::SameLine();
+            if (UI::Bar::Button(kCreateMaterialLabel, false, "Assets/Terrain/Materials に新しい .terrainmat を作り、枠に足す")) {
+                changed = CreateMaterial(terrain) || changed;
+            }
+            ImGui::EndDisabled();
+
+            if (slotsChanged) {
+                terrain.OnSurfaceEdited(false, true);
+            }
+            return changed || slotsChanged;
+        }
+
+        /// @brief 規則の条件 1 つの欄（使うか・範囲・ぼかし）
+        bool RangeRows(const char* label, TerrainSurfaceRange& range, float speed, float min, float max, const char* format,
+                       const char* tooltip)
+        {
+            bool changed = false;
+            ImGui::PushID(label);
+            Row(label, tooltip);
+            changed |= ImGui::Checkbox("##enabled", &range.enabled);
+            ImGui::SameLine();
+            ImGui::BeginDisabled(!range.enabled);
+            float values[2] = { range.min, range.max };
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ImGui::DragFloat2("##range", values, speed, min, max, format, ImGuiSliderFlags_AlwaysClamp)) {
+                range.min = values[0];
+                range.max = (std::max)(values[0], values[1]);
+                changed = true;
+            }
+            ImGui::EndDisabled();
+            if (range.enabled) {
+                changed |= DragFloatRow("ぼかし", range.feather, speed, 0.0f, max - min, format, "範囲の外へ、この幅で 0 へ落とす");
+            }
+            ImGui::PopID();
+            return changed;
+        }
+
+        bool DrawRuleBody(const std::vector<std::string>& slots, TerrainSurfaceRule& rule)
+        {
+            bool changed = false;
+            ImGui::PushID("name");
+            Row("名前");
+            changed |= UI::InputStringWithHint("##value", "（名前なし）", rule.name);
+            ImGui::PopID();
+            ImGui::PushID("material");
+            Row("材質", "条件に合う所に重ねる材質の枠");
+            changed |= SlotCombo("##value", slots, rule.material);
+            ImGui::PopID();
+            changed |= DragFloatRow("強さ", rule.strength, 0.01f, 0.0f, 1.0f, "%.2f", "条件に合う所へ重ねる割合");
+            changed |= RangeRows("傾き", rule.slope, 0.2f, 0.0f, 90.0f, "%.1f°", "斜面の傾き [度] がこの範囲の所");
+            changed |= RangeRows("高さ", rule.height, 0.2f, -4000.0f, 4000.0f, "%.1f m", "オブジェクトの位置の Y からの高さがこの範囲の所");
+            changed |= RangeRows("凹み", rule.concavity, 0.05f, -100.0f, 100.0f, "%.2f m",
+                "周りの平均より低い分 [m] がこの範囲の所（谷・くぼみは正、尾根は負）");
+            ImGui::PushID("noise");
+            Row("まだら", "ノイズの模様で、ところどころだけに重ねる");
+            changed |= ImGui::Checkbox("##value", &rule.noise);
+            ImGui::PopID();
+            if (rule.noise) {
+                changed |= DragFloatRow("模様の大きさ", rule.noiseScale, 0.1f, 0.5f, 10000.0f, "%.1f m");
+                changed |= DragFloatRow("残す割合", rule.noiseCoverage, 0.005f, 0.0f, 1.0f, "%.3f", "模様のうち重ねる所の割合");
+                changed |= DragFloatRow("縁のぼかし", rule.noiseFeather, 0.005f, 0.0f, 1.0f, "%.3f");
+                changed |= DragIntRow("乱数の種", rule.noiseSeed, 1.0f, INT32_MIN, INT32_MAX);
+            }
+            return changed;
+        }
+
+        bool DrawRules(TerrainComponent& terrain)
+        {
+            const std::vector<std::string>& slots = terrain.EditSurfaceMaterials();
+            std::vector<TerrainSurfaceRule>& rules = terrain.EditSurfaceRules();
+            bool changed = false;
+            int removeAt = -1;
+            int moveUp = -1;
+            int moveDown = -1;
+            const float buttonsWidth = ImGui::CalcTextSize("上下消す").x + ImGui::GetStyle().FramePadding.x * 6.0f
+                + ImGui::GetStyle().ItemSpacing.x * 2.0f;
+            for (int i = 0; i < static_cast<int>(rules.size()); ++i) {
+                TerrainSurfaceRule& rule = rules[static_cast<size_t>(i)];
+                ImGui::PushID(i);
+                changed |= ImGui::Checkbox("##enabled", &rule.enabled);
+                if (ImGui::IsItemHovered()) {
+                    ImGui::SetTooltip("外すと、この規則を重ねない");
+                }
+                ImGui::SameLine();
+                const std::string material = SlotName(slots, rule.material);
+                const bool open = ImGui::TreeNodeEx("##rule", ImGuiTreeNodeFlags_AllowOverlap, "%d. %s（%s）", i + 1,
+                    rule.name.empty() ? "規則" : rule.name.c_str(), material.c_str());
+                ImGui::SameLine();
+                InspectorLayout::AlignToRight(buttonsWidth);
+                ImGui::BeginDisabled(i == 0);
+                if (ImGui::SmallButton("上")) {
+                    moveUp = i;
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                ImGui::BeginDisabled(i == static_cast<int>(rules.size()) - 1);
+                if (ImGui::SmallButton("下")) {
+                    moveDown = i;
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::SmallButton("消す")) {
+                    removeAt = i;
+                }
+                if (open) {
+                    changed |= DrawRuleBody(slots, rule);
+                    ImGui::TreePop();
+                }
+                ImGui::PopID();
+            }
+            if (moveUp > 0) {
+                std::swap(rules[static_cast<size_t>(moveUp)], rules[static_cast<size_t>(moveUp) - 1]);
+                changed = true;
+            } else if (moveDown >= 0) {
+                std::swap(rules[static_cast<size_t>(moveDown)], rules[static_cast<size_t>(moveDown) + 1]);
+                changed = true;
+            } else if (removeAt >= 0) {
+                rules.erase(rules.begin() + removeAt);
+                changed = true;
+            }
+
+            InspectorLayout::AlignToRight(UI::Bar::ButtonWidth(kAddRuleLabel));
+            if (UI::Bar::Button(kAddRuleLabel, false, "いちばん下に規則を足す（急な斜面に枠 2 の材質）")) {
+                TerrainSurfaceRule rule;
+                rule.material = (std::min)(1, (std::max)(static_cast<int32_t>(slots.size()) - 1, 0));
+                rule.slope.enabled = true;
+                rules.push_back(rule);
+                changed = true;
+            }
+            return changed;
+        }
+
+        bool DrawPaint(TerrainComponent& terrain)
+        {
+            BrushTool& tool = BrushTool::Get();
+            tool.EnsureRegistered();
+            const std::vector<std::string>& slots = terrain.EditSurfaceMaterials();
+            Row("ブラシ", "選んでシーンビューを左ドラッグすると、材質を塗る。もう一度押すと外す");
+            if (UI::Bar::Button(kPaintLabel, tool.paintSelected, "規則で決まった材質の上から、選んだ材質を塗る（Shift で塗った分を消す）")) {
+                tool.paintSelected = !tool.paintSelected;
+                if (tool.paintSelected) {
+                    tool.brush.tool = TerrainBrushTool::None;
+                }
+            }
+            ImGui::SameLine();
+            ImGui::Checkbox("消す", &tool.paintErase);
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("塗った分を消すブラシにする（規則で決まった材質に戻る）");
+            }
+            ImGui::PushID("paintMaterial");
+            Row("塗る材質");
+            SlotCombo("##value", slots, tool.paintMaterial);
+            ImGui::PopID();
+            ImGui::PushID("paint");
+            DragFloatRow("半径", tool.paintRadius, 0.1f, 0.5f, 1000.0f, "%.1f m");
+            DragFloatRow("ブラシの強さ", tool.paintStrength, 0.005f, 0.0f, 1.0f, "%.3f", "1 で 0.2 秒ほどで塗りきる");
+            ImGui::PopID();
+            if (tool.paintSelected) {
+                InspectorLayout::Hint("シーンビューで左ドラッグで塗る（Shift を押している間は消す）。1 回のドラッグを Ctrl+Z で戻せる。");
+            }
+
+            bool changed = false;
+            if (terrain.HasSurfacePaint()) {
+                InspectorLayout::AlignToRight(UI::Bar::ButtonWidth(kClearPaintLabel));
+                if (UI::Bar::Button(kClearPaintLabel, false, "塗った材質を全部消し、規則だけの地表へ戻す")) {
+                    const TerrainComponent::SampleRect rect = terrain.GetWholeRect();
+                    TerrainComponent::PaintPatch before = terrain.CapturePaintPatch(rect);
+                    TerrainComponent::PaintPatch cleared{ before.resolution, rect, std::vector<uint16_t>(before.values.size(), 0) };
+                    terrain.RestorePaintPatch(cleared);
+                    BrushTool::PushPaintUndo(terrain, std::move(before), "地形の塗った材質を消す");
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        /// @brief 地表の設定と材質の中身を、Undo の状態として書き出す
+        void SaveSurfaceState(const TerrainComponent& terrain, json& state)
+        {
+            terrain.SaveSurfaceToJson(state);
+            json data = json::array();
+            for (const TerrainMaterial& material : terrain.GetSurfaceMaterials()) {
+                data.push_back(material.ToJson());
+            }
+            state["materialData"] = std::move(data);
+        }
+
+        /// @brief Undo の状態へ戻す（材質のファイルを書き戻してから読み直す）
+        void LoadSurfaceState(TerrainComponent& terrain, const json& state)
+        {
+            const auto paths = state.find("materials");
+            const auto data = state.find("materialData");
+            if (paths != state.end() && paths->is_array() && data != state.end() && data->is_array()) {
+                for (size_t i = 0; i < paths->size() && i < data->size(); ++i) {
+                    const json& path = (*paths)[i];
+                    if (!path.is_string() || path.get<std::string>().empty()) {
+                        continue;
+                    }
+                    const TerrainMaterial material = TerrainMaterial::FromJson((*data)[i]);
+                    TerrainMaterial current;
+                    if (!TerrainMaterial::Load(path.get<std::string>(), current) || current.ToJson() != material.ToJson()) {
+                        material.Save(path.get<std::string>());
+                    }
+                }
+            }
+            terrain.LoadSurfaceFromJson(state);
+        }
+
+        bool DrawSurface(TerrainComponent& terrain)
+        {
+            bool changed = false;
+            changed |= DragFloatRow("凹みを測る半径", terrain.EditConcavityRadius(), 0.1f, 0.5f, 256.0f, "%.1f m",
+                "規則の「凹み」は、この半径の中の平均の高さとの差。凹みの暗さにも使う");
+            if (changed) {
+                terrain.OnSurfaceEdited(ImGui::IsAnyItemActive(), false);
+            }
+            ImGui::SeparatorText("材質の枠");
+            changed = DrawMaterialSlots(terrain) || changed;
+            ImGui::SeparatorText("規則");
+            InspectorLayout::Hint("枠 1 の材質から始め、上から順に重ねる。塗った材質は最後に重ねる。");
+            if (DrawRules(terrain)) {
+                terrain.OnSurfaceEdited(ImGui::IsAnyItemActive(), false);
+                changed = true;
             }
             return changed;
         }
@@ -501,6 +907,14 @@ namespace CoreEngine::Editor::TerrainInspector
         }
         if (InspectorLayout::Foldout("ブラシ", true)) {
             changed = DrawBrush(terrain) || changed;
+        }
+        if (InspectorLayout::Foldout("地表", true)) {
+            changed = ComponentInspectors::DrawWithJsonUndo<TerrainComponent>(terrain,
+                [](const TerrainComponent& target, json& state) { SaveSurfaceState(target, state); },
+                [](TerrainComponent& target, const json& state) { LoadSurfaceState(target, state); },
+                [](TerrainComponent& target) { return DrawSurface(target); }) || changed;
+            ImGui::SeparatorText("材質を塗る");
+            changed = DrawPaint(terrain) || changed;
         }
 
         // 欄から手を離したら、区画のモデルと資産へ移す

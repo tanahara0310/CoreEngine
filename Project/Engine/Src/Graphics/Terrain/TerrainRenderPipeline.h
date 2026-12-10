@@ -39,6 +39,10 @@ namespace CoreEngine
         RootSlot GetConstantsSlot() const { return constantsSlot_; }
         /// @brief 高さの図（gHeightMap）を差す所
         RootSlot GetHeightMapSlot() const { return heightMapSlot_; }
+        RootSlot GetSurfaceConstantsSlot() const { return surfaceConstantsSlot_; }
+        RootSlot GetControlMapSlot() const { return controlMapSlot_; }
+        RootSlot GetColorMapSlot() const { return colorMapSlot_; }
+        RootSlot GetMaterialsSlot() const { return materialsSlot_; }
         /// @brief 全部の段を描く索引の数
         uint32_t GetIndexCount() const { return indexCount_; }
 
@@ -57,5 +61,9 @@ namespace CoreEngine
         uint32_t indexCount_ = 0;
         RootSlot constantsSlot_{};
         RootSlot heightMapSlot_{};
+        RootSlot surfaceConstantsSlot_{};
+        RootSlot controlMapSlot_{};
+        RootSlot colorMapSlot_{};
+        RootSlot materialsSlot_{};
     };
 }

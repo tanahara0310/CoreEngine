@@ -1,0 +1,17 @@
+{
+    "albedo": "Application/Assets/Terrain/Surface/Rock030_1K-JPG_Color.jpg",
+    "color": [
+        1.0,
+        1.0,
+        1.0
+    ],
+    "height": "Application/Assets/Terrain/Surface/Rock030_1K-JPG_Displacement.jpg",
+    "heightBlend": 0.7,
+    "normal": "Application/Assets/Terrain/Surface/Rock030_1K-JPG_NormalDX.jpg",
+    "normalStrength": 1.0,
+    "occlusion": "Application/Assets/Terrain/Surface/Rock030_1K-JPG_AmbientOcclusion.jpg",
+    "roughness": 0.85,
+    "roughnessMap": "Application/Assets/Terrain/Surface/Rock030_1K-JPG_Roughness.jpg",
+    "tileSize": 6.0,
+    "version": 1
+}

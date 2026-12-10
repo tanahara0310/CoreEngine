@@ -695,6 +695,10 @@ namespace CoreEngine
         {
             return AssetType::Terrain;
         }
+        if (ext == ".terrainmat")
+        {
+            return AssetType::TerrainMaterial;
+        }
 
         // シェーダーグラフとサブグラフ
         if (ext == ".shadergraph" || ext == ".shadersubgraph")

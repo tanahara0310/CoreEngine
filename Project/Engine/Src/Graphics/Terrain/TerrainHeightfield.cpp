@@ -17,12 +17,20 @@ namespace CoreEngine
     namespace
     {
         constexpr char kMagic[4] = { 'C', 'E', 'T', 'D' };
-        constexpr uint32_t kVersion = 2;
+        constexpr uint32_t kVersion = 3;
+
+        /// @brief 読める古い版
+        constexpr uint32_t kOldestVersion = 2;
+
+        /// @brief 設定の値を混ぜるときの版（ファイルの版を上げても焼き直さない）
+        constexpr uint32_t kHashVersion = 2;
 
         /// @brief FileHeader::flags の印
         constexpr uint32_t kHasBrushDelta = 1u << 0;
+        constexpr uint32_t kHasSurface = 1u << 1;
 
-        /// @brief .terraindata の先頭（続けて高さ、印があればブラシで盛った分を半精度で）
+        /// @brief .terraindata の先頭（続けて高さ、印があればブラシで盛った分を半精度で、
+        ///        地表の図を「規則の値・制御・色・塗った分」の順で）
         struct FileHeader
         {
             char magic[4];
@@ -143,6 +151,13 @@ namespace CoreEngine
         for (TerrainLayer& layer : s.layers) {
             layer = layer.Clamped();
         }
+        if (s.materials.size() > TerrainSurfaceMaps::kMaxMaterials) {
+            s.materials.resize(TerrainSurfaceMaps::kMaxMaterials);
+        }
+        for (TerrainSurfaceRule& rule : s.surfaceRules) {
+            rule = rule.Clamped();
+        }
+        s.concavityRadius = std::clamp(s.concavityRadius, 0.5f, 256.0f);
         return s;
     }
 
@@ -150,7 +165,7 @@ namespace CoreEngine
     {
         const TerrainSettings s = Clamped();
         uint64_t hash = 14695981039346656037ull;
-        Mix(hash, kVersion);
+        Mix(hash, kHashVersion);
         Mix(hash, s.resolution);
         Mix(hash, s.spacing);
         const size_t count = (std::min)(layerCount, s.layers.size());
@@ -168,6 +183,37 @@ namespace CoreEngine
         uint64_t hash = ComputeLayerPrefixHash(s.layers.size());
         Mix(hash, s.minHeight);
         Mix(hash, s.heightRange);
+        return hash;
+    }
+
+    uint64_t TerrainSettings::ComputeSurfaceHash() const
+    {
+        const TerrainSettings s = Clamped();
+        uint64_t hash = 14695981039346656037ull;
+        Mix(hash, s.materials.size());
+        for (const std::string& material : s.materials) {
+            MixString(hash, material);
+            MixFileContents(hash, material);
+        }
+        Mix(hash, s.concavityRadius);
+        for (const TerrainSurfaceRule& rule : s.surfaceRules) {
+            if (!rule.enabled) {
+                continue;
+            }
+            Mix(hash, rule.material);
+            Mix(hash, rule.strength);
+            for (const TerrainSurfaceRange* range : { &rule.slope, &rule.height, &rule.concavity }) {
+                Mix(hash, range->enabled);
+                Mix(hash, range->min);
+                Mix(hash, range->max);
+                Mix(hash, range->feather);
+            }
+            Mix(hash, rule.noise);
+            Mix(hash, rule.noiseScale);
+            Mix(hash, rule.noiseCoverage);
+            Mix(hash, rule.noiseFeather);
+            Mix(hash, rule.noiseSeed);
+        }
         return hash;
     }
 
@@ -200,11 +246,12 @@ namespace CoreEngine
     }
 
     bool TerrainDataFile::Write(const std::filesystem::path& path, const TerrainHeightfield& field, uint64_t settingsHash,
-                                const std::vector<float>& brushDelta)
+                                const std::vector<float>& brushDelta, const TerrainSurfaceMaps* surface)
     {
         if (!field.IsValid() || (!brushDelta.empty() && brushDelta.size() != field.heights.size())) {
             return false;
         }
+        const bool hasSurface = surface && surface->IsValid() && surface->resolution == field.resolution;
         FileHeader header{};
         std::memcpy(header.magic, kMagic, sizeof(kMagic));
         header.version = kVersion;
@@ -213,16 +260,28 @@ namespace CoreEngine
         header.minHeight = field.minHeight;
         header.heightRange = field.heightRange;
         header.settingsHash = settingsHash;
-        header.flags = brushDelta.empty() ? 0u : kHasBrushDelta;
+        header.flags = (brushDelta.empty() ? 0u : kHasBrushDelta) | (hasSurface ? kHasSurface : 0u);
 
-        const size_t heightBytes = field.heights.size() * sizeof(uint16_t);
-        const size_t deltaBytes = brushDelta.size() * sizeof(uint16_t);
-        std::vector<uint8_t> bytes(sizeof(header) + heightBytes + deltaBytes);
-        std::memcpy(bytes.data(), &header, sizeof(header));
-        std::memcpy(bytes.data() + sizeof(header), field.heights.data(), heightBytes);
-        auto* const halves = reinterpret_cast<uint16_t*>(bytes.data() + sizeof(header) + heightBytes);
-        for (size_t i = 0; i < brushDelta.size(); ++i) {
-            halves[i] = DirectX::PackedVector::XMConvertFloatToHalf(brushDelta[i]);
+        const size_t count = field.heights.size();
+        const size_t surfaceBytes = hasSurface
+            ? sizeof(uint64_t) + count * (sizeof(uint32_t) * 2 + sizeof(uint16_t)) : 0;
+        std::vector<uint8_t> bytes(sizeof(header) + count * sizeof(uint16_t) + brushDelta.size() * sizeof(uint16_t) + surfaceBytes);
+        uint8_t* cursor = bytes.data();
+        const auto put = [&cursor](const void* data, size_t size) {
+            std::memcpy(cursor, data, size);
+            cursor += size;
+        };
+        put(&header, sizeof(header));
+        put(field.heights.data(), count * sizeof(uint16_t));
+        for (const float delta : brushDelta) {
+            const uint16_t half = DirectX::PackedVector::XMConvertFloatToHalf(delta);
+            put(&half, sizeof(half));
+        }
+        if (hasSurface) {
+            put(&surface->rulesHash, sizeof(surface->rulesHash));
+            put(surface->control.data(), count * sizeof(uint32_t));
+            put(surface->color.data(), count * sizeof(uint32_t));
+            put(surface->paint.data(), count * sizeof(uint16_t));
         }
 
         std::error_code ec;
@@ -231,7 +290,7 @@ namespace CoreEngine
     }
 
     bool TerrainDataFile::Read(const std::filesystem::path& path, TerrainHeightfield& field, uint64_t& settingsHash,
-                               std::vector<float>* brushDelta)
+                               std::vector<float>* brushDelta, TerrainSurfaceMaps* surface)
     {
         std::vector<uint8_t> bytes;
         if (!CompressedFile::Read(path, bytes) || bytes.size() < sizeof(FileHeader)) {
@@ -239,32 +298,58 @@ namespace CoreEngine
         }
         FileHeader header{};
         std::memcpy(&header, bytes.data(), sizeof(header));
-        if (std::memcmp(header.magic, kMagic, sizeof(kMagic)) != 0 || header.version != kVersion
-            || header.resolution < 2 || header.resolution > 8193) {
+        if (std::memcmp(header.magic, kMagic, sizeof(kMagic)) != 0 || header.version < kOldestVersion
+            || header.version > kVersion || header.resolution < 2 || header.resolution > 8193) {
             return false;
         }
         const size_t count = static_cast<size_t>(header.resolution) * header.resolution;
         const bool hasDelta = (header.flags & kHasBrushDelta) != 0;
-        if (bytes.size() != sizeof(header) + count * sizeof(uint16_t) * (hasDelta ? 2 : 1)) {
+        const bool hasSurface = (header.flags & kHasSurface) != 0;
+        const size_t expected = sizeof(header) + count * sizeof(uint16_t) * (hasDelta ? 2 : 1)
+            + (hasSurface ? sizeof(uint64_t) + count * (sizeof(uint32_t) * 2 + sizeof(uint16_t)) : 0);
+        if (bytes.size() != expected) {
             return false;
         }
+        const uint8_t* cursor = bytes.data() + sizeof(header);
+        const auto take = [&cursor](void* data, size_t size) {
+            std::memcpy(data, cursor, size);
+            cursor += size;
+        };
         field.resolution = header.resolution;
         field.spacing = header.spacing;
         field.minHeight = header.minHeight;
         field.heightRange = header.heightRange;
         field.heights.resize(count);
-        std::memcpy(field.heights.data(), bytes.data() + sizeof(header), count * sizeof(uint16_t));
+        take(field.heights.data(), count * sizeof(uint16_t));
         settingsHash = header.settingsHash;
+
         if (brushDelta) {
             brushDelta->clear();
-            if (hasDelta) {
+        }
+        if (hasDelta) {
+            if (brushDelta) {
                 brushDelta->resize(count);
-                const uint8_t* const halves = bytes.data() + sizeof(header) + count * sizeof(uint16_t);
                 for (size_t i = 0; i < count; ++i) {
                     uint16_t half = 0;
-                    std::memcpy(&half, halves + i * sizeof(uint16_t), sizeof(half));
+                    take(&half, sizeof(half));
                     (*brushDelta)[i] = DirectX::PackedVector::XMConvertHalfToFloat(half);
                 }
+            } else {
+                cursor += count * sizeof(uint16_t);
+            }
+        }
+
+        if (surface) {
+            *surface = TerrainSurfaceMaps{};
+            if (hasSurface) {
+                surface->resolution = header.resolution;
+                surface->control.resize(count);
+                surface->color.resize(count);
+                surface->paint.resize(count);
+                take(&surface->rulesHash, sizeof(surface->rulesHash));
+                take(surface->control.data(), count * sizeof(uint32_t));
+                take(surface->color.data(), count * sizeof(uint32_t));
+                take(surface->paint.data(), count * sizeof(uint16_t));
             }
         }
         return true;
