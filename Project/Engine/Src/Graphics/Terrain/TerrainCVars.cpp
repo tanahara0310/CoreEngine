@@ -25,8 +25,13 @@ namespace CoreEngine
             "2 つの材質の境目を、材質の高さの画像で出っ張った方を先に出して混ぜる" };
         CVar<bool> Grass{ "r.Terrain.Grass", true,
             "材質の草の密度に従って、カメラの近くに草を生やす（メッシュシェーダを使えない GPU では描かない）" };
-        CVar<float> GrassDistance{ "r.Terrain.Grass.Distance", 20.0f,
-            "草を描く距離 [m]。その 1/4 の幅で葉を縮めて消す",
-            CVarRange{ 2.0f, 200.0f } };
+        CVar<float> GrassDistance{ "r.Terrain.Grass.Distance", 160.0f,
+            "草を描くいちばん遠い距離 [m]。段ごとの距離は、遠い段から半分ずつ（160 なら 20・40・80・160）",
+            CVarRange{ 2.0f, 320.0f } };
+        CVar<int> GrassLevels{ "r.Terrain.Grass.Levels", 4,
+            "草の段の数。段ごとに葉の格子の間隔を倍にし、遠くの葉を減らす（1 なら全部を 12.5cm の格子で描く）",
+            CVarRange{ 1.0f, 4.0f } };
+        CVar<bool> GrassTranslucency{ "r.Terrain.Grass.Translucency", true,
+            "草の葉を透けさせる（材質の「透け」の値で、裏から当たる光が葉を抜けて見える）" };
     }
 }

@@ -1038,6 +1038,8 @@ class Material {
 	void set_vertexAnimStrength(float) property;
 	float get_vertexAnimSpeed() const property;
 	void set_vertexAnimSpeed(float) property;
+	float get_translucency() const property;
+	void set_translucency(float) property;
 }
 class MeshRenderer {
 	bool get_exists() const property;

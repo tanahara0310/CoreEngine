@@ -39,6 +39,7 @@ namespace CoreEngine
             field("tipColor", g.tipColor);
             field("colorVariation", g.colorVariation);
             field("roughness", g.roughness);
+            field("translucency", g.translucency);
         };
 
         Vector3 ClampColor(const Vector3& color)
@@ -112,6 +113,7 @@ namespace CoreEngine
         g.tipColor = ClampColor(g.tipColor);
         g.colorVariation = std::clamp(g.colorVariation, 0.0f, 1.0f);
         g.roughness = std::clamp(g.roughness, 0.0f, 1.0f);
+        g.translucency = std::clamp(g.translucency, 0.0f, 1.0f);
         return g;
     }
 
@@ -242,7 +244,8 @@ namespace CoreEngine
     bool TerrainSurfaceMaps::IsValid() const
     {
         const size_t count = static_cast<size_t>(resolution) * resolution;
-        return resolution >= 2 && control.size() == count && color.size() == count && paint.size() == count;
+        return resolution >= 2 && control.size() == count && color.size() == count && paint.size() == count
+            && grassCut.size() == count;
     }
 
     void TerrainSurfaceMaps::Reset(uint32_t sampleResolution)
@@ -252,6 +255,7 @@ namespace CoreEngine
         control.assign(count, 0u);
         color.assign(count, 0xFF808080u);
         paint.assign(count, 0u);
+        grassCut.assign(count, 0u);
         rulesHash = 0;
     }
 
@@ -262,6 +266,7 @@ namespace CoreEngine
             return;
         }
         std::vector<uint16_t> previous = std::move(paint);
+        std::vector<uint8_t> previousCut = std::move(grassCut);
         const uint32_t previousResolution = resolution;
         Reset(sampleResolution);
         const float scale = static_cast<float>(previousResolution - 1) / static_cast<float>(sampleResolution - 1);
@@ -269,14 +274,27 @@ namespace CoreEngine
             const auto sz = static_cast<uint32_t>(std::lround(static_cast<float>(z) * scale));
             for (uint32_t x = 0; x < sampleResolution; ++x) {
                 const auto sx = static_cast<uint32_t>(std::lround(static_cast<float>(x) * scale));
-                paint[static_cast<size_t>(z) * sampleResolution + x] = previous[static_cast<size_t>(sz) * previousResolution + sx];
+                const size_t target = static_cast<size_t>(z) * sampleResolution + x;
+                const size_t source = static_cast<size_t>(sz) * previousResolution + sx;
+                paint[target] = previous[source];
+                grassCut[target] = previousCut[source];
             }
         }
     }
 
-    uint32_t TerrainSurfaceMaps::PackControl(uint32_t lower, uint32_t upper, float upperWeight)
+    bool TerrainSurfaceMaps::HasGrassCut() const
+    {
+        return std::any_of(grassCut.begin(), grassCut.end(), [](uint8_t value) { return value != 0; });
+    }
+
+    uint32_t TerrainSurfaceMaps::PackControl(uint32_t lower, uint32_t upper, float upperWeight, uint8_t grassCut)
     {
         const uint32_t weight = static_cast<uint32_t>(std::lround(std::clamp(upperWeight, 0.0f, 1.0f) * 255.0f));
-        return (lower & 31u) | ((upper & 31u) << 5) | (weight << 10);
+        return (lower & 31u) | ((upper & 31u) << 5) | (weight << 10) | (static_cast<uint32_t>(grassCut) << 18);
+    }
+
+    uint32_t TerrainSurfaceMaps::WithGrassCut(uint32_t control, uint8_t grassCut)
+    {
+        return (control & ~(255u << 18)) | (static_cast<uint32_t>(grassCut) << 18);
     }
 }

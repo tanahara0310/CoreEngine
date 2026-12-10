@@ -47,8 +47,10 @@ namespace CoreEngine
         float colorVariation = 0.15f;
         Vector3 tipColor{};                    ///< 先端の色（リニア）
         float roughness = 0.75f;
+        float translucency = 0.5f;
+        float padding[3] = {};
     };
-    static_assert(sizeof(TerrainGrassGpu) == 64, "TerrainGrassGpu は 64 バイト");
+    static_assert(sizeof(TerrainGrassGpu) == 80, "TerrainGrassGpu は 80 バイト");
 
     /// @brief 地形の地表を描くための GPU の値（材質の表・画像・制御の図・色の図）
     class TerrainSurfaceGpu {

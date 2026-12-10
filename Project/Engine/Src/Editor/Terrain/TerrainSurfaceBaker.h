@@ -38,6 +38,14 @@ namespace CoreEngine::TerrainSurfaceBaker
     /// @return 変えたサンプルの範囲（何も変えなければ x0 > x1）
     Rect Paint(const TerrainHeightfield& field, TerrainSurfaceMaps& maps, uint32_t material,
                float centerX, float centerZ, float radius, float strength);
+
+    /// @brief 草を刈るブラシを 1 回当てる（刈った草の図と、制御の図の刈った量だけを変える）
+    /// @param centerX・centerZ 地形の角からの位置 [m]
+    /// @param strength 1 回で寄せる割合（0〜1）
+    /// @param restore true なら刈った分を戻す
+    /// @return 変えたサンプルの範囲（何も変えなければ x0 > x1）
+    Rect CutGrass(const TerrainHeightfield& field, TerrainSurfaceMaps& maps,
+                  float centerX, float centerZ, float radius, float strength, bool restore);
 }
 
 #endif

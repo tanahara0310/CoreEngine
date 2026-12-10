@@ -20,38 +20,45 @@ namespace CoreEngine
     struct TerrainGrassConstants
     {
         float frustumPlanes[6][4];  ///< 視錐台の平面（xyz = 内向きの法線、w = 距離）
+        float levelDistances[4];    ///< 段ごとの外側の距離 [m]（使わない段は最後の段と同じ）
         float bladeSpacing;
-        float distance;
-        float fadeWidth;
         float maxBladeHeight;
         float time;
         float prevTime;
         float windStrength;
         uint32_t materialCount;
         Vector2 windDirection;
-        Vector2 padding;
+        uint32_t levelCount;
+        float widthStartDistance;   ///< 葉を太くし始める距離 [m]
+        float translucencyScale;    ///< 材質の透けに掛ける倍率
+        float padding;
     };
-    static_assert(sizeof(TerrainGrassConstants) == 144, "TerrainGrassConstants は gGrass と同じ 144 バイト");
-    static_assert(offsetof(TerrainGrassConstants, bladeSpacing) == 96);
-    static_assert(offsetof(TerrainGrassConstants, time) == 112);
-    static_assert(offsetof(TerrainGrassConstants, windDirection) == 128);
+    static_assert(sizeof(TerrainGrassConstants) == 160, "TerrainGrassConstants は gGrass と同じ 160 バイト");
+    static_assert(offsetof(TerrainGrassConstants, levelDistances) == 96);
+    static_assert(offsetof(TerrainGrassConstants, bladeSpacing) == 112);
+    static_assert(offsetof(TerrainGrassConstants, windDirection) == 136);
+    static_assert(offsetof(TerrainGrassConstants, levelCount) == 144);
 
-    /// @brief 描く区画の最小の角（区切りの番号。TerrainGrass.AS の gGrassChunks の要素）
+    /// @brief 描く区画（TerrainGrass.hlsli の GrassChunk と同じ並び）
     struct TerrainGrassChunk
     {
-        int32_t x;
+        int32_t x;          ///< 区画の最小の角（その段の区切りの番号）
         int32_t z;
+        uint32_t level;     ///< 段
+        uint32_t padding;
     };
 
     /// @brief 地形の草をメッシュシェーダで G バッファへ描く PSO（全部の地形で共用）
-    /// @details 葉は世界に固定した間隔 kBladeSpacing の格子の点に置く。
+    /// @details 葉は世界に固定した間隔 kBladeSpacing の格子の点に置く。段 L は間隔を 2^L 倍にした格子の点の葉だけを描く。
     ///          4×4 枚を 1 つの区切り（MS の 1 組）、8×8 の区切りを 1 つの区画（AS の 1 組）にする
     class TerrainGrassPipeline {
     public:
-        static constexpr float kBladeSpacing = 0.125f;   ///< 葉の格子の間隔 [m]
+        static constexpr float kBladeSpacing = 0.125f;   ///< いちばん細かい葉の格子の間隔 [m]
         static constexpr int32_t kPatchBlades = 4;       ///< 区切りの一辺の葉の数
         static constexpr int32_t kChunkPatches = 8;      ///< 区画の一辺の区切りの数
-        static constexpr float kChunkSize = kBladeSpacing * kPatchBlades * kChunkPatches; ///< 区画の一辺 [m]
+        static constexpr int32_t kMaxLevels = 4;         ///< 段の数の上限
+        static constexpr float kJitter = 0.9f;           ///< 点からずらす幅（その葉の段の格子の間隔に対する割合）
+        static constexpr float kChunkSize = kBladeSpacing * kPatchBlades * kChunkPatches; ///< 段 0 の区画の一辺 [m]
 
         /// @brief 共用の物を取る（無ければ作る。メッシュシェーダを使えない・作れなければ nullptr）
         static std::shared_ptr<TerrainGrassPipeline> Acquire(GraphicsCore& graphics, ShaderProgramCache& shaders);

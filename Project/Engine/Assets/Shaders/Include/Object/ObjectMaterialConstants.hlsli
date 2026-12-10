@@ -33,7 +33,8 @@ struct Material
     int vertexAnimation; // 0=なし, 1=植物（風）, 2=海草（水の寄せ返し）, 3=魚（泳ぎ）
     float vertexAnimStrength; // 振幅の倍率（1 = モデル作成時の想定）
     float vertexAnimSpeed; // 速さの倍率（1 = 既定の周期）
-    float2 vertexAnimPadding;
+    float translucency;      // 透け（0〜1。裏から当たる光が抜けて見える薄い面。G バッファへ書くときだけ効く）
+    float materialPadding;
 };
 
 ConstantBuffer<Material> gMaterial : register(b0);

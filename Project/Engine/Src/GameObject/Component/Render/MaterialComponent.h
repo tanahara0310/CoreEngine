@@ -45,6 +45,9 @@ public:
             p.range = Range(0.0f, 3.0f))
         REFLECT_ACCESSOR("vertexAnimSpeed", "揺れの速さ", GetVertexAnimSpeed, SetVertexAnimSpeed,
             p.range = Range(0.1f, 3.0f))
+        REFLECT_ACCESSOR("translucency", "透け", GetTranslucency, SetTranslucency,
+            p.range = Range(0.0f, 1.0f),
+            p.tooltip = "葉や草のような薄い面で、裏から当たる光が抜けて見える強さ。不透明と抜きの材質だけで効き、金属度は 0 として扱う")
     REFLECT_END()
 
     /// @brief 兄弟のメッシュ描画を捕まえ、遅延適用していた値を反映する
@@ -86,6 +89,9 @@ public:
     void SetVertexAnimStrength(float strength);
     void SetVertexAnimSpeed(float speed);
 
+    /// @brief 透け（全マテリアルスロットへ適用）
+    void SetTranslucency(float value);
+
     // ===== 取得 =====
 
     /// @brief 代表マテリアル（スロット 0）。モデル未ロードなら nullptr
@@ -106,6 +112,7 @@ public:
     VertexAnimationType GetVertexAnimation() const;
     float GetVertexAnimStrength() const;
     float GetVertexAnimSpeed() const;
+    float GetTranslucency() const;
 
 private:
     /// @brief 全マテリアルスロットへ関数を適用する（未ロードなら false）
@@ -130,5 +137,6 @@ private:
     std::optional<VertexAnimationType> pendingVertexAnimation_;
     std::optional<float> pendingVertexAnimStrength_;
     std::optional<float> pendingVertexAnimSpeed_;
+    std::optional<float> pendingTranslucency_;
 };
 }

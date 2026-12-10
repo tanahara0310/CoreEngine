@@ -67,6 +67,7 @@ namespace CoreEngine
         entry.colorVariation = grass.colorVariation;
         entry.tipColor = ColorSpace::SrgbToLinear(grass.tipColor);
         entry.roughness = grass.roughness;
+        entry.translucency = grass.translucency;
         return entry;
     }
 

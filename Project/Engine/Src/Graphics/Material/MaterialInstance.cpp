@@ -29,7 +29,8 @@ namespace CoreEngine
         materialData_.vertexAnimation = static_cast<int32_t>(VertexAnimationType::None);
         materialData_.vertexAnimStrength = 1.0f;
         materialData_.vertexAnimSpeed = 1.0f;
-        materialData_.vertexAnimPadding = { 0.0f, 0.0f };
+        materialData_.translucency = 0.0f;
+        materialData_.padding = 0.0f;
         Upload();
     }
 
@@ -49,6 +50,7 @@ namespace CoreEngine
         m["vertexAnimation"] = static_cast<int>(GetVertexAnimation());
         m["vertexAnimStrength"] = GetVertexAnimStrength();
         m["vertexAnimSpeed"] = GetVertexAnimSpeed();
+        m["translucency"] = GetTranslucency();
         return m;
     }
 
@@ -80,6 +82,7 @@ namespace CoreEngine
         }
         SetVertexAnimStrength(JsonManager::SafeGet<float>(m, "vertexAnimStrength", GetVertexAnimStrength()));
         SetVertexAnimSpeed(JsonManager::SafeGet<float>(m, "vertexAnimSpeed", GetVertexAnimSpeed()));
+        SetTranslucency(JsonManager::SafeGet<float>(m, "translucency", GetTranslucency()));
     }
 
 } // namespace CoreEngine

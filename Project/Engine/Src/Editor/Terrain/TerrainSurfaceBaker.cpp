@@ -211,7 +211,7 @@ namespace CoreEngine::TerrainSurfaceBaker
                 }
                 const float total = weights[first] + (second != first ? weights[second] : 0.0f);
                 const float upper = (second != first && total > 0.0f) ? weights[second] / total : 0.0f;
-                maps.control[index] = TerrainSurfaceMaps::PackControl(first, second, upper);
+                maps.control[index] = TerrainSurfaceMaps::PackControl(first, second, upper, maps.grassCut[index]);
 
                 const Vector3 color = colors[first] * (1.0f - upper) + colors[second] * upper;
                 const float occlusion = 1.0f - kConcavityDarkness * std::clamp(concavity / kConcavityDarkDepth, 0.0f, 1.0f);
@@ -267,6 +267,41 @@ namespace CoreEngine::TerrainSurfaceBaker
                 }
                 const uint32_t byte = static_cast<uint32_t>(std::lround(std::clamp(value, 0.0f, 1.0f) * 255.0f));
                 painted = static_cast<uint16_t>(byte == 0 ? 0u : (target | (byte << 8)));
+            }
+        }
+        return Rect{ static_cast<uint32_t>(x0), static_cast<uint32_t>(z0), static_cast<uint32_t>(x1), static_cast<uint32_t>(z1) };
+    }
+
+    Rect CutGrass(const TerrainHeightfield& field, TerrainSurfaceMaps& maps,
+                  float centerX, float centerZ, float radius, float strength, bool restore)
+    {
+        Rect changed{ 1, 1, 0, 0 };
+        if (!field.IsValid() || !maps.IsValid() || maps.resolution != field.resolution || radius <= 0.0f) {
+            return changed;
+        }
+        const int32_t last = static_cast<int32_t>(field.resolution) - 1;
+        const int32_t x0 = (std::max)(0, static_cast<int32_t>(std::floor((centerX - radius) / field.spacing)));
+        const int32_t x1 = (std::min)(last, static_cast<int32_t>(std::ceil((centerX + radius) / field.spacing)));
+        const int32_t z0 = (std::max)(0, static_cast<int32_t>(std::floor((centerZ - radius) / field.spacing)));
+        const int32_t z1 = (std::min)(last, static_cast<int32_t>(std::ceil((centerZ + radius) / field.spacing)));
+        if (x0 > x1 || z0 > z1) {
+            return changed;
+        }
+        for (int32_t z = z0; z <= z1; ++z) {
+            for (int32_t x = x0; x <= x1; ++x) {
+                const float dx = static_cast<float>(x) * field.spacing - centerX;
+                const float dz = static_cast<float>(z) * field.spacing - centerZ;
+                const float falloff = 1.0f - MathCore::SmoothStep(radius * 0.3f, radius, std::sqrt(dx * dx + dz * dz));
+                const float amount = strength * falloff;
+                if (amount <= 0.0f) {
+                    continue;
+                }
+                const size_t index = static_cast<size_t>(z) * field.resolution + x;
+                const float current = static_cast<float>(maps.grassCut[index]) / 255.0f;
+                const float value = std::clamp(restore ? current - amount : current + amount, 0.0f, 1.0f);
+                const auto cut = static_cast<uint8_t>(std::lround(value * 255.0f));
+                maps.grassCut[index] = cut;
+                maps.control[index] = TerrainSurfaceMaps::WithGrassCut(maps.control[index], cut);
             }
         }
         return Rect{ static_cast<uint32_t>(x0), static_cast<uint32_t>(z0), static_cast<uint32_t>(x1), static_cast<uint32_t>(z1) };

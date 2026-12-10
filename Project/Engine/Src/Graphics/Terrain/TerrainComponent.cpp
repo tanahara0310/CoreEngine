@@ -20,6 +20,7 @@
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/Command/DeferredReleaseQueue.h"
 #include "Graphics/RHI/Command/UploadContext.h"
+#include "Graphics/RHI/Debug/GpuStageScope.h"
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
@@ -992,6 +993,11 @@ namespace CoreEngine
         return std::any_of(surface_.paint.begin(), surface_.paint.end(), [](uint16_t value) { return value != 0; });
     }
 
+    bool TerrainComponent::HasGrassCut() const
+    {
+        return surface_.HasGrassCut();
+    }
+
     void TerrainComponent::BeginPaintStroke()
     {
         if (!field_ || !surface_.IsValid() || surface_.resolution != field_->resolution || painting_) {
@@ -1001,6 +1007,7 @@ namespace CoreEngine
             EndBrushStroke();
         }
         paintStart_ = surface_.paint;
+        grassCutStart_ = surface_.grassCut;
         paintRect_ = {};
         painting_ = true;
     }
@@ -1025,6 +1032,25 @@ namespace CoreEngine
         UploadSurface(rect);
     }
 
+    void TerrainComponent::ApplyGrassCut(const Vector3& worldCenter, float radius, float strength, bool restore, float deltaSeconds)
+    {
+        const GameObject* const owner = GetOwner();
+        if (!painting_ || !owner || !field_ || !surface_.IsValid()) {
+            return;
+        }
+        const Vector3 position = owner->GetWorldPosition();
+        const float half = field_->GetSizeMeters() * 0.5f;
+        const float amount = std::clamp(std::clamp(strength, 0.0f, 1.0f) * 5.0f * deltaSeconds, 0.0f, 1.0f);
+        const TerrainSurfaceBaker::Rect changed = TerrainSurfaceBaker::CutGrass(*field_, surface_,
+            worldCenter.x - (position.x - half), worldCenter.z - (position.z - half), radius, amount, restore);
+        if (changed.x0 > changed.x1 || changed.z0 > changed.z1) {
+            return;
+        }
+        const SampleRect rect{ changed.x0, changed.z0, changed.x1, changed.z1, true };
+        paintRect_.Merge(rect);
+        UploadSurface(rect);
+    }
+
     TerrainComponent::PaintPatch TerrainComponent::EndPaintStroke()
     {
         PaintPatch before;
@@ -1032,13 +1058,15 @@ namespace CoreEngine
             return before;
         }
         painting_ = false;
-        if (paintRect_.valid && paintStart_.size() == surface_.paint.size()) {
+        if (paintRect_.valid && paintStart_.size() == surface_.paint.size() && grassCutStart_.size() == surface_.grassCut.size()) {
             before.resolution = surface_.resolution;
             before.rect = paintRect_;
             for (uint32_t z = paintRect_.z0; z <= paintRect_.z1; ++z) {
                 const size_t row = static_cast<size_t>(z) * surface_.resolution;
                 before.values.insert(before.values.end(), paintStart_.begin() + static_cast<ptrdiff_t>(row + paintRect_.x0),
                     paintStart_.begin() + static_cast<ptrdiff_t>(row + paintRect_.x1 + 1));
+                before.grass.insert(before.grass.end(), grassCutStart_.begin() + static_cast<ptrdiff_t>(row + paintRect_.x0),
+                    grassCutStart_.begin() + static_cast<ptrdiff_t>(row + paintRect_.x1 + 1));
             }
             if (asset_.IsSet() && PlaybackStateManager::GetInstance().IsEditing()) {
                 WriteAsset(asset_.GetPath());
@@ -1046,6 +1074,8 @@ namespace CoreEngine
         }
         paintStart_.clear();
         paintStart_.shrink_to_fit();
+        grassCutStart_.clear();
+        grassCutStart_.shrink_to_fit();
         paintRect_ = {};
         return before;
     }
@@ -1062,6 +1092,8 @@ namespace CoreEngine
             const size_t row = static_cast<size_t>(z) * surface_.resolution;
             patch.values.insert(patch.values.end(), surface_.paint.begin() + static_cast<ptrdiff_t>(row + rect.x0),
                 surface_.paint.begin() + static_cast<ptrdiff_t>(row + rect.x1 + 1));
+            patch.grass.insert(patch.grass.end(), surface_.grassCut.begin() + static_cast<ptrdiff_t>(row + rect.x0),
+                surface_.grassCut.begin() + static_cast<ptrdiff_t>(row + rect.x1 + 1));
         }
         return patch;
     }
@@ -1076,12 +1108,17 @@ namespace CoreEngine
             return;
         }
         const uint32_t width = rect.x1 - rect.x0 + 1;
-        if (patch.values.size() != static_cast<size_t>(width) * (rect.z1 - rect.z0 + 1)) {
+        const size_t count = static_cast<size_t>(width) * (rect.z1 - rect.z0 + 1);
+        if (patch.values.size() != count || patch.grass.size() != count) {
             return;
         }
         for (uint32_t z = rect.z0; z <= rect.z1; ++z) {
-            std::copy_n(patch.values.begin() + static_cast<ptrdiff_t>(static_cast<size_t>(z - rect.z0) * width), width,
-                surface_.paint.begin() + static_cast<ptrdiff_t>(static_cast<size_t>(z) * surface_.resolution + rect.x0));
+            const size_t source = static_cast<size_t>(z - rect.z0) * width;
+            const size_t target = static_cast<size_t>(z) * surface_.resolution + rect.x0;
+            std::copy_n(patch.values.begin() + static_cast<ptrdiff_t>(source), width,
+                surface_.paint.begin() + static_cast<ptrdiff_t>(target));
+            std::copy_n(patch.grass.begin() + static_cast<ptrdiff_t>(source), width,
+                surface_.grassCut.begin() + static_cast<ptrdiff_t>(target));
         }
         BakeSurface(rect);
         UploadSurface(rect);
@@ -1378,8 +1415,12 @@ namespace CoreEngine
         cmdList->SetGraphicsRootDescriptorTable(pipeline_->GetControlMapSlot().index, surfaceGpu_.GetControlMap().GetSrvGpu());
         cmdList->SetGraphicsRootDescriptorTable(pipeline_->GetColorMapSlot().index, surfaceGpu_.GetColorMap().GetSrvGpu());
         cmdList->SetGraphicsRootShaderResourceView(pipeline_->GetMaterialsSlot().index, materials.gpuAddress);
-        cmdList->DrawIndexedInstanced(pipeline_->GetIndexCount(), 1, 0, 0, 0);
+        {
+            GpuStageScope stage(cmdList, context.gpuProfiler, "GBuffer Terrain", GpuTimingCategory::GBufferDetail);
+            cmdList->DrawIndexedInstanced(pipeline_->GetIndexCount(), 1, 0, 0, 0);
+        }
 
+        GpuStageScope stage(cmdList, context.gpuProfiler, "GBuffer Grass", GpuTimingCategory::GBufferDetail);
         DrawGrass(context, view, constantsAddress, constants.heightBase, constants.heightBase + constants.heightScale);
     }
 
@@ -1405,39 +1446,56 @@ namespace CoreEngine
             return;
         }
 
-        // 描く距離と地形の範囲に掛かる区画のうち、視錐台に入る物を集める
+        // 段ごとの距離の輪と地形の範囲に掛かる区画のうち、視錐台に入る物を集める
+        const int32_t levelCount = std::clamp(TerrainCVars::GrassLevels.Get(), 1, TerrainGrassPipeline::kMaxLevels);
         const float distance = TerrainCVars::GrassDistance.Get();
+        float levelDistances[TerrainGrassPipeline::kMaxLevels];
+        for (int32_t level = 0; level < TerrainGrassPipeline::kMaxLevels; ++level) {
+            const int32_t steps = levelCount - 1 - (std::min)(level, levelCount - 1);
+            levelDistances[level] = distance / static_cast<float>(1 << steps);
+        }
+        // 葉は区切りの外へ、いちばん粗い段の格子の間隔の半分近くずれる
+        const float margin = 0.5f * TerrainGrassPipeline::kJitter * TerrainGrassPipeline::kBladeSpacing
+            * static_cast<float>(1 << (levelCount - 1));
         const float maxBladeHeight = surfaceGpu_.GetMaxGrassHeight();
         const Vector3 position = GetOwner()->GetWorldPosition();
         const float half = field_->GetSizeMeters() * 0.5f;
-        const float minX = (std::max)(position.x - half, view.position.x - distance);
-        const float maxX = (std::min)(position.x + half, view.position.x + distance);
-        const float minZ = (std::max)(position.z - half, view.position.z - distance);
-        const float maxZ = (std::min)(position.z + half, view.position.z + distance);
-        if (minX >= maxX || minZ >= maxZ) {
-            return;
-        }
-        const float chunkSize = TerrainGrassPipeline::kChunkSize;
-        const int32_t x0 = static_cast<int32_t>(std::floor(minX / chunkSize));
-        const int32_t x1 = static_cast<int32_t>(std::floor(maxX / chunkSize));
-        const int32_t z0 = static_cast<int32_t>(std::floor(minZ / chunkSize));
-        const int32_t z1 = static_cast<int32_t>(std::floor(maxZ / chunkSize));
 
         Frustum frustum;
         frustum.ExtractFromMatrix(view.viewProjection);
         std::vector<TerrainGrassChunk> chunks;
-        chunks.reserve(static_cast<size_t>(x1 - x0 + 1) * static_cast<size_t>(z1 - z0 + 1));
-        for (int32_t z = z0; z <= z1; ++z) {
-            for (int32_t x = x0; x <= x1; ++x) {
-                BoundingBox box;
-                box.min = Vector3{ static_cast<float>(x) * chunkSize, heightMin, static_cast<float>(z) * chunkSize };
-                box.max = Vector3{ box.min.x + chunkSize, heightMax + maxBladeHeight, box.min.z + chunkSize };
-                const float dx = (std::max)({ box.min.x - view.position.x, 0.0f, view.position.x - box.max.x });
-                const float dz = (std::max)({ box.min.z - view.position.z, 0.0f, view.position.z - box.max.z });
-                if (dx * dx + dz * dz > distance * distance || frustum.IsOutside(box)) {
-                    continue;
+        for (int32_t level = 0; level < levelCount; ++level) {
+            const float inner = level == 0 ? 0.0f : levelDistances[level - 1] - margin;
+            const float outer = levelDistances[level] + margin;
+            const float minX = (std::max)(position.x - half, view.position.x - outer);
+            const float maxX = (std::min)(position.x + half, view.position.x + outer);
+            const float minZ = (std::max)(position.z - half, view.position.z - outer);
+            const float maxZ = (std::min)(position.z + half, view.position.z + outer);
+            if (minX >= maxX || minZ >= maxZ) {
+                continue;
+            }
+            const float chunkSize = TerrainGrassPipeline::kChunkSize * static_cast<float>(1 << level);
+            const int32_t x0 = static_cast<int32_t>(std::floor(minX / chunkSize));
+            const int32_t x1 = static_cast<int32_t>(std::floor(maxX / chunkSize));
+            const int32_t z0 = static_cast<int32_t>(std::floor(minZ / chunkSize));
+            const int32_t z1 = static_cast<int32_t>(std::floor(maxZ / chunkSize));
+            for (int32_t z = z0; z <= z1; ++z) {
+                for (int32_t x = x0; x <= x1; ++x) {
+                    BoundingBox box;
+                    box.min = Vector3{ static_cast<float>(x) * chunkSize - margin, heightMin, static_cast<float>(z) * chunkSize - margin };
+                    box.max = Vector3{ box.min.x + chunkSize + margin * 2.0f, heightMax + maxBladeHeight,
+                        box.min.z + chunkSize + margin * 2.0f };
+                    const float nearX = (std::max)({ box.min.x - view.position.x, 0.0f, view.position.x - box.max.x });
+                    const float nearZ = (std::max)({ box.min.z - view.position.z, 0.0f, view.position.z - box.max.z });
+                    const float farX = (std::max)(std::abs(box.min.x - view.position.x), std::abs(box.max.x - view.position.x));
+                    const float farZ = (std::max)(std::abs(box.min.z - view.position.z), std::abs(box.max.z - view.position.z));
+                    if (nearX * nearX + nearZ * nearZ > outer * outer || farX * farX + farZ * farZ < inner * inner
+                        || frustum.IsOutside(box)) {
+                        continue;
+                    }
+                    chunks.push_back(TerrainGrassChunk{ x * TerrainGrassPipeline::kChunkPatches, z * TerrainGrassPipeline::kChunkPatches,
+                        static_cast<uint32_t>(level), 0u });
                 }
-                chunks.push_back(TerrainGrassChunk{ x * TerrainGrassPipeline::kChunkPatches, z * TerrainGrassPipeline::kChunkPatches });
             }
         }
         if (chunks.empty()) {
@@ -1454,10 +1512,12 @@ namespace CoreEngine
             grass.frustumPlanes[i][2] = plane.normal.z;
             grass.frustumPlanes[i][3] = plane.d;
         }
+        std::copy(std::begin(levelDistances), std::end(levelDistances), std::begin(grass.levelDistances));
         grass.bladeSpacing = TerrainGrassPipeline::kBladeSpacing;
-        grass.distance = distance;
-        grass.fadeWidth = distance * 0.25f;
         grass.maxBladeHeight = maxBladeHeight;
+        grass.levelCount = static_cast<uint32_t>(levelCount);
+        grass.widthStartDistance = levelDistances[0] * 0.75f;
+        grass.translucencyScale = TerrainCVars::GrassTranslucency.Get() ? 1.0f : 0.0f;
         grass.time = wind.time;
         grass.prevTime = wind.prevTime;
         grass.windStrength = wind.windStrength;

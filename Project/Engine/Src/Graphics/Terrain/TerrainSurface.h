@@ -24,6 +24,7 @@ namespace CoreEngine
         Vector3 tipColor{ 0.50f, 0.58f, 0.22f };    ///< 先端の色（sRGB）
         float colorVariation = 0.15f;               ///< 塊ごとの色の揺らぎ（0〜1）
         float roughness = 0.75f;                    ///< 粗さ
+        float translucency = 0.5f;                  ///< 透け（裏から当たる光が葉を抜けて見える強さ。0〜1）
 
         /// @brief 保存形にする
         json ToJson() const;
@@ -125,6 +126,7 @@ namespace CoreEngine
         std::vector<uint32_t> control;  ///< 下の材質（bit 0〜4）・上の材質（5〜9）・上の割合（10〜17）
         std::vector<uint32_t> color;    ///< RGBA8（rgb は sRGB の色、a は凹みで暗くする割合の残り）
         std::vector<uint16_t> paint;    ///< 塗った材質（下 8bit は材質の番号 + 1。0 は塗っていない。上 8bit は強さ）
+        std::vector<uint8_t> grassCut;  ///< 刈った草の量（0 は刈っていない。255 で生えない）
         uint64_t rulesHash = 0;         ///< 焼いたときの規則と材質の値
 
         bool IsValid() const;
@@ -132,10 +134,16 @@ namespace CoreEngine
         /// @brief サンプル数を揃え、塗った分を消す
         void Reset(uint32_t sampleResolution);
 
-        /// @brief サンプル数を変える（塗った分は近いサンプルから写し、制御と色は Reset と同じにする）
+        /// @brief サンプル数を変える（塗った分と刈った草は近いサンプルから写し、制御と色は Reset と同じにする）
         void Resize(uint32_t sampleResolution);
 
-        /// @brief 制御の値を作る
-        static uint32_t PackControl(uint32_t lower, uint32_t upper, float upperWeight);
+        /// @brief 刈った草があるか
+        bool HasGrassCut() const;
+
+        /// @brief 制御の値を作る（刈った草の量は bit 18〜25）
+        static uint32_t PackControl(uint32_t lower, uint32_t upper, float upperWeight, uint8_t grassCut = 0);
+
+        /// @brief 制御の値の刈った草の量を差し替える
+        static uint32_t WithGrassCut(uint32_t control, uint8_t grassCut);
     };
 }

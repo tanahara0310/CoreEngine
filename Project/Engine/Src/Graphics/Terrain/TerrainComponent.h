@@ -169,12 +169,13 @@ namespace CoreEngine
             std::vector<float> values;
         };
 
-        /// @brief 塗った材質の矩形の写し
+        /// @brief 塗った材質と刈った草の矩形の写し
         struct PaintPatch
         {
             uint32_t resolution = 0;
             SampleRect rect;
             std::vector<uint16_t> values;
+            std::vector<uint8_t> grass;
         };
 
 #ifdef CORE_EDITOR
@@ -234,7 +235,10 @@ namespace CoreEngine
         /// @brief 材質を塗った所があるか
         bool HasSurfacePaint() const;
 
-        /// @brief 材質を塗り始める
+        /// @brief 草を刈った所があるか
+        bool HasGrassCut() const;
+
+        /// @brief 材質を塗るか草を刈り始める
         void BeginPaintStroke();
 
         /// @brief 材質を 1 回塗る
@@ -243,14 +247,20 @@ namespace CoreEngine
         /// @param strength 強さ（0〜1。1 で 0.2 秒ほどで塗りきる）
         void ApplyPaint(uint32_t material, const Vector3& worldCenter, float radius, float strength, float deltaSeconds);
 
-        /// @brief 材質を塗り終え、資産を書き直す
+        /// @brief 草を 1 回刈る（地表の図は焼き直さない）
+        /// @param worldCenter 当てる中心（世界の位置）
+        /// @param strength 強さ（0〜1。1 で 0.2 秒ほどで刈りきる）
+        /// @param restore true なら刈った分を戻す
+        void ApplyGrassCut(const Vector3& worldCenter, float radius, float strength, bool restore, float deltaSeconds);
+
+        /// @brief 材質を塗るか草を刈り終え、資産を書き直す
         /// @return 塗り始めの写し（何も変えていなければ rect が無効）
         PaintPatch EndPaintStroke();
 
         /// @brief 材質を塗っている途中か
         bool IsPaintStroking() const { return painting_; }
 
-        /// @brief 塗った材質のうち rect の写し
+        /// @brief 塗った材質と刈った草のうち rect の写し
         PaintPatch CapturePaintPatch(const SampleRect& rect) const;
 
         /// @brief 写しを戻し、地表の図と資産を書き直す
@@ -376,6 +386,7 @@ namespace CoreEngine
 
         bool painting_ = false;
         std::vector<uint16_t> paintStart_;
+        std::vector<uint8_t> grassCutStart_;
         SampleRect paintRect_;
 #endif
     };

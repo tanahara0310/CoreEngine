@@ -17,7 +17,7 @@ namespace CoreEngine
     namespace
     {
         constexpr char kMagic[4] = { 'C', 'E', 'T', 'D' };
-        constexpr uint32_t kVersion = 3;
+        constexpr uint32_t kVersion = 4;
 
         /// @brief 読める古い版
         constexpr uint32_t kOldestVersion = 2;
@@ -28,9 +28,10 @@ namespace CoreEngine
         /// @brief FileHeader::flags の印
         constexpr uint32_t kHasBrushDelta = 1u << 0;
         constexpr uint32_t kHasSurface = 1u << 1;
+        constexpr uint32_t kHasGrassCut = 1u << 2;
 
         /// @brief .terraindata の先頭（続けて高さ、印があればブラシで盛った分を半精度で、
-        ///        地表の図を「規則の値・制御・色・塗った分」の順で）
+        ///        地表の図を「規則の値・制御・色・塗った分」の順で、刈った草を 8bit で）
         struct FileHeader
         {
             char magic[4];
@@ -263,6 +264,7 @@ namespace CoreEngine
             return false;
         }
         const bool hasSurface = surface && surface->IsValid() && surface->resolution == field.resolution;
+        const bool hasGrassCut = hasSurface && surface->HasGrassCut();
         FileHeader header{};
         std::memcpy(header.magic, kMagic, sizeof(kMagic));
         header.version = kVersion;
@@ -271,11 +273,12 @@ namespace CoreEngine
         header.minHeight = field.minHeight;
         header.heightRange = field.heightRange;
         header.settingsHash = settingsHash;
-        header.flags = (brushDelta.empty() ? 0u : kHasBrushDelta) | (hasSurface ? kHasSurface : 0u);
+        header.flags = (brushDelta.empty() ? 0u : kHasBrushDelta) | (hasSurface ? kHasSurface : 0u)
+            | (hasGrassCut ? kHasGrassCut : 0u);
 
         const size_t count = field.heights.size();
-        const size_t surfaceBytes = hasSurface
-            ? sizeof(uint64_t) + count * (sizeof(uint32_t) * 2 + sizeof(uint16_t)) : 0;
+        const size_t surfaceBytes = (hasSurface ? sizeof(uint64_t) + count * (sizeof(uint32_t) * 2 + sizeof(uint16_t)) : 0)
+            + (hasGrassCut ? count : 0);
         std::vector<uint8_t> bytes(sizeof(header) + count * sizeof(uint16_t) + brushDelta.size() * sizeof(uint16_t) + surfaceBytes);
         uint8_t* cursor = bytes.data();
         const auto put = [&cursor](const void* data, size_t size) {
@@ -293,6 +296,9 @@ namespace CoreEngine
             put(surface->control.data(), count * sizeof(uint32_t));
             put(surface->color.data(), count * sizeof(uint32_t));
             put(surface->paint.data(), count * sizeof(uint16_t));
+        }
+        if (hasGrassCut) {
+            put(surface->grassCut.data(), count);
         }
 
         std::error_code ec;
@@ -316,8 +322,10 @@ namespace CoreEngine
         const size_t count = static_cast<size_t>(header.resolution) * header.resolution;
         const bool hasDelta = (header.flags & kHasBrushDelta) != 0;
         const bool hasSurface = (header.flags & kHasSurface) != 0;
+        const bool hasGrassCut = hasSurface && (header.flags & kHasGrassCut) != 0;
         const size_t expected = sizeof(header) + count * sizeof(uint16_t) * (hasDelta ? 2 : 1)
-            + (hasSurface ? sizeof(uint64_t) + count * (sizeof(uint32_t) * 2 + sizeof(uint16_t)) : 0);
+            + (hasSurface ? sizeof(uint64_t) + count * (sizeof(uint32_t) * 2 + sizeof(uint16_t)) : 0)
+            + (hasGrassCut ? count : 0);
         if (bytes.size() != expected) {
             return false;
         }
@@ -361,6 +369,10 @@ namespace CoreEngine
                 take(surface->control.data(), count * sizeof(uint32_t));
                 take(surface->color.data(), count * sizeof(uint32_t));
                 take(surface->paint.data(), count * sizeof(uint16_t));
+                surface->grassCut.assign(count, 0u);
+                if (hasGrassCut) {
+                    take(surface->grassCut.data(), count);
+                }
             }
         }
         return true;

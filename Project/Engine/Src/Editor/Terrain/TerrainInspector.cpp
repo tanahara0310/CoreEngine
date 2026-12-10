@@ -48,6 +48,8 @@ namespace CoreEngine::Editor::TerrainInspector
         constexpr const char* kAddRuleLabel = "規則を足す";
         constexpr const char* kPaintLabel = "材質を塗る";
         constexpr const char* kClearPaintLabel = "塗った分を消す";
+        constexpr const char* kGrassCutLabel = "草を刈る";
+        constexpr const char* kClearGrassCutLabel = "刈った草を戻す";
 
         /// @brief ブラシの名前（TerrainBrushTool の None を除いた並び）
         constexpr const char* kBrushNames[] = { "盛る", "削る", "ならす", "平らに" };
@@ -329,6 +331,12 @@ namespace CoreEngine::Editor::TerrainInspector
             float paintRadius = 8.0f;
             float paintStrength = 0.5f;
 
+            /// @brief 草を刈るブラシを選んでいるか（ほかのブラシとはどれか 1 つ）
+            bool grassSelected = false;
+            bool grassRestore = false;
+            float grassRadius = 4.0f;
+            float grassStrength = 0.5f;
+
             static BrushTool& Get()
             {
                 static BrushTool tool;
@@ -353,7 +361,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 } else if (context.selected && !context.selected->IsMarkedForDestroy()) {
                     terrain = context.selected->GetComponent<TerrainComponent>();
                 }
-                const bool selected = paintSelected || brush.tool != TerrainBrushTool::None;
+                const bool selected = paintSelected || grassSelected || brush.tool != TerrainBrushTool::None;
                 if (!terrain || !selected || !context.camera || context.size.x <= 0.0f
                     || context.size.y <= 0.0f) {
                     if (terrain && stroking_) {
@@ -372,7 +380,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 const bool onTerrain = (context.hovered || stroking_) && terrain->Raycast(ray.origin, ray.direction, 100000.0f, hit);
 
                 if (onTerrain) {
-                    DrawCircle(*terrain, hit, paintSelected ? paintRadius : brush.radius);
+                    DrawCircle(*terrain, hit, paintSelected ? paintRadius : (grassSelected ? grassRadius : brush.radius));
                     SceneViewTools::Get().RequestMouse();
                 }
 
@@ -387,7 +395,8 @@ namespace CoreEngine::Editor::TerrainInspector
 
                 if (!stroking_ && onTerrain && context.hovered && !io.KeyAlt && !Gizmo::IsOver() && !Gizmo::IsUsing()
                     && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                    strokeIsPaint_ = paintSelected;
+                    strokeIsPaint_ = paintSelected || grassSelected;
+                    strokeIsGrass_ = grassSelected;
                     if (strokeIsPaint_) {
                         terrain->BeginPaintStroke();
                         stroking_ = terrain->IsPaintStroking();
@@ -402,7 +411,9 @@ namespace CoreEngine::Editor::TerrainInspector
                     return;
                 }
                 if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                    if (onTerrain && strokeIsPaint_) {
+                    if (onTerrain && strokeIsGrass_) {
+                        terrain->ApplyGrassCut(hit, grassRadius, grassStrength, grassRestore || io.KeyShift, io.DeltaTime);
+                    } else if (onTerrain && strokeIsPaint_) {
                         const bool erase = paintErase || io.KeyShift;
                         terrain->ApplyPaint(erase ? TerrainSurfaceMaps::kMaxMaterials : static_cast<uint32_t>((std::max)(paintMaterial, 0)),
                             hit, paintRadius, paintStrength, io.DeltaTime);
@@ -421,7 +432,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 if (strokeIsPaint_) {
                     TerrainComponent::PaintPatch before = terrain.EndPaintStroke();
                     if (before.rect.valid) {
-                        PushPaintUndo(terrain, std::move(before), "地形に材質を塗る");
+                        PushPaintUndo(terrain, std::move(before), strokeIsGrass_ ? "地形の草を刈る" : "地形に材質を塗る");
                     }
                     return;
                 }
@@ -451,6 +462,7 @@ namespace CoreEngine::Editor::TerrainInspector
             float flattenHeight_ = 0.0f;
             bool stroking_ = false;
             bool strokeIsPaint_ = false;
+            bool strokeIsGrass_ = false;
 
         public:
             /// @brief 盛った分の矩形を戻す Undo を積む（変えた後の分は最初に戻すときに控える）
@@ -489,6 +501,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 if (UI::Bar::Button(kBrushNames[i], brush.tool == kind, kBrushTips[i])) {
                     brush.tool = brush.tool == kind ? TerrainBrushTool::None : kind;
                     tool.paintSelected = false;
+                    tool.grassSelected = false;
                 }
             }
             DragFloatRow("半径", brush.radius, 0.1f, 0.5f, 1000.0f, "%.1f m");
@@ -584,6 +597,8 @@ namespace CoreEngine::Editor::TerrainInspector
                 changed |= ImGui::ColorEdit3("##tipColor", &g.tipColor.x);
                 changed |= DragFloatRow("色の揺らぎ", g.colorVariation, 0.01f, 0.0f, 1.0f, "%.2f", "塊ごとに明るさを揺らす幅");
                 changed |= DragFloatRow("粗さ", g.roughness, 0.01f, 0.0f, 1.0f, "%.2f");
+                changed |= DragFloatRow("透け", g.translucency, 0.01f, 0.0f, 1.0f, "%.2f",
+                    "裏から当たる光が葉を抜けて見える強さ（逆光で葉が明るくなる）");
             }
             ImGui::PopID();
             return changed;
@@ -820,6 +835,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 tool.paintSelected = !tool.paintSelected;
                 if (tool.paintSelected) {
                     tool.brush.tool = TerrainBrushTool::None;
+                    tool.grassSelected = false;
                 }
             }
             ImGui::SameLine();
@@ -845,12 +861,52 @@ namespace CoreEngine::Editor::TerrainInspector
                 if (UI::Bar::Button(kClearPaintLabel, false, "塗った材質を全部消し、規則だけの地表へ戻す")) {
                     const TerrainComponent::SampleRect rect = terrain.GetWholeRect();
                     TerrainComponent::PaintPatch before = terrain.CapturePaintPatch(rect);
-                    TerrainComponent::PaintPatch cleared{ before.resolution, rect, std::vector<uint16_t>(before.values.size(), 0) };
+                    TerrainComponent::PaintPatch cleared{ before.resolution, rect, std::vector<uint16_t>(before.values.size(), 0), before.grass };
                     terrain.RestorePaintPatch(cleared);
                     BrushTool::PushPaintUndo(terrain, std::move(before), "地形の塗った材質を消す");
                     changed = true;
                 }
             }
+            return changed;
+        }
+
+        bool DrawGrassCut(TerrainComponent& terrain)
+        {
+            BrushTool& tool = BrushTool::Get();
+            tool.EnsureRegistered();
+            ImGui::PushID("grassCut");
+            Row("草のブラシ", "選んでシーンビューを左ドラッグすると、草を刈る。もう一度押すと外す");
+            if (UI::Bar::Button(kGrassCutLabel, tool.grassSelected, "材質で決まった草を、塗った所だけ減らす（Shift で刈った分を戻す）")) {
+                tool.grassSelected = !tool.grassSelected;
+                if (tool.grassSelected) {
+                    tool.brush.tool = TerrainBrushTool::None;
+                    tool.paintSelected = false;
+                }
+            }
+            ImGui::SameLine();
+            ImGui::Checkbox("戻す", &tool.grassRestore);
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("刈った分を戻すブラシにする（材質で決まった草に戻る）");
+            }
+            DragFloatRow("半径", tool.grassRadius, 0.1f, 0.5f, 1000.0f, "%.1f m");
+            DragFloatRow("ブラシの強さ", tool.grassStrength, 0.005f, 0.0f, 1.0f, "%.3f", "1 で 0.2 秒ほどで刈りきる");
+            if (tool.grassSelected) {
+                InspectorLayout::Hint("シーンビューで左ドラッグで刈る（Shift を押している間は戻す）。1 回のドラッグを Ctrl+Z で戻せる。");
+            }
+
+            bool changed = false;
+            if (terrain.HasGrassCut()) {
+                InspectorLayout::AlignToRight(UI::Bar::ButtonWidth(kClearGrassCutLabel));
+                if (UI::Bar::Button(kClearGrassCutLabel, false, "刈った草を全部戻し、材質で決まった草にする")) {
+                    const TerrainComponent::SampleRect rect = terrain.GetWholeRect();
+                    TerrainComponent::PaintPatch before = terrain.CapturePaintPatch(rect);
+                    TerrainComponent::PaintPatch cleared{ before.resolution, rect, before.values, std::vector<uint8_t>(before.grass.size(), 0) };
+                    terrain.RestorePaintPatch(cleared);
+                    BrushTool::PushPaintUndo(terrain, std::move(before), "地形の刈った草を戻す");
+                    changed = true;
+                }
+            }
+            ImGui::PopID();
             return changed;
         }
 
@@ -944,6 +1000,8 @@ namespace CoreEngine::Editor::TerrainInspector
                 [](TerrainComponent& target) { return DrawSurface(target); }) || changed;
             ImGui::SeparatorText("材質を塗る");
             changed = DrawPaint(terrain) || changed;
+            ImGui::SeparatorText("草を刈る");
+            changed = DrawGrassCut(terrain) || changed;
         }
 
         // 欄から手を離したら、区画のモデルと資産へ移す

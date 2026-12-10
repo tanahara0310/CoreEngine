@@ -7,6 +7,7 @@
 #include "../Include/Lighting/ShadowLightFloor.hlsli"
 #include "../Include/Lighting/UnderwaterLighting.hlsli"
 #include "../Include/Lighting/WetSurface.hlsli"
+#include "../Include/Lighting/Translucency.hlsli"
 #include "../Cloud/Common/CloudShadowCommon.hlsli"
 // RT コースティクスの結果の 1 画素が受け持つ画面の画素と、画面の画素への引き伸ばしの重み
 #include "../Water/Common/WaterRTResolution.hlsli"
@@ -359,7 +360,9 @@ PixelShaderOutput main(PixelShaderInput input)
     }
 
     float roughness = saturate(normalRoughness.a);
-    float metallic = saturate(emissiveMetallic.a);
+    float metallic;
+    float translucency;
+    DecodeMetallicTranslucency(emissiveMetallic.a, metallic, translucency);
     float3 emissive = emissiveMetallic.rgb;
     float3 F0 = lerp(float3(DIELECTRIC_F0, DIELECTRIC_F0, DIELECTRIC_F0), albedo, metallic);
 
@@ -454,6 +457,11 @@ PixelShaderOutput main(PixelShaderInput input)
         float3 dirContribution =
             CalculatePBRLighting(N, V, L, dL.color.rgb, dL.intensity, albedo, metallic, roughness, ao)
             * shadowFactor;
+        if (translucency > 0.0f)
+        {
+            dirContribution += CalculateThinTranslucency(N, V, L, dL.color.rgb, dL.intensity, albedo, translucency)
+                * shadowFactor;
+        }
 
         if (di == 0)
         {
@@ -487,8 +495,13 @@ PixelShaderOutput main(PixelShaderInput input)
         float distRatio = d / pL.radius;
         float rangeFactor = saturate(1.0f - distRatio * distRatio * distRatio * distRatio);
         attenuation *= rangeFactor * rangeFactor;
-        Lo += CalculatePBRLighting(N, V, L, pL.color.rgb, pL.intensity * attenuation, albedo, metallic, roughness, ao)
-            * LoadRTLocalShadow(kRTLocalShadowPoint, pi, loadCoord);
+        float3 pointContribution =
+            CalculatePBRLighting(N, V, L, pL.color.rgb, pL.intensity * attenuation, albedo, metallic, roughness, ao);
+        if (translucency > 0.0f)
+        {
+            pointContribution += CalculateThinTranslucency(N, V, L, pL.color.rgb, pL.intensity * attenuation, albedo, translucency);
+        }
+        Lo += pointContribution * LoadRTLocalShadow(kRTLocalShadowPoint, pi, loadCoord);
     }
 
     // スポットライト（PBR: 逆二乗則 + コーン減衰）
@@ -512,8 +525,13 @@ PixelShaderOutput main(PixelShaderInput input)
             continue;
         float spotFactor = saturate((cosTheta - sL.cosAngle) / (sL.cosFalloffStart - sL.cosAngle));
         attenuation *= spotFactor;
-        Lo += CalculatePBRLighting(N, V, L, sL.color.rgb, sL.intensity * attenuation, albedo, metallic, roughness, ao)
-            * LoadRTLocalShadow(kRTLocalShadowSpot, si, loadCoord);
+        float3 spotContribution =
+            CalculatePBRLighting(N, V, L, sL.color.rgb, sL.intensity * attenuation, albedo, metallic, roughness, ao);
+        if (translucency > 0.0f)
+        {
+            spotContribution += CalculateThinTranslucency(N, V, L, sL.color.rgb, sL.intensity * attenuation, albedo, translucency);
+        }
+        Lo += spotContribution * LoadRTLocalShadow(kRTLocalShadowSpot, si, loadCoord);
     }
 
     // エリアライト（PBR: 最近接点計算 + PBR ライティング）
