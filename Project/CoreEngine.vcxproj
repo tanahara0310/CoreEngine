@@ -210,6 +210,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainComponent.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainGrassPipeline.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainLayer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainSurface.cpp" />
@@ -1601,6 +1602,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.h" />
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainComponent.h" />
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainCVars.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainGrassPipeline.h" />
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.h" />
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainLayer.h" />
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainSurface.h" />

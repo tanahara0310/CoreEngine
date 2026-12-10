@@ -561,6 +561,34 @@ namespace CoreEngine::Editor::TerrainInspector
             return changed;
         }
 
+        bool DrawGrassBody(TerrainGrassSettings& g)
+        {
+            bool changed = false;
+            ImGui::PushID("grass");
+            ImGui::SeparatorText("草");
+            changed |= DragFloatRow("密度", g.density, 0.01f, 0.0f, 1.0f, "%.2f",
+                "0 で生えない。1 で 12.5cm 四方に 1 枚。2 つの材質の境目では割合で混ぜる");
+            if (g.density > 0.0f) {
+                changed |= DragFloatRow("高さの下限", g.heightMin, 0.005f, 0.01f, 4.0f, "%.2f m");
+                changed |= DragFloatRow("高さの上限", g.heightMax, 0.005f, 0.01f, 4.0f, "%.2f m");
+                changed |= DragFloatRow("幅", g.width, 0.001f, 0.002f, 0.5f, "%.3f m", "葉の根元の幅");
+                changed |= DragFloatRow("曲がり", g.bend, 0.01f, 0.0f, 1.0f, "%.2f", "0 でまっすぐ。大きいほど葉先が垂れる");
+                changed |= DragFloatRow("塊の大きさ", g.clumpSize, 0.05f, 0.1f, 50.0f, "%.2f m",
+                    "この大きさの塊ごとに、葉の高さと向きと色を揃える");
+                changed |= DragFloatRow("風の効き", g.windStrength, 0.01f, 0.0f, 4.0f, "%.2f", "シーンの風で揺れる大きさの倍率");
+                changed |= DragFloatRow("地面の色を混ぜる", g.groundBlend, 0.01f, 0.0f, 1.0f, "%.2f",
+                    "根元の色に、その場所の地面の色を混ぜる割合");
+                Row("根元の色");
+                changed |= ImGui::ColorEdit3("##baseColor", &g.baseColor.x);
+                Row("先端の色");
+                changed |= ImGui::ColorEdit3("##tipColor", &g.tipColor.x);
+                changed |= DragFloatRow("色の揺らぎ", g.colorVariation, 0.01f, 0.0f, 1.0f, "%.2f", "塊ごとに明るさを揺らす幅");
+                changed |= DragFloatRow("粗さ", g.roughness, 0.01f, 0.0f, 1.0f, "%.2f");
+            }
+            ImGui::PopID();
+            return changed;
+        }
+
         bool DrawMaterialBody(TerrainMaterial& m)
         {
             bool changed = false;
@@ -577,6 +605,7 @@ namespace CoreEngine::Editor::TerrainInspector
             changed |= DragFloatRow("粗さ", m.roughness, 0.01f, 0.0f, 1.0f, "%.2f", "粗さの画像が無いときの粗さ");
             changed |= DragFloatRow("高さで混ぜる幅", m.heightBlend, 0.01f, 0.0f, 1.0f, "%.2f",
                 "0 で混ぜ具合のまま。大きいほど高い方が広く勝つ");
+            changed |= DrawGrassBody(m.grass);
             ImGui::PopID();
             return changed;
         }

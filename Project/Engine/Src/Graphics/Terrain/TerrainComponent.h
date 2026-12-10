@@ -21,7 +21,10 @@ namespace CoreEngine
 {
     class GraphicsCore;
     class ModelManager;
+    class ShaderProgramCache;
+    class TerrainGrassPipeline;
     class TerrainRenderPipeline;
+    struct ViewInfo;
 
     namespace TerrainHeightGenerator
     {
@@ -317,6 +320,13 @@ namespace CoreEngine
 #endif
         std::string GetDataPath() const;
 
+        /// @brief 地形の後に、カメラの近くの区画の草を描く
+        /// @param terrainConstants 地形を描いた gTerrain
+        /// @param heightMin 地形の低い所の世界の Y [m]
+        /// @param heightMax 地形の高い所の世界の Y [m]
+        void DrawGrass(const RenderContext& context, const ViewInfo& view, uint64_t terrainConstants,
+                       float heightMin, float heightMax);
+
         AssetRef<TerrainAsset> asset_;
         TerrainSettings settings_;
 
@@ -324,6 +334,9 @@ namespace CoreEngine
         GraphicsCore* graphics_ = nullptr;
         ModelManager* modelManager_ = nullptr;
         std::shared_ptr<TerrainRenderPipeline> pipeline_;
+        ShaderProgramCache* shaders_ = nullptr;
+        std::shared_ptr<TerrainGrassPipeline> grassPipeline_;
+        bool grassPipelineFailed_ = false;
         CpuWritableTexture2D heightMap_;
         TerrainSurfaceMaps surface_;
         TerrainSurfaceGpu surfaceGpu_;

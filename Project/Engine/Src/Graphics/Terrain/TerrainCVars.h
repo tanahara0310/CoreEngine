@@ -15,5 +15,7 @@ namespace CoreEngine
         extern CVar<bool>  SurfaceMacro;
         extern CVar<bool>  SurfaceCliff;
         extern CVar<bool>  SurfaceHeightBlend;
+        extern CVar<bool>  Grass;
+        extern CVar<float> GrassDistance;
     }
 }

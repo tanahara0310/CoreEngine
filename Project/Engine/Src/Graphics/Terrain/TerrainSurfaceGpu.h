@@ -32,6 +32,24 @@ namespace CoreEngine
     };
     static_assert(sizeof(TerrainMaterialGpu) == 48, "TerrainMaterialGpu は 48 バイト");
 
+    /// @brief 材質 1 つ分の草の GPU の値（TerrainGrass.hlsli の TerrainGrassGpu と同じ並び）
+    struct TerrainGrassGpu
+    {
+        float density = 0.0f;
+        float heightMin = 0.25f;
+        float heightMax = 0.55f;
+        float width = 0.035f;
+        float bend = 0.35f;
+        float inverseClumpSize = 1.0f / 1.5f;  ///< 1 / 塊の大きさ [1/m]
+        float windStrength = 1.0f;
+        float groundBlend = 0.5f;
+        Vector3 baseColor{};                   ///< 根元の色（リニア）
+        float colorVariation = 0.15f;
+        Vector3 tipColor{};                    ///< 先端の色（リニア）
+        float roughness = 0.75f;
+    };
+    static_assert(sizeof(TerrainGrassGpu) == 64, "TerrainGrassGpu は 64 バイト");
+
     /// @brief 地形の地表を描くための GPU の値（材質の表・画像・制御の図・色の図）
     class TerrainSurfaceGpu {
     public:
@@ -58,14 +76,22 @@ namespace CoreEngine
         bool HasMaps() const { return control_.IsValid() && color_.IsValid(); }
         const std::vector<TerrainMaterial>& GetMaterials() const { return materials_; }
         std::span<const TerrainMaterialGpu> GetTable() const { return table_; }
+        /// @brief 材質ごとの草の値（材質の表と同じ並び）
+        std::span<const TerrainGrassGpu> GetGrassTable() const { return grassTable_; }
+        /// @brief 草が生える材質があるか
+        bool HasGrass() const;
+        /// @brief 草が生える材質のうち、いちばん高い葉の高さ [m]
+        float GetMaxGrassHeight() const;
         const CpuWritableTexture2D& GetControlMap() const { return control_; }
         const CpuWritableTexture2D& GetColorMap() const { return color_; }
 
     private:
         static TerrainMaterialGpu MakeEntry(GraphicsCore& graphics, const TerrainMaterial& material);
+        static TerrainGrassGpu MakeGrassEntry(const TerrainMaterial& material);
 
         std::vector<TerrainMaterial> materials_;
         std::vector<TerrainMaterialGpu> table_;
+        std::vector<TerrainGrassGpu> grassTable_;
         CpuWritableTexture2D control_;
         CpuWritableTexture2D color_;
     };

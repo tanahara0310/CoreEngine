@@ -26,6 +26,26 @@ namespace CoreEngine
             field("heightBlend", m.heightBlend);
         };
 
+        constexpr auto kGrassFields = [](auto& g, auto&& field) {
+            field("density", g.density);
+            field("heightMin", g.heightMin);
+            field("heightMax", g.heightMax);
+            field("width", g.width);
+            field("bend", g.bend);
+            field("clumpSize", g.clumpSize);
+            field("windStrength", g.windStrength);
+            field("groundBlend", g.groundBlend);
+            field("baseColor", g.baseColor);
+            field("tipColor", g.tipColor);
+            field("colorVariation", g.colorVariation);
+            field("roughness", g.roughness);
+        };
+
+        Vector3 ClampColor(const Vector3& color)
+        {
+            return Vector3{ std::clamp(color.x, 0.0f, 1.0f), std::clamp(color.y, 0.0f, 1.0f), std::clamp(color.z, 0.0f, 1.0f) };
+        }
+
         constexpr auto kRangeFields = [](auto& r, auto&& field) {
             field("enabled", r.enabled);
             field("min", r.min);
@@ -63,9 +83,47 @@ namespace CoreEngine
         }
     }
 
+    json TerrainGrassSettings::ToJson() const
+    {
+        return JsonFields::ToJsonObject(*this, kGrassFields);
+    }
+
+    TerrainGrassSettings TerrainGrassSettings::FromJson(const json& value)
+    {
+        TerrainGrassSettings grass;
+        if (value.is_object()) {
+            JsonFields::ReadFields(value, grass, kGrassFields);
+        }
+        return grass;
+    }
+
+    TerrainGrassSettings TerrainGrassSettings::Clamped() const
+    {
+        TerrainGrassSettings g = *this;
+        g.density = std::clamp(g.density, 0.0f, 1.0f);
+        g.heightMin = std::clamp(g.heightMin, 0.01f, 4.0f);
+        g.heightMax = std::clamp(g.heightMax, g.heightMin, 4.0f);
+        g.width = std::clamp(g.width, 0.002f, 0.5f);
+        g.bend = std::clamp(g.bend, 0.0f, 1.0f);
+        g.clumpSize = std::clamp(g.clumpSize, 0.1f, 50.0f);
+        g.windStrength = std::clamp(g.windStrength, 0.0f, 4.0f);
+        g.groundBlend = std::clamp(g.groundBlend, 0.0f, 1.0f);
+        g.baseColor = ClampColor(g.baseColor);
+        g.tipColor = ClampColor(g.tipColor);
+        g.colorVariation = std::clamp(g.colorVariation, 0.0f, 1.0f);
+        g.roughness = std::clamp(g.roughness, 0.0f, 1.0f);
+        return g;
+    }
+
+    json TerrainMaterial::ToSurfaceJson() const
+    {
+        return JsonFields::ToJsonObject(*this, kMaterialFields);
+    }
+
     json TerrainMaterial::ToJson() const
     {
-        json value = JsonFields::ToJsonObject(*this, kMaterialFields);
+        json value = ToSurfaceJson();
+        value["grass"] = grass.ToJson();
         value["version"] = kMaterialFileVersion;
         return value;
     }
@@ -75,6 +133,10 @@ namespace CoreEngine
         TerrainMaterial material;
         if (value.is_object()) {
             JsonFields::ReadFields(value, material, kMaterialFields);
+            const auto grass = value.find("grass");
+            if (grass != value.end()) {
+                material.grass = TerrainGrassSettings::FromJson(*grass);
+            }
         }
         return material;
     }
@@ -82,7 +144,8 @@ namespace CoreEngine
     TerrainMaterial TerrainMaterial::Clamped() const
     {
         TerrainMaterial m = *this;
-        m.color = Vector3{ std::clamp(m.color.x, 0.0f, 1.0f), std::clamp(m.color.y, 0.0f, 1.0f), std::clamp(m.color.z, 0.0f, 1.0f) };
+        m.color = ClampColor(m.color);
+        m.grass = m.grass.Clamped();
         m.tileSize = std::clamp(m.tileSize, 0.05f, 1000.0f);
         m.normalStrength = std::clamp(m.normalStrength, 0.0f, 4.0f);
         m.roughness = std::clamp(m.roughness, 0.0f, 1.0f);

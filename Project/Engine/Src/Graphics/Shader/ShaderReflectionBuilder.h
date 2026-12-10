@@ -29,6 +29,18 @@ namespace CoreEngine
             IDxcBlob* pixelShaderBlob,
             const std::string& shaderName = "");
 
+        /// @brief 増幅・メッシュ・ピクセルシェーダーからリフレクションデータを構築
+        /// @param amplificationShaderBlob 増幅シェーダーの Blob（無ければ nullptr）
+        /// @param meshShaderBlob メッシュシェーダーの Blob
+        /// @param pixelShaderBlob ピクセルシェーダーの Blob
+        /// @param shaderName シェーダー識別名（ログ出力用）
+        /// @return リフレクション結果のデータ（入力レイアウトは無い）
+        std::unique_ptr<ShaderReflectionData> BuildFromMeshShaders(
+            IDxcBlob* amplificationShaderBlob,
+            IDxcBlob* meshShaderBlob,
+            IDxcBlob* pixelShaderBlob,
+            const std::string& shaderName = "");
+
         /// @brief 単一のシェーダーからリフレクションデータを構築
         /// @param shaderBlob シェーダーのコンパイル済みBlob
         /// @param visibility シェーダーの可視性（VS, PS, ALL）

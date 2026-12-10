@@ -9,6 +9,32 @@
 
 namespace CoreEngine
 {
+    /// @brief 地形の材質に生やす草の値（.terrainmat の grass）
+    struct TerrainGrassSettings
+    {
+        float density = 0.0f;                       ///< 生える割合（0 で生えない。1 で 12.5cm の格子の点ごとに 1 枚）
+        float heightMin = 0.25f;                    ///< 葉の高さの下限 [m]
+        float heightMax = 0.55f;                    ///< 葉の高さの上限 [m]
+        float width = 0.035f;                       ///< 葉の根元の幅 [m]
+        float bend = 0.35f;                         ///< 葉先の垂れ具合（0 でまっすぐ、1 で横へ寝る）
+        float clumpSize = 1.5f;                     ///< 高さと向きを揃える塊の大きさ [m]
+        float windStrength = 1.0f;                  ///< 風の効き
+        float groundBlend = 0.5f;                   ///< 根元に地面の色を混ぜる割合
+        Vector3 baseColor{ 0.16f, 0.24f, 0.06f };   ///< 根元の色（sRGB）
+        Vector3 tipColor{ 0.50f, 0.58f, 0.22f };    ///< 先端の色（sRGB）
+        float colorVariation = 0.15f;               ///< 塊ごとの色の揺らぎ（0〜1）
+        float roughness = 0.75f;                    ///< 粗さ
+
+        /// @brief 保存形にする
+        json ToJson() const;
+
+        /// @brief 保存形から読む（無いキーは既定の値）
+        static TerrainGrassSettings FromJson(const json& value);
+
+        /// @brief 範囲に収めた値
+        TerrainGrassSettings Clamped() const;
+    };
+
     /// @brief 地形の材質（.terrainmat）
     /// @details 画像が 1 枚も無くても、色だけで描ける
     struct TerrainMaterial
@@ -23,6 +49,10 @@ namespace CoreEngine
         float normalStrength = 1.0f;         ///< 法線の強さ
         float roughness = 0.9f;              ///< 粗さ（粗さの画像が無いとき）
         float heightBlend = 0.2f;            ///< 境目を高さで混ぜる幅（0 で混ぜ具合のまま）
+        TerrainGrassSettings grass;          ///< 生やす草
+
+        /// @brief 地表の図に効く値だけの保存形（草の値を除く）
+        json ToSurfaceJson() const;
 
         /// @brief 保存形にする
         json ToJson() const;

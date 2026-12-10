@@ -13526,7 +13526,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <h2 id="changelog-history">更新履歴</h2>
 
   <h3 id="changelog-v0-142-0">v0.142.0 <span class="dim">（2026-12-10）</span></h3>
-  <p>ノイズ・画像・浸食の層を重ねて山と谷を作り、ブラシで盛って削れ、傾きや凹みで草・土・岩などの写真の材質を塗り分ける、起伏のある地面「地形」を足した版です（<a href="#api-Terrain">地形</a>）。シーンとプロジェクトの保存の形は、メッシュ描画に「画面に描く」（<code>drawOnScreen</code>。無ければ描く）が増えたほかは前の版と同じです。</p>
+  <p>ノイズ・画像・浸食の層を重ねて山と谷を作り、ブラシで盛って削れ、傾きや凹みで草・土・岩などの写真の材質を塗り分け、カメラの近くに草を生やす、起伏のある地面「地形」を足した版です（<a href="#api-Terrain">地形</a>）。シーンとプロジェクトの保存の形は、メッシュ描画に「画面に描く」（<code>drawOnScreen</code>。無ければ描く）が増えたほかは前の版と同じです。</p>
   <ul>
     <li><strong>地形</strong>：コンポーネント「地形」（Terrain）を足しました。インスペクタで層を足して値を変えると、その場で山と谷が変わります。設定（層の並び・材質の枠・規則）は <span class="path">.terrain</span>、作った高さ・ブラシの分・焼いた地表は同じ名前の <span class="path">.terraindata</span>（zstd で圧縮した 2 進）に書き、書き出したゲームは読むだけです。</li>
     <li><strong>層</strong>：ノイズ・画像（灰色の PNG）・浸食の層を下から重ねます。層ごとに混ぜ方（足す・置き換える・高い方・低い方）と効かせる範囲（全体・円・矩形。縁をぼかす）を決めます。ノイズは FastNoiseLite（MIT）で作ります。層を重ねる処理はエディタだけにあり、書き出したゲームには入りません。</li>
@@ -13536,6 +13536,8 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
     <li><strong>地表</strong>：材質（<span class="path">.terrainmat</span>。色・法線・粗さ・AO・高さの画像）を 32 枠まで並べ、規則（傾き・高さ・凹みの範囲と、ノイズのまだら）で上から重ねて塗り分けます。規則は CPU で図に焼き、1025 × 1025 でおよそ 40ms です。カメラから 140m までは材質の写真で、その先は焼いた色の図で塗ります（<a href="#api-Terrain-surface">地表</a>）。</li>
     <li><strong>写真の読み方</strong>：六角タイルで回して読んで繰り返しを崩し、6.1 倍と 29.3 倍の大きさで読んだ明暗のむらを足し、急な崖は横の 2 方向から当て、材質の境目は高さの画像で出っ張った方を先に出します。どれも CVar で切れます。六角タイルは hextile-demo の <code>hextiling.h</code>（MIT）を使います。</li>
     <li><strong>材質を塗る</strong>：選んだ材質をシーンビューで左ドラッグで塗ります（Shift で消す）。1 回のドラッグずつ Ctrl+Z で戻せます。塗った分は規則の上に重ね、規則を変えても残ります。</li>
+    <li><strong>草</strong>：材質に「草」の値（密度・高さ・幅・曲がり・塊の大きさ・風の効き・色）を足し、密度のある材質の所に、カメラから 20m まで草を生やします。葉は世界に固定した 12.5cm の格子の点に 1 枚ずつ置き、メッシュシェーダで毎フレーム形を作るので、葉のモデルも置き場所のデータも持ちません。シーンの風（<code>r.Wind.*</code>）で揺れます（<a href="#api-Terrain-grass">草</a>）。</li>
+    <li><strong>メッシュシェーダ</strong>：メッシュシェーダで描く口を足しました。起動時に GPU が使えるかを確かめ、使えなければ草を描かずに、ほかはそのまま動きます。CVar <code>r.MeshShader.Enabled</code> で切れます。</li>
     <li><strong>影・水・当たり</strong>：地形を 128 マスの区画に分け、区画ごとに三角形を減らしたモデルを作ります。このモデルは画面には描かず、レイトレーシングの影と水の映り込み・屈折、メッシュの当たり判定に使います。剛体やキャラクタは地形の上に立ち、転がります。</li>
     <li><strong>メッシュ描画</strong>：「画面に描く」（<code>drawOnScreen</code>）を足しました。切ると画面には描かず、影・水面の反射と屈折・当たり判定にだけ使います。</li>
     <li><strong>水面</strong>：カメラを囲む格子の輪を、地形と共用の部品に切り出しました。水面の絵は前の版と同じです。</li>
@@ -20559,8 +20561,8 @@ void Update()
   {
     id: "Terrain", kind: "component", cat: "環境", display: "地形", type: "Terrain",
     accessor: "owner.terrain", title: "地形（Terrain）", brief: "層を重ねて作り、ブラシで直す起伏のある地面",
-    keywords: "地形 地面 山 谷 丘 起伏 高さ 高さの図 ハイトマップ heightmap ノイズ simplex perlin fbm 尾根 terrain 生成 手続き 広い 層 レイヤー 浸食 侵食 雨粒 erosion 画像 PNG ブラシ 盛る 削る ならす 平らに brush 地表 材質 マテリアル テクスチャ 写真 塗る 塗り分け 規則 傾き 凹み スプラット splat 六角 タイル 繰り返し 崖 トライプラナー triplanar terrainmat",
-    summary: "ノイズ・画像・浸食の層を下から重ねて山と谷を作り、ブラシで盛ったり削ったりして仕上げ、傾きや凹みの規則で草・土・岩などの材質を塗り分ける、起伏のある広い地面です。インスペクタで値を変えると、その場で形が変わります。影を落とし、水に映り、剛体やキャラクタが上に立ちます。",
+    keywords: "地形 地面 山 谷 丘 起伏 高さ 高さの図 ハイトマップ heightmap ノイズ simplex perlin fbm 尾根 terrain 生成 手続き 広い 層 レイヤー 浸食 侵食 雨粒 erosion 画像 PNG ブラシ 盛る 削る ならす 平らに brush 地表 材質 マテリアル テクスチャ 写真 塗る 塗り分け 規則 傾き 凹み スプラット splat 六角 タイル 繰り返し 崖 トライプラナー triplanar terrainmat 草 芝 草原 葉 grass 風 揺れ メッシュシェーダ mesh shader",
+    summary: "ノイズ・画像・浸食の層を下から重ねて山と谷を作り、ブラシで盛ったり削ったりして仕上げ、傾きや凹みの規則で草・土・岩などの材質を塗り分け、カメラの近くに草を生やす、起伏のある広い地面です。インスペクタで値を変えると、その場で形が変わります。影を落とし、水に映り、剛体やキャラクタが上に立ちます。",
     requires: "トランスフォーム（位置が地形の真ん中で、高さは位置の Y から。回転とスケールは使いません）",
     props: [
       ["地形の資産", "asset", "string（地形）", "なし", ".terrain ファイル。指すと、その設定と、同じ名前の .terraindata に作った高さを読みます。インスペクタの <span class=\"ui\">資産を作る</span> で今の設定から作れます。"],
@@ -20583,7 +20585,7 @@ void Update()
         ]
       }
     ],
-    notesTitle: "層・ブラシ・地表と気をつけること",
+    notesTitle: "層・ブラシ・地表・草と気をつけること",
     notes: "<h3 id=\"api-Terrain-layers\">層</h3>" +
       "<p>層は下から順に、それまでの高さへ混ぜます。どの層にも次の項目があります。</p>" +
       "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
@@ -20669,6 +20671,27 @@ void Update()
       "<tr><td><code>r.Terrain.Surface.HeightBlend</code></td><td>2 つの材質の境目を、高さの画像で出っ張った方を先に出して混ぜます。</td></tr>" +
       "<tr><td><code>r.Terrain.Surface.NearDistance</code></td><td>写真で塗る距離（m。既定 140）。</td></tr>" +
       "</tbody></table>" +
+      "<h3 id=\"api-Terrain-grass\">草</h3>" +
+      "<p>草は材質ごとの値で生やします。材質の枠を開いた中の「草」の <strong>密度</strong> を 0 より大きくすると、その材質で塗られた所に、カメラから 20m（CVar <code>r.Terrain.Grass.Distance</code>）まで草が生えます。2 つの材質の境目では、密度を混ぜる割合で混ぜ、薄い所ほど葉を低くします。最後の 1/4 の幅で葉を縮めて消します。</p>" +
+      "<p>葉は、世界に固定した 12.5cm 間隔の格子の点に 1 枚ずつ置きます。点ごとのずれ・高さ・向き・曲がりは点の番号から決めるので、カメラを動かしても同じ葉が同じ所に生えます。1.5m ほどの塊ごとに高さと向きと明るさを揃え、葉先は塊の外へ垂れます。葉はメッシュシェーダで毎フレーム作るので、葉のモデルも置き場所のデータも持ちません。値を変えても地表は焼き直さず、すぐ絵に効きます。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>密度</strong></td><td>0</td><td>生える割合（0〜1）。0 で生えず、1 で 12.5cm 四方に 1 枚。</td></tr>" +
+      "<tr><td><strong>高さの下限・上限</strong></td><td>0.25 m・0.55 m</td><td>葉の高さの範囲。塊ごとに範囲の中で決め、葉ごとに少し揺らします。</td></tr>" +
+      "<tr><td><strong>幅</strong></td><td>0.035 m</td><td>葉の根元の幅。先へ行くほど細くします。</td></tr>" +
+      "<tr><td><strong>曲がり</strong></td><td>0.35</td><td>葉先の垂れ具合（0〜1）。0 でまっすぐ。</td></tr>" +
+      "<tr><td><strong>塊の大きさ</strong></td><td>1.5 m</td><td>葉の高さと向きと明るさを揃える塊の大きさ。</td></tr>" +
+      "<tr><td><strong>風の効き</strong></td><td>1</td><td>シーンの風（<code>r.Wind.Speed</code>・<code>r.Wind.Direction</code>）で揺れる大きさの倍率。風の強さは植物の揺れと同じく <code>r.VertexAnim.*</code> の倍率も掛かります。</td></tr>" +
+      "<tr><td><strong>地面の色を混ぜる</strong></td><td>0.5</td><td>根元の色に、その場所の地面の色（色の図）を混ぜる割合。</td></tr>" +
+      "<tr><td><strong>根元の色・先端の色</strong></td><td>濃い緑・黄緑</td><td>根元から先端へ、この 2 色の間で塗ります。</td></tr>" +
+      "<tr><td><strong>色の揺らぎ</strong></td><td>0.15</td><td>塊ごとに明るさを揺らす幅（葉ごとにはその半分）。</td></tr>" +
+      "<tr><td><strong>粗さ</strong></td><td>0.75</td><td>葉の粗さ。</td></tr>" +
+      "</tbody></table>" +
+      "<table class=\"member-table\"><thead><tr><th>CVar</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><code>r.Terrain.Grass</code></td><td>草を描く（既定で入り）。</td></tr>" +
+      "<tr><td><code>r.Terrain.Grass.Distance</code></td><td>草を描く距離（m。既定 20。2〜200）。</td></tr>" +
+      "<tr><td><code>r.MeshShader.Enabled</code></td><td>メッシュシェーダで描く物（草）を描く。切ると、メッシュシェーダを使えない GPU と同じく、草だけを描きません。</td></tr>" +
+      "</tbody></table>" +
+      "<p>草はメッシュシェーダ（シェーダモデル 6.6）を使える GPU でだけ描きます。使えない GPU では、起動のログに「メッシュシェーダを使えません」と出て、草のほかはそのまま描きます。草は影を落とさず、水面やレイトレーシングにも映りません。</p>" +
       "<h3 id=\"api-Terrain-notes2\">気をつけること</h3>" +
       "<ul>" +
       "<li><strong>資産</strong>：インスペクタの <span class=\"ui\">資産を作る</span> で、今の設定（層の並び・材質の枠・規則）を <span class=\"path\">Assets/Terrain/名前.terrain</span> に、作った高さ・ブラシの分・焼いた地表を同じ名前の <span class=\"path\">.terraindata</span> に書きます。資産を作るまでは、シーンを開くたびに高さを作り直し、書き出したゲームには地形が出ません。</li>" +

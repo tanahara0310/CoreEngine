@@ -31,6 +31,9 @@
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainCVars.cpp">
       <Filter>Engine\Src\Graphics\Terrain</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainGrassPipeline.cpp">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.cpp">
       <Filter>Engine\Src\Graphics\Terrain</Filter>
     </ClCompile>
@@ -2557,6 +2560,9 @@
       <Filter>Engine\Src\Graphics\Terrain</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainCVars.h">
+      <Filter>Engine\Src\Graphics\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainGrassPipeline.h">
       <Filter>Engine\Src\Graphics\Terrain</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.h">

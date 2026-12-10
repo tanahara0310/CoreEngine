@@ -3,6 +3,7 @@
 #include "Graphics/Shader/ShaderReflectionData.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Profiler/ProfileZone.h"
+#include "externals/DirectXTex/d3dx12.h"
 
 #include <cassert>
 #include <stdexcept>
@@ -296,6 +297,58 @@ bool PipelineStateBuilder::Build(
     ID3D12RootSignature* rootSignature,
     const std::vector<BlendMode>& modes)
 {
+    return BuildEachMode(device, modes, [&](BlendMode mode, ComPtr<ID3D12PipelineState>& pipelineState) {
+        const D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = CreatePipelineStateDesc(vs, ps, rootSignature, mode);
+        return device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipelineState));
+    });
+}
+
+bool PipelineStateBuilder::BuildMesh(
+    ID3D12Device* device,
+    IDxcBlob* as,
+    IDxcBlob* ms,
+    IDxcBlob* ps,
+    ID3D12RootSignature* rootSignature,
+    const std::vector<BlendMode>& modes)
+{
+    ComPtr<ID3D12Device2> device2;
+    if (!ms || FAILED(device->QueryInterface(IID_PPV_ARGS(&device2)))) {
+        Logger::GetInstance().Logf(LogLevel::Error, LogCategory::Graphics,
+            "メッシュシェーダの PSO を作れません（MS が無いか、ID3D12Device2 を取れない）: name={}",
+            debugName_.empty() ? "(unnamed)" : debugName_);
+        return false;
+    }
+    return BuildEachMode(device, modes, [&](BlendMode mode, ComPtr<ID3D12PipelineState>& pipelineState) {
+        const D3D12_GRAPHICS_PIPELINE_STATE_DESC graphics = CreatePipelineStateDesc(nullptr, ps, rootSignature, mode);
+        D3DX12_MESH_SHADER_PIPELINE_STATE_DESC desc{};
+        desc.pRootSignature = rootSignature;
+        if (as) {
+            desc.AS = { as->GetBufferPointer(), as->GetBufferSize() };
+        }
+        desc.MS = { ms->GetBufferPointer(), ms->GetBufferSize() };
+        desc.PS = graphics.PS;
+        desc.BlendState = graphics.BlendState;
+        desc.SampleMask = graphics.SampleMask;
+        desc.RasterizerState = graphics.RasterizerState;
+        desc.DepthStencilState = graphics.DepthStencilState;
+        desc.PrimitiveTopologyType = graphics.PrimitiveTopologyType;
+        desc.NumRenderTargets = graphics.NumRenderTargets;
+        for (UINT i = 0; i < graphics.NumRenderTargets; ++i) {
+            desc.RTVFormats[i] = graphics.RTVFormats[i];
+        }
+        desc.DSVFormat = graphics.DSVFormat;
+        desc.SampleDesc = graphics.SampleDesc;
+        CD3DX12_PIPELINE_MESH_STATE_STREAM stream(desc);
+        D3D12_PIPELINE_STATE_STREAM_DESC streamDesc{ sizeof(stream), &stream };
+        return device2->CreatePipelineState(&streamDesc, IID_PPV_ARGS(&pipelineState));
+    });
+}
+
+bool PipelineStateBuilder::BuildEachMode(
+    ID3D12Device* device,
+    const std::vector<BlendMode>& modes,
+    const std::function<HRESULT(BlendMode, ComPtr<ID3D12PipelineState>&)>& create)
+{
     std::vector<BlendMode> targetModes = modes;
     if (targetModes.empty()) {
         targetModes.push_back(BlendMode::kBlendModeNone);
@@ -309,19 +362,8 @@ bool PipelineStateBuilder::Build(
     for (BlendMode mode : targetModes) {
         CORE_PROFILE_ZONE_NAMED(psoZone, "CreatePSO");
         CORE_PROFILE_ZONE_TEXT(psoZone, "名前", debugName_);
-        D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = CreatePipelineStateDesc(vs, ps, rootSignature, mode);
-
-        // 半透明ブレンドモードでは深度書き込みを無効にする。
-        // 深度テストは有効のまま（不透明オブジェクトの背後に描画されない）だが、
-        // 深度バッファへの書き込みを行わないことで後続の描画（グリッド線等）を
-        // 遮蔽しないようにする。
-        // SetDepthWriteWhenBlending(true) の PSO は書き込みを保つ。
-        if (mode != BlendMode::kBlendModeNone && depthWriteEnabled_ && !depthWriteWhenBlending_) {
-            desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-        }
-
         ComPtr<ID3D12PipelineState> pipelineState;
-        HRESULT result = device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipelineState));
+        HRESULT result = create(mode, pipelineState);
 
         if (FAILED(result)) {
             Logger::GetInstance().Logf(LogLevel::Error, LogCategory::Graphics,
@@ -468,7 +510,9 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateBuilder::CreatePipelineStateDesc
     }
 
     // シェーダー
-    desc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
+    if (vs != nullptr) {
+        desc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
+    }
     
     // ピクセルシェーダーがnullptrの場合は設定しない（シャドウマップ用など）
     if (ps != nullptr) {
@@ -486,6 +530,15 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateBuilder::CreatePipelineStateDesc
 
     // 深度ステンシル
     desc.DepthStencilState = depthStencilDesc_;
+
+    // 半透明ブレンドモードでは深度書き込みを無効にする。
+    // 深度テストは有効のまま（不透明オブジェクトの背後に描画されない）だが、
+    // 深度バッファへの書き込みを行わないことで後続の描画（グリッド線等）を
+    // 遮蔽しないようにする。
+    // SetDepthWriteWhenBlending(true) の PSO は書き込みを保つ。
+    if (mode != BlendMode::kBlendModeNone && depthWriteEnabled_ && !depthWriteWhenBlending_) {
+        desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+    }
 
     // プリミティブトポロジ
     desc.PrimitiveTopologyType = primitiveTopologyType_;

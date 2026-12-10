@@ -15,6 +15,7 @@
 #include "Graphics/Model/Model.h"
 #include "Graphics/Model/ModelManager.h"
 #include "Graphics/Primitive/NestedGridMesh.h"
+#include "Graphics/Render/Model/VertexAnimation.h"
 #include "Graphics/Render/Pass/RenderPass.h"
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/Command/DeferredReleaseQueue.h"
@@ -26,7 +27,9 @@
 #include "Graphics/Shader/ShaderProgram.h"
 #include "Graphics/Terrain/TerrainChunkMeshGenerator.h"
 #include "Graphics/Terrain/TerrainCVars.h"
+#include "Graphics/Terrain/TerrainGrassPipeline.h"
 #include "Graphics/Terrain/TerrainRenderPipeline.h"
+#include "Math/Frustum.h"
 #include "Reflection/PropertySerializer.h"
 #include "Utility/FrameRate/Time.h"
 #include "Utility/JsonManager/JsonManager.h"
@@ -197,9 +200,9 @@ namespace CoreEngine
     {
         graphics_ = FindService<GraphicsCore>(*this);
         modelManager_ = FindService<ModelManager>(*this);
-        ShaderProgramCache* const shaders = FindService<ShaderProgramCache>(*this);
-        if (graphics_ && shaders) {
-            pipeline_ = TerrainRenderPipeline::Acquire(*graphics_, *shaders);
+        shaders_ = FindService<ShaderProgramCache>(*this);
+        if (graphics_ && shaders_) {
+            pipeline_ = TerrainRenderPipeline::Acquire(*graphics_, *shaders_);
         }
 
         LoadFromAsset();
@@ -239,6 +242,7 @@ namespace CoreEngine
         ReleaseHeightMap();
         surfaceGpu_.Release();
         pipeline_.reset();
+        grassPipeline_.reset();
         awake_ = false;
 #ifdef CORE_EDITOR
         stroking_ = false;
@@ -963,7 +967,9 @@ namespace CoreEngine
         if (!graphics_ || index >= surfaceGpu_.GetMaterials().size() || index >= settings_.materials.size()) {
             return;
         }
-        const bool albedoChanged = surfaceGpu_.GetMaterials()[index].albedo != material.albedo;
+        const TerrainMaterial& previous = surfaceGpu_.GetMaterials()[index];
+        const bool albedoChanged = previous.albedo != material.albedo;
+        const bool surfaceChanged = previous.ToSurfaceJson() != material.ToSurfaceJson();
         surfaceGpu_.SetMaterial(*graphics_, index, material);
         if (albedoChanged && index < materialImageAverages_.size()) {
             materialImageAverages_[index] = TerrainSurfaceBaker::ComputeImageAverage(material.albedo);
@@ -971,8 +977,10 @@ namespace CoreEngine
         if (index < materialsDirty_.size()) {
             materialsDirty_[index] = true;
         }
-        BakeSurface();
-        UploadSurface();
+        if (surfaceChanged) {
+            BakeSurface();
+            UploadSurface();
+        }
         surfacePending_ = true;
         if (!interactive) {
             CommitEdits();
@@ -1371,5 +1379,107 @@ namespace CoreEngine
         cmdList->SetGraphicsRootDescriptorTable(pipeline_->GetColorMapSlot().index, surfaceGpu_.GetColorMap().GetSrvGpu());
         cmdList->SetGraphicsRootShaderResourceView(pipeline_->GetMaterialsSlot().index, materials.gpuAddress);
         cmdList->DrawIndexedInstanced(pipeline_->GetIndexCount(), 1, 0, 0, 0);
+
+        DrawGrass(context, view, constantsAddress, constants.heightBase, constants.heightBase + constants.heightScale);
+    }
+
+    void TerrainComponent::DrawGrass(const RenderContext& context, const ViewInfo& view, uint64_t terrainConstants,
+                                     float heightMin, float heightMax)
+    {
+        if (!TerrainCVars::Grass.Get() || !surfaceGpu_.HasGrass() || !graphics_->CanUseMeshShaders()) {
+            return;
+        }
+        if (!grassPipeline_) {
+            if (grassPipelineFailed_ || !shaders_) {
+                return;
+            }
+            grassPipeline_ = TerrainGrassPipeline::Acquire(*graphics_, *shaders_);
+            if (!grassPipeline_) {
+                grassPipelineFailed_ = true;
+                Logger::GetInstance().Warnf(LogCategory::Graphics, "Terrain: 草を描く PSO を作れないので、草を描きません");
+                return;
+            }
+        }
+        Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList6> meshList;
+        if (FAILED(context.cmdList->QueryInterface(IID_PPV_ARGS(&meshList)))) {
+            return;
+        }
+
+        // 描く距離と地形の範囲に掛かる区画のうち、視錐台に入る物を集める
+        const float distance = TerrainCVars::GrassDistance.Get();
+        const float maxBladeHeight = surfaceGpu_.GetMaxGrassHeight();
+        const Vector3 position = GetOwner()->GetWorldPosition();
+        const float half = field_->GetSizeMeters() * 0.5f;
+        const float minX = (std::max)(position.x - half, view.position.x - distance);
+        const float maxX = (std::min)(position.x + half, view.position.x + distance);
+        const float minZ = (std::max)(position.z - half, view.position.z - distance);
+        const float maxZ = (std::min)(position.z + half, view.position.z + distance);
+        if (minX >= maxX || minZ >= maxZ) {
+            return;
+        }
+        const float chunkSize = TerrainGrassPipeline::kChunkSize;
+        const int32_t x0 = static_cast<int32_t>(std::floor(minX / chunkSize));
+        const int32_t x1 = static_cast<int32_t>(std::floor(maxX / chunkSize));
+        const int32_t z0 = static_cast<int32_t>(std::floor(minZ / chunkSize));
+        const int32_t z1 = static_cast<int32_t>(std::floor(maxZ / chunkSize));
+
+        Frustum frustum;
+        frustum.ExtractFromMatrix(view.viewProjection);
+        std::vector<TerrainGrassChunk> chunks;
+        chunks.reserve(static_cast<size_t>(x1 - x0 + 1) * static_cast<size_t>(z1 - z0 + 1));
+        for (int32_t z = z0; z <= z1; ++z) {
+            for (int32_t x = x0; x <= x1; ++x) {
+                BoundingBox box;
+                box.min = Vector3{ static_cast<float>(x) * chunkSize, heightMin, static_cast<float>(z) * chunkSize };
+                box.max = Vector3{ box.min.x + chunkSize, heightMax + maxBladeHeight, box.min.z + chunkSize };
+                const float dx = (std::max)({ box.min.x - view.position.x, 0.0f, view.position.x - box.max.x });
+                const float dz = (std::max)({ box.min.z - view.position.z, 0.0f, view.position.z - box.max.z });
+                if (dx * dx + dz * dz > distance * distance || frustum.IsOutside(box)) {
+                    continue;
+                }
+                chunks.push_back(TerrainGrassChunk{ x * TerrainGrassPipeline::kChunkPatches, z * TerrainGrassPipeline::kChunkPatches });
+            }
+        }
+        if (chunks.empty()) {
+            return;
+        }
+
+        const std::span<const TerrainGrassGpu> materials = surfaceGpu_.GetGrassTable();
+        const VertexAnimationParams wind = VertexAnimationParams::Build();
+        TerrainGrassConstants grass{};
+        for (size_t i = 0; i < frustum.planes.size(); ++i) {
+            const Plane& plane = frustum.planes[i];
+            grass.frustumPlanes[i][0] = plane.normal.x;
+            grass.frustumPlanes[i][1] = plane.normal.y;
+            grass.frustumPlanes[i][2] = plane.normal.z;
+            grass.frustumPlanes[i][3] = plane.d;
+        }
+        grass.bladeSpacing = TerrainGrassPipeline::kBladeSpacing;
+        grass.distance = distance;
+        grass.fadeWidth = distance * 0.25f;
+        grass.maxBladeHeight = maxBladeHeight;
+        grass.time = wind.time;
+        grass.prevTime = wind.prevTime;
+        grass.windStrength = wind.windStrength;
+        grass.materialCount = static_cast<uint32_t>(materials.size());
+        grass.windDirection = wind.windDir;
+
+        UploadRing& ring = graphics_->GetUploadRing();
+        const D3D12_GPU_VIRTUAL_ADDRESS grassAddress = ring.AllocateConstants(grass);
+        const UploadAllocation materialList = ring.AllocateArray<TerrainGrassGpu>(materials);
+        const UploadAllocation chunkList = ring.AllocateArray<TerrainGrassChunk>(chunks);
+        if (grassAddress == 0 || !materialList.IsValid() || !chunkList.IsValid()) {
+            return;
+        }
+        ID3D12GraphicsCommandList* const cmdList = context.cmdList;
+        grassPipeline_->Bind(cmdList);
+        cmdList->SetGraphicsRootConstantBufferView(grassPipeline_->GetTerrainConstantsSlot().index, terrainConstants);
+        cmdList->SetGraphicsRootConstantBufferView(grassPipeline_->GetGrassConstantsSlot().index, grassAddress);
+        cmdList->SetGraphicsRootDescriptorTable(grassPipeline_->GetHeightMapSlot().index, heightMap_.GetSrvGpu());
+        cmdList->SetGraphicsRootDescriptorTable(grassPipeline_->GetControlMapSlot().index, surfaceGpu_.GetControlMap().GetSrvGpu());
+        cmdList->SetGraphicsRootDescriptorTable(grassPipeline_->GetColorMapSlot().index, surfaceGpu_.GetColorMap().GetSrvGpu());
+        cmdList->SetGraphicsRootShaderResourceView(grassPipeline_->GetMaterialsSlot().index, materialList.gpuAddress);
+        cmdList->SetGraphicsRootShaderResourceView(grassPipeline_->GetChunksSlot().index, chunkList.gpuAddress);
+        meshList->DispatchMesh(static_cast<UINT>(chunks.size()), 1, 1);
     }
 }

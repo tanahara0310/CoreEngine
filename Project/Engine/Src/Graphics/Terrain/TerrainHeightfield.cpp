@@ -83,6 +83,17 @@ namespace CoreEngine
             MixBytes(hash, bytes.data(), bytes.size());
         }
 
+        /// @brief 材質のうち地表の図に効く値を混ぜる（草の値は混ぜない。読めなければ大きさ 0 として混ぜる）
+        void MixMaterialSurface(uint64_t& hash, const std::string& path)
+        {
+            TerrainMaterial material;
+            if (!TerrainMaterial::Load(path, material)) {
+                Mix(hash, size_t{ 0 });
+                return;
+            }
+            MixString(hash, material.ToSurfaceJson().dump());
+        }
+
         void MixLayer(uint64_t& hash, const TerrainLayer& source)
         {
             const TerrainLayer l = source.Clamped();
@@ -193,7 +204,7 @@ namespace CoreEngine
         Mix(hash, s.materials.size());
         for (const std::string& material : s.materials) {
             MixString(hash, material);
-            MixFileContents(hash, material);
+            MixMaterialSurface(hash, material);
         }
         Mix(hash, s.concavityRadius);
         for (const TerrainSurfaceRule& rule : s.surfaceRules) {

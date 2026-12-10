@@ -15,6 +15,7 @@
 #include "Graphics/RHI/SwapChain/SwapChain.h"
 #include "Graphics/RHI/IResizable.h"
 
+#include "Utility/CVar/CVar.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Profiler/ProfileZone.h"
 
@@ -314,6 +315,17 @@ namespace CoreEngine
     // ================================================================
     // アクセッサ（ヘッダを軽く保つため実装はここに置く）
     // ================================================================
+
+    namespace
+    {
+        CVar<bool> MeshShaderEnabled{ "r.MeshShader.Enabled", true,
+            "メッシュシェーダで描く物（地形の草）を描く。切ると、メッシュシェーダを使えない GPU と同じく描かない" };
+    }
+
+    bool GraphicsCore::CanUseMeshShaders() const
+    {
+        return deviceManager_->IsMeshShaderSupported() && MeshShaderEnabled.Get();
+    }
 
     ID3D12Device* GraphicsCore::GetDevice() const { return deviceManager_->GetDevice(); }
     IDXGIFactory7* GraphicsCore::GetDXGIFactory() const { return deviceManager_->GetDXGIFactory(); }

@@ -51,17 +51,54 @@ namespace CoreEngine
         return entry;
     }
 
+    TerrainGrassGpu TerrainSurfaceGpu::MakeGrassEntry(const TerrainMaterial& source)
+    {
+        const TerrainGrassSettings grass = source.grass.Clamped();
+        TerrainGrassGpu entry;
+        entry.density = grass.density;
+        entry.heightMin = grass.heightMin;
+        entry.heightMax = grass.heightMax;
+        entry.width = grass.width;
+        entry.bend = grass.bend;
+        entry.inverseClumpSize = 1.0f / grass.clumpSize;
+        entry.windStrength = grass.windStrength;
+        entry.groundBlend = grass.groundBlend;
+        entry.baseColor = ColorSpace::SrgbToLinear(grass.baseColor);
+        entry.colorVariation = grass.colorVariation;
+        entry.tipColor = ColorSpace::SrgbToLinear(grass.tipColor);
+        entry.roughness = grass.roughness;
+        return entry;
+    }
+
     void TerrainSurfaceGpu::LoadMaterials(GraphicsCore& graphics, const std::vector<std::string>& paths)
     {
         const size_t count = (std::min)(paths.size(), static_cast<size_t>(TerrainSurfaceMaps::kMaxMaterials));
         materials_.assign(count, TerrainMaterial{});
         table_.assign(count, TerrainMaterialGpu{});
+        grassTable_.assign(count, TerrainGrassGpu{});
         for (size_t i = 0; i < count; ++i) {
             if (!paths[i].empty() && !TerrainMaterial::Load(paths[i], materials_[i])) {
                 Logger::GetInstance().Warnf(LogCategory::System, "Terrain: 材質を読めません: {}", paths[i]);
             }
             table_[i] = MakeEntry(graphics, materials_[i]);
+            grassTable_[i] = MakeGrassEntry(materials_[i]);
         }
+    }
+
+    bool TerrainSurfaceGpu::HasGrass() const
+    {
+        return std::any_of(grassTable_.begin(), grassTable_.end(), [](const TerrainGrassGpu& grass) { return grass.density > 0.0f; });
+    }
+
+    float TerrainSurfaceGpu::GetMaxGrassHeight() const
+    {
+        float height = 0.0f;
+        for (const TerrainGrassGpu& grass : grassTable_) {
+            if (grass.density > 0.0f) {
+                height = (std::max)(height, grass.heightMax);
+            }
+        }
+        return height;
     }
 
     void TerrainSurfaceGpu::SetMaterial(GraphicsCore& graphics, size_t index, const TerrainMaterial& material)
@@ -71,6 +108,7 @@ namespace CoreEngine
         }
         materials_[index] = material;
         table_[index] = MakeEntry(graphics, material);
+        grassTable_[index] = MakeGrassEntry(material);
     }
 
     void TerrainSurfaceGpu::UploadMaps(GraphicsCore& graphics, const TerrainSurfaceMaps& maps,

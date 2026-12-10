@@ -116,6 +116,7 @@ void DeviceManager::InitializeDXGIDevice()
 
     // DXRサポートの確認
     CheckDXRSupport();
+    CheckMeshShaderSupport();
 
     // 情報キューはデバッグレイヤーが有効なときだけ取得できる（無効なら QueryInterface が失敗する）
     if (enableDebugLayer_) {
@@ -216,6 +217,25 @@ size_t DeviceManager::DrainDebugMessages()
 
     infoQueue_->ClearStoredMessages();
     return static_cast<size_t>(count);
+}
+
+void DeviceManager::CheckMeshShaderSupport()
+{
+    Logger& logger = Logger::GetInstance();
+
+    D3D12_FEATURE_DATA_D3D12_OPTIONS7 options7{};
+    const bool tierOk = SUCCEEDED(device_->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &options7, sizeof(options7)))
+        && options7.MeshShaderTier != D3D12_MESH_SHADER_TIER_NOT_SUPPORTED;
+    D3D12_FEATURE_DATA_SHADER_MODEL shaderModel{ D3D_SHADER_MODEL_6_6 };
+    const bool modelOk = SUCCEEDED(device_->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &shaderModel, sizeof(shaderModel)))
+        && shaderModel.HighestShaderModel >= D3D_SHADER_MODEL_6_6;
+    isMeshShaderSupported_ = tierOk && modelOk;
+    if (isMeshShaderSupported_) {
+        logger.Log("メッシュシェーダを使えます（Tier 1・シェーダモデル 6.6）", LogLevel::Info, LogCategory::Graphics);
+    } else {
+        logger.Log(std::format("メッシュシェーダを使えません（Tier {}・シェーダモデル 6.6 {}）。メッシュシェーダで描く物（地形の草）は描きません",
+            tierOk ? "あり" : "なし", modelOk ? "あり" : "なし"), LogLevel::Warn, LogCategory::Graphics);
+    }
 }
 
 void DeviceManager::CheckDXRSupport()

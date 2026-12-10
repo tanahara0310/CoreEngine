@@ -23,5 +23,10 @@ namespace CoreEngine
             "急な斜面（44° から 53° で移る）は材質の画像を真上ではなく横の 2 方向から当てる" };
         CVar<bool> SurfaceHeightBlend{ "r.Terrain.Surface.HeightBlend", true,
             "2 つの材質の境目を、材質の高さの画像で出っ張った方を先に出して混ぜる" };
+        CVar<bool> Grass{ "r.Terrain.Grass", true,
+            "材質の草の密度に従って、カメラの近くに草を生やす（メッシュシェーダを使えない GPU では描かない）" };
+        CVar<float> GrassDistance{ "r.Terrain.Grass.Distance", 20.0f,
+            "草を描く距離 [m]。その 1/4 の幅で葉を縮めて消す",
+            CVarRange{ 2.0f, 200.0f } };
     }
 }
