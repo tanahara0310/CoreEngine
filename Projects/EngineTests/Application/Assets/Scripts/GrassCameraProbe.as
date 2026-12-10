@@ -1,6 +1,6 @@
 using namespace CoreEngine;
 
-// 草の試験：カメラを左右へゆっくり振る・地面に沿って前後へ動かす（葉が溶けない・残像を引かない・段の切り替えで葉が入れ替わらないかを見る）
+// 草の試験：カメラを左右へゆっくり振る・地面に沿って前後へ動かす・外から位置と向きを決める（葉が溶けない・残像を引かない・段の切り替えで葉が入れ替わらないかを見る）
 [DisplayName("試験：草を見るカメラ（首振り・前後）")]
 class GrassCameraProbe : ScriptComponent
 {
@@ -73,5 +73,21 @@ class GrassCameraProbe : ScriptComponent
     {
         moveSpeed = speed;
         Log("GrassCameraProbe: 前後へ動く速さ " + formatFloat(speed, "", 0, 2));
+    }
+
+    void SetPose(float x, float z, float height, float pitch, float yaw)
+    {
+        Vector3 position = Vector3(x, height, z);
+        if (terrain_ !is null && terrain_.exists) {
+            position.y += terrain_.GetHeight(x, z);
+        }
+        owner.transform.position = position;
+        owner.transform.rotation = Vector3(pitch, yaw, 0.0f);
+        basePosition_ = position;
+        baseYaw_ = yaw;
+        phase_ = 0.0f;
+        movePhase_ = 0.0f;
+        Log("GrassCameraProbe: 位置 " + formatFloat(x, "", 0, 2) + ", " + formatFloat(z, "", 0, 2)
+            + "・地面から " + formatFloat(height, "", 0, 2) + "m");
     }
 }

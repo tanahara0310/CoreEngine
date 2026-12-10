@@ -25,6 +25,14 @@ namespace CoreEngine
         float colorVariation = 0.15f;               ///< 塊ごとの色の揺らぎ（0〜1）
         float roughness = 0.75f;                    ///< 粗さ
         float translucency = 0.5f;                  ///< 透け（裏から当たる光が葉を抜けて見える強さ。0〜1）
+        float tilt = 0.3f;                          ///< 葉の傾き [rad]（0 でまっすぐ立つ）
+        float tiltVariation = 0.25f;                ///< 傾きの葉ごとの揺らぎ [rad]
+        float clumpHeight = 0.35f;                  ///< 塊ごとの高さの差（0〜1。塊の高さを ±この割合で変える）
+        float clumpPull = 0.2f;                     ///< 葉の根元を塊の中心へ寄せる割合（0〜1）
+        float clumpAlign = 0.4f;                    ///< 葉の向きを塊で揃える割合（0〜1）
+        float clumpSpread = 0.6f;                   ///< 葉を塊の中心から外へ向ける強さ（0〜1）
+        float plumeRatio = 0.0f;                    ///< 穂を付ける葉の割合（0〜1。穂の葉は高く伸び、先が太る）
+        Vector3 plumeColor{ 0.86f, 0.80f, 0.64f };  ///< 穂の色（sRGB）
 
         /// @brief 保存形にする
         json ToJson() const;

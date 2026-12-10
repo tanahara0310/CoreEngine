@@ -48,9 +48,20 @@ namespace CoreEngine
         Vector3 tipColor{};                    ///< 先端の色（リニア）
         float roughness = 0.75f;
         float translucency = 0.5f;
-        float padding[3] = {};
+        float tilt = 0.3f;                     ///< 傾き [rad]
+        float tiltVariation = 0.25f;           ///< 傾きの揺らぎ [rad]
+        float clumpHeight = 0.35f;
+        float clumpPull = 0.2f;
+        float clumpAlign = 0.4f;
+        float clumpSpread = 0.6f;
+        float plumeRatio = 0.0f;
+        Vector3 plumeColor{};                  ///< 穂の色（リニア）
+        float padding = 0.0f;
     };
-    static_assert(sizeof(TerrainGrassGpu) == 80, "TerrainGrassGpu は 80 バイト");
+    static_assert(sizeof(TerrainGrassGpu) == 112, "TerrainGrassGpu は 112 バイト");
+
+    /// @brief 穂を付けた葉の高さの倍率（TerrainGrass.hlsli の kGrassPlumeHeightScale と同じ）
+    inline constexpr float kGrassPlumeHeightScale = 1.45f;
 
     /// @brief 地形の地表を描くための GPU の値（材質の表・画像・制御の図・色の図）
     class TerrainSurfaceGpu {

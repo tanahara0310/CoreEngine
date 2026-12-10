@@ -586,8 +586,17 @@ namespace CoreEngine::Editor::TerrainInspector
                 changed |= DragFloatRow("高さの上限", g.heightMax, 0.005f, 0.01f, 4.0f, "%.2f m");
                 changed |= DragFloatRow("幅", g.width, 0.001f, 0.002f, 0.5f, "%.3f m", "葉の根元の幅");
                 changed |= DragFloatRow("曲がり", g.bend, 0.01f, 0.0f, 1.0f, "%.2f", "0 でまっすぐ。大きいほど葉先が垂れる");
+                changed |= DragFloatRow("傾き", g.tilt, 0.01f, 0.0f, 1.4f, "%.2f rad", "葉全体を倒す角度。0 でまっすぐ立つ");
+                changed |= DragFloatRow("傾きの揺らぎ", g.tiltVariation, 0.01f, 0.0f, 1.0f, "%.2f rad", "葉ごとに傾きを揺らす幅");
                 changed |= DragFloatRow("塊の大きさ", g.clumpSize, 0.05f, 0.1f, 50.0f, "%.2f m",
                     "この大きさの塊ごとに、葉の高さと向きと色を揃える");
+                changed |= DragFloatRow("塊の高さの差", g.clumpHeight, 0.01f, 0.0f, 1.0f, "%.2f",
+                    "塊ごとに高さを変える割合。大きいほど背の高い株と低い株が混ざる");
+                changed |= DragFloatRow("塊へ寄せる", g.clumpPull, 0.01f, 0.0f, 1.0f, "%.2f",
+                    "葉の根元を塊の中心へ寄せる割合。大きいほど株ごとにまとまる");
+                changed |= DragFloatRow("向きを揃える", g.clumpAlign, 0.01f, 0.0f, 1.0f, "%.2f", "葉の向きを塊ごとに揃える割合");
+                changed |= DragFloatRow("外へ広げる", g.clumpSpread, 0.01f, 0.0f, 1.0f, "%.2f",
+                    "葉を塊の中心から外へ向ける強さ（株が開いて見える）");
                 changed |= DragFloatRow("風の効き", g.windStrength, 0.01f, 0.0f, 4.0f, "%.2f", "シーンの風で揺れる大きさの倍率");
                 changed |= DragFloatRow("地面の色を混ぜる", g.groundBlend, 0.01f, 0.0f, 1.0f, "%.2f",
                     "根元の色に、その場所の地面の色を混ぜる割合");
@@ -599,6 +608,12 @@ namespace CoreEngine::Editor::TerrainInspector
                 changed |= DragFloatRow("粗さ", g.roughness, 0.01f, 0.0f, 1.0f, "%.2f");
                 changed |= DragFloatRow("透け", g.translucency, 0.01f, 0.0f, 1.0f, "%.2f",
                     "裏から当たる光が葉を抜けて見える強さ（逆光で葉が明るくなる）");
+                changed |= DragFloatRow("穂の割合", g.plumeRatio, 0.005f, 0.0f, 1.0f, "%.3f",
+                    "穂を付ける葉の割合。穂の葉は周りより高く伸び、先が太って穂の色になる（ススキ・花）");
+                if (g.plumeRatio > 0.0f) {
+                    Row("穂の色");
+                    changed |= ImGui::ColorEdit3("##plumeColor", &g.plumeColor.x);
+                }
             }
             ImGui::PopID();
             return changed;

@@ -68,6 +68,14 @@ namespace CoreEngine
         entry.tipColor = ColorSpace::SrgbToLinear(grass.tipColor);
         entry.roughness = grass.roughness;
         entry.translucency = grass.translucency;
+        entry.tilt = grass.tilt;
+        entry.tiltVariation = grass.tiltVariation;
+        entry.clumpHeight = grass.clumpHeight;
+        entry.clumpPull = grass.clumpPull;
+        entry.clumpAlign = grass.clumpAlign;
+        entry.clumpSpread = grass.clumpSpread;
+        entry.plumeRatio = grass.plumeRatio;
+        entry.plumeColor = ColorSpace::SrgbToLinear(grass.plumeColor);
         return entry;
     }
 
@@ -96,7 +104,8 @@ namespace CoreEngine
         float height = 0.0f;
         for (const TerrainGrassGpu& grass : grassTable_) {
             if (grass.density > 0.0f) {
-                height = (std::max)(height, grass.heightMax);
+                const float plume = grass.plumeRatio > 0.0f ? kGrassPlumeHeightScale : 1.0f;
+                height = (std::max)(height, grass.heightMax * (1.0f + grass.clumpHeight) * plume);
             }
         }
         return height;

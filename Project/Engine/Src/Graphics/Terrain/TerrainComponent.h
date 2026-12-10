@@ -334,8 +334,9 @@ namespace CoreEngine
         /// @param terrainConstants 地形を描いた gTerrain
         /// @param heightMin 地形の低い所の世界の Y [m]
         /// @param heightMax 地形の高い所の世界の Y [m]
+        /// @param prevCameraPosition 前のフレームのカメラの位置 [m]
         void DrawGrass(const RenderContext& context, const ViewInfo& view, uint64_t terrainConstants,
-                       float heightMin, float heightMax);
+                       float heightMin, float heightMax, const Vector3& prevCameraPosition);
 
         AssetRef<TerrainAsset> asset_;
         TerrainSettings settings_;
@@ -357,6 +358,7 @@ namespace CoreEngine
         uint32_t serial_ = 0;
 
         Matrix4x4 prevViewProjection_{};
+        Vector3 prevCameraPosition_{};
         uint64_t prevViewFrame_ = UINT64_MAX;
 
         bool awake_ = false;

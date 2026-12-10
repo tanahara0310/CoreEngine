@@ -2,6 +2,7 @@
 #include "TerrainGrass.hlsli"
 
 groupshared GrassBlade sBlades[kGrassBladesPerPatch];
+groupshared GrassCurve sCurves[kGrassBladesPerPatch * 2u];   // 前半 = 今のフレーム、後半 = 前のフレーム
 groupshared uint sAlive[kGrassBladesPerPatch];
 groupshared uint sOrder[kGrassBladesPerPatch];
 groupshared uint sBladeCount;
@@ -33,6 +34,15 @@ void main(
     }
     GroupMemoryBarrierWithGroupSync();
 
+    // 前の 32 のスレッドが、今のフレーム（前半）と前のフレーム（後半）の中心の線を同時に求める
+    if (threadIndex < kGrassBladesPerPatch * 2u)
+    {
+        const uint index = threadIndex % kGrassBladesPerPatch;
+        const bool previous = threadIndex >= kGrassBladesPerPatch;
+        const GrassBlade blade = sBlades[index];
+        sCurves[threadIndex] = GetGrassBladeCurve(blade, previous ? gGrassPrevTime : gGrassTime, previous ? blade.prevPush : blade.push);
+    }
+
     // 生えた葉を前へ詰める
     if (threadIndex < kGrassBladesPerPatch)
     {
@@ -62,21 +72,31 @@ void main(
     const float farDistance = gGrassLevelDistances[gGrassLevelCount - 1u];
     for (uint v = threadIndex; v < bladeCount * verticesPerBlade; v += 128u)
     {
-        const GrassBlade blade = sBlades[sOrder[v / verticesPerBlade]];
+        const uint bladeIndex = sOrder[v / verticesPerBlade];
+        const GrassBlade blade = sBlades[bladeIndex];
         const uint vertex = v % verticesPerBlade;
-        float t;
+        const float t = GetGrassVertexT(vertex, segments);
+        const float across = vertex >= segments * 2u ? 0.0f : ((vertex & 1u) != 0u ? 1.0f : -1.0f);
+        const float3 side = float3(-blade.facing.y, 0.0f, blade.facing.x);
+
+        // 横から見て細くなる葉は、幅の向きを画面の横へ寄せて太らせる（離れるほど強く）
+        const float2 toCamera = gCameraPosition.xz - blade.root.xz;
+        const float2 view = toCamera / max(sqrt(dot(toCamera, toCamera)), 1e-3f);
+        float2 screenSide = float2(-view.y, view.x);
+        screenSide *= dot(screenSide, side.xz) < 0.0f ? -1.0f : 1.0f;
+        const float edgeOn = abs(dot(side.xz, view));
+        const float widen = edgeOn * edgeOn * edgeOn * 0.7f * smoothstep(1.5f, 6.0f, blade.cameraDistance) * gGrassViewWiden;
+        const float2 widthDirection = normalize(lerp(side.xz, screenSide, widen));
+        const float3 offset = float3(widthDirection.x, 0.0f, widthDirection.y) * (across * GetGrassHalfWidth(blade, t));
         float3 tangent;
-        const float3 position = GetGrassBladeVertex(blade, vertex, segments, gGrassTime, t, tangent);
-        float tPrev;
         float3 tangentPrev;
-        const float3 prevPosition = GetGrassBladeVertex(blade, vertex, segments, gGrassPrevTime, tPrev, tangentPrev);
+        const float3 position = EvaluateGrassCurve(sCurves[bladeIndex], t, tangent) + offset;
+        const float3 prevPosition = EvaluateGrassCurve(sCurves[bladeIndex + kGrassBladesPerPatch], t, tangentPrev) + offset;
 
         // 葉の面の法線は、葉全体で同じ側（カメラ側）へ向けて幅の向きに丸め、遠いほど地面の法線へ寄せる
-        const float3 side = float3(-blade.facing.y, 0.0f, blade.facing.x);
         const float3 bladeNormal = cross(side, float3(blade.facing.x, 1.0f, blade.facing.y));
         const float faceSign = dot(bladeNormal, gCameraPosition - blade.root) < 0.0f ? -1.0f : 1.0f;
         const float3 faceNormal = normalize(cross(side, normalize(tangent))) * faceSign;
-        const float across = vertex >= segments * 2u ? 0.0f : ((vertex & 1u) != 0u ? 1.0f : -1.0f);
         const float3 roundedNormal = normalize(faceNormal + side * (across * 0.6f));
         const float toGround = lerp(0.45f, 0.85f, saturate(blade.cameraDistance / max(nearDistance, 1e-3f)))
             + 0.1f * saturate((blade.cameraDistance - nearDistance) / max(farDistance - nearDistance, 1e-3f));
@@ -85,9 +105,11 @@ void main(
         output.clipCurrent = mul(float4(position, 1.0f), gViewProjection);
         output.clipPrev = mul(float4(prevPosition, 1.0f), gPrevViewProjection);
         output.position = output.clipCurrent;
-        output.normalRoughness = float4(lerp(roundedNormal, blade.groundNormal, toGround), blade.roughness);
-        output.colorOcclusion = float4(lerp(blade.baseColor, blade.tipColor, pow(t, 1.2f)), lerp(0.5f, 1.0f, t) * blade.occlusion);
-        output.translucency = blade.translucency;
+        const float plumeWeight = GetGrassPlumeWeight(blade, t);
+        const float3 color = lerp(lerp(blade.baseColor, blade.tipColor, pow(t, 1.2f)), GetGrassPlumeColor(blade, t), plumeWeight);
+        output.normalRoughness = float4(lerp(roundedNormal, blade.groundNormal, toGround), lerp(blade.roughness, 0.95f, plumeWeight));
+        output.colorOcclusion = float4(color, lerp(0.5f, 1.0f, t) * blade.occlusion);
+        output.bladeData = float4(blade.translucency, across, t, plumeWeight);
         vertices[v] = output;
     }
 

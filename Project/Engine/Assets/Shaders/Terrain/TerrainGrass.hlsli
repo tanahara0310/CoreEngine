@@ -23,6 +23,15 @@ static const float kGrassFadeRatio = 0.25f;           // 葉が残る距離の�
 static const float kGrassJitter = 0.9f;               // 点からずらす幅（その葉の段の格子の間隔に対する割合）
 static const float kGrassTau = 6.28318531f;
 static const float kGrassWrapSeconds = 240.0f;        // 風の時間を折り返す秒数（VertexAnimationParams::kWrapSeconds と同じ）
+static const float kGrassPlumeHeightScale = 1.45f;    // 穂を付けた葉の高さの倍率（C++ の kGrassPlumeHeightScale と同じ）
+static const float kGrassPlumeStart = 0.5f;           // 穂が始まる位置（根元 0 〜 先端 1）
+static const float kGrassClumpPullMax = 0.3f;         // 根元を塊の中心へ寄せる距離の上限 [m]（C++ の kClumpPullMax と同じ）
+static const float kGrassMaxBaseLean = 1.2f;          // 根元の傾きの上限 [rad]
+static const float kGrassMaxTipLean = 1.9f;           // 先端の傾きの上限 [rad]
+static const float kGrassGustLargeSize = 16.0f;       // 風の大きなまだらの大きさ [m]
+static const float kGrassGustLargeCells = 48.0f;      // 大きなまだらが風の時間の 1 周で流れる格子の数（3.2m/s）
+static const float kGrassGustSmallSize = 4.0f;        // 風の小さなまだらの大きさ [m]
+static const float kGrassGustSmallCells = 300.0f;     // 小さなまだらが風の時間の 1 周で流れる格子の数（5m/s）
 
 /// @brief 材質 1 つ分の草の値（C++ 側 TerrainGrassGpu と同じ並び）
 struct TerrainGrassGpu
@@ -40,7 +49,15 @@ struct TerrainGrassGpu
     float3 tipColor;        // リニア
     float roughness;
     float translucency;
-    float3 padding;
+    float tilt;             // 傾き [rad]
+    float tiltVariation;    // 傾きの揺らぎ [rad]
+    float clumpHeight;      // 塊ごとの高さの差
+    float clumpPull;        // 根元を塊の中心へ寄せる割合
+    float clumpAlign;       // 向きを塊で揃える割合
+    float clumpSpread;      // 塊の中心から外へ向ける強さ
+    float plumeRatio;       // 穂を付ける葉の割合
+    float3 plumeColor;      // 穂の色（リニア）
+    float padding;
 };
 
 cbuffer gGrass : register(b1)
@@ -57,7 +74,9 @@ cbuffer gGrass : register(b1)
     uint gGrassLevelCount;           // 段の数（1〜4）
     float gWidthStartDistance;  // 葉を太くし始める距離 [m]（葉が減り始める距離）
     float gGrassTranslucencyScale; // 材質の透けに掛ける倍率
-    float gGrassPadding;
+    float gGrassPushRadius;     // カメラの足元の草を押し倒す半径 [m]（0 で押さない）
+    float3 gPrevCameraPosition; // 前のフレームのカメラの位置 [m]
+    float gGrassViewWiden;      // 横から見て細くなる葉を画面へ向けて太らせる割合
 };
 
 /// @brief 描く区画（C++ 側 TerrainGrassChunk と同じ並び）
@@ -90,7 +109,7 @@ struct GrassVertex
     float4 colorOcclusion : COLOR0;       // rgb = 色（リニア）、a = AO
     float4 clipCurrent : TEXCOORD0;
     float4 clipPrev : TEXCOORD1;
-    float translucency : TEXCOORD2;
+    float4 bladeData : TEXCOORD2;         // x = 透け、y = 幅の位置（−1〜1）、z = 根元 0 〜 先端 1、w = 穂の割合
 };
 
 /// @brief 葉 1 枚の値
@@ -99,23 +118,80 @@ struct GrassBlade
     float3 root;            // 根元 [m]
     float height;           // 高さ [m]
     float2 facing;          // 葉が倒れる向き（XZ・単位）
-    float width;            // 根元の幅 [m]
-    float bend;             // 垂れ具合
+    float width;            // 幅 [m]
+    float tilt;             // 根元の傾き [rad]
+    float curl;             // 根元から先端までに曲がる角度 [rad]
     float phase;            // 風の位相 [rad]
     float windStrength;     // 風の効き
     float3 baseColor;       // 根元の色（リニア。地面の色を混ぜた後）
     float3 tipColor;        // 先端の色（リニア）
+    float3 plumeColor;      // 穂の色（リニア）
+    float plume;            // 穂を付けるなら 1
     float roughness;
     float translucency;
     float occlusion;        // 根元の凹みの暗さ
     float cameraDistance;   // カメラからの水平の距離 [m]
     float3 groundNormal;    // 根元の地面の法線
+    float2 push;            // カメラに押されて倒れる向き × 強さ（今のフレーム）
+    float2 prevPush;        // 同じ（前のフレーム）
+};
+
+/// @brief 葉の中心の線（3 次ベジェの 4 つの制御点）
+struct GrassCurve
+{
+    float3 p0;
+    float3 p1;
+    float3 p2;
+    float3 p3;
 };
 
 /// @brief 風の周波数 [Hz] を折り返しの周期で途切れない角速度 [rad/s] にする
 float GrassAngularFrequency(float hz)
 {
     return kGrassTau * round(hz * kGrassWrapSeconds) / kGrassWrapSeconds;
+}
+
+/// @brief カメラの足元の葉を押し倒す向き × 強さ（カメラが地面から高いと押さない）
+float2 GetGrassPush(float2 rootXZ, float3 camera)
+{
+    const float2 away = rootXZ - camera.xz;
+    const float gap = length(away);
+    if (gGrassPushRadius <= 0.0f || gap >= gGrassPushRadius || gap < 1e-4f)
+    {
+        return float2(0.0f, 0.0f);
+    }
+    const float above = camera.y - SampleTerrainHeight(camera.xz);
+    const float strength = (1.0f - smoothstep(gGrassPushRadius * 0.3f, gGrassPushRadius, gap)) * (1.0f - smoothstep(2.0f, 3.5f, above));
+    return away / gap * strength;
+}
+
+/// @brief 風下へ流れるまだらの値のノイズ（0〜1）。風下の向きに period 個の格子で繰り返す
+float GetGrassGustNoise(float2 p, float period)
+{
+    const float2 cell = floor(p);
+    const float2 f = p - cell;
+    const float2 u = f * f * (3.0f - 2.0f * f);
+    const float x0 = cell.x - period * floor(cell.x / period);
+    const float x1 = x0 + 1.0f >= period ? 0.0f : x0 + 1.0f;
+    const float a = Hash12(float2(x0, cell.y));
+    const float b = Hash12(float2(x1, cell.y));
+    const float c = Hash12(float2(x0, cell.y + 1.0f));
+    const float d = Hash12(float2(x1, cell.y + 1.0f));
+    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+
+/// @brief その場所の突風の強さ（0〜1）
+/// @details 大小 2 つのまだらを風下へ流す。風の時間が 1 周するとまだらがちょうど格子の数だけ進むので、折り返しで途切れない
+float GetGrassGust(float2 xz, float time)
+{
+    const float along = dot(xz, gWindDirection);
+    const float side = dot(xz, float2(-gWindDirection.y, gWindDirection.x));
+    const float cycle = time / kGrassWrapSeconds;
+    const float large = GetGrassGustNoise(
+        float2(along / kGrassGustLargeSize - kGrassGustLargeCells * cycle, side / kGrassGustLargeSize), kGrassGustLargeCells);
+    const float small = GetGrassGustNoise(
+        float2(along / kGrassGustSmallSize - kGrassGustSmallCells * cycle, side / kGrassGustSmallSize + 17.0f), kGrassGustSmallCells);
+    return smoothstep(0.25f, 0.85f, large * 0.65f + small * 0.35f);
 }
 
 /// @brief 段の葉の格子の間隔 [m]
@@ -142,10 +218,10 @@ uint GetGrassBladeRank(int2 cell)
     return min(min(firstbitlow(uint(cell.x)), firstbitlow(uint(cell.y))), gGrassLevelCount - 1u);
 }
 
-/// @brief 葉の点が区切りの外へずれる幅の上限 [m]
+/// @brief 葉の根元が区切りの外へずれる幅の上限 [m]（点からのずれと、塊の中心へ寄せる分）
 float GetGrassJitterMargin()
 {
-    return 0.5f * kGrassJitter * gBladeSpacing * float(1u << (gGrassLevelCount - 1u));
+    return 0.5f * kGrassJitter * gBladeSpacing * float(1u << (gGrassLevelCount - 1u)) + kGrassClumpPullMax;
 }
 
 /// @brief 段の葉 1 枚の片側の頂点の数（先端を除く）
@@ -244,88 +320,153 @@ bool MakeGrassBlade(int2 cell, uint level, out GrassBlade blade)
 
     float2 clumpCenter;
     const float3 clump = FindGrassClump(xz, material.inverseClumpSize, clumpCenter);
+    const float3 shape = Hash32(cellF * 0.2290f + 61.0f);
 
-    // 高さは塊で揃え、葉ごとに少し揺らす。材質の境で密度が薄い所と、消えていく葉は低くする
-    const float heightRandom = lerp(clump.x, jitter.z, 0.35f);
-    const float thinning = lerp(0.4f, 1.0f, saturate(density / max(material.density, 1e-3f)));
-    blade.height = lerp(material.heightMin, material.heightMax, heightRandom) * thinning * fade;
-
-    // 向きは葉ごとの向き・塊の向き・塊の中心から外へ、を混ぜる
-    const float bladeAngle = extra.z * kGrassTau;
-    const float clumpAngle = clump.y * kGrassTau;
+    // 塊の中の位置（0 = 中心、1 = 縁のあたり）
     const float2 away = xz - clumpCenter;
     const float awayLength = length(away);
-    float2 facing = float2(cos(bladeAngle), sin(bladeAngle)) * 0.6f + float2(cos(clumpAngle), sin(clumpAngle)) * 0.4f;
-    facing += awayLength > 1e-4f ? away / awayLength * 0.6f : float2(0.0f, 0.0f);
+    const float2 awayDirection = awayLength > 1e-4f ? away / awayLength : float2(0.0f, 0.0f);
+    const float edge = saturate(awayLength * material.inverseClumpSize * 1.4f);
+
+    // 根元を塊の中心へ寄せる
+    float2 pull = -away * material.clumpPull;
+    const float pullLength = length(pull);
+    pull *= pullLength > kGrassClumpPullMax ? kGrassClumpPullMax / pullLength : 1.0f;
+    const float2 rootXZ = xz + pull;
+
+    // 高さは塊ごとに変え、塊の縁ほど低くし、葉ごとにも揺らす。材質の境で密度が薄い所と、消えていく葉は低くする。穂の葉は伸ばす
+    blade.plume = shape.x < material.plumeRatio ? 1.0f : 0.0f;
+    const float clumpScale = 1.0f + (clump.x * 2.0f - 1.0f) * material.clumpHeight;
+    const float edgeScale = 1.0f - 0.25f * material.clumpSpread * edge;
+    const float thinning = lerp(0.4f, 1.0f, saturate(density / max(material.density, 1e-3f)));
+    blade.height = lerp(material.heightMin, material.heightMax, jitter.z) * clumpScale * edgeScale * thinning * fade
+        * lerp(1.0f, kGrassPlumeHeightScale, blade.plume);
+
+    // 向きは葉ごとの向きと塊の向きを混ぜ、塊の縁ほど外へ向ける
+    const float bladeAngle = extra.z * kGrassTau;
+    const float clumpAngle = clump.y * kGrassTau;
+    float2 facing = lerp(float2(cos(bladeAngle), sin(bladeAngle)), float2(cos(clumpAngle), sin(clumpAngle)), material.clumpAlign);
+    facing += awayDirection * (material.clumpSpread * edge);
     blade.facing = length(facing) > 1e-4f ? normalize(facing) : float2(1.0f, 0.0f);
+
+    // 傾きは葉ごとに揺らし、塊の縁ほど外へ倒す。穂の葉は茎を立て、穂の重さで先を垂らす
+    const float tilt = max(material.tilt + (shape.y * 2.0f - 1.0f) * material.tiltVariation, 0.0f) + 0.35f * material.clumpSpread * edge;
+    blade.tilt = min(tilt * lerp(1.0f, 0.5f, blade.plume), kGrassMaxBaseLean);
+    blade.curl = material.bend * lerp(0.7f, 1.3f, jitter.y) * 1.4f + 0.9f * blade.plume;
 
     // 葉が減っていく分は、残る葉を距離に比べて太くして補う（画面の上の太さがほぼ一定になる）
     const float widen = clamp(distanceToCamera / max(gWidthStartDistance, 1e-3f), 1.0f, float(1u << (gGrassLevelCount - 1u)));
 
-    blade.root = float3(xz.x, SampleTerrainHeight(xz), xz.y);
-    blade.groundNormal = ComputeTerrainNormal(xz);
+    blade.root = float3(rootXZ.x, SampleTerrainHeight(rootXZ), rootXZ.y);
+    blade.groundNormal = ComputeTerrainNormal(rootXZ);
     blade.width = material.width * lerp(0.8f, 1.2f, jitter.x) * widen;
-    blade.bend = material.bend * lerp(0.7f, 1.3f, jitter.y);
     blade.phase = Hash12(cellF * 0.1910f + 5.0f) * kGrassTau;
     blade.windStrength = material.windStrength;
     blade.cameraDistance = distanceToCamera;
 
-    const float2 uv = ((xz - gTerrainOriginXZ) / gSampleSpacing + 0.5f) / gSampleCount;
+    const float2 uv = ((rootXZ - gTerrainOriginXZ) / gSampleSpacing + 0.5f) / gSampleCount;
     const float4 ground = gColorMap.SampleLevel(gColorMapSampler, uv, 0.0f);
     // 明るさは塊ごとに揺らし、葉ごとにも少し揺らす
     const float variation = (1.0f + (clump.z * 2.0f - 1.0f) * material.colorVariation)
         * (1.0f + (Hash12(cellF * 0.7710f + 19.0f) * 2.0f - 1.0f) * material.colorVariation * 0.5f);
     blade.baseColor = lerp(material.baseColor, ground.rgb, material.groundBlend) * variation;
     blade.tipColor = material.tipColor * variation;
+    blade.plumeColor = material.plumeColor * variation;
     // 遠いほど粗くする
     blade.roughness = clamp(material.roughness + 0.25f * saturate(distanceToCamera / gGrassLevelDistances[gGrassLevelCount - 1u]), 0.01f, 1.0f);
     blade.translucency = material.translucency * gGrassTranslucencyScale;
     blade.occlusion = ground.a;
+    blade.push = GetGrassPush(rootXZ, gCameraPosition);
+    blade.prevPush = GetGrassPush(rootXZ, gPrevCameraPosition);
     return true;
 }
 
-/// @brief 葉の曲線の 3 つの制御点（根元・曲がり・先端）を、その時の風で求める
-void GetGrassBladeCurve(GrassBlade blade, float time, out float3 p0, out float3 p1, out float3 p2)
+/// @brief 傾きのベクトル（XZ の向き × 鉛直からの角度 [rad]）の向きの単位ベクトル
+float3 GetGrassLeanDirection(float2 lean)
 {
-    // 風は、ゆっくり流れていく突風と、葉ごとの揺れの和
-    const float along = dot(blade.root.xz, gWindDirection);
-    const float gust = 0.5f + 0.5f * sin(along * 0.35f - GrassAngularFrequency(0.4f) * time);
-    const float sway = sin(GrassAngularFrequency(1.1f) * time + blade.phase) * 0.6f
-        + sin(GrassAngularFrequency(2.3f) * time + blade.phase * 1.7f) * 0.4f;
-    const float wind = gWindStrength * blade.windStrength;
-
-    float2 lean = blade.facing * (blade.bend * 0.7f);
-    lean += gWindDirection * wind * (0.15f + 0.35f * gust + 0.12f * sway);
-    const float leanLength = length(lean);
-    lean *= leanLength > 0.9f ? 0.9f / leanLength : 1.0f;
-
-    const float h = blade.height;
-    p0 = blade.root;
-    p2 = blade.root + float3(lean.x * h, sqrt(1.0f - dot(lean, lean)) * h, lean.y * h);
-    p1 = blade.root + float3(lean.x * h * 0.25f, h * 0.65f, lean.y * h * 0.25f);
+    const float angle = length(lean);
+    const float2 direction = angle > 1e-5f ? lean / angle : float2(0.0f, 0.0f);
+    float s, c;
+    sincos(angle, s, c);
+    return float3(direction.x * s, c, direction.y * s);
 }
 
-/// @brief 葉の頂点の位置
+/// @brief 傾きのベクトルの角度を上限で止める
+float2 ClampGrassLean(float2 lean, float limit)
+{
+    const float angle = length(lean);
+    return angle > limit ? lean * (limit / angle) : lean;
+}
+
+/// @brief 葉の中心の線を、その時の風とカメラの押し倒しで求める
+/// @details 根元の傾きから先端の傾きまで一様に曲がる円弧とみなし、葉の長さを保った円弧に近い 3 次ベジェにする
+/// @param push カメラに押されて倒れる向き × 強さ
+GrassCurve GetGrassBladeCurve(GrassBlade blade, float time, float2 push)
+{
+    // 風は、風下へ流れていくまだらの突風と、葉ごとの揺れの和。突風の中ほど揺れも大きい
+    const float gust = GetGrassGust(blade.root.xz, time);
+    const float sway = sin(GrassAngularFrequency(1.1f) * time + blade.phase) * 0.6f
+        + sin(GrassAngularFrequency(2.3f) * time + blade.phase * 1.7f) * 0.4f;
+    const float wind = gWindStrength * blade.windStrength * (0.12f + 0.7f * gust + (0.06f + 0.12f * gust) * sway) * 1.6f;
+
+    const float2 baseLean = ClampGrassLean(blade.facing * blade.tilt + gWindDirection * (wind * 0.25f) + push * 0.6f, kGrassMaxBaseLean);
+    const float2 tipLean = ClampGrassLean(blade.facing * (blade.tilt + blade.curl) + gWindDirection * wind + push * 1.4f, kGrassMaxTipLean);
+
+    // 円弧の弦の長さと、両端の接線の腕の長さ（押された葉は低くする）
+    const float bladeLength = blade.height * (1.0f - 0.3f * saturate(dot(push, push)));
+    const float turn = max(length(tipLean - baseLean), 1e-3f);
+    const float chord = bladeLength * sin(turn * 0.5f) / (turn * 0.5f);
+    const float arm = bladeLength * (4.0f / 3.0f) * tan(turn * 0.25f) / turn;
+
+    GrassCurve curve;
+    curve.p0 = blade.root;
+    curve.p3 = blade.root + GetGrassLeanDirection((baseLean + tipLean) * 0.5f) * chord;
+    curve.p1 = curve.p0 + GetGrassLeanDirection(baseLean) * arm;
+    curve.p2 = curve.p3 - GetGrassLeanDirection(tipLean) * arm;
+    return curve;
+}
+
+/// @brief 曲線の点と向き（向きは正規化していない）
+float3 EvaluateGrassCurve(GrassCurve curve, float t, out float3 tangent)
+{
+    const float s = 1.0f - t;
+    tangent = 3.0f * s * s * (curve.p1 - curve.p0) + 6.0f * s * t * (curve.p2 - curve.p1) + 3.0f * t * t * (curve.p3 - curve.p2);
+    return s * s * s * curve.p0 + 3.0f * s * s * t * curve.p1 + 3.0f * s * t * t * curve.p2 + t * t * t * curve.p3;
+}
+
+/// @brief 葉の頂点の、根元 0 〜 先端 1 の位置（曲がりの大きい先端の側へ寄せる）
 /// @param vertex 葉の中の頂点の番号（0〜2×segments−1 は左右の組、2×segments は先端）
 /// @param segments 片側の頂点の数（先端を除く）
-/// @param t 根元 0 〜 先端 1
-/// @param tangent 曲線の向き（正規化していない）
-float3 GetGrassBladeVertex(GrassBlade blade, uint vertex, uint segments, float time, out float t, out float3 tangent)
+float GetGrassVertexT(uint vertex, uint segments)
 {
-    float3 p0, p1, p2;
-    GetGrassBladeCurve(blade, time, p0, p1, p2);
-    const bool isTip = vertex >= segments * 2u;
-    t = isTip ? 1.0f : float(vertex >> 1) / float(segments);
-    const float s = 1.0f - t;
-    const float3 center = s * s * p0 + 2.0f * s * t * p1 + t * t * p2;
-    tangent = 2.0f * s * (p1 - p0) + 2.0f * t * (p2 - p1);
-    if (isTip)
+    return vertex >= segments * 2u ? 1.0f : pow(float(vertex >> 1) / float(segments), 0.75f);
+}
+
+/// @brief 葉の幅の半分 [m]
+/// @details 根元から少し広がって先端の手前まで幅を保ち、先で細くなる。穂の葉は細い茎の先に、根元の側が太い細長い穂を付ける
+float GetGrassHalfWidth(GrassBlade blade, float t)
+{
+    const float body = pow(1.0f - t, 0.4f) * lerp(0.7f, 1.0f, saturate(t * 6.0f));
+    if (blade.plume <= 0.0f)
     {
-        return center;
+        return 0.5f * blade.width * body;
     }
-    const float3 side = float3(-blade.facing.y, 0.0f, blade.facing.x);
-    const float halfWidth = 0.5f * blade.width * pow(s, 0.7f);
-    return center + side * ((vertex & 1u) != 0u ? halfWidth : -halfWidth);
+    const float head = saturate((t - kGrassPlumeStart) / (1.0f - kGrassPlumeStart));
+    const float spindle = sqrt(max(sin(pow(head, 0.6f) * 3.14159265f), 0.0f));
+    return 0.5f * blade.width * max(0.35f * body, 1.6f * spindle);
+}
+
+/// @brief 穂の色と粗さを混ぜる割合
+float GetGrassPlumeWeight(GrassBlade blade, float t)
+{
+    return blade.plume * smoothstep(kGrassPlumeStart - 0.06f, kGrassPlumeStart + 0.06f, t);
+}
+
+/// @brief 穂の色（穂の根元を暗く、先を明るく）
+float3 GetGrassPlumeColor(GrassBlade blade, float t)
+{
+    const float head = saturate((t - kGrassPlumeStart) / (1.0f - kGrassPlumeStart));
+    return blade.plumeColor * lerp(0.7f, 1.05f, head);
 }
 
 #endif // TERRAIN_GRASS_INCLUDED

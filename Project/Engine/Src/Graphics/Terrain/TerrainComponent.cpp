@@ -1342,14 +1342,17 @@ namespace CoreEngine
             return;
         }
 
-        // 前のフレームのビュー射影は、ちょうど 1 フレーム前に Game ビューを描いたときだけ使う
+        // 前のフレームのビュー射影とカメラの位置は、ちょうど 1 フレーム前に Game ビューを描いたときだけ使う
         const bool isGameView = context.viewSettings.viewType == RenderViewType::GameView;
         const uint64_t frame = Time::FrameCount();
+        const bool hasPrevious = isGameView && prevViewFrame_ + 1 == frame;
         TerrainConstants constants{};
         constants.viewProjection = view.viewProjection;
-        constants.prevViewProjection = (isGameView && prevViewFrame_ + 1 == frame) ? prevViewProjection_ : view.viewProjection;
+        constants.prevViewProjection = hasPrevious ? prevViewProjection_ : view.viewProjection;
+        const Vector3 prevCameraPosition = hasPrevious ? prevCameraPosition_ : view.position;
         if (isGameView) {
             prevViewProjection_ = view.viewProjection;
+            prevCameraPosition_ = view.position;
             prevViewFrame_ = frame;
         }
 
@@ -1421,11 +1424,11 @@ namespace CoreEngine
         }
 
         GpuStageScope stage(cmdList, context.gpuProfiler, "GBuffer Grass", GpuTimingCategory::GBufferDetail);
-        DrawGrass(context, view, constantsAddress, constants.heightBase, constants.heightBase + constants.heightScale);
+        DrawGrass(context, view, constantsAddress, constants.heightBase, constants.heightBase + constants.heightScale, prevCameraPosition);
     }
 
     void TerrainComponent::DrawGrass(const RenderContext& context, const ViewInfo& view, uint64_t terrainConstants,
-                                     float heightMin, float heightMax)
+                                     float heightMin, float heightMax, const Vector3& prevCameraPosition)
     {
         if (!TerrainCVars::Grass.Get() || !surfaceGpu_.HasGrass() || !graphics_->CanUseMeshShaders()) {
             return;
@@ -1454,9 +1457,9 @@ namespace CoreEngine
             const int32_t steps = levelCount - 1 - (std::min)(level, levelCount - 1);
             levelDistances[level] = distance / static_cast<float>(1 << steps);
         }
-        // 葉は区切りの外へ、いちばん粗い段の格子の間隔の半分近くずれる
+        // 葉の根元は区切りの外へ、いちばん粗い段の格子の間隔の半分近くと、塊の中心へ寄せる分だけずれる
         const float margin = 0.5f * TerrainGrassPipeline::kJitter * TerrainGrassPipeline::kBladeSpacing
-            * static_cast<float>(1 << (levelCount - 1));
+            * static_cast<float>(1 << (levelCount - 1)) + TerrainGrassPipeline::kClumpPullMax;
         const float maxBladeHeight = surfaceGpu_.GetMaxGrassHeight();
         const Vector3 position = GetOwner()->GetWorldPosition();
         const float half = field_->GetSizeMeters() * 0.5f;
@@ -1518,6 +1521,9 @@ namespace CoreEngine
         grass.levelCount = static_cast<uint32_t>(levelCount);
         grass.widthStartDistance = levelDistances[0] * 0.75f;
         grass.translucencyScale = TerrainCVars::GrassTranslucency.Get() ? 1.0f : 0.0f;
+        grass.pushRadius = TerrainCVars::GrassPushRadius.Get();
+        grass.prevCameraPosition = prevCameraPosition;
+        grass.viewWiden = TerrainCVars::GrassViewWiden.Get() ? 1.0f : 0.0f;
         grass.time = wind.time;
         grass.prevTime = wind.prevTime;
         grass.windStrength = wind.windStrength;

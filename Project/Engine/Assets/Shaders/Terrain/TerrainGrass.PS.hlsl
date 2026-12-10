@@ -14,8 +14,22 @@ GrassGBufferOutput main(GrassVertex input)
 {
     GrassGBufferOutput output;
     output.albedoAO = input.colorOcclusion;
-    output.normalRoughness = float4(normalize(input.normalRoughness.xyz) * 0.5f + 0.5f, input.normalRoughness.w);
-    output.emissiveMetallic = float4(0.0f, 0.0f, 0.0f, EncodeMetallicTranslucency(0.0f, input.translucency));
+
+    // 葉は中の筋を明るく滑らかに、縁を暗くする。穂は斜めに走る細い毛の筋の明暗と、縁の明るさを付ける
+    const float across = input.bladeData.y;
+    const float plume = input.bladeData.w;
+    const float edge = across * across;
+    float shade = lerp(1.05f, 0.82f, edge);
+    float roughness = input.normalRoughness.w * lerp(0.85f, 1.05f, edge);
+    if (plume > 0.0f)
+    {
+        const float fiber = 0.5f + 0.5f * sin(across * 9.0f + input.bladeData.z * 70.0f);
+        shade = lerp(shade, lerp(0.8f, 1.1f, fiber) * (1.0f + 0.3f * edge), plume);
+        roughness = lerp(roughness, input.normalRoughness.w, plume);
+    }
+    output.albedoAO.rgb *= shade;
+    output.normalRoughness = float4(normalize(input.normalRoughness.xyz) * 0.5f + 0.5f, saturate(roughness));
+    output.emissiveMetallic = float4(0.0f, 0.0f, 0.0f, EncodeMetallicTranslucency(0.0f, input.bladeData.x));
     output.motionVector = float4(input.clipCurrent.xy / input.clipCurrent.w - input.clipPrev.xy / input.clipPrev.w, 0.0f, 1.0f);
     return output;
 }

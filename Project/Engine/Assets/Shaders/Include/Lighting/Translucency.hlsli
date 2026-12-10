@@ -21,7 +21,7 @@ void DecodeMetallicTranslucency(float value, out float metallic, out float trans
     translucency = saturate(-value);
 }
 
-/// @brief 面の裏から当たった光が、薄い面を抜けてこちらへ出てくる明るさ
+/// @brief 面の裏から当たった光が、薄い面を抜けてこちらへ出てくる明るさと、光の境目へ回り込む明るさ
 /// @param N 面の法線（カメラ側）
 /// @param V 面からカメラへの向き
 /// @param L 面から光への向き
@@ -30,9 +30,13 @@ float3 CalculateThinTranslucency(float3 N, float3 V, float3 L, float3 lightColor
                                  float3 albedo, float translucency)
 {
     // 裏から当たる分（拡散して抜ける）と、光の方を向いて見たときに前へ抜ける分
-    const float back = saturate(-dot(N, L));
+    const float NdotL = dot(N, L);
+    const float back = saturate(-NdotL);
     const float forward = pow(saturate(dot(V, -L)), 4.0f);
-    return albedo * (translucency * kTranslucencyInvPi) * (back + forward * 2.0f) * lightColor * lightIntensity;
+    // 光の境目のあたりへ回り込む分（N・L を透けの半分だけ包む拡散と、ふつうの拡散の差）
+    const float wrap = 0.5f * translucency;
+    const float around = saturate((NdotL + wrap) / (1.0f + wrap)) - saturate(NdotL);
+    return albedo * kTranslucencyInvPi * (translucency * (back + forward * 2.0f) + around) * lightColor * lightIntensity;
 }
 
 #endif // TRANSLUCENCY_INCLUDED

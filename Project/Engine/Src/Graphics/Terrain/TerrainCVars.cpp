@@ -33,5 +33,10 @@ namespace CoreEngine
             CVarRange{ 1.0f, 4.0f } };
         CVar<bool> GrassTranslucency{ "r.Terrain.Grass.Translucency", true,
             "草の葉を透けさせる（材質の「透け」の値で、裏から当たる光が葉を抜けて見える）" };
+        CVar<float> GrassPushRadius{ "r.Terrain.Grass.PushRadius", 1.5f,
+            "カメラの足元のこの半径 [m] の草を外へ押し倒す（0 で押さない。カメラが地面から 3.5m より高いと押さない）",
+            CVarRange{ 0.0f, 5.0f } };
+        CVar<bool> GrassViewWiden{ "r.Terrain.Grass.ViewWiden", true,
+            "横から見て細くなる葉の幅の向きを画面へ向けて太らせる（離れた所の草が透けて見えにくくなる）" };
     }
 }

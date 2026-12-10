@@ -40,6 +40,14 @@ namespace CoreEngine
             field("colorVariation", g.colorVariation);
             field("roughness", g.roughness);
             field("translucency", g.translucency);
+            field("tilt", g.tilt);
+            field("tiltVariation", g.tiltVariation);
+            field("clumpHeight", g.clumpHeight);
+            field("clumpPull", g.clumpPull);
+            field("clumpAlign", g.clumpAlign);
+            field("clumpSpread", g.clumpSpread);
+            field("plumeRatio", g.plumeRatio);
+            field("plumeColor", g.plumeColor);
         };
 
         Vector3 ClampColor(const Vector3& color)
@@ -114,6 +122,14 @@ namespace CoreEngine
         g.colorVariation = std::clamp(g.colorVariation, 0.0f, 1.0f);
         g.roughness = std::clamp(g.roughness, 0.0f, 1.0f);
         g.translucency = std::clamp(g.translucency, 0.0f, 1.0f);
+        g.tilt = std::clamp(g.tilt, 0.0f, 1.4f);
+        g.tiltVariation = std::clamp(g.tiltVariation, 0.0f, 1.0f);
+        g.clumpHeight = std::clamp(g.clumpHeight, 0.0f, 1.0f);
+        g.clumpPull = std::clamp(g.clumpPull, 0.0f, 1.0f);
+        g.clumpAlign = std::clamp(g.clumpAlign, 0.0f, 1.0f);
+        g.clumpSpread = std::clamp(g.clumpSpread, 0.0f, 1.0f);
+        g.plumeRatio = std::clamp(g.plumeRatio, 0.0f, 1.0f);
+        g.plumeColor = ClampColor(g.plumeColor);
         return g;
     }
 

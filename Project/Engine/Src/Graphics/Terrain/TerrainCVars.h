@@ -19,5 +19,7 @@ namespace CoreEngine
         extern CVar<float> GrassDistance;
         extern CVar<int>   GrassLevels;
         extern CVar<bool>  GrassTranslucency;
+        extern CVar<float> GrassPushRadius;
+        extern CVar<bool>  GrassViewWiden;
     }
 }

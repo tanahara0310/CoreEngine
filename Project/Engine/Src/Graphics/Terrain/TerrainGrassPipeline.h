@@ -2,6 +2,7 @@
 
 #include "Graphics/RootSignature/RootSlot.h"
 #include "Math/Vector/Vector2.h"
+#include "Math/Vector/Vector3.h"
 
 #include <d3d12.h>
 
@@ -31,9 +32,12 @@ namespace CoreEngine
         uint32_t levelCount;
         float widthStartDistance;   ///< 葉を太くし始める距離 [m]
         float translucencyScale;    ///< 材質の透けに掛ける倍率
-        float padding;
+        float pushRadius;           ///< カメラの足元の草を押し倒す半径 [m]（0 で押さない）
+        Vector3 prevCameraPosition; ///< 前のフレームのカメラの位置 [m]（動きのベクトル用）
+        float viewWiden;            ///< 横から見て細くなる葉を画面へ向けて太らせる割合（0 か 1）
     };
-    static_assert(sizeof(TerrainGrassConstants) == 160, "TerrainGrassConstants は gGrass と同じ 160 バイト");
+    static_assert(sizeof(TerrainGrassConstants) == 176, "TerrainGrassConstants は gGrass と同じ 176 バイト");
+    static_assert(offsetof(TerrainGrassConstants, prevCameraPosition) == 160);
     static_assert(offsetof(TerrainGrassConstants, levelDistances) == 96);
     static_assert(offsetof(TerrainGrassConstants, bladeSpacing) == 112);
     static_assert(offsetof(TerrainGrassConstants, windDirection) == 136);
@@ -58,6 +62,7 @@ namespace CoreEngine
         static constexpr int32_t kChunkPatches = 8;      ///< 区画の一辺の区切りの数
         static constexpr int32_t kMaxLevels = 4;         ///< 段の数の上限
         static constexpr float kJitter = 0.9f;           ///< 点からずらす幅（その葉の段の格子の間隔に対する割合）
+        static constexpr float kClumpPullMax = 0.3f;     ///< 葉の根元を塊の中心へ寄せる距離の上限 [m]
         static constexpr float kChunkSize = kBladeSpacing * kPatchBlades * kChunkPatches; ///< 段 0 の区画の一辺 [m]
 
         /// @brief 共用の物を取る（無ければ作る。メッシュシェーダを使えない・作れなければ nullptr）
