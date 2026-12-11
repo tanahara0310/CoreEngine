@@ -1,0 +1,23 @@
+{
+    "r.AutoExposure.ExposureEV": 0.5,
+    "r.Cloud.Enabled": true,
+    "r.Cloud.GlobalCoverage": 0.7,
+    "r.Cloud.SceneShadowStrength": 0.6,
+    "r.Fog.Density": 0.03,
+    "r.Fog.Enabled": true,
+    "r.Fog.HeightFalloff": 0.12,
+    "r.Fog.HeightRef": 38.0,
+    "r.Fog.Volumetric.Anisotropy": 0.6,
+    "r.Fog.Volumetric.Enabled": true,
+    "r.Fog.Volumetric.NoiseScale": 30.0,
+    "r.Fog.Volumetric.NoiseStrength": 0.6,
+    "r.LensFlare.Enabled": false,
+    "r.LocalExposure.Enabled": false,
+    "r.TimeOfDay.Advance": false,
+    "r.Wind.Direction": [
+        -0.6,
+        -0.8
+    ],
+    "r.Wind.Speed": 3.0,
+    "version": "1.0"
+}
