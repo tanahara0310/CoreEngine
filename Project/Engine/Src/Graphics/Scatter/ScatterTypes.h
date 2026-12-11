@@ -89,8 +89,8 @@ namespace CoreEngine
         /// @{
         float drawDistance = 0.0f;  ///< 描く距離 [m]（0 なら限り無く描く）
         float minScreenSize = 0.3f; ///< 画面の大きさの下限（外接球の直径の、画面の高さに対する割合 [%]。0 なら消さない）
-        float lod1ScreenSize = 10.0f; ///< 画面の大きさがこれ未満なら LOD1 で描く [%]（モデルに LOD があるときだけ）
-        float lod2ScreenSize = 4.0f;  ///< 画面の大きさがこれ未満なら LOD2 で描く [%]
+        float lod1ScreenSize = 4.0f;  ///< 画面の大きさがこれ未満なら LOD1 で描く [%]（モデルに LOD があるときだけ）
+        float lod2ScreenSize = 2.0f;  ///< 画面の大きさがこれ未満なら LOD2 で描く [%]
         /// @}
 
         /// @name 影と当たり
