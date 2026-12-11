@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.142.0">
+<meta name="engine-version" content="0.143.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3164,7 +3164,7 @@ kbd {
   <p>シーンのオブジェクトを選ばずに Project でファイルを選ぶと、Inspector にアセットの情報（GUID・パス・サイズ）と、<strong>そのアセットを参照している場所</strong>の一覧が出ます。消してよいかを確かめるのに使えます。</p>
 </article>
 
-<article class="page" id="editor-project" data-group="エディタ" data-title="Project（アセット）" data-nav="Project（アセット）" data-keywords="プロジェクトビュー アセット ファイル フォルダ インポート 取り込み ドラッグ テクスチャ モデル 音 対応形式 拡張子 GUID meta 取り込み設定 色空間 srgb linear 圧縮 bc3 bc7 dds">
+<article class="page" id="editor-project" data-group="エディタ" data-title="Project（アセット）" data-nav="Project（アセット）" data-keywords="プロジェクトビュー アセット ファイル フォルダ インポート 取り込み ドラッグ テクスチャ モデル 音 対応形式 拡張子 GUID meta 取り込み設定 色空間 srgb linear 圧縮 bc3 bc7 dds LOD 簡略化 import.lod">
   <h1>Project（アセット）</h1>
   <p class="lead">プロジェクトのファイル（アセット）を扱うパネルです。モデルやテクスチャを取り込み、スクリプトを作り、シーンやインスペクタへドラッグして使います。</p>
 
@@ -3237,6 +3237,29 @@ kbd {
   </div>
   <p>設定を変えると、次にその画像を読み込むときに変換し直します。開いているシーンの画像は、エディタを開き直すと変わります。</p>
   <div class="callout note"><p>Project でコピーした画像の <span class="path">.meta</span> は新しく作られるので、取り込み設定は付いてきません。コピーした後に書き直してください。</p></div>
+
+  <h2 id="project-model-lod">モデルの取り込み設定（LOD）</h2>
+  <p>モデルは、取り込むときに遠くで使う簡略化した形（LOD）を作れます。LOD1 は三角形を 25%、LOD2 は 6% まで減らします。Project でモデルを選び、Inspector の <span class="ui">取り込み設定</span> の <span class="ui">LOD を作る</span> で選びます。選んだ設定はモデルの <span class="path">.meta</span> の <code>import.lod</code> に書かれます。</p>
+  <script type="text/x-code" data-lang="json" data-file="Rock.gltf.meta">
+{
+    "guid": "3b1831f7-dc1b-40a1-a183-41e9bd506dc2",
+    "import": {
+        "lod": "on"
+    },
+    "type": "Model"
+}
+  </script>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th><code>lod</code></th><th>作り方</th></tr></thead>
+    <tbody>
+      <tr><td>書かない・<code>"auto"</code></td><td>既定。1 万三角形以上のモデルだけ作る</td></tr>
+      <tr><td><code>"on"</code></td><td>小さいモデルにも作る。形を保てる所までしか減らさないので、細い枝などは残る（減らせない低ポリのモデルには作らない）。<a href="#api-Scatter">大量配置</a> で数多く置く木や岩に使う</td></tr>
+      <tr><td><code>"off"</code></td><td>作らない</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>設定を変えると、次にそのモデルを読み込むときに変換し直します。開いているシーンのモデルは、エディタを開き直すと変わります。</p>
 
   <h2 id="project-ops">ファイルの操作</h2>
   <div class="table-wrap">
@@ -3804,7 +3827,7 @@ kbd {
   <p>消した物は、次に使うときに作り直されます（その画像やモデルを初めて開くときだけ、変換のぶん時間がかかります）。まだ一度も変換していないモデルは、使う画像が分からないので、そのモデルと同じフォルダ（とその下）の画像の物は残します。</p>
 
   <h2 id="export-json">JSON のバイナリ化</h2>
-  <p>シーン・プレハブ・マテリアル（<span class="path">.mat</span>）・物理の材質（<span class="path">.physmat</span>）・水面プロファイル（<span class="path">.waterprofile</span>）・アニメーター設定（<span class="path">.animator</span>）・地形（<span class="path">.terrain</span>）・地形の材質（<span class="path">.terrainmat</span>）・<span class="path">.meta</span>・データ（<a href="#api-DataFile"><code>DataFile</code></a> の JSON）・プロジェクトの設定など、中身が JSON のファイルは、書き出すときに <strong>MessagePack</strong>（JSON と同じ中身をバイナリにした形）へ変換して、同じ名前で書きます。書き出したゲームはこれを読みます。遊ぶ人がメモ帳で開いても中身は読めず、ファイルも小さくなります。暗号ではないので、書き換えを完全に防ぐものではありません。</p>
+  <p>シーン・プレハブ・マテリアル（<span class="path">.mat</span>）・物理の材質（<span class="path">.physmat</span>）・水面プロファイル（<span class="path">.waterprofile</span>）・アニメーター設定（<span class="path">.animator</span>）・地形（<span class="path">.terrain</span>）・地形の材質（<span class="path">.terrainmat</span>）・大量配置（<span class="path">.scatter</span>）・<span class="path">.meta</span>・データ（<a href="#api-DataFile"><code>DataFile</code></a> の JSON）・プロジェクトの設定など、中身が JSON のファイルは、書き出すときに <strong>MessagePack</strong>（JSON と同じ中身をバイナリにした形）へ変換して、同じ名前で書きます。書き出したゲームはこれを読みます。遊ぶ人がメモ帳で開いても中身は読めず、ファイルも小さくなります。暗号ではないので、書き換えを完全に防ぐものではありません。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>ファイル</th><th>書き出したゲーム</th></tr></thead>
@@ -13454,6 +13477,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td>アニメーター設定</td><td><span class="path">.animator</span>（JSON。<a href="#script-animator">アニメーター</a> の窓で作る）</td></tr>
       <tr><td>地形</td><td><span class="path">.terrain</span>（JSON）と、作った高さの <span class="path">.terraindata</span>（<a href="#api-Terrain">地形</a> のインスペクタで作る）</td></tr>
       <tr><td>地形の材質</td><td><span class="path">.terrainmat</span>（JSON。<a href="#api-Terrain-surface">地形の地表</a> のインスペクタで作る）</td></tr>
+      <tr><td>大量配置</td><td><span class="path">.scatter</span>（JSON）と、置いた記録の <span class="path">.scatterdata</span>（<a href="#api-Scatter">大量配置</a> のインスペクタで作る）</td></tr>
     </tbody>
   </table>
   </div>
@@ -13524,6 +13548,24 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-143-0">v0.143.0 <span class="dim">（2026-12-11）</span></h3>
+  <p>地形の規則に合う場所へ岩や木のモデルを数万個ばらまき、筆で足したり消したりできる「大量配置」を足した版です（<a href="#api-Scatter">大量配置</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>大量配置</strong>：コンポーネント「大量配置」（Scatter）を足しました。1 個ずつオブジェクトを作らず、1 個 32 バイトの記録で持ちます。種類の並びは <span class="path">.scatter</span>、置いた記録は同じ名前の <span class="path">.scatterdata</span> に書き、書き出したゲームは読むだけです。</li>
+    <li><strong>描き方</strong>：GPU が毎フレーム個体を調べ、見える個体だけをモデルの行列にして、モデルと同じシェーダで描きます。マテリアル・G バッファ・TAA・SSAO・霧はモデルと同じく効きます。大量配置の無いシーンは何も変わりません。</li>
+    <li><strong>規則で置く</strong>：種類ごとに、傾き・高さ・凹み・地表の材質の重み・まだらの規則と、密度・間隔・大きさで置きます。端ほど小さく・斜面に沿わせる・傾ける・沈めるも選べます。同じオブジェクトの地形の上に置き、地形を直すと置き直します（1 km 四方に 4 種類・3 万 6 千個でおよそ 40 ms）。</li>
+    <li><strong>遠くを軽く</strong>：種類ごとの描く距離・画面の大きさの下限・LOD を切り替える大きさと、全体の倍率 <code>r.Scatter.DistanceScale</code>。インスペクタに、種類と LOD の段ごとの見えている数を出します。</li>
+    <li><strong>モデルの LOD</strong>：モデルの取り込み設定に「LOD を作る」（自動・作る・作らない）を足しました。「作る」は 1 万三角形より小さいモデルにも、形を保って LOD を作ります（<a href="#project-model-lod">モデルの取り込み設定（LOD）</a>）。</li>
+    <li><strong>影</strong>：カメラから <code>r.Scatter.RT.Distance</code>（150 m）までの個体を、オブジェクトを作らずにレイトレーシングの影と映り込みに載せます。</li>
+    <li><strong>当たり</strong>：種類ごとに、なし・カプセル・箱・形のまま。128 m の区画ごとに 1 つの三角形の集まりへ束ね、保存しない子にします（1 km 四方の 102 万三角形でおよそ 1 秒）。エンジンの C++ に、コライダーへ三角形の集まりを直接渡す口を足しました。</li>
+    <li><strong>草を刈る</strong>：種類ごとの「下の草を刈る半径」で、岩の下などに地形の草を生やしません（<code>r.Scatter.ClearGrass</code>）。</li>
+    <li><strong>筆</strong>：シーンビューで円の中に個体を置く・消す筆を足しました。1 回のドラッグずつ Ctrl+Z で戻せます。筆で変えた分は <span class="path">.scatterdata</span> に入り、規則で置き直しても残ります。筆を離すと、変わった区画の当たりだけ作り直します。</li>
+    <li><strong>塗る道具</strong>：地形の筆と大量配置の筆は、最後に選んだ 1 つだけが選ばれたままになるようにしました。</li>
+    <li><strong>GPU の時間</strong>：<code>GBuffer</code> の内訳に、<code>GBuffer Scatter Cull</code>（個体を選ぶ）と <code>GBuffer Scatter</code>（描く）を足しました。RTX 4060 Laptop の 1920 × 1080 で、試験の ScatterBasic（4 種類・3 万 6 千個）を見下ろすとおよそ 3.1 ms、地面から 25 m の高さで 1.2 ms、見本の Battlefield（1,311 個）では 0.1 ms 未満です。</li>
+    <li><strong>見本</strong>：EngineTests の Battlefield に、崖の岩・台地の岩・小石・枯れ木を置きました。試験のシーン ScatterStress・ScatterBasic・ScatterNear を足しました。</li>
+    <li><strong>書き出し</strong>：<span class="path">.scatter</span> を MessagePack にして書き、シーンから指された大量配置の資産と、そのモデルをたどります。</li>
+  </ul>
 
   <h3 id="changelog-v0-142-0">v0.142.0 <span class="dim">（2026-12-10）</span></h3>
   <p>ノイズ・画像・浸食の層を重ねて山と谷を作り、ブラシで盛って削れ、傾きや凹みで草・土・岩などの写真の材質を塗り分け、カメラの近くに草を生やす、起伏のある地面「地形」を足した版です（<a href="#api-Terrain">地形</a>）。シーンとプロジェクトの保存の形は、メッシュ描画に「画面に描く」（<code>drawOnScreen</code>。無ければ描く）が増えたほかは前の版と同じです。</p>
@@ -20742,6 +20784,92 @@ void Start()
       }
     ],
     see: [["api-MeshRenderer", "メッシュ描画"], ["file-formats", "ファイルの形式"]]
+  },
+
+  {
+    id: "Scatter", kind: "component", cat: "環境", display: "大量配置", type: "Scatter",
+    accessor: "owner.scatter", title: "大量配置（Scatter）", brief: "地形の上に岩や木のモデルを数万個ばらまく",
+    keywords: "大量配置 scatter 散布 ばらまく 並べる 数万 フォリッジ foliage 植生 岩 石 小石 木 森 林 枯れ木 茂み インスタンシング instancing 間接描画 規則 傾き 高さ 凹み 材質 重み まだら 密度 間隔 筆 ブラシ 置く 消す 描く距離 LOD 画面の大きさ 影 当たり カプセル 箱 草を刈る .scatter .scatterdata",
+    summary: "地形の規則（傾き・高さ・凹み・地表の材質・まだら）に合う場所へ、岩や木のモデルを種類ごとの密度でばらまき、筆で足したり消したりして仕上げます。1 個ずつオブジェクトを作らず、1 個 32 バイトの記録で持ちます。GPU が毎フレーム見える個体を選び、モデルと同じシェーダで描きます。",
+    requires: "トランスフォーム（同じオブジェクトに <a href=\"#api-Terrain\">地形</a> があれば、その上に置きます。無ければ位置を真ん中にした正方形の、位置の高さの水平な面に置きます）",
+    props: [
+      ["配置の資産", "asset", "string（大量配置）", "なし", ".scatter ファイル。指すと、その種類の並びと、同じ名前の .scatterdata に置いた記録を読みます。インスペクタの <span class=\"ui\">資産を作る</span> で今の設定から作れます。"],
+      ["範囲", "areaSize", "float", "100", "地形が無いときに置く正方形の一辺（m）。地形があれば地形の大きさに置きます。"],
+      ["置いた数", "instanceCount", "int", "", "読み取り専用。置いた個体の数（筆で置いた分を含む）。"],
+      ["数", "", "", "", "種類ごとの置いた数と、LOD の段ごとの見えている数の表。当たりのある種類があれば、当たりの区画と三角形の数も出ます。"],
+      ["筆", "", "", "", "個体を置く・個体を消す。<a href=\"#api-Scatter-brush\">筆</a> を見てください。"],
+      ["種類", "", "", "なし", "置く物の並び（64 種類まで）。<span class=\"ui\">種類を足す</span> で足します。項目は <a href=\"#api-Scatter-types\">種類</a> にあります。"],
+      ["置き直す", "", "", "", "保存した記録を使わずに、今の規則で置き直します。筆で変えた分は残ります。"]
+    ],
+    notesTitle: "種類・筆・気をつけること",
+    notes: "<h3 id=\"api-Scatter-types\">種類</h3>" +
+      "<p>種類ごとに、置くモデルと、置く数・場所・向き・遠くでの消え方・影と当たりを決めます。見出しのチェックを外した種類は置きません。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>モデル</strong></td><td>なし</td><td>置くモデル（glTF など）。Project のモデルを落としても足せます。16 個まで並べると、同じ割合で選びます。</td></tr>" +
+      "<tr><td><strong>密度</strong></td><td>4 個 / 100m²</td><td>100m² あたりの数。間隔の格子に 1 つずつより多くは置けないので、上限は 100 ÷ 間隔²。</td></tr>" +
+      "<tr><td><strong>間隔</strong></td><td>2 m</td><td>置く格子の間隔。個体どうしはおおむねこれより離れます。</td></tr>" +
+      "<tr><td><strong>大きさの下限・上限</strong></td><td>0.8・1.2</td><td>大きさをこの間で乱数で決めます。</td></tr>" +
+      "<tr><td><strong>乱数の種</strong></td><td>1</td><td>変えると、置く場所・向き・大きさが変わります。</td></tr>" +
+      "</tbody></table>" +
+      "<p><strong>規則</strong>：どれも地形の <a href=\"#api-Terrain-surface\">地表</a> の規則と同じ項目で、入れた規則の確からしさを掛け合わせ、それに密度を掛けて格子の点ごとに置くかを決めます。範囲の端はぼかし幅で少しずつ減らします。</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>傾き</strong></td><td>切（0〜30°）</td><td>斜面の傾き（度）がこの範囲の所に置きます。</td></tr>" +
+      "<tr><td><strong>高さ</strong></td><td>切（0〜100 m）</td><td>オブジェクトの位置の Y からの高さがこの範囲の所に置きます。</td></tr>" +
+      "<tr><td><strong>凹み</strong></td><td>切（0.5〜100 m）</td><td>周りの平均より低い分（地形の「凹みを測る半径」の中）。谷・くぼみは正、尾根は負。</td></tr>" +
+      "<tr><td><strong>材質・材質の重み</strong></td><td>切（枠 1・0.5〜1）</td><td>地形の地表の、選んだ枠の材質の重み（0〜1）がこの範囲の所に置きます。</td></tr>" +
+      "<tr><td><strong>まだら</strong></td><td>切</td><td>ノイズの模様で、ところどころだけに置きます（模様の大きさ 30 m・残す割合 0.5・縁のぼかし 0.1・模様の種）。</td></tr>" +
+      "</tbody></table>" +
+      "<p><strong>置き方・遠く・影と当たり</strong>：</p>" +
+      "<table class=\"member-table\"><thead><tr><th>項目</th><th>既定値</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><strong>端の大きさ</strong></td><td>1</td><td>規則の端（確からしさが 0 に近い所）での大きさの倍率。小さくすると、群れの縁ほど小さくなります。</td></tr>" +
+      "<tr><td><strong>斜面に沿わせる</strong></td><td>0</td><td>0 で真上、1 で地面の法線へ向けます。</td></tr>" +
+      "<tr><td><strong>ばらつく傾き</strong></td><td>0°</td><td>乱数で傾ける最大の角度。</td></tr>" +
+      "<tr><td><strong>沈める深さ</strong></td><td>0 m</td><td>根元を地面へ沈める深さ。斜面で根元が浮くときに使います。</td></tr>" +
+      "<tr><td><strong>描く距離</strong></td><td>限り無し</td><td>これより遠い個体は描きません。個体ごとに少しずらして消すので、境目が線になりません。</td></tr>" +
+      "<tr><td><strong>画面の大きさの下限</strong></td><td>0.3 %</td><td>外接球の直径が、画面の高さのこの割合より小さい個体は描きません。</td></tr>" +
+      "<tr><td><strong>LOD1 にする大きさ・LOD2 にする大きさ</strong></td><td>10 %・4 %</td><td>画面の大きさがこれより小さいと、LOD1・LOD2 で描きます（モデルに LOD があるときだけ。<a href=\"#project-model-lod\">モデルの取り込み設定（LOD）</a>）。</td></tr>" +
+      "<tr><td><strong>影を落とす</strong></td><td>入り</td><td>カメラから <code>r.Scatter.RT.Distance</code>（150 m）までの個体を、レイトレーシングの影と映り込みに載せます。</td></tr>" +
+      "<tr><td><strong>当たり</strong></td><td>なし</td><td>なし・カプセル（幹の太さに合わせて立てたカプセル）・箱（モデルの外接箱）・形のまま（いちばん簡単な LOD を 512 枚まで減らした三角形）。128 m の区画ごとに 1 つへ束ねて当てます。</td></tr>" +
+      "<tr><td><strong>下の草を刈る半径</strong></td><td>0（刈らない）</td><td>大きさ 1 のときの半径。同じオブジェクトの地形の草を、この円の中だけ生やしません。岩の面から草が突き出るのを防ぎます。</td></tr>" +
+      "</tbody></table>" +
+      "<h3 id=\"api-Scatter-brush\">筆</h3>" +
+      "<p>停止中に、規則で置いた結果を手で直します。</p>" +
+      "<ul>" +
+      "<li><strong>個体を置く</strong>：押してからシーンビューを左ドラッグすると、緑の円の中に「置く種類」を置きます。種類の間隔の格子に、密度 × 「密度の倍率」の確からしさで置き、規則は見ません。同じ種類の個体から間隔の半分より近い所には置きません。Shift を押しながらなぞると、置く種類の個体を消します。</li>" +
+      "<li><strong>個体を消す</strong>：赤い円の中の、「消す種類」（すべての種類か 1 つ）の個体を消します。規則で置いた個体も、筆で置いた個体も消せます。</li>" +
+      "<li><strong>戻す</strong>：1 回のドラッグずつ Ctrl+Z で戻し、Ctrl+Y でやり直せます。</li>" +
+      "<li><strong>残り方</strong>：筆で置いた個体と、消した個体の種の番号は <span class=\"path\">.scatterdata</span> に書きます。規則を変えて置き直しても、消した個体は置かず、筆で置いた個体は残ります。「筆で変えた数」に数が出ます。</li>" +
+      "<li><strong>当たり</strong>：筆を離したときに、変わった個体のある区画の当たりだけを作り直します。</li>" +
+      "</ul>" +
+      "<table class=\"member-table\"><thead><tr><th>CVar</th><th>説明</th></tr></thead><tbody>" +
+      "<tr><td><code>r.Scatter.Enabled</code></td><td>大量配置を描く（既定で入り）。</td></tr>" +
+      "<tr><td><code>r.Scatter.DistanceScale</code></td><td>描く距離の倍率（既定 1。0.1〜10）。画面の大きさの下限はこの倍率で割ります。小さくすると遠くを早く消して軽くなります。</td></tr>" +
+      "<tr><td><code>r.Scatter.MaxVisible</code></td><td>大量配置 1 つで 1 回に描ける数の上限（既定 65536）。超えた分は描きません。</td></tr>" +
+      "<tr><td><code>r.Scatter.RT.Distance</code></td><td>個体をレイトレーシング（影・映り込み）へ載せる、カメラからの距離（m。既定 150）。0 なら載せません。</td></tr>" +
+      "<tr><td><code>r.Scatter.ClearGrass</code></td><td>種類の「下の草を刈る半径」で、地形の草を刈る（既定で入り）。</td></tr>" +
+      "</tbody></table>" +
+      "<h3 id=\"api-Scatter-notes2\">気をつけること</h3>" +
+      "<ul>" +
+      "<li><strong>資産</strong>：資産を作るまでは、開くたびに規則で置き直し、筆で変えた分は保存しません。<span class=\"ui\">資産を作る</span> で、種類の並びを <span class=\"path\">Assets/Scatter/名前.scatter</span> に、置いた記録を同じ名前の <span class=\"path\">.scatterdata</span> に書きます。種類と地形が変わっていなければ、開くときは記録を読むだけです。書き出したゲームも記録を読むだけです。</li>" +
+      "<li><strong>地形を直したとき</strong>：地形の高さや地表を変えると、全部を置き直します（1 km 四方に 4 種類・3 万 6 千個でおよそ 40 ms）。筆で置いた個体は、置いたときの高さのままです。</li>" +
+      "<li><strong>ヒエラルキー</strong>：個体はヒエラルキーに出ません。当たりのある種類があれば、子に区画ごとの <code>ScatterCollision_x_z</code> ができます（シーンには保存しません）。</li>" +
+      "<li><strong>描き方</strong>：見える個体だけをモデルの行列にして、モデルと同じシェーダで描くので、マテリアル・G バッファ・TAA・SSAO・霧はモデルと同じく効きます。GPU の時間は <code>GBuffer</code> の内訳の <code>GBuffer Scatter Cull</code>（個体を選ぶ）と <code>GBuffer Scatter</code>（描く）に出ます。大量配置の無いシーンでは何も作りません。</li>" +
+      "<li><strong>上限</strong>：大量配置 1 つに 400 万個・64 種類まで。</li>" +
+      "<li><strong>切ったとき</strong>：部品のチェックを外すと、描くのをやめ、当たりと草を刈る円も外します。</li>" +
+      "</ul>",
+    examples: [
+      {
+        title: "例：置いた数を出して、大量配置を切る",
+        code: `
+void Start()
+{
+    Scatter@ scatter = owner.FindObject("Terrain").scatter;
+    Log("置いた数: " + scatter.instanceCount);
+    scatter.enabled = false;   // 描くのをやめ、当たりも外す
+}`
+      }
+    ],
+    see: [["api-Terrain", "地形"], ["project-model-lod", "モデルの取り込み設定（LOD）"], ["file-formats", "ファイルの形式"]]
   },
 
   // =================================================================== 物理
