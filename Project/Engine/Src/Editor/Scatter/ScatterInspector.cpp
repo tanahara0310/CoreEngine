@@ -2,23 +2,33 @@
 #ifdef CORE_EDITOR
 #include "ScatterInspector.h"
 
+#include "Editor/Command/EditorCommandStack.h"
+#include "Editor/ImGui/Gizmo.h"
 #include "Editor/ImGui/ImGuiAll.h"
 #include "Editor/ImGui/Widgets/DragDropPayload.h"
 #include "Editor/ImGui/Widgets/EditorBars.h"
 #include "Editor/Inspector/ComponentJsonUndo.h"
 #include "Editor/Inspector/InspectorLayout.h"
 #include "Editor/Inspector/InspectorRenderer.h"
+#include "Editor/Scene/EditorSceneAccess.h"
+#include "Editor/Scene/ScenePicking.h"
+#include "Editor/Scene/SceneViewTools.h"
 #include "GameObject/GameObject.h"
+#include "GameObject/GameObjectManager.h"
 #include "Graphics/Asset/AssetDatabase.h"
 #include "Graphics/Asset/AssetRef.h"
 #include "Graphics/Scatter/ScatterComponent.h"
 #include "Graphics/Terrain/TerrainComponent.h"
 #include "Reflection/PropertySerializer.h"
 #include "Utility/JsonManager/JsonManager.h"
+#include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <format>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -324,6 +334,216 @@ namespace CoreEngine::Editor::ScatterInspector
 
     namespace
     {
+        constexpr const char* kPaintBrushLabel = "個体を置く";
+        constexpr const char* kEraseBrushLabel = "個体を消す";
+
+        /// @brief シーンビューで大量配置の個体を置く・消す道具
+        class BrushTool
+        {
+        public:
+            enum class Mode { None, Paint, Erase };
+
+            Mode mode = Mode::None;
+            int32_t paintType = 0;    ///< 置く種類
+            int32_t eraseType = -1;   ///< 消す種類（負なら全部の種類）
+            float radius = 6.0f;
+            float density = 1.0f;     ///< 置くときに種類の密度にかける倍率
+
+            static BrushTool& Get()
+            {
+                static BrushTool tool;
+                return tool;
+            }
+
+            /// @brief シーンビューへ登録する（初めて呼んだときだけ）
+            void EnsureRegistered()
+            {
+                if (!registration_) {
+                    registration_ = SceneViewTools::Get().Register([this](const SceneViewContext& context) { Draw(context); });
+                }
+            }
+
+            /// @brief 筆を選ぶ（同じ筆をもう一度選ぶと外す）
+            void Select(Mode selected)
+            {
+                mode = mode == selected ? Mode::None : selected;
+                SceneViewTools::Get().UpdateBrushSelection(this, mode != Mode::None);
+            }
+
+        private:
+            void Draw(const SceneViewContext& context)
+            {
+                ScatterComponent* scatter = nullptr;
+                if (stroking_) {
+                    GameObject* const object = context.objects ? context.objects->FindObject(strokingObject_) : nullptr;
+                    scatter = object ? object->GetComponent<ScatterComponent>() : nullptr;
+                } else if (context.selected && !context.selected->IsMarkedForDestroy()) {
+                    scatter = context.selected->GetComponent<ScatterComponent>();
+                }
+                bool selected = mode != Mode::None;
+                if (!SceneViewTools::Get().UpdateBrushSelection(this, selected) && selected) {
+                    mode = Mode::None;
+                    selected = false;
+                }
+                if (!scatter || !selected || !context.camera || context.size.x <= 0.0f || context.size.y <= 0.0f) {
+                    if (scatter && stroking_) {
+                        EndStroke(*scatter);
+                    }
+                    stroking_ = false;
+                    return;
+                }
+
+                const ImGuiIO& io = ImGui::GetIO();
+                const ImVec2 mouse = ImGui::GetMousePos();
+                const Vector2 normalized{ (mouse.x - context.position.x) / context.size.x,
+                    (mouse.y - context.position.y) / context.size.y };
+                const ScenePicking::Ray ray = ScenePicking::ScreenToRay(normalized, *context.camera);
+                Vector3 hit{};
+                const bool onGround = (context.hovered || stroking_) && Raycast(*scatter, ray, hit);
+                const bool erase = mode == Mode::Erase || io.KeyShift;
+
+                if (onGround) {
+                    const ImU32 color = erase ? IM_COL32(255, 140, 120, 230) : IM_COL32(160, 236, 170, 230);
+                    const TerrainComponent* const terrain = scatter->FindTerrain();
+                    SceneOverlay::GroundCircle(hit, radius,
+                        terrain ? std::function<float(float, float)>([terrain](float x, float z) { return terrain->GetHeight(x, z); })
+                                : std::function<float(float, float)>(),
+                        color, 2.0f);
+                    SceneOverlay::Dot(hit, 5.0f, color);
+                    SceneViewTools::Get().RequestMouse();
+                }
+
+                if (!stroking_ && onGround && context.hovered && !io.KeyAlt && !Gizmo::IsOver() && !Gizmo::IsUsing()
+                    && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                    stroking_ = true;
+                    strokeCount_ = 0;
+                    strokeErase_ = erase;
+                    strokeBefore_ = scatter->CaptureEdits();
+                    strokingObject_ = scatter->GetOwner()->GetObjectId();
+                }
+                if (!stroking_) {
+                    return;
+                }
+                if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                    EndStroke(*scatter);
+                    return;
+                }
+                if (!onGround) {
+                    return;
+                }
+                if (erase) {
+                    const int32_t type = mode == Mode::Erase ? eraseType : paintType;
+                    strokeCount_ += scatter->EraseInstances(hit, radius, type);
+                } else if (paintType >= 0) {
+                    strokeCount_ += scatter->PaintInstances(static_cast<uint32_t>(paintType), hit, radius, density);
+                }
+            }
+
+            /// @brief 地形（無ければオブジェクトの高さの水平な面）にレイを当てる
+            static bool Raycast(const ScatterComponent& scatter, const ScenePicking::Ray& ray, Vector3& hit)
+            {
+                if (const TerrainComponent* const terrain = scatter.FindTerrain()) {
+                    return terrain->Raycast(ray.origin, ray.direction, 100000.0f, hit);
+                }
+                const GameObject* const owner = scatter.GetOwner();
+                if (!owner || std::abs(ray.direction.y) < 1e-6f) {
+                    return false;
+                }
+                const float t = (owner->GetWorldPosition().y - ray.origin.y) / ray.direction.y;
+                if (t <= 0.0f) {
+                    return false;
+                }
+                hit = ray.origin + ray.direction * t;
+                return true;
+            }
+
+            /// @brief 塗り終えたら当たりと草と記録を作り直し、1 回の塗りを 1 つの Undo にする
+            void EndStroke(ScatterComponent& scatter)
+            {
+                stroking_ = false;
+                if (strokeCount_ == 0) {
+                    return;
+                }
+                scatter.FlushEdits();
+                Logger::GetInstance().Infof(LogCategory::Graphics, "大量配置: 筆で {} 個を{}（手で置いた {}・手で消した {}）",
+                    strokeCount_, strokeErase_ ? "消しました" : "置きました", scatter.GetManualCount(), scatter.GetExcludedCount());
+                EditorCommandStack::Get().Push(std::make_unique<ComponentStateCommand<ScatterComponent, ScatterComponent::EditState>>(
+                    strokeErase_ ? "大量配置を消す" : "大量配置を置く", scatter, std::move(strokeBefore_),
+                    [](ScatterComponent& target) { return target.CaptureEdits(); },
+                    [](ScatterComponent& target, const ScatterComponent::EditState& state) { target.RestoreEdits(state); }));
+                strokeBefore_ = {};
+            }
+
+            ScopedRegistration registration_;
+            ObjectId strokingObject_{};
+            ScatterComponent::EditState strokeBefore_;
+            size_t strokeCount_ = 0;
+            bool stroking_ = false;
+            bool strokeErase_ = false;
+        };
+
+        /// @brief 種類を選ぶ欄（allLabel を渡すと、負の値で全部の種類を選べる）
+        void TypeCombo(const char* id, const std::vector<ScatterType>& types, int32_t& value, const char* allLabel)
+        {
+            const auto label = [&](int32_t index) {
+                if (index < 0 || index >= static_cast<int32_t>(types.size())) {
+                    return std::string(allLabel ? allLabel : "（無い種類）");
+                }
+                const ScatterType& type = types[static_cast<size_t>(index)];
+                return std::format("{}. {}", index + 1, type.name.empty() ? std::string("（名前なし）") : type.name);
+            };
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (!ImGui::BeginCombo(id, label(value).c_str())) {
+                return;
+            }
+            if (allLabel && ImGui::Selectable(allLabel, value < 0)) {
+                value = -1;
+            }
+            for (int32_t i = 0; i < static_cast<int32_t>(types.size()); ++i) {
+                if (ImGui::Selectable(label(i).c_str(), value == i)) {
+                    value = i;
+                }
+            }
+            ImGui::EndCombo();
+        }
+
+        /// @brief 置く筆・消す筆
+        void DrawBrush(ScatterComponent& scatter)
+        {
+            BrushTool& tool = BrushTool::Get();
+            tool.EnsureRegistered();
+            const std::vector<ScatterType>& types = scatter.GetTypes();
+            LabelRow("筆", "選んでシーンビューを左ドラッグすると、個体を置く・消す。もう一度押すと外す");
+            if (UI::Bar::Button(kPaintBrushLabel, tool.mode == BrushTool::Mode::Paint,
+                    "選んだ種類を、密度に合わせて円の中に置く（Shift で同じ種類を消す）")) {
+                tool.Select(BrushTool::Mode::Paint);
+            }
+            ImGui::SameLine();
+            if (UI::Bar::Button(kEraseBrushLabel, tool.mode == BrushTool::Mode::Erase, "円の中の個体を消す")) {
+                tool.Select(BrushTool::Mode::Erase);
+            }
+            tool.paintType = std::clamp(tool.paintType, 0, (std::max)(static_cast<int32_t>(types.size()) - 1, 0));
+            tool.eraseType = (std::min)(tool.eraseType, static_cast<int32_t>(types.size()) - 1);
+            LabelRow("置く種類");
+            TypeCombo("##paintType", types, tool.paintType, nullptr);
+            LabelRow("消す種類");
+            TypeCombo("##eraseType", types, tool.eraseType, "すべての種類");
+            ImGui::PushID("brush");
+            DragFloatRow("半径", tool.radius, 0.1f, 0.5f, 500.0f, "%.1f m");
+            DragFloatRow("密度の倍率", tool.density, 0.01f, 0.05f, 8.0f, "%.2f",
+                "置くときに種類の密度にかける倍率（種類の間隔より近くには置かない）");
+            ImGui::PopID();
+            if (tool.mode != BrushTool::Mode::None) {
+                InspectorLayout::Hint("シーンビューで左ドラッグで塗る（Alt を押している間は塗らない）。1 回のドラッグを Ctrl+Z で戻せる。");
+            }
+            if (scatter.GetAssetPath().empty()) {
+                InspectorLayout::HelpBox("資産を作るまでは、筆で置いた・消した分を保存しない", InspectorLayout::Message::Warning);
+            }
+            if (scatter.GetManualCount() > 0 || scatter.GetExcludedCount() > 0) {
+                InspectorLayout::InfoRow("筆で変えた数", "置いた %zu・消した %zu", scatter.GetManualCount(), scatter.GetExcludedCount());
+            }
+        }
+
         /// @brief 種類ごとの置いた数と、ゲームの画面で見えている数（LOD の段ごと）の表
         void DrawCounts(const ScatterComponent& scatter)
         {
@@ -413,6 +633,9 @@ namespace CoreEngine::Editor::ScatterInspector
                 InspectorLayout::InfoRow("当たり", "%zu 区画・%zu 三角形", scatter.GetCollisionChunkCount(),
                     scatter.GetCollisionTriangleCount());
             }
+        }
+        if (InspectorLayout::Foldout("筆", true)) {
+            DrawBrush(scatter);
         }
         if (InspectorLayout::Foldout("種類", true)) {
             changed = ComponentInspectors::DrawWithJsonUndo<ScatterComponent>(scatter,

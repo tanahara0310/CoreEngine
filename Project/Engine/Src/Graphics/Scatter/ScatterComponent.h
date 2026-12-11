@@ -17,8 +17,11 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace CoreEngine
@@ -133,6 +136,42 @@ namespace CoreEngine
         /// @brief 種類ごとの置いた数
         const std::vector<uint32_t>& GetPlacedCounts() const { return placedByType_; }
 
+        // ===== 筆 =====
+
+        /// @brief 筆で変えた分（手で消した種の番号と、手で置いた個体）
+        struct EditState
+        {
+            std::vector<uint32_t> excludedSeeds;
+            std::vector<ScatterInstance> manual;
+        };
+
+        /// @brief 筆で変えた分を控える
+        EditState CaptureEdits() const { return EditState{ excludedSeeds_, manual_ }; }
+
+        /// @brief 控えた筆の分へ戻し、変わった個体の区画の当たり・草・記録を作り直す
+        void RestoreEdits(const EditState& state);
+
+        /// @brief 円の中に種類 type の個体を置く（手で置いた個体として持つ）
+        /// @details 同じ種類の個体から種類の間隔の半分より近い所には置かない。当たり・草・記録は FlushEdits で作り直す
+        /// @param densityScale 種類の密度にかける倍率
+        /// @return 置いた数
+        size_t PaintInstances(uint32_t type, const Vector3& center, float radius, float densityScale);
+
+        /// @brief 円の中の個体を消す（規則で置いた個体は種の番号を消した一覧へ足す）
+        /// @details 当たり・草・記録は FlushEdits で作り直す
+        /// @param type 消す種類（負なら全部の種類）
+        /// @return 消した数
+        size_t EraseInstances(const Vector3& center, float radius, int32_t type);
+
+        /// @brief 筆で変えた区画の当たりと草を作り直し、記録を資産へ書く
+        void FlushEdits();
+
+        /// @brief 手で置いた個体の数
+        size_t GetManualCount() const { return manual_.size(); }
+
+        /// @brief 手で消した個体の数
+        size_t GetExcludedCount() const { return excludedSeeds_.size(); }
+
         /// @brief 種類ごとの、ゲームの画面で見えている数（LOD の段ごと）。まだ読めていなければ空
         /// @details GPU が数えた数を、フレームの枠が回ってきてから読む（数フレーム遅れる）
         const std::vector<std::array<uint32_t, kMaxLods>>& GetVisibleCounts() const { return visibleByType_; }
@@ -180,8 +219,37 @@ namespace CoreEngine
         /// @brief 記録の並びから区画の組を作り直す
         void BuildChunkRanges();
 
+        /// @brief 当たりの区画の番号（X・Z）
+        using CollisionKey = std::pair<int64_t, int64_t>;
+
+        /// @brief 当たりの区画の子 1 つ
+        struct CollisionChunk
+        {
+            ObjectId object{};
+            size_t triangles = 0;
+        };
+
+        /// @brief 置く地面を今の地形・位置・範囲から作る（地形の高さがまだ読めなければ false）
+        bool BuildGround(ScatterGround& ground) const;
+
+        /// @brief 手で置いた個体を記録の末尾へ足す（モデルの無い種類は外す）
+        void AppendManualInstances();
+
+        /// @brief 種類ごとの置いた数を数え直す
+        void CountPlacedByType();
+
+        /// @brief 記録を変えた後に、数・区画の組を作り直し、GPU へ上げ直す印を付ける
+        void OnInstancesChanged();
+
+        /// @brief 筆で変えた個体の区画の当たり・草・記録を、FlushEdits で作り直す印を付ける
+        void MarkEdited(const ScatterInstance& instance);
+
+        /// @brief 記録・当たりの形・草を刈る半径から、当たりと草を作り直すかを決める値を出す
+        void ComputeDerivedKeys(uint64_t& collisionKey, uint64_t& grassKey) const;
+
         /// @brief 当たりの区画（kCollisionChunkSize）ごとに、当たりの形を 1 つの三角形の集まりへ束ねた子を作り直す（保存しない）
-        void RebuildCollision();
+        /// @param only 作り直す区画（nullptr なら全部）
+        void RebuildCollision(const std::set<CollisionKey>* only = nullptr);
 
         /// @brief 当たりの区画の子を消す
         void DestroyCollision();
@@ -242,8 +310,11 @@ namespace CoreEngine
         std::vector<uint32_t> placedByType_;
         std::vector<ChunkRange> chunkRanges_;
 
-        std::vector<ObjectId> collisionChunks_;  ///< 当たりの区画の子
+        std::map<CollisionKey, CollisionChunk> collisionChunks_;  ///< 当たりの区画の子
         size_t collisionTriangleCount_ = 0;
+        std::set<CollisionKey> editedCollision_;  ///< 筆で変えた、当たりを作り直す区画
+        bool editedGrass_ = false;                ///< 筆で草を刈る個体を変えたか
+        bool editedData_ = false;                 ///< 筆で記録を変えたか
         uint64_t collisionKey_ = 0;  ///< 当たりを作ったときの記録・形・位置の値
         uint64_t grassKey_ = 0;      ///< 草を生やさない円を渡したときの記録と半径の値
         bool grassCleared_ = true;   ///< 草を生やさない円を渡したときの r.Scatter.ClearGrass

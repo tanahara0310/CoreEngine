@@ -232,6 +232,25 @@ namespace CoreEngine::Editor
         });
     }
 
+    bool SceneViewTools::UpdateBrushSelection(const void* tool, bool selected)
+    {
+        bool& before = brushSelected_[tool];
+        if (!selected) {
+            before = false;
+            return false;
+        }
+        if (!before) {
+            before = true;
+            selectedBrush_ = tool;
+            return true;
+        }
+        if (selectedBrush_ != tool) {
+            before = false;
+            return false;
+        }
+        return true;
+    }
+
     void SceneViewTools::Draw(const SceneViewContext& context)
     {
         requested_ = false;
@@ -318,6 +337,21 @@ namespace CoreEngine::Editor
             if (const SceneViewContext* const context = Context()) {
                 Stroke(*context, points, count, closed && count > 2, color, thickness);
             }
+        }
+
+        void GroundCircle(const Vector3& center, float radius, const std::function<float(float, float)>& height, ImU32 color,
+            float thickness)
+        {
+            constexpr int kSegments = 64;
+            constexpr float kLift = 0.05f;
+            std::array<Vector3, kSegments> points;
+            for (int i = 0; i < kSegments; ++i) {
+                const float angle = static_cast<float>(i) * (2.0f * std::numbers::pi_v<float> / kSegments);
+                const float x = center.x + std::cos(angle) * radius;
+                const float z = center.z + std::sin(angle) * radius;
+                points[i] = Vector3(x, (height ? height(x, z) : center.y) + kLift, z);
+            }
+            Polyline(points.data(), points.size(), true, color, thickness);
         }
 
         void WireBox(const Vector3& center, const Vector3& size, ImU32 color, float thickness)

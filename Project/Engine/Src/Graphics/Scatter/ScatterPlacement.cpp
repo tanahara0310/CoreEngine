@@ -28,6 +28,9 @@ namespace CoreEngine
         /// @brief 乱数の使い道ごとの混ぜ値
         enum class Salt : uint32_t { Chance = 1, OffsetX, OffsetZ, Scale, Yaw, Variant, TiltAngle, TiltAxis };
 
+        /// @brief 筆で置く個体の種の番号を、規則で置く個体と分ける混ぜ値
+        constexpr uint32_t kPaintSeedSalt = 0x9E3779B9u;
+
         float Unit(uint32_t seed, Salt salt)
         {
             return ScatterHashToUnit(ScatterHash(seed, static_cast<uint32_t>(salt)));
@@ -163,6 +166,36 @@ namespace CoreEngine
         {
             return static_cast<int64_t>(std::floor(value / chunkSize));
         }
+
+        /// @brief 種の番号の乱数で、地面の点に置く個体を作る
+        /// @param amount 規則で決まる置く確からしさ（端ほど小さくする倍率に使う）
+        ScatterInstance MakeInstance(const ScatterType& type, uint32_t typeIndex, uint32_t variants, uint32_t seed,
+            float x, float z, float groundHeight, const Vector3& normal, float amount)
+        {
+            // Y 軸で回し、乱数で傾け、真上を地面の法線へ寄せる（積は右から順に回す）
+            const Vector3 up = Normalize(Vector3{ normal.x * type.alignToSlope, 1.0f + (normal.y - 1.0f) * type.alignToSlope,
+                normal.z * type.alignToSlope });
+            const float yaw = Unit(seed, Salt::Yaw) * 2.0f * std::numbers::pi_v<float>;
+            Quaternion rotation = MathCore::QuaternionMath::MakeRotateAxisAngle(Vector3{ 0.0f, 1.0f, 0.0f }, yaw);
+            if (type.tilt > 0.0f) {
+                const float axisAngle = Unit(seed, Salt::TiltAxis) * 2.0f * std::numbers::pi_v<float>;
+                const Vector3 axis{ std::cos(axisAngle), 0.0f, std::sin(axisAngle) };
+                rotation = MathCore::QuaternionMath::MakeRotateAxisAngle(axis, Unit(seed, Salt::TiltAngle) * type.tilt * kDegToRad)
+                    * rotation;
+            }
+            rotation = FromUp(up) * rotation;
+
+            ScatterInstance instance;
+            instance.position = Vector3{ x, groundHeight - type.sink, z };
+            instance.SetRotation(rotation.x, rotation.y, rotation.z, rotation.w);
+            const float scale = type.scaleMin + (type.scaleMax - type.scaleMin) * Unit(seed, Salt::Scale);
+            instance.scale = scale * (type.edgeScale + (1.0f - type.edgeScale) * amount);
+            const uint32_t variant = (std::min)(static_cast<uint32_t>(Unit(seed, Salt::Variant) * static_cast<float>(variants)),
+                variants - 1);
+            instance.typeVariant = PackScatterTypeVariant(typeIndex, variant);
+            instance.seed = seed;
+            return instance;
+        }
     }
 
     std::vector<ScatterInstance> PlaceScatter(const std::vector<ScatterType>& types, const std::vector<uint32_t>& variantCounts,
@@ -228,29 +261,8 @@ namespace CoreEngine
                         break;
                     }
 
-                    // Y 軸で回し、乱数で傾け、真上を地面の法線へ寄せる（積は右から順に回す）
-                    const Vector3 up = Normalize(Vector3{ normal.x * type.alignToSlope, 1.0f + (normal.y - 1.0f) * type.alignToSlope,
-                        normal.z * type.alignToSlope });
-                    const float yaw = Unit(seed, Salt::Yaw) * 2.0f * std::numbers::pi_v<float>;
-                    Quaternion rotation = MathCore::QuaternionMath::MakeRotateAxisAngle(Vector3{ 0.0f, 1.0f, 0.0f }, yaw);
-                    if (type.tilt > 0.0f) {
-                        const float axisAngle = Unit(seed, Salt::TiltAxis) * 2.0f * std::numbers::pi_v<float>;
-                        const Vector3 axis{ std::cos(axisAngle), 0.0f, std::sin(axisAngle) };
-                        rotation = MathCore::QuaternionMath::MakeRotateAxisAngle(axis, Unit(seed, Salt::TiltAngle) * type.tilt * kDegToRad)
-                            * rotation;
-                    }
-                    rotation = FromUp(up) * rotation;
-
-                    ScatterInstance instance;
-                    instance.position = Vector3{ px, groundHeight - type.sink, pz };
-                    instance.SetRotation(rotation.x, rotation.y, rotation.z, rotation.w);
-                    const float scale = type.scaleMin + (type.scaleMax - type.scaleMin) * Unit(seed, Salt::Scale);
-                    instance.scale = scale * (type.edgeScale + (1.0f - type.edgeScale) * amount);
-                    const uint32_t variant = (std::min)(static_cast<uint32_t>(Unit(seed, Salt::Variant) * static_cast<float>(variants)),
-                        variants - 1);
-                    instance.typeVariant = PackScatterTypeVariant(static_cast<uint32_t>(t), variant);
-                    instance.seed = seed;
-                    instances.push_back(instance);
+                    instances.push_back(MakeInstance(type, static_cast<uint32_t>(t), variants, seed, px, pz, groundHeight, normal,
+                        amount));
                 }
                 if (t >= types.size()) {
                     break;
@@ -273,6 +285,50 @@ namespace CoreEngine
             }
             return a.GetType() < b.GetType();
         });
+        return instances;
+    }
+
+    std::vector<ScatterInstance> PaintScatter(const std::vector<ScatterType>& types, const std::vector<uint32_t>& variantCounts,
+        const ScatterGround& ground, uint32_t typeIndex, float centerX, float centerZ, float radius, float densityScale)
+    {
+        std::vector<ScatterInstance> instances;
+        if (typeIndex >= types.size() || radius <= 0.0f || densityScale <= 0.0f) {
+            return instances;
+        }
+        const ScatterType type = types[typeIndex].Clamped();
+        const uint32_t variants = typeIndex < variantCounts.size() ? variantCounts[typeIndex] : 0;
+        if (variants == 0) {
+            return instances;
+        }
+        const GroundSampler sampler(ground);
+        const float minX = sampler.CornerX();
+        const float minZ = sampler.CornerZ();
+        const float maxX = minX + ground.size;
+        const float maxZ = minZ + ground.size;
+        const float cell = type.spacing;
+        const float chance = (std::min)(type.density * densityScale * cell * cell / 100.0f, 1.0f);
+        const uint32_t paintSeed = type.seed ^ kPaintSeedSalt;
+        const int64_t x0 = static_cast<int64_t>(std::floor((centerX - radius) / cell));
+        const int64_t x1 = static_cast<int64_t>(std::floor((centerX + radius) / cell));
+        const int64_t z0 = static_cast<int64_t>(std::floor((centerZ - radius) / cell));
+        const int64_t z1 = static_cast<int64_t>(std::floor((centerZ + radius) / cell));
+        for (int64_t z = z0; z <= z1; ++z) {
+            for (int64_t x = x0; x <= x1; ++x) {
+                const uint32_t seed = ScatterHash(ScatterHash(paintSeed, static_cast<uint32_t>(x)), static_cast<uint32_t>(z));
+                if (Unit(seed, Salt::Chance) >= chance) {
+                    continue;
+                }
+                const float px = (static_cast<float>(x) + Unit(seed, Salt::OffsetX)) * cell;
+                const float pz = (static_cast<float>(z) + Unit(seed, Salt::OffsetZ)) * cell;
+                const float dx = px - centerX;
+                const float dz = pz - centerZ;
+                if (dx * dx + dz * dz > radius * radius || px < minX || px >= maxX || pz < minZ || pz >= maxZ) {
+                    continue;
+                }
+                instances.push_back(MakeInstance(type, typeIndex, variants, seed, px, pz, sampler.Height(px, pz),
+                    sampler.Normal(px, pz), 1.0f));
+            }
+        }
         return instances;
     }
 

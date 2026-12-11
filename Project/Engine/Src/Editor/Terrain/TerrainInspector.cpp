@@ -336,7 +336,13 @@ namespace CoreEngine::Editor::TerrainInspector
                 } else if (context.selected && !context.selected->IsMarkedForDestroy()) {
                     terrain = context.selected->GetComponent<TerrainComponent>();
                 }
-                const bool selected = paintSelected || grassSelected || brush.tool != TerrainBrushTool::None;
+                bool selected = paintSelected || grassSelected || brush.tool != TerrainBrushTool::None;
+                if (!SceneViewTools::Get().UpdateBrushSelection(this, selected) && selected) {
+                    brush.tool = TerrainBrushTool::None;
+                    paintSelected = false;
+                    grassSelected = false;
+                    selected = false;
+                }
                 if (!terrain || !selected || !context.camera || context.size.x <= 0.0f
                     || context.size.y <= 0.0f) {
                     if (terrain && stroking_) {
@@ -420,16 +426,9 @@ namespace CoreEngine::Editor::TerrainInspector
 
             void DrawCircle(const TerrainComponent& terrain, const Vector3& center, float radius) const
             {
-                constexpr int kSegments = 64;
-                Vector3 points[kSegments];
-                for (int i = 0; i < kSegments; ++i) {
-                    const float angle = static_cast<float>(i) * (6.2831853f / kSegments);
-                    const float x = center.x + std::cos(angle) * radius;
-                    const float z = center.z + std::sin(angle) * radius;
-                    points[i] = Vector3{ x, terrain.GetHeight(x, z) + 0.05f, z };
-                }
-                SceneOverlay::Polyline(points, kSegments, true, IM_COL32(255, 236, 160, 230), 2.0f);
-                SceneOverlay::Dot(center, 5.0f, IM_COL32(255, 236, 160, 230));
+                constexpr ImU32 kColor = IM_COL32(255, 236, 160, 230);
+                SceneOverlay::GroundCircle(center, radius, [&terrain](float x, float z) { return terrain.GetHeight(x, z); }, kColor, 2.0f);
+                SceneOverlay::Dot(center, 5.0f, kColor);
             }
 
             ScopedRegistration registration_;

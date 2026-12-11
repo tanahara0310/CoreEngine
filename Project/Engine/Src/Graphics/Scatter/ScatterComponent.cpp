@@ -51,6 +51,8 @@
 #include <format>
 #include <map>
 #include <numeric>
+#include <unordered_map>
+#include <unordered_set>
 
 REFLECT_REGISTER(CoreEngine::ScatterComponent)
 COMPONENT_REGISTER(CoreEngine::ScatterComponent)
@@ -69,6 +71,29 @@ namespace CoreEngine
             std::filesystem::path path(assetPath);
             path.replace_extension(".scatterdata");
             return path.generic_string();
+        }
+
+        /// @brief 位置の当たりの区画の番号
+        std::pair<int64_t, int64_t> ToCollisionKey(const Vector3& position)
+        {
+            return { static_cast<int64_t>(std::floor(position.x / ScatterComponent::kCollisionChunkSize)),
+                static_cast<int64_t>(std::floor(position.z / ScatterComponent::kCollisionChunkSize)) };
+        }
+
+        /// @brief 個体の記録のハッシュ（同じ個体かを比べる）
+        uint64_t HashInstance(const ScatterInstance& instance)
+        {
+            uint64_t hash = Fnv1a::kOffsetBasis;
+            Fnv1a::MixBytes(hash, &instance, sizeof(ScatterInstance));
+            return hash;
+        }
+
+        /// @brief XZ の面での距離の 2 乗
+        float DistanceSquaredXZ(const Vector3& a, const Vector3& b)
+        {
+            const float dx = a.x - b.x;
+            const float dz = a.z - b.z;
+            return dx * dx + dz * dz;
         }
 
         bool CanWriteAsset()
@@ -379,19 +404,10 @@ namespace CoreEngine
             return;
         }
 
+        // 地形の高さが読めるまで待つ
         ScatterGround ground;
-        ground.center = origin;
-        ground.size = areaSize_;
-        if (terrain) {
-            // 地形の高さが読めるまで待つ
-            const TerrainHeightfield* const field = terrain->GetHeightfield();
-            if (!field || !field->IsValid()) {
-                return;
-            }
-            ground.field = field;
-            ground.size = terrain->GetSizeMeters();
-            ground.surface = &terrain->GetSurfaceMaps();
-            ground.concavityRadius = terrain->GetSettings().concavityRadius;
+        if (!BuildGround(ground)) {
+            return;
         }
         placementDirty_ = false;
         placedOrigin_ = origin;
@@ -402,18 +418,9 @@ namespace CoreEngine
         BuildChunkRanges();
 
         // 記録・当たりの形・草を刈る半径が変わったときだけ、当たりと草を作り直す
-        uint64_t instancesHash = Fnv1a::kOffsetBasis;
-        Fnv1a::MixBytes(instancesHash, instances_.data(), instances_.size() * sizeof(ScatterInstance));
-        uint64_t collisionKey = instancesHash;
-        uint64_t grassKey = instancesHash;
-        Fnv1a::MixValue(collisionKey, origin);
-        for (const ScatterType& type : types_) {
-            Fnv1a::MixValue(collisionKey, type.collision);
-            Fnv1a::MixValue(grassKey, type.clearGrassRadius);
-        }
-        for (const Drawable& drawable : drawables_) {
-            Fnv1a::MixValue(collisionKey, drawable.resource);
-        }
+        uint64_t collisionKey = 0;
+        uint64_t grassKey = 0;
+        ComputeDerivedKeys(collisionKey, grassKey);
         if (collisionKey != collisionKey_) {
             collisionKey_ = collisionKey;
             RebuildCollision();
@@ -424,11 +431,284 @@ namespace CoreEngine
         }
     }
 
-    void ScatterComponent::RebuildCollision()
+    bool ScatterComponent::BuildGround(ScatterGround& ground) const
     {
-        DestroyCollision();
+        const GameObject* const owner = GetOwner();
+        if (!owner) {
+            return false;
+        }
+        ground.center = owner->GetWorldPosition();
+        ground.size = areaSize_;
+        if (const TerrainComponent* const terrain = FindTerrain()) {
+            const TerrainHeightfield* const field = terrain->GetHeightfield();
+            if (!field || !field->IsValid()) {
+                return false;
+            }
+            ground.field = field;
+            ground.size = terrain->GetSizeMeters();
+            ground.surface = &terrain->GetSurfaceMaps();
+            ground.concavityRadius = terrain->GetSettings().concavityRadius;
+        }
+        return true;
+    }
+
+    void ScatterComponent::ComputeDerivedKeys(uint64_t& collisionKey, uint64_t& grassKey) const
+    {
+        uint64_t instancesHash = Fnv1a::kOffsetBasis;
+        Fnv1a::MixBytes(instancesHash, instances_.data(), instances_.size() * sizeof(ScatterInstance));
+        collisionKey = instancesHash;
+        grassKey = instancesHash;
+        Fnv1a::MixValue(collisionKey, placedOrigin_);
+        for (const ScatterType& type : types_) {
+            Fnv1a::MixValue(collisionKey, type.collision);
+            Fnv1a::MixValue(grassKey, type.clearGrassRadius);
+        }
+        for (const Drawable& drawable : drawables_) {
+            Fnv1a::MixValue(collisionKey, drawable.resource);
+        }
+    }
+
+    void ScatterComponent::AppendManualInstances()
+    {
+        for (const ScatterInstance& instance : manual_) {
+            if (instance.GetType() < typeDrawableCount_.size() && typeDrawableCount_[instance.GetType()] > 0) {
+                instances_.push_back(instance);
+            }
+        }
+    }
+
+    void ScatterComponent::CountPlacedByType()
+    {
+        placedByType_.assign(types_.size(), 0);
+        for (const ScatterInstance& instance : instances_) {
+            if (instance.GetType() < placedByType_.size()) {
+                ++placedByType_[instance.GetType()];
+            }
+        }
+    }
+
+    void ScatterComponent::OnInstancesChanged()
+    {
+        CountPlacedByType();
+        BuildChunkRanges();
+        instancesDirty_ = true;
+    }
+
+    void ScatterComponent::MarkEdited(const ScatterInstance& instance)
+    {
+        editedData_ = true;
+        const uint32_t type = instance.GetType();
+        if (type >= types_.size()) {
+            return;
+        }
+        if (types_[type].collision != ScatterCollision::None) {
+            editedCollision_.insert(ToCollisionKey(instance.position));
+        }
+        if (types_[type].clearGrassRadius > 0.0f) {
+            editedGrass_ = true;
+        }
+    }
+
+    size_t ScatterComponent::PaintInstances(uint32_t type, const Vector3& center, float radius, float densityScale)
+    {
+        if (!placed_ || type >= types_.size() || type >= typeDrawableCount_.size() || typeDrawableCount_[type] == 0) {
+            return 0;
+        }
+        ScatterGround ground;
+        if (!BuildGround(ground)) {
+            return 0;
+        }
+        const std::vector<ScatterInstance> candidates =
+            PaintScatter(types_, typeDrawableCount_, ground, type, center.x, center.z, radius, densityScale);
+        if (candidates.empty()) {
+            return 0;
+        }
+
+        // 円の周りにある同じ種類の個体の位置（近すぎる候補を外すのに使う）
+        const float minDistance = (std::max)(types_[type].spacing * 0.5f, 0.01f);
+        const float reach = radius + minDistance;
+        std::vector<Vector3> nearby;
+        for (const ChunkRange& range : chunkRanges_) {
+            const float limit = reach + range.radius;
+            if (DistanceSquaredXZ(range.center, center) > limit * limit) {
+                continue;
+            }
+            for (uint32_t i = range.begin; i < range.end; ++i) {
+                const ScatterInstance& instance = instances_[i];
+                if (instance.GetType() == type && DistanceSquaredXZ(instance.position, center) <= reach * reach) {
+                    nearby.push_back(instance.position);
+                }
+            }
+        }
+
+        size_t added = 0;
+        for (const ScatterInstance& candidate : candidates) {
+            if (instances_.size() >= kMaxInstances) {
+                break;
+            }
+            const bool crowded = std::any_of(nearby.begin(), nearby.end(), [&](const Vector3& position) {
+                return DistanceSquaredXZ(position, candidate.position) < minDistance * minDistance;
+            });
+            if (crowded) {
+                continue;
+            }
+            manual_.push_back(candidate);
+            instances_.push_back(candidate);
+            nearby.push_back(candidate.position);
+            MarkEdited(candidate);
+            ++added;
+        }
+        if (added > 0) {
+            OnInstancesChanged();
+        }
+        return added;
+    }
+
+    size_t ScatterComponent::EraseInstances(const Vector3& center, float radius, int32_t type)
+    {
+        if (!placed_ || radius <= 0.0f) {
+            return 0;
+        }
+        std::vector<uint8_t> erase(instances_.size(), 0);
+        size_t removed = 0;
+        size_t removedGenerated = 0;
+        for (const ChunkRange& range : chunkRanges_) {
+            const float limit = radius + range.radius;
+            if (DistanceSquaredXZ(range.center, center) > limit * limit) {
+                continue;
+            }
+            for (uint32_t i = range.begin; i < range.end; ++i) {
+                const ScatterInstance& instance = instances_[i];
+                if ((type >= 0 && instance.GetType() != static_cast<uint32_t>(type))
+                    || DistanceSquaredXZ(instance.position, center) > radius * radius) {
+                    continue;
+                }
+                erase[i] = 1;
+                ++removed;
+                MarkEdited(instance);
+                if (i < generatedCount_) {
+                    excludedSeeds_.push_back(instance.seed);
+                    ++removedGenerated;
+                    continue;
+                }
+                const auto found = std::find_if(manual_.begin(), manual_.end(), [&](const ScatterInstance& manual) {
+                    return manual.seed == instance.seed && manual.typeVariant == instance.typeVariant;
+                });
+                if (found != manual_.end()) {
+                    manual_.erase(found);
+                }
+            }
+        }
+        if (removed == 0) {
+            return 0;
+        }
+        size_t write = 0;
+        for (size_t i = 0; i < instances_.size(); ++i) {
+            if (!erase[i]) {
+                instances_[write++] = instances_[i];
+            }
+        }
+        instances_.resize(write);
+        generatedCount_ -= removedGenerated;
+        OnInstancesChanged();
+        return removed;
+    }
+
+    void ScatterComponent::RestoreEdits(const EditState& state)
+    {
+        const std::unordered_set<uint32_t> excluded(state.excludedSeeds.begin(), state.excludedSeeds.end());
+        const bool restoresGenerated = std::any_of(excludedSeeds_.begin(), excludedSeeds_.end(),
+            [&](uint32_t seed) { return !excluded.contains(seed); });
+        excludedSeeds_ = state.excludedSeeds;
+        manual_ = state.manual;
+        if (!placed_) {
+            placementDirty_ = true;
+            forcePlace_ = true;
+            return;
+        }
+
+        // 規則で置いた個体は、消した一覧から外れた種があれば置き直し、無ければ消した種を外す
+        std::vector<ScatterInstance> before = std::move(instances_);
+        instances_.clear();
+        ScatterGround ground;
+        if (restoresGenerated && BuildGround(ground)) {
+            instances_ = PlaceScatter(types_, typeDrawableCount_, ground, excludedSeeds_,
+                ScatterPlacementSettings{ kChunkSize, kMaxInstances });
+        } else {
+            const size_t generated = (std::min)(generatedCount_, before.size());
+            for (size_t i = 0; i < generated; ++i) {
+                if (!excluded.contains(before[i].seed)) {
+                    instances_.push_back(before[i]);
+                }
+            }
+        }
+        generatedCount_ = instances_.size();
+        AppendManualInstances();
+
+        // 前と後で違う個体の区画だけ作り直す
+        std::unordered_map<uint64_t, uint32_t> remaining;
+        for (const ScatterInstance& instance : before) {
+            ++remaining[HashInstance(instance)];
+        }
+        for (const ScatterInstance& instance : instances_) {
+            const auto found = remaining.find(HashInstance(instance));
+            if (found != remaining.end() && found->second > 0) {
+                --found->second;
+            } else {
+                MarkEdited(instance);
+            }
+        }
+        for (const ScatterInstance& instance : before) {
+            const auto found = remaining.find(HashInstance(instance));
+            if (found->second > 0) {
+                --found->second;
+                MarkEdited(instance);
+            }
+        }
+        editedData_ = true;
+        OnInstancesChanged();
+        FlushEdits();
+    }
+
+    void ScatterComponent::FlushEdits()
+    {
+        if (!editedCollision_.empty()) {
+            const std::set<CollisionKey> keys = std::move(editedCollision_);
+            editedCollision_.clear();
+            RebuildCollision(&keys);
+        }
+        if (editedGrass_) {
+            UpdateGrassExclusions(IsActiveAndEnabled());
+        }
+        if (editedData_) {
+            editedData_ = false;
+            if (asset_.IsSet() && CanWriteAsset()) {
+                WriteData(asset_.GetPath());
+            }
+        }
+        ComputeDerivedKeys(collisionKey_, grassKey_);
+    }
+
+    void ScatterComponent::RebuildCollision(const std::set<CollisionKey>* only)
+    {
         GameObject* const owner = GetOwner();
         GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
+        if (only) {
+            for (const CollisionKey& key : *only) {
+                const auto found = collisionChunks_.find(key);
+                if (found == collisionChunks_.end()) {
+                    continue;
+                }
+                if (GameObject* const object = manager ? manager->FindObject(found->second.object) : nullptr) {
+                    object->Destroy();
+                }
+                collisionTriangleCount_ -= found->second.triangles;
+                collisionChunks_.erase(found);
+            }
+        } else {
+            DestroyCollision();
+            editedCollision_.clear();
+        }
         if (!manager) {
             return;
         }
@@ -462,8 +742,11 @@ namespace CoreEngine
             if (!drawable || shapes[static_cast<size_t>(drawable - drawables_.data())].IsEmpty()) {
                 continue;
             }
-            groups[{ static_cast<int64_t>(std::floor(instance.position.x / kCollisionChunkSize)),
-                static_cast<int64_t>(std::floor(instance.position.z / kCollisionChunkSize)) }].push_back(i);
+            const CollisionKey key = ToCollisionKey(instance.position);
+            if (only && !only->contains(key)) {
+                continue;
+            }
+            groups[key].push_back(i);
         }
         std::vector<const std::vector<uint32_t>*> members;
         std::vector<std::pair<int64_t, int64_t>> keys;
@@ -517,21 +800,27 @@ namespace CoreEngine
             if (!active) {
                 chunk->SetActive(false);
             }
-            collisionChunks_.push_back(chunk->GetObjectId());
-            collisionTriangleCount_ += meshes[c]->Stats().triangles;
+            const size_t triangles = meshes[c]->Stats().triangles;
+            collisionChunks_[keys[c]] = CollisionChunk{ chunk->GetObjectId(), triangles };
+            collisionTriangleCount_ += triangles;
         }
         const double milliseconds =
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - startTime).count();
-        Logger::GetInstance().Infof(LogCategory::Graphics, "大量配置: 当たりを {} 区画・{} 三角形に束ねました（{:.1f}ms）",
-            collisionChunks_.size(), collisionTriangleCount_, milliseconds);
+        if (only) {
+            Logger::GetInstance().Infof(LogCategory::Graphics, "大量配置: 当たりの {} 区画を作り直しました（{:.1f}ms）",
+                only->size(), milliseconds);
+        } else {
+            Logger::GetInstance().Infof(LogCategory::Graphics, "大量配置: 当たりを {} 区画・{} 三角形に束ねました（{:.1f}ms）",
+                collisionChunks_.size(), collisionTriangleCount_, milliseconds);
+        }
     }
 
     void ScatterComponent::DestroyCollision()
     {
         const GameObject* const owner = GetOwner();
         GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
-        for (const ObjectId chunk : collisionChunks_) {
-            if (GameObject* const object = manager ? manager->FindObject(chunk) : nullptr) {
+        for (const auto& [key, chunk] : collisionChunks_) {
+            if (GameObject* const object = manager ? manager->FindObject(chunk.object) : nullptr) {
                 object->Destroy();
             }
         }
@@ -546,8 +835,8 @@ namespace CoreEngine
         if (!manager) {
             return;
         }
-        for (const ObjectId chunk : collisionChunks_) {
-            if (GameObject* const object = manager->FindObject(chunk)) {
+        for (const auto& [key, chunk] : collisionChunks_) {
+            if (GameObject* const object = manager->FindObject(chunk.object)) {
                 object->SetActive(active);
             }
         }
@@ -555,6 +844,7 @@ namespace CoreEngine
 
     void ScatterComponent::UpdateGrassExclusions(bool active)
     {
+        editedGrass_ = false;
         TerrainComponent* const terrain = FindTerrain();
         if (!terrain) {
             return;
@@ -683,17 +973,8 @@ namespace CoreEngine
         stored_ = {};
         storedValid_ = false;
         generatedCount_ = instances_.size();
-        for (const ScatterInstance& instance : manual_) {
-            if (instance.GetType() < typeDrawableCount_.size() && typeDrawableCount_[instance.GetType()] > 0) {
-                instances_.push_back(instance);
-            }
-        }
-        placedByType_.assign(types_.size(), 0);
-        for (const ScatterInstance& instance : instances_) {
-            if (instance.GetType() < placedByType_.size()) {
-                ++placedByType_[instance.GetType()];
-            }
-        }
+        AppendManualInstances();
+        CountPlacedByType();
         for (const std::string& warning : warnings_) {
             Logger::GetInstance().Warnf(LogCategory::Graphics, "大量配置: {}", warning);
         }
