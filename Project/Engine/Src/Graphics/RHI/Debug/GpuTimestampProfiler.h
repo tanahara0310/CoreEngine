@@ -36,6 +36,7 @@ namespace CoreEngine
         GBuffer,        ///< G-Buffer 蓄積
         GBufferDetail,  ///< G-Buffer の内訳（モデルの種類ごと。GBuffer の合計には入れない）
         PreLighting,    ///< SSAO / RTShadow / Caustics などライティング前処理
+        PreLightingDetail, ///< ライティング前処理の内訳（効果の段ごと。PreLighting の合計には入れない）
         Lighting,       ///< Deferred ライティング
         PostLighting,   ///< AerialPerspective などライティング直後の合成
         Sky,            ///< SkyBox / 大気 / ボリューメトリック雲 / ゴッドレイ
@@ -81,12 +82,13 @@ namespace CoreEngine
         static constexpr uint32_t kQueriesPerFrame = kSlotCount * kQueriesPerSlot;
 
         /// @brief UI がグルーピング表示に使うカテゴリの表示順（Frame は Total 専用行として別扱い）
-        static constexpr std::array<GpuTimingCategory, 16> kCategoryDisplayOrder = {
+        static constexpr std::array<GpuTimingCategory, 17> kCategoryDisplayOrder = {
             GpuTimingCategory::Setup,
             GpuTimingCategory::Shadow,
             GpuTimingCategory::GBuffer,
             GpuTimingCategory::GBufferDetail,
             GpuTimingCategory::PreLighting,
+            GpuTimingCategory::PreLightingDetail,
             GpuTimingCategory::Lighting,
             GpuTimingCategory::PostLighting,
             GpuTimingCategory::Sky,
@@ -179,6 +181,7 @@ namespace CoreEngine
             case GpuTimingCategory::GBuffer:      return "G-Buffer";
             case GpuTimingCategory::GBufferDetail: return "G-Buffer (内訳)";
             case GpuTimingCategory::PreLighting:  return "Pre-Lighting";
+            case GpuTimingCategory::PreLightingDetail: return "Pre-Lighting (内訳)";
             case GpuTimingCategory::Lighting:     return "Lighting";
             case GpuTimingCategory::PostLighting: return "Post-Lighting";
             case GpuTimingCategory::Sky:          return "Sky / Atmosphere";

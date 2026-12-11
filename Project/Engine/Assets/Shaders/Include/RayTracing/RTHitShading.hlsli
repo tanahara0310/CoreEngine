@@ -66,6 +66,7 @@ struct RTHitSurface
     float ao;          // 環境光に掛ける AO（1 = 遮蔽なし）
     bool lit;          // false ならアンリット
     bool moving;       // 動く物（スキンメッシュ）。濡れ跡を付けない
+    bool thin;         // アルファで抜く材質（葉など、裏からも見える薄い物）
 };
 
 /// @brief この定数の材質の表（表がそろっていなければ表なし）
@@ -170,6 +171,7 @@ RTHitSurface FetchHitSurface(RTHitPrimitive hit, float3 rayDirection, float cone
     surface.roughness = saturate(max(roughness, 0.01f));
     surface.lit = (subMesh.flags & kRTHitSubMeshFlagLit) != 0;
     surface.moving = (subMesh.flags & kRTHitSubMeshFlagMoving) != 0;
+    surface.thin = (subMesh.flags & kRTHitSubMeshFlagAlphaTest) != 0;
     return surface;
 }
 
@@ -213,12 +215,32 @@ RTHitUnderwaterLighting AboveWaterLighting()
     return lighting;
 }
 
-/// @brief 当たった面の放射輝度を返す（DeferredLighting と同じ式。影はメインライトだけ）
+/// @brief 当たった面の環境光の選び方
+struct RTHitAmbient
+{
+    bool overrideDiffuse; // true = 空の光の拡散の代わりに diffuse を使う
+    float3 diffuse;       // 面に届く拡散の環境光（放射照度 / π・サーフェス光単位）
+    bool skySpecular;     // 空の映り込みを足す
+};
+
+/// @brief 空の光で照らす環境光（DeferredLighting と同じ）
+RTHitAmbient SkyRTHitAmbient()
+{
+    RTHitAmbient ambient;
+    ambient.overrideDiffuse = false;
+    ambient.diffuse = float3(0.0f, 0.0f, 0.0f);
+    ambient.skySpecular = true;
+    return ambient;
+}
+
+/// @brief 当たった面の放射輝度を、環境光を選んで返す（DeferredLighting と同じ式。影はメインライトだけ）
 /// @param toViewer            面から見る側への向き（レイの向きの逆）
 /// @param mainLightVisibility メインライトの日向率（1 = 日向 / 0 = 影）
 /// @param underwater          水中の点を照らす値（水上の点は AboveWaterLighting()）
-float3 ShadeHitSurface(
-    RTHitSurface surface, float3 toViewer, float mainLightVisibility, RTHitUnderwaterLighting underwater)
+/// @param ambient             環境光の選び方
+float3 ShadeHitSurfaceWithAmbient(
+    RTHitSurface surface, float3 toViewer, float mainLightVisibility, RTHitUnderwaterLighting underwater,
+    RTHitAmbient ambient)
 {
     if (!surface.lit)
     {
@@ -259,7 +281,7 @@ float3 ShadeHitSurface(
             color += CalculatePBRLighting(
                 surface.normal, toViewer, L, light.color.rgb, light.intensity,
                 albedo, surface.metallic, roughness, 1.0f) * shadow * cloudShadow * lightScale;
-            if (gSkyAmbientEnabled == 0)
+            if (gSkyAmbientEnabled == 0 && !ambient.overrideDiffuse)
             {
                 color += CalculateHalfLambertAmbient(
                     surface.normal, L, light.color.rgb, light.intensity, albedo, surface.metallic, surface.ao)
@@ -280,15 +302,22 @@ float3 ShadeHitSurface(
             * mainLightCloudShadow;
     }
 
-    // 空の光には太陽の影を掛けない（さえぎりは AO が受け持つ）
-    if (gSkyAmbientEnabled != 0)
+    // 環境光の拡散（渡された値か、太陽の影を掛けない空の光。さえぎりは AO が受け持つ）
+    if (ambient.overrideDiffuse)
+    {
+        color += albedo * (1.0f - surface.metallic) * ambient.diffuse * surface.ao * underwater.ambientTransmittance;
+    }
+    else if (gSkyAmbientEnabled != 0)
     {
         StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
         color += albedo * (1.0f - surface.metallic)
             * EvaluateSkyIrradianceSH9(skyIrradianceSH, surface.normal) * gSkyAmbientScale * surface.ao
             * underwater.ambientTransmittance;
+    }
 
-        if (gSkySpecularEnabled != 0)
+    if (gSkyAmbientEnabled != 0)
+    {
+        if (gSkySpecularEnabled != 0 && ambient.skySpecular)
         {
             TextureCube<float4> skySpecularMap = ResourceDescriptorHeap[gSkySpecularMapIndex];
             const float NdotV = saturate(dot(surface.normal, toViewer));
@@ -301,6 +330,16 @@ float3 ShadeHitSurface(
         }
     }
     return color;
+}
+
+/// @brief 当たった面の放射輝度を返す（DeferredLighting と同じ式。影はメインライトだけ。環境光は空の光）
+/// @param toViewer            面から見る側への向き（レイの向きの逆）
+/// @param mainLightVisibility メインライトの日向率（1 = 日向 / 0 = 影）
+/// @param underwater          水中の点を照らす値（水上の点は AboveWaterLighting()）
+float3 ShadeHitSurface(
+    RTHitSurface surface, float3 toViewer, float mainLightVisibility, RTHitUnderwaterLighting underwater)
+{
+    return ShadeHitSurfaceWithAmbient(surface, toViewer, mainLightVisibility, underwater, SkyRTHitAmbient());
 }
 
 #endif // RT_HIT_SHADING_HLSLI

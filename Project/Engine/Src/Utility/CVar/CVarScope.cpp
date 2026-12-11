@@ -17,6 +17,7 @@ namespace CoreEngine
             // 環境
             "r.Atmosphere",
             "r.Cloud",
+            "r.DDGI",
             "r.Fog",
             "r.TimeOfDay",
             "r.Wind",

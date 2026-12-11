@@ -364,6 +364,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterHeightQueryPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\ASBuildPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTAOPass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\DDGIPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTVolumetricShadowPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTShadowPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTDebugPass.cpp" />
@@ -540,6 +541,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\RayTracing\VertexAnimationDeformer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\RayTracingDispatchInfo.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\VolumetricShadow\RTVolumetricShadow.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\Denoise\RTDenoiser.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\RTHitShading.cpp" />
@@ -1906,6 +1908,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\RayTracing\RTObjectSettings.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\Denoise\RTDenoiseBindings.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.h" />
+    <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\VolumetricShadow\RTVolumetricShadow.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\Denoise\RTDenoiser.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\RTHitShading.h" />
@@ -1978,6 +1981,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RenderPipeline.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\ASBuildPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTAOPass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\DDGIPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTVolumetricShadowPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTShadowPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTDebugPass.h" />

@@ -1,0 +1,35 @@
+#include "pch.h"
+#include "DDGIPass.h"
+
+#include "Graphics/RayTracing/Effect/RTEffectRegistry.h"
+#include "Graphics/RayTracing/Effect/RTEffectSet.h"
+#include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
+#include "Graphics/RayTracing/RTHitShading.h"
+
+namespace CoreEngine
+{
+    RT_EFFECT_REGISTER(RTDynamicDiffuseGI,
+        .id = "DDGI",
+        .group = nullptr,
+        .passes = {
+            RTEffectPassDesc::Of<DDGIUpdatePass>(RenderPassPhase::PreLighting, 10),
+        })
+
+    void DDGIUpdatePass::DeclareResources(
+        [[maybe_unused]] RenderGraphBuilder& builder, [[maybe_unused]] const RenderContext& context)
+    {
+        // 点の画像は効果が自分で持ち、状態も自分で移す
+    }
+
+    void DDGIUpdatePass::Execute(const RenderContext& context)
+    {
+        if (!context.cmdList || !context.dxCommon || !RTDynamicDiffuseGI::IsEnabledByCVar()) {
+            return;
+        }
+        RTDynamicDiffuseGI* gi = FindRTEffect<RTDynamicDiffuseGI>(context);
+        if (!gi || !gi->IsInitialized()) {
+            return;
+        }
+        gi->Update(context.cmdList, context.frameNumber, BuildRTHitShadingInput(context), context.gpuProfiler);
+    }
+}
