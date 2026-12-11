@@ -7,7 +7,7 @@
                 "parent": null,
                 "rotate": [
                     0.0,
-                    0.0,
+                    -1.5708,
                     0.0
                 ],
                 "scale": [
@@ -104,6 +104,14 @@
                 "roughness": 0.8
             },
             "type": "Material"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "speed": 0.0,
+                "distance": 3.0
+            },
+            "type": "RippleBoatProbe"
         }
     ],
     "id": "a30f4cbc6a6a4732",

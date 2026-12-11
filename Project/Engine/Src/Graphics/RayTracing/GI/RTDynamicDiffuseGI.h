@@ -36,6 +36,9 @@ namespace CoreEngine
         int raysPerProbe = 128;              ///< 1 点のレイの本数
         int probesPerFrame = 4096;           ///< 1 フレームに測る点の数の上限
         float hysteresis = 0.97f;            ///< 前の値を残す割合
+        float changeThreshold = 0.03f;       ///< 画素ごとの最近の平均と前の値の差の和が、明るさの和のこの割合を超えた点は大きく変わったとみなす
+        float changeHysteresis = 0.75f;      ///< 大きく変わった点で前の値を残す割合
+        int resetPasses = 2;                 ///< 点を全部戻したフレームに、全部の点を測る回数
         float maxRayDistance = 200.0f;       ///< レイの長さ [m]
         float normalBias = 0.1f;             ///< 読む位置を法線へずらす量（点の間隔に対する割合）
         float viewBias = 0.2f;               ///< 読む位置を視点へずらす量（点の間隔に対する割合）
@@ -47,6 +50,7 @@ namespace CoreEngine
         bool debugProbes = false;            ///< 点を球で描く
         float debugProbeRadius = 0.12f;      ///< 球の半径（点の間隔に対する割合）
         int debugProbeCascade = 0;           ///< 点の球を描く段
+        bool debugProbeChange = false;       ///< 大きく変わって速く混ぜている点の球を黄色で描く
         int debugView = 0;                   ///< 遅延ライティングの表示（0 = 通常 / 1 = 環境光の拡散の明るさだけ / 2 = 読んでいる段）
     };
 
@@ -56,6 +60,9 @@ namespace CoreEngine
     ///          当たった面の環境光には前のフレームの点の値を使い、跳ね返りを重ねる。
     ///          点の入れ物はカメラを中心に段を重ね（外の段ほど粗い）、カメラが点の間隔より動くと
     ///          段ごとに格子を 1 列ずつずらし、新しく入った端の点だけを測り直す。
+    ///          画素ごとの明るさの最近の数回の平均が前の値から離れた点は、測り始めと同じ平均の取り方に戻して速く追う。
+    ///          点の画像へ書く値は確率で丸め、何度も混ぜても半精度の丸めで値が偏らないようにする。
+    ///          シーンを組み直したら全部の点を戻し、そのフレームのうちに全部の点を決まった回数だけ測る。
     ///          毎フレーム Update を 1 回呼ぶ（ビューが複数あっても 1 回）。
     class RTDynamicDiffuseGI : public RTEffect, private IGBufferDrawer {
     public:
@@ -87,10 +94,11 @@ namespace CoreEngine
         /// @brief このフレームの点を測って混ぜる（同じフレームに 2 回呼んでも 1 回だけ撃つ）
         /// @param frameNumber  フレームの通し番号
         /// @param viewPosition 入れ物の中心にするカメラの位置（nullptr なら入れ物を動かさない）
+        /// @param sceneLoadCount シーンを組み直した回数（変わったら点の値を持ち越さずに測り直す）
         /// @param hitShading   当たった面を照らす入力（enabled = false なら撃たない）
         /// @param profiler     段ごとの GPU 時間を測る先（nullptr なら測らない）
         void Update(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber, const Vector3* viewPosition,
-            const RTHitShadingInput& hitShading, GpuTimestampProfiler* profiler);
+            uint64_t sceneLoadCount, const RTHitShadingInput& hitShading, GpuTimestampProfiler* profiler);
 
         /// @brief 点の画像がそろっていて、1 回以上測ったか
         bool HasProbes() const { return texturesReady_ && hasUpdated_; }
@@ -149,6 +157,14 @@ namespace CoreEngine
         /// @param all true = 全部の点 / false = 格子を動かした段の、新しく入った点だけ
         void ResetProbes(ID3D12GraphicsCommandList* cmdList, bool all);
 
+        /// @brief 点を測って混ぜる 1 回分（点の置き場所と使うかを決める → レイを撃つ → 照り返しと距離へ混ぜる）を積む
+        /// @param constantsAddress DDGIUpdateConstants を置いた場所
+        /// @param updateCount      測る点の数
+        /// @param profiler         段ごとの GPU 時間を測る先（nullptr なら測らない）
+        void DispatchProbeUpdate(ID3D12GraphicsCommandList* cmdList, D3D12_GPU_VIRTUAL_ADDRESS constantsAddress,
+            D3D12_GPU_VIRTUAL_ADDRESS volumeAddress, D3D12_GPU_VIRTUAL_ADDRESS hitShadingAddress,
+            uint32_t updateCount, GpuTimestampProfiler* profiler);
+
         /// @brief 点を球で G バッファへ描く
         void DrawGBuffer(const RenderContext& context) override;
 
@@ -194,7 +210,8 @@ namespace CoreEngine
         float appliedCascadeRatio_ = 0.0f;
         uint32_t appliedCascadeCount_ = 0;
         uint64_t lastUpdateFrame_ = UINT64_MAX;
-        uint32_t rotationSeed_ = 0;       ///< レイの向きを回す乱数の列の番号
+        uint64_t appliedSceneLoadCount_ = 0; ///< 点の値を測ったシーンの、組み直した回数
+        uint32_t rotationSeed_ = 0;       ///< レイの向きを回す乱数と、半精度へ書く値を丸める乱数の列の番号
         RayTracingDispatchInfo dispatchInfo_{};
     };
 }

@@ -6,6 +6,7 @@
 #include "Graphics/RayTracing/Effect/RTEffectSet.h"
 #include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
 #include "Graphics/RayTracing/RTHitShading.h"
+#include "Scene/SceneManager.h"
 
 namespace CoreEngine
 {
@@ -33,7 +34,8 @@ namespace CoreEngine
         }
         const ViewInfo* view = context.frameViews ? &context.frameViews->Get(context.viewSettings.viewType) : nullptr;
         const Vector3* viewPosition = (view && view->isValid) ? &view->position : nullptr;
-        gi->Update(context.cmdList, context.frameNumber, viewPosition, BuildRTHitShadingInput(context),
+        const uint64_t sceneLoadCount = context.sceneManager ? context.sceneManager->GetSceneLoadCount() : 0;
+        gi->Update(context.cmdList, context.frameNumber, viewPosition, sceneLoadCount, BuildRTHitShadingInput(context),
             context.gpuProfiler);
     }
 }

@@ -1,14 +1,18 @@
 // ============================================================
 // 動く光の照り返し（DDGI）：このフレームに撃ったレイの結果を、点の画像へ少しずつ混ぜる
 // 1 グループ = 1 点・1 スレッド = 点の画像の 1 画素（縁を含む）。
-// 内側の画素はレイの結果を向きで重み付けして平均し、前の値と混ぜる。距離の画素に効くレイは、
+// 内側の画素はレイの結果を向きで重み付けして平均し、前の値と混ぜる（照り返しは縮める前の値で混ぜてから縮めて持つ）。距離の画素に効くレイは、
 // フレームに 1 回作った表（DDGIDistanceWeights.CS.hlsl）で引く。縁の画素は内側の画素を写す
 // （読むときの補間が、八面体の折り返しの向こう側とつながるように）。
 // 使わない点（DDGIProbeState.CS.hlsl が決める）は混ぜない（測る段もレイを撃たない）。
+// 照り返しの画像のアルファには、画素ごとの明るさ（縮める前の値）の最近の数回の平均を持つ。これと前の値の
+// 差を点の中で足し、明るさの和に比べて大きい点は、大きく変わったとみなして測り始めと同じ平均の取り方に
+// 戻し、距離の段も同じ回数で速く混ぜる。
 // DDGI_BLEND_DISTANCE が 0 なら照り返し、1 なら距離（平均と二乗の平均）を混ぜる。
 // ============================================================
 
 #include "DDGIUpdate.hlsli"
+#include "../../Include/Common/Sampling.hlsli"
 
 #if DDGI_BLEND_DISTANCE
 static const uint kTexels = kDDGIDistanceTexels;
@@ -33,6 +37,11 @@ groupshared float sRayDistances[kDDGIMaxRaysPerProbe];
 // 共有メモリは 4 成分ずつ 1 回で読めるように並べる（xyz = 向き）
 groupshared float4 sRayDirections[kDDGIMaxRaysPerProbe];
 groupshared float4 sRays[kDDGIMaxRaysPerProbe];
+// 画素ごとの明るさ（縮める前の値）の最近の平均と前の値の差、大きい方の明るさ。足し合わせて点の和にする
+groupshared float2 sLuminance[kTexels * kTexels];
+
+/// @brief 明るさを求める重み
+static const float3 kDDGILuminanceWeights = float3(0.2126f, 0.7152f, 0.0722f);
 #endif
 groupshared float4 sTile[kTexels * kTexels];
 groupshared uint sBackfaces;
@@ -113,16 +122,18 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
     }
 #endif
 
-    // 最初の数回は平均を取り、回数が増えたら決まった割合で前の値を残す（初めての点は前の値を読まない）
     const float updateCount = probeData.w;
-    const float hysteresis = min(gHysteresis, updateCount / (updateCount + 1.0f));
-
     const uint2 texel = groupThreadId.xy;
     const uint2 atlasTexel = atlasCoord * kTexels + texel;
     const bool interior = all(texel >= 1u) && all(texel <= kTexels - 2u);
+    // 半精度へ書く値を確率で丸める乱数（画素と回ごとに変える）
+    const float roundRandom = UintToUnitFloat(PcgHash(
+        PcgHash(gRandomSeed) ^ (atlasTexel.x * 73856093u) ^ (atlasTexel.y * 19349663u)));
+#if DDGI_BLEND_DISTANCE
+    // 最初の数回は平均を取り、回数が増えたら決まった割合で前の値を残す（初めての点は前の値を読まない）
+    const float hysteresis = min(gHysteresis, updateCount / (updateCount + 1.0f));
     if (interior)
     {
-#if DDGI_BLEND_DISTANCE
         // この画素に効くレイだけを、フレームに 1 回作った表で引く
         const float range = DDGIDistanceRange(gDDGIVolume, cascade);
         const uint texelIndex = (texel.y - 1) * (kTexels - 2) + (texel.x - 1);
@@ -137,10 +148,17 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
             weightSum += entry.y;
         }
         const float2 measured = (weightSum > 1.0e-6f) ? sum / weightSum : float2(range, range * range);
-        const float2 blended = (hysteresis > 0.0f) ? lerp(measured, gDDGIOutput[atlasTexel], hysteresis) : measured;
+        const float2 blended = StochasticRoundToHalf(
+            (hysteresis > 0.0f) ? lerp(measured, gDDGIOutput[atlasTexel], hysteresis) : measured, roundRandom);
         gDDGIOutput[atlasTexel] = blended;
         sTile[texel.y * kTexels + texel.x] = float4(blended, 0.0f, 0.0f);
+    }
 #else
+    const float4 previous = gDDGIOutput[atlasTexel];
+    const float3 previousLinear = pow(max(previous.rgb, 0.0f), kDDGIIrradianceGamma);
+    float3 measured = float3(0.0f, 0.0f, 0.0f);
+    if (interior)
+    {
         const float3 texelDirection = DDGITexelDirection(texel, kTexels);
         float3 sum = float3(0.0f, 0.0f, 0.0f);
         float weightSum = 0.0f;
@@ -153,13 +171,48 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
         {
             AccumulateIrradiance1(texelDirection, i, sum, weightSum);
         }
-        const float3 measured = (weightSum > 1.0e-6f) ? sum / weightSum : float3(0.0f, 0.0f, 0.0f);
-        const float3 encoded = pow(max(measured, 0.0f), 1.0f / kDDGIIrradianceGamma);
-        const float3 blended = (hysteresis > 0.0f) ? lerp(encoded, gDDGIOutput[atlasTexel].rgb, hysteresis) : encoded;
-        gDDGIOutput[atlasTexel] = float4(blended, 1.0f);
-        sTile[texel.y * kTexels + texel.x] = float4(blended, 1.0f);
-#endif
+        measured = (weightSum > 1.0e-6f) ? max(sum / weightSum, 0.0f) : float3(0.0f, 0.0f, 0.0f);
     }
+
+    // 画素ごとの明るさ（縮める前の値）の最近の数回の平均を求める（初めての点は前の値を読まない）
+    const float measuredLuminance = dot(measured, kDDGILuminanceWeights);
+    const float previousLuminance = dot(previousLinear, kDDGILuminanceWeights);
+    const float recentLuminance = (updateCount >= 1.0f)
+        ? lerp(measuredLuminance, previous.a, gChangeHysteresis) : measuredLuminance;
+
+    // 最近の平均と前の値の差、大きい方の明るさを点の中で足す
+    sLuminance[groupIndex] = interior
+        ? float2(abs(recentLuminance - previousLuminance), max(recentLuminance, previousLuminance))
+        : float2(0.0f, 0.0f);
+    GroupMemoryBarrierWithGroupSync();
+    [unroll]
+    for (uint stride = kTexels * kTexels / 2; stride > 0; stride >>= 1)
+    {
+        if (groupIndex < stride)
+        {
+            sLuminance[groupIndex] += sLuminance[groupIndex + stride];
+        }
+        GroupMemoryBarrierWithGroupSync();
+    }
+    // 差の和が明るさの和に比べて大きい点は、測り始めと同じ平均の取り方に戻して速く追う
+    const float fastCount = gChangeHysteresis / max(1.0f - gChangeHysteresis, 1.0e-3f);
+    const bool changed = gChangeThreshold > 0.0f && updateCount > fastCount
+        && sLuminance[0].x > gChangeThreshold * sLuminance[0].y;
+    const float blendCount = changed ? fastCount : updateCount;
+    const float hysteresis = min(gHysteresis, blendCount / (blendCount + 1.0f));
+    if (interior)
+    {
+        const float3 blendedLinear = (hysteresis > 0.0f) ? lerp(measured, previousLinear, hysteresis) : measured;
+        const float3 blended = StochasticRoundToHalf(pow(blendedLinear, 1.0f / kDDGIIrradianceGamma), roundRandom);
+        gDDGIOutput[atlasTexel] = float4(blended, recentLuminance);
+        sTile[texel.y * kTexels + texel.x] = float4(blended, recentLuminance);
+    }
+    // 距離の段が同じ回数で混ぜ、回数を 1 足して書く
+    if (groupIndex == 0 && changed)
+    {
+        gDDGIProbeData[atlasCoord] = float4(probeData.xyz, fastCount);
+    }
+#endif
     GroupMemoryBarrierWithGroupSync();
 
     if (!interior)

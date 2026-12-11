@@ -36,5 +36,6 @@ DDGIProbeDebugVertexOutput main(uint vertexId : SV_VertexID, uint instanceId : S
     output.normal = normal;
     output.atlasCoord = atlasCoord;
     output.updateCount = data.w;
+    output.highlight = (data.w >= 1.0f && data.w < gHighlightCount) ? 1.0f : 0.0f;
     return output;
 }

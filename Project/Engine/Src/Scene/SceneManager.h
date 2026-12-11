@@ -95,6 +95,10 @@ public:
     /// @brief 今のシーン（読み込みの途中は、組み立て中のシーン）
     IScene* GetCurrentScene() const { return currentScene_ ? currentScene_.get() : pendingScene_.get(); }
 
+    /// @brief シーンを組み直した回数（シーンの切り替えと、再生を止めて組み直すたびに 1 増える）
+    /// @details 前のフレームの結果を持ち越す処理が、シーンが替わったことを知るのに使う
+    uint64_t GetSceneLoadCount() const { return sceneLoadCount_; }
+
     /// @brief 登録されているすべてのシーン名を取得
     /// @return シーン名のリスト
     std::vector<std::string> GetAllSceneNames() const;
@@ -127,6 +131,7 @@ private:
 
     std::unique_ptr<IScene> currentScene_ = nullptr;
     std::string currentSceneName_ = "None"; // 現在のシーン名を保持
+    uint64_t sceneLoadCount_ = 0; // シーンを組み直した回数
 
     //エンジンクラスのポインタ
     EngineSystem* engine_ = nullptr; // エンジンシステムへのポインタ

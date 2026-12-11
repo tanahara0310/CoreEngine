@@ -10,5 +10,9 @@
     "r.LensFlare.Enabled": false,
     "r.LocalExposure.Enabled": false,
     "r.TimeOfDay.Advance": false,
+    "r.TimeOfDay.AutoExposure": false,
+    "r.TimeOfDay.Moon": false,
+    "r.TimeOfDay.StartHour": 11.13,
+    "r.TimeOfDay.SunAzimuthOffsetDeg": 177.6,
     "version": "1.0"
 }

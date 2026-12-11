@@ -72,6 +72,23 @@ namespace CoreEngine
             "前の値を残す割合。大きいほどなめらかだが、光が変わったときの追従が遅れる",
             CVarRange{ 0.0f, 0.995f } };
 
+        CVar<float> cvChangeThreshold{
+            "r.DDGI.ChangeThreshold", 0.03f,
+            "点の画素ごとに、明るさの最近の数回の平均と前の値の差を足し、明るさの和のこの割合を超えたら"
+            "大きく変わったとみなして、r.DDGI.ChangeHysteresis の割合で速く混ぜる（0 = 見ない）",
+            CVarRange{ 0.0f, 0.5f } };
+
+        CVar<float> cvChangeHysteresis{
+            "r.DDGI.ChangeHysteresis", 0.75f,
+            "大きく変わった点で前の値を残す割合。最近の数回の平均もこの割合で混ぜる",
+            CVarRange{ 0.0f, 0.95f } };
+
+        CVar<int> cvResetPasses{
+            "r.DDGI.ResetPasses", 2,
+            "点を全部戻したフレーム（シーンの切り替え・点の間隔を変えたときなど）に、全部の点を測る回数。"
+            "0 なら決まった順番で測り、測るまでの所は空の光で照らす",
+            CVarRange{ 0.0f, 4.0f } };
+
         CVar<float> cvMaxRayDistance{
             "r.DDGI.MaxRayDistance", 200.0f,
             "点から撃つレイの長さ [m]。これより遠い物は当たらず、空として数える",
@@ -126,6 +143,11 @@ namespace CoreEngine
             "点の球を描く段（0 = いちばん細かい段）",
             CVarRange{ 0.0f, 2.0f }, CVarFlags::NoSave };
 
+        CVar<bool> cvDebugProbeChange{
+            "r.DDGI.Debug.ProbeChange", false,
+            "点の球のうち、大きく変わって速く混ぜている点を黄色で描く（入れた直後の点と、新しく入った端の点も黄色になる）",
+            CVarRange{}, CVarFlags::NoSave };
+
         CVar<int> cvDebugView{
             "r.DDGI.Debug.View", 0,
             "画面の表示。0 = 通常 / 1 = 白い面が環境光の拡散で受ける明るさだけ（入れ物の中は点の値、外は空の光）"
@@ -162,8 +184,12 @@ namespace CoreEngine
             float minSurfaceRatio;           // offset 116
             uint32_t relocation;             // offset 120
             uint32_t classification;         // offset 124
+            float changeThreshold;           // offset 128
+            float changeHysteresis;          // offset 132
+            uint32_t randomSeed;             // offset 136
+            uint32_t pad1;                   // offset 140
         };
-        static_assert(sizeof(DDGIUpdateConstants) == 128, "DDGIUpdateConstants と HLSL の cbuffer の大きさが違う");
+        static_assert(sizeof(DDGIUpdateConstants) == 144, "DDGIUpdateConstants と HLSL の cbuffer の大きさが違う");
 
         constexpr Cb::Field kDDGIUpdateConstantsFields[] = {
             CB_FIELD(DDGIUpdateConstants, rayRotation),
@@ -173,6 +199,8 @@ namespace CoreEngine
             CB_FIELD(DDGIUpdateConstants, maxRayDistance), CB_FIELD(DDGIUpdateConstants, backfaceRatio),
             CB_FIELD(DDGIUpdateConstants, skyMip), CB_FIELD(DDGIUpdateConstants, minSurfaceRatio),
             CB_FIELD(DDGIUpdateConstants, relocation), CB_FIELD(DDGIUpdateConstants, classification),
+            CB_FIELD(DDGIUpdateConstants, changeThreshold), CB_FIELD(DDGIUpdateConstants, changeHysteresis),
+            CB_FIELD(DDGIUpdateConstants, randomSeed), CB_FIELD(DDGIUpdateConstants, pad1),
         };
         CB_VERIFY_LAYOUT(DDGIUpdateConstants, kDDGIUpdateConstantsFields);
         CB_BIND_HLSL(DDGIUpdateConstants, kDDGIUpdateConstantsFields, "DDGIUpdateConstants");
@@ -214,14 +242,14 @@ namespace CoreEngine
             float probeRadius;            // offset 128
             uint32_t probeCount;          // offset 132
             uint32_t firstProbe;          // offset 136
-            uint32_t pad1;                // offset 140
+            float highlightCount;         // offset 140
         };
         static_assert(sizeof(DDGIProbeDebugConstants) == 144, "DDGIProbeDebugConstants と HLSL の cbuffer の大きさが違う");
 
         constexpr Cb::Field kDDGIProbeDebugConstantsFields[] = {
             CB_FIELD(DDGIProbeDebugConstants, viewProjection), CB_FIELD(DDGIProbeDebugConstants, prevViewProjection),
             CB_FIELD(DDGIProbeDebugConstants, probeRadius), CB_FIELD(DDGIProbeDebugConstants, probeCount),
-            CB_FIELD(DDGIProbeDebugConstants, firstProbe), CB_FIELD(DDGIProbeDebugConstants, pad1),
+            CB_FIELD(DDGIProbeDebugConstants, firstProbe), CB_FIELD(DDGIProbeDebugConstants, highlightCount),
         };
         CB_VERIFY_LAYOUT(DDGIProbeDebugConstants, kDDGIProbeDebugConstantsFields);
         CB_BIND_HLSL(DDGIProbeDebugConstants, kDDGIProbeDebugConstantsFields, "DDGIProbeDebugConstants");
@@ -501,6 +529,9 @@ namespace CoreEngine
         settings_.raysPerProbe = cvRaysPerProbe.Get();
         settings_.probesPerFrame = cvProbesPerFrame.Get();
         settings_.hysteresis = cvHysteresis.Get();
+        settings_.changeThreshold = cvChangeThreshold.Get();
+        settings_.changeHysteresis = cvChangeHysteresis.Get();
+        settings_.resetPasses = cvResetPasses.Get();
         settings_.maxRayDistance = cvMaxRayDistance.Get();
         settings_.normalBias = cvNormalBias.Get();
         settings_.viewBias = cvViewBias.Get();
@@ -512,6 +543,7 @@ namespace CoreEngine
         settings_.debugProbes = cvDebugProbes.Get();
         settings_.debugProbeRadius = cvDebugProbeRadius.Get();
         settings_.debugProbeCascade = cvDebugProbeCascade.Get();
+        settings_.debugProbeChange = cvDebugProbeChange.Get();
         settings_.debugView = cvDebugView.Get();
     }
 
@@ -667,7 +699,7 @@ namespace CoreEngine
     }
 
     void RTDynamicDiffuseGI::Update(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber, const Vector3* viewPosition,
-        const RTHitShadingInput& hitShading, GpuTimestampProfiler* profiler)
+        uint64_t sceneLoadCount, const RTHitShadingInput& hitShading, GpuTimestampProfiler* profiler)
     {
         if (lastUpdateFrame_ == frameNumber) {
             return;
@@ -677,6 +709,11 @@ namespace CoreEngine
             needsReset_ = true;
         }
         lastUpdateFrame_ = frameNumber;
+        // シーンを組み直したら、前のシーンの点の値を持ち越さずに測り直す
+        if (sceneLoadCount != appliedSceneLoadCount_) {
+            appliedSceneLoadCount_ = sceneLoadCount;
+            needsReset_ = true;
+        }
         SyncSettingsFromCVars();
 
         // 失敗した経路でも状態がデバッグ窓に出るように、先に埋める
@@ -714,7 +751,8 @@ namespace CoreEngine
             dispatchInfo_.status = RayTracingDispatchStatus::OutputAllocationFailed;
             return;
         }
-        if (needsReset_) {
+        const bool fullReset = needsReset_;
+        if (fullReset) {
             ResetProbes(cmdList, true);
         }
         else if (needsScrollReset_) {
@@ -742,6 +780,7 @@ namespace CoreEngine
         }
 
         DDGIUpdateConstants constants{};
+        constants.randomSeed = rotationSeed_;
         constants.rayRotation = MakeRandomRotation(rotationSeed_++);
         uint32_t updateCount = 0;
         for (uint32_t c = 0; c < DDGIVolumeGpu::kMaxCascades; ++c) {
@@ -759,13 +798,72 @@ namespace CoreEngine
         constants.minSurfaceRatio = settings_.minSurfaceRatio;
         constants.relocation = settings_.relocation ? 1u : 0u;
         constants.classification = settings_.classification ? 1u : 0u;
+        constants.changeThreshold = settings_.changeThreshold;
+        constants.changeHysteresis = settings_.changeHysteresis;
         const uint32_t rayCount = volume_.raysPerProbe;
 
         UploadRing& ring = dxCommon_->GetUploadRing();
-        const D3D12_GPU_VIRTUAL_ADDRESS constantsAddress = ring.AllocateConstants(constants);
         const D3D12_GPU_VIRTUAL_ADDRESS volumeAddress = ring.AllocateConstants(volume_);
         const D3D12_GPU_VIRTUAL_ADDRESS hitShadingAddress = UploadRTHitShadingConstants(*dxCommon_, hitShading);
 
+        // 全部の点を戻したフレームは、全部の点を決まった回数だけ測り、毎回の値で置き換える
+        // （2 回目からは前の回の点の値で跳ね返りを重ねる）
+        const uint32_t resetPasses = fullReset
+            ? static_cast<uint32_t>(std::clamp(settings_.resetPasses, 0, 4)) : 0u;
+        uint32_t measuredProbes = 0;
+        if (resetPasses > 0) {
+            GpuStageScope stage(cmdList, profiler, "DDGI Reset Passes", GpuTimingCategory::PreLightingDetail);
+            DDGIUpdateConstants resetConstants = constants;
+            resetConstants.hysteresis = 0.0f;
+            resetConstants.changeThreshold = 0.0f;
+            for (uint32_t pass = 0; pass < resetPasses; ++pass) {
+                resetConstants.randomSeed = rotationSeed_;
+                resetConstants.rayRotation = MakeRandomRotation(rotationSeed_++);
+                for (uint32_t first = 0; first < totalProbes; first += updateLimit) {
+                    const uint32_t last = (std::min)(first + updateLimit, totalProbes);
+                    // 全段の通し番号の [first, last) を、段ごとの受け持ちに分ける
+                    uint32_t slotEnd = 0;
+                    for (uint32_t c = 0; c < DDGIVolumeGpu::kMaxCascades; ++c) {
+                        const uint32_t cascadeBegin = (std::min)(c, volume_.cascadeCount) * perCascade;
+                        const uint32_t cascadeEnd = (c < volume_.cascadeCount) ? cascadeBegin + perCascade : cascadeBegin;
+                        const uint32_t begin = std::clamp(first, cascadeBegin, cascadeEnd);
+                        const uint32_t end = std::clamp(last, cascadeBegin, cascadeEnd);
+                        resetConstants.cascadeUpdateStart[c] = begin - cascadeBegin;
+                        slotEnd += end - begin;
+                        resetConstants.cascadeUpdateEnd[c] = slotEnd;
+                    }
+                    resetConstants.updateCount = last - first;
+                    DispatchProbeUpdate(cmdList, ring.AllocateConstants(resetConstants), volumeAddress,
+                        hitShadingAddress, last - first, nullptr);
+                }
+            }
+            measuredProbes = totalProbes * resetPasses;
+        }
+        else {
+            DispatchProbeUpdate(cmdList, ring.AllocateConstants(constants), volumeAddress, hitShadingAddress,
+                updateCount, profiler);
+            measuredProbes = updateCount;
+        }
+
+        hasUpdated_ = true;
+        dispatchInfo_.status = RayTracingDispatchStatus::Dispatched;
+        dispatchInfo_.width = rayCount;
+        dispatchInfo_.height = measuredProbes;
+        dispatchInfo_.rayCount = static_cast<uint64_t>(rayCount) * measuredProbes;
+        dispatchInfo_.outputSrvPtr = textures_.GetSRVHandle(kSlotIrradiance).ptr;
+        dispatchInfo_.AddExtra("probes", static_cast<float>(totalProbes));
+        dispatchInfo_.AddExtra("probes/frame", static_cast<float>(measuredProbes));
+        dispatchInfo_.AddExtra("reset passes", static_cast<float>(resetPasses));
+        dispatchInfo_.AddExtra("rays/probe", static_cast<float>(rayCount));
+        dispatchInfo_.AddExtra("cascades", static_cast<float>(volume_.cascadeCount));
+        dispatchInfo_.AddExtra("spacing[m]", appliedSpacing_);
+    }
+
+    void RTDynamicDiffuseGI::DispatchProbeUpdate(ID3D12GraphicsCommandList* cmdList,
+        D3D12_GPU_VIRTUAL_ADDRESS constantsAddress, D3D12_GPU_VIRTUAL_ADDRESS volumeAddress,
+        D3D12_GPU_VIRTUAL_ADDRESS hitShadingAddress, uint32_t updateCount, GpuTimestampProfiler* profiler)
+    {
+        const uint32_t rayCount = volume_.raysPerProbe;
         GpuResource& irradiance = textures_.Resource(kSlotIrradiance);
         GpuResource& distance = textures_.Resource(kSlotDistance);
         GpuResource& probeData = textures_.Resource(kSlotProbeData);
@@ -880,18 +978,6 @@ namespace CoreEngine
             batch.Transition(distance, kProbeReadState);
             batch.Transition(probeData, kProbeReadState);
         }
-
-        hasUpdated_ = true;
-        dispatchInfo_.status = RayTracingDispatchStatus::Dispatched;
-        dispatchInfo_.width = rayCount;
-        dispatchInfo_.height = updateCount;
-        dispatchInfo_.rayCount = static_cast<uint64_t>(rayCount) * updateCount;
-        dispatchInfo_.outputSrvPtr = textures_.GetSRVHandle(kSlotIrradiance).ptr;
-        dispatchInfo_.AddExtra("probes", static_cast<float>(totalProbes));
-        dispatchInfo_.AddExtra("probes/frame", static_cast<float>(updateCount));
-        dispatchInfo_.AddExtra("rays/probe", static_cast<float>(rayCount));
-        dispatchInfo_.AddExtra("cascades", static_cast<float>(volume_.cascadeCount));
-        dispatchInfo_.AddExtra("spacing[m]", appliedSpacing_);
     }
 
     void RTDynamicDiffuseGI::DrawGBuffer(const RenderContext& context)
@@ -916,6 +1002,10 @@ namespace CoreEngine
         const uint32_t cascade = (std::min)(
             static_cast<uint32_t>((std::max)(cvDebugProbeCascade.Get(), 0)), volume_.cascadeCount - 1);
         constants.firstProbe = cascade * constants.probeCount;
+        // 大きく変わって測り直した回数を戻した点を、戻してから 4 回測るまで黄色で描く
+        const float changeHysteresis = std::clamp(cvChangeHysteresis.Get(), 0.0f, 0.95f);
+        constants.highlightCount = cvDebugProbeChange.Get()
+            ? changeHysteresis / (1.0f - changeHysteresis) + 4.0f : 0.0f;
         if (isGameView) {
             probeDebugPrevViewProjection_ = view.viewProjection;
             probeDebugPrevFrame_ = frame;

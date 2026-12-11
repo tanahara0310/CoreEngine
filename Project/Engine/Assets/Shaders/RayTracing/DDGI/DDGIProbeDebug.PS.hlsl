@@ -36,6 +36,11 @@ DDGIProbeDebugGBufferOutput main(DDGIProbeDebugVertexOutput input)
         const float3 encoded = gDDGIIrradiance.SampleLevel(gDDGISampler,
             DDGIAtlasUV(input.atlasCoord, normal, kDDGIIrradianceTexels, gDDGIVolume.irradianceTexelSize), 0.0f).rgb;
         color = pow(max(encoded, 0.0f), kDDGIIrradianceGamma) * gDDGIVolume.intensity;
+        if (input.highlight > 0.0f)
+        {
+            // 大きく変わって速く混ぜている点（入れた直後の点と、新しく入った端の点も含む）
+            color = float3(1.0f, 0.8f, 0.0f) * max(dot(color, float3(0.2126f, 0.7152f, 0.0722f)) * 2.0f, 0.25f);
+        }
     }
 
     DDGIProbeDebugGBufferOutput output;
