@@ -95,6 +95,11 @@ namespace CoreEngine
             "点の球の半径（点の間隔に対する割合）",
             CVarRange{ 0.02f, 0.5f }, CVarFlags::NoSave };
 
+        CVar<int> cvDebugView{
+            "r.DDGI.Debug.View", 0,
+            "画面の表示。0 = 通常 / 1 = 白い面が環境光の拡散で受ける明るさだけ（入れ物の中は点の値、外は空の光）",
+            CVarRange{ 0.0f, 1.0f }, CVarFlags::NoSave };
+
         /// @brief 点の照り返しの画像の形式
         constexpr DXGI_FORMAT kIrradianceFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
         /// @brief 点の距離の画像の形式（平均と二乗の平均）
@@ -441,6 +446,7 @@ namespace CoreEngine
         settings_.backfaceRatio = cvBackfaceRatio.Get();
         settings_.debugProbes = cvDebugProbes.Get();
         settings_.debugProbeRadius = cvDebugProbeRadius.Get();
+        settings_.debugView = cvDebugView.Get();
     }
 
     void RTDynamicDiffuseGI::BuildVolume()

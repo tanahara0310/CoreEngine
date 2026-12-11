@@ -3480,6 +3480,9 @@
     <ClInclude Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.h">
       <Filter>Engine\Src\Graphics\RayTracing\AO</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\DDGIVolumeGpu.h">
+      <Filter>Engine\Src\Graphics\RayTracing\GI</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.h">
       <Filter>Engine\Src\Graphics\RayTracing\GI</Filter>
     </ClInclude>

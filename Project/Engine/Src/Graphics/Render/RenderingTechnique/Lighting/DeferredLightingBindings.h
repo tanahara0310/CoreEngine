@@ -40,6 +40,11 @@ namespace CoreEngine::DeferredLightingBind
         gGBufferMotion,
         gWetSurface,
         gSwashWetness,
+        gDDGIVolume,
+        gDDGILighting,
+        gDDGIIrradiance,
+        gDDGIDistance,
+        gDDGIProbeData,
         Count
     };
 
@@ -93,6 +98,13 @@ namespace CoreEngine::DeferredLightingBind
         { "gWetSurface",          ShaderBindingType::CBV, BindingUsage::Required    },
         // 浜を上がった膜の濡れ跡（岸の格子が無いフレームは 1×1 の白を差し、gWetSurface.swashEnabled を 0 にする）
         { "gSwashWetness",        ShaderBindingType::SRV, BindingUsage::Required    },
+
+        // 動く光の照り返し（DDGI。使わないフレームは段の数 0 の入れ物と 1×1 の白を差す）
+        { "gDDGIVolume",          ShaderBindingType::CBV, BindingUsage::Required    },
+        { "gDDGILighting",        ShaderBindingType::CBV, BindingUsage::Required    },
+        { "gDDGIIrradiance",      ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gDDGIDistance",        ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gDDGIProbeData",       ShaderBindingType::SRV, BindingUsage::Required    },
     };
 
     static_assert(std::size(kDecls) == Slot::Count,

@@ -335,6 +335,12 @@ namespace CoreEngine
         void DestroyChunk(const Chunk& chunk);
         void DestroyChunks();
         void SetChunksActive(bool active);
+        /// @brief 区画のモデルのレイトレーシングの色を地表の色の図にする（図が無ければ 1 色）
+        void ApplyChunkColor(GameObject& chunk) const;
+        /// @brief 地表の色の図が作り直されていたら、全部の区画の色を差し直す
+        void RefreshChunkColors();
+        /// @brief 区画のモデルに差す地表の色の図の SRV（無ければ ptr = 0）
+        D3D12_GPU_DESCRIPTOR_HANDLE GetChunkColorMap() const;
 #ifdef CORE_EDITOR
         /// @brief 範囲の区画のモデルに影を落とさせるか切り替える
         void SetChunkShadows(const ChunkRange& range, bool cast);
@@ -375,6 +381,7 @@ namespace CoreEngine
         bool exclusionsDirty_ = false;
 
         std::vector<Chunk> chunks_;
+        D3D12_GPU_DESCRIPTOR_HANDLE chunkColorMap_{};  ///< 全部の区画へ最後に差した地表の色の図
         uint32_t chunkTriangleCount_ = 0;
         uint32_t chunkGeneration_ = 0;
         uint32_t serial_ = 0;

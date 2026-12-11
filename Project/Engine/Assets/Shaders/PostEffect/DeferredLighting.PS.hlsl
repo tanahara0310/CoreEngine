@@ -11,6 +11,7 @@
 #include "../Cloud/Common/CloudShadowCommon.hlsli"
 // RT コースティクスの結果の 1 画素が受け持つ画面の画素と、画面の画素への引き伸ばしの重み
 #include "../Water/Common/WaterRTResolution.hlsli"
+#include "../Include/Lighting/DDGISampling.hlsli"
 
 // ============================================================
 // G-Buffer テクスチャ
@@ -130,6 +131,25 @@ ConstantBuffer<SkyAmbientParams> gSkyAmbient : register(b6);
 // AtmosphereManager が Sky-View LUT＋雲レイマーチから毎フレーム生成する。
 // kSkySpecularMipCount ミップ。輝度は空（SkyAtmosphere.PS）と同一ドメイン。
 TextureCube<float4> gSkySpecularMap : register(t19);
+
+// ============================================================
+// 動く光の照り返し（DDGI。DDGISampling.hlsli）
+// ============================================================
+// 入れ物の中では空の光の拡散を点の値に置き換える。cascadeCount が 0 のフレームは読まない
+ConstantBuffer<DDGIVolume> gDDGIVolume : register(b11);
+Texture2D<float4> gDDGIIrradiance : register(t27);
+Texture2D<float2> gDDGIDistance : register(t28);
+Texture2D<float4> gDDGIProbeData : register(t29);
+
+// C++ 側 DeferredLightingTechnique::DDGILightingParams と一致させること
+struct DDGILightingParams
+{
+    uint debugView; // 1 = 白い面が環境光の拡散で受ける明るさだけを出す
+    uint padding0;
+    uint padding1;
+    uint padding2;
+};
+ConstantBuffer<DDGILightingParams> gDDGILighting : register(b12);
 
 // ============================================================
 // 雲シャドウ（雲が地面へ落とす影）
@@ -586,6 +606,7 @@ PixelShaderOutput main(PixelShaderInput input)
     // アンビエント
     // 大気が有効なら空アンビエント、無効ならハーフランバートアンビエント
     float3 ambient = float3(0.0f, 0.0f, 0.0f);
+    float3 diffuseIrradiance = float3(0.0f, 0.0f, 0.0f);
     {
         if (gSkyAmbient.enabled != 0)
         {
@@ -593,7 +614,21 @@ PixelShaderOutput main(PixelShaderInput input)
             // 大気の Sky-View LUT を SH9 射影した放射照度と、空のキューブマップの映り込みで照らす。
             // 昼は青みがかった環境光・夕方はオレンジ・夜はほぼゼロと時刻に追従する。
             // 太陽の影は掛けない（空の光のさえぎりは AO が受け持つ）
-            ambient = EvaluateSkyAmbient(gSkyIrradianceSH, gSkySpecularMap, gSampler,
+            // DDGI の入れ物の中では拡散を点の値に置き換え、入れ物の端では空の光と混ぜる
+            float3 irradiance = EvaluateSkyIrradianceSH9(gSkyIrradianceSH, N);
+            float irradianceScale = gSkyAmbient.scale;
+            if (gDDGIVolume.cascadeCount != 0)
+            {
+                const float4 ddgi = DDGISampleIrradiance(gDDGIVolume, gDDGIIrradiance, gDDGIDistance, gDDGIProbeData,
+                    gSampler, worldPos, N, V);
+                if (ddgi.a > 0.0f)
+                {
+                    irradiance = lerp(irradiance * gSkyAmbient.scale, ddgi.rgb * gDDGIVolume.intensity, ddgi.a);
+                    irradianceScale = 1.0f;
+                }
+            }
+            diffuseIrradiance = irradiance * irradianceScale;
+            ambient = EvaluateSkyAmbientWithIrradiance(irradiance, irradianceScale, gSkySpecularMap, gSampler,
                 gSkyAmbient.scale, gSkyAmbient.specularEnabled, N, V, albedo, metallic, roughness, ao, F0);
         }
         else
@@ -674,6 +709,13 @@ PixelShaderOutput main(PixelShaderInput input)
             output.color = debugColor;
             return output;
         }
+    }
+
+    // 白い面が環境光の拡散で受ける明るさだけを出す（DDGI の照り返しを確かめる表示）
+    if (gDDGILighting.debugView == 1)
+    {
+        output.color = float4(diffuseIrradiance, 1.0f);
+        return output;
     }
 
     float3 color = Lo + ambient + emissive + waterCaustics;

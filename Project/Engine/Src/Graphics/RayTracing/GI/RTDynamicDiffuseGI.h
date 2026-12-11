@@ -6,15 +6,14 @@
 #include <memory>
 
 #include "Graphics/RayTracing/Effect/RTEffect.h"
+#include "Graphics/RayTracing/GI/DDGIVolumeGpu.h"
 #include "Graphics/RayTracing/RayTracingDispatchInfo.h"
 #include "Graphics/RayTracing/RayTracingOutputViewSet.h"
 #include "Graphics/Render/GBuffer/GBufferDrawers.h"
 #include "Graphics/RootSignature/RootSignatureManager.h"
 #include "Graphics/Shader/ShaderBindingContract.h"
 #include "Math/Matrix/Matrix4x4.h"
-#include "Math/Vector/Vector2.h"
 #include "Math/Vector/Vector3.h"
-#include "Math/Vector/Vector4.h"
 
 namespace CoreEngine
 {
@@ -25,25 +24,6 @@ namespace CoreEngine
     class GpuTimestampProfiler;
     struct RenderContext;
     struct RTHitShadingInput;
-
-    /// @brief 点の入れ物（HLSL の DDGIVolume と同じ並び）
-    struct DDGIVolumeGpu {
-        static constexpr uint32_t kMaxCascades = 3;
-
-        Vector4 cascadeOriginSpacing[kMaxCascades]; // offset   0：xyz = 格子 (0,0,0) の位置 / w = 点の間隔 [m]
-        Vector4 cascadeScroll[kMaxCascades];        // offset  48：xyz = 格子の巡回のずれ（整数）
-        uint32_t probeCountX;                       // offset  96
-        uint32_t probeCountY;                       // offset 100
-        uint32_t probeCountZ;                       // offset 104
-        uint32_t cascadeCount;                      // offset 108
-        Vector2 irradianceTexelSize;                // offset 112：1 / 照り返しの画像の大きさ
-        Vector2 distanceTexelSize;                  // offset 120：1 / 距離の画像の大きさ
-        float normalBias;                           // offset 128
-        float viewBias;                             // offset 132
-        float intensity;                            // offset 136
-        uint32_t raysPerProbe;                      // offset 140
-    };
-    static_assert(sizeof(DDGIVolumeGpu) == 144, "DDGIVolumeGpu と HLSL の DDGIVolume の大きさが違う");
 
     /// @brief 動く光の照り返し（DDGI）の調整値（実体は CVar "r.DDGI.*"）
     struct DDGISettings {
@@ -60,6 +40,7 @@ namespace CoreEngine
         float backfaceRatio = 0.25f;         ///< 裏に当たったレイがこの割合を超えた点は照り返しを測り直さない
         bool debugProbes = false;            ///< 点を球で描く
         float debugProbeRadius = 0.12f;      ///< 球の半径（点の間隔に対する割合）
+        int debugView = 0;                   ///< 遅延ライティングの表示（0 = 通常 / 1 = 環境光の拡散の明るさだけ）
     };
 
     /// @brief 動く光の照り返し（DDGI）
@@ -103,6 +84,13 @@ namespace CoreEngine
 
         /// @brief 点の画像がそろっていて、1 回以上測ったか
         bool HasProbes() const { return texturesReady_ && hasUpdated_; }
+
+        /// @brief このフレームに点を測り終え、照らす側が点の画像を読めるか
+        bool IsReadyForLighting(uint64_t frameNumber) const
+        {
+            return HasProbes() && lastUpdateFrame_ == frameNumber
+                && dispatchInfo_.status == RayTracingDispatchStatus::Dispatched;
+        }
 
         /// @brief 点の入れ物の定数（読む側のシェーダへ渡す）
         const DDGIVolumeGpu& GetVolume() const { return volume_; }

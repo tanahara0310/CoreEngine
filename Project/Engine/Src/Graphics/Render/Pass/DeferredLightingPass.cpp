@@ -15,6 +15,7 @@
 #include "Graphics/Render/Model/BaseModelRenderer.h"
 #include "Graphics/RayTracing/RayTracingShadowManager.h"
 #include "Graphics/RayTracing/Effect/RTEffectSet.h"
+#include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
 #include "Graphics/Render/Pass/RTAOPass.h"
 #include "Graphics/Render/Pass/RTShadowPass.h"
 #include "Graphics/Render/RenderingTechnique/Lighting/WaterCausticsTechnique.h"
@@ -181,6 +182,21 @@ namespace CoreEngine
                     renderer->SetSkyAmbient(skyAmbientCBV, sky.irradianceSH, sky.specularMap);
                 }
             }
+        }
+
+        // ===== 動く光の照り返し（DDGI）。このフレームに点を測り終えたときだけ読む =====
+        {
+            DeferredLightingTechnique::DDGIBinding ddgi{};
+            if (const RTDynamicDiffuseGI* gi = FindRTEffect<RTDynamicDiffuseGI>(context)) {
+                ddgi.debugView = static_cast<uint32_t>(gi->GetSettings().debugView);
+                if (gi->IsReadyForLighting(context.frameNumber)) {
+                    ddgi.volume = gi->GetVolume();
+                    ddgi.irradiance = gi->GetIrradianceSRV();
+                    ddgi.distance = gi->GetDistanceSRV();
+                    ddgi.probeData = gi->GetProbeDataSRV();
+                }
+            }
+            deferredLighting->SetDDGI(ddgi);
         }
 
         // ===== 環境光の遮りの SRV を渡す（RTAO を選んだフレームは RTAO、ほかは SSAOPass の出力） =====

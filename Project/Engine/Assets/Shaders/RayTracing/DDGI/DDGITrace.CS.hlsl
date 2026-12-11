@@ -32,6 +32,17 @@ Texture2D<float4> gDDGIProbeData : register(t3);
 RWTexture2D<float4> gDDGIRayData : register(u0);
 SamplerState gDDGISampler : register(s0);
 
+/// @brief 空の光の拡散の放射照度 / π（大気が無ければ 0）
+float3 SkyDiffuseIrradiance(float3 normal)
+{
+    if (gSkyAmbientEnabled == 0)
+    {
+        return float3(0.0f, 0.0f, 0.0f);
+    }
+    StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
+    return EvaluateSkyIrradianceSH9(skyIrradianceSH, normal) * gSkyAmbientScale;
+}
+
 /// @brief 空へ抜けたレイの明るさ（サーフェス光単位。太陽の円盤は入らない）
 float3 SkyRadiance(float3 direction)
 {
@@ -44,8 +55,7 @@ float3 SkyRadiance(float3 direction)
         TextureCube<float4> skyMap = ResourceDescriptorHeap[gSkySpecularMapIndex];
         return skyMap.SampleLevel(gLinearWrap, direction, gSkyMip).rgb * gSkyAmbientScale;
     }
-    StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
-    return EvaluateSkyIrradianceSH9(skyIrradianceSH, direction) * gSkyAmbientScale;
+    return SkyDiffuseIrradiance(direction);
 }
 
 /// @brief 当たった面にメインライトが届くか（1 = 届く / 0 = 遮られる）
@@ -124,7 +134,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
             if (indirect.a > 0.0f)
             {
                 ambient.overrideDiffuse = true;
-                ambient.diffuse = indirect.rgb;
+                ambient.diffuse = lerp(SkyDiffuseIrradiance(surface.normal), indirect.rgb, indirect.a);
             }
             const float visibility = MainLightVisibility(surface, hit.hitT, coneWidth);
             const float3 radiance = ShadeHitSurfaceWithAmbient(

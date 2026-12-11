@@ -6,6 +6,7 @@
 #include "Graphics/Shader/ShaderBindingContract.h"
 #include "Graphics/Render/Pass/RenderPass.h"
 #include "Graphics/RHI/Resource/PerFrameConstants.h"
+#include "Graphics/RayTracing/GI/DDGIVolumeGpu.h"
 #include "Camera/CameraStructs.h"
 #include "Math/Matrix/Matrix4x4.h"
 #include "Math/Vector/Vector3.h"
@@ -85,6 +86,16 @@ namespace CoreEngine
         /// @brief 今フレームの空の環境光の値を大気から決める（大気が無ければ無効）
         static SkyAmbientBinding ResolveSkyAmbient(AtmosphereManager* atmosphere);
 
+        /// @brief 動く光の照り返し（DDGI）を差すための値
+        /// @details volume.cascadeCount が 0 なら点の画像を読まない（画像は 1×1 の白を差す）
+        struct DDGIBinding {
+            DDGIVolumeGpu volume{};
+            D3D12_GPU_DESCRIPTOR_HANDLE irradiance{};
+            D3D12_GPU_DESCRIPTOR_HANDLE distance{};
+            D3D12_GPU_DESCRIPTOR_HANDLE probeData{};
+            uint32_t debugView = 0; ///< 1 = 白い面が環境光の拡散で受ける明るさだけを出す
+        };
+
         DeferredLightingTechnique() = default;
         ~DeferredLightingTechnique() override = default;
 
@@ -131,6 +142,9 @@ namespace CoreEngine
 
         /// @brief 浜を上がった膜の濡れ跡のテクスチャ SRV を設定（無効時は {} を渡す）
         void SetSwashWetnessHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle) { swashWetnessHandle_ = handle; }
+
+        /// @brief 動く光の照り返し（DDGI）の値を設定（使わないフレームは既定の値を渡す）
+        void SetDDGI(const DDGIBinding& ddgi) { ddgi_ = ddgi; }
 
         /// @brief RT シャドウマスク SRV を設定（DXR レイトレーシングシャドウ結果）
         /// @param handle  SRV ハンドル（無効時は {} を渡す）
@@ -243,5 +257,22 @@ namespace CoreEngine
         };
         CB_VERIFY_LAYOUT(SkyAmbientParams, kSkyAmbientParamsFields);
         CB_BIND_HLSL(SkyAmbientParams, kSkyAmbientParamsFields, "gSkyAmbient");
+
+        // ===== 動く光の照り返し（DDGI） =====
+        /// @brief 照り返しの表示の定数（HLSL 側 DDGILightingParams と一致させること）
+        struct DDGILightingParams {
+            uint32_t debugView = 0;
+            uint32_t padding0 = 0;
+            uint32_t padding1 = 0;
+            uint32_t padding2 = 0;
+        };
+        static constexpr Cb::Field kDDGILightingParamsFields[] = {
+            CB_FIELD(DDGILightingParams, debugView), CB_FIELD(DDGILightingParams, padding0),
+            CB_FIELD(DDGILightingParams, padding1), CB_FIELD(DDGILightingParams, padding2),
+        };
+        CB_VERIFY_LAYOUT(DDGILightingParams, kDDGILightingParamsFields);
+        CB_BIND_HLSL(DDGILightingParams, kDDGILightingParamsFields, "gDDGILighting");
+
+        DDGIBinding ddgi_{};
     };
 }

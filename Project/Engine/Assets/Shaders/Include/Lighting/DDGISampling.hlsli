@@ -32,6 +32,10 @@ float4 DDGISampleCascade(
     }
     const int3 baseGrid = clamp(int3(floor(local)), int3(0, 0, 0), counts - 2);
     const float3 alpha = saturate(local - float3(baseGrid));
+    // 置き場は基準の点だけ巡回で求め、隣の点は 1 足して端で折り返す
+    const int3 baseStorage = int3(DDGIStorageFromGrid(volume, cascade, baseGrid));
+    // 照り返しは面の向きで読むので、1 点の画像の中の位置は 8 点で同じ
+    const float2 irradianceTexel = DDGIOctahedralTexel(normal, kDDGIIrradianceTexels);
 
     float3 sum = float3(0.0f, 0.0f, 0.0f);
     float weightSum = 0.0f;
@@ -40,13 +44,10 @@ float4 DDGISampleCascade(
     {
         const int3 offset = int3(corner & 1u, (corner >> 1) & 1u, (corner >> 2) & 1u);
         const int3 grid = baseGrid + offset;
-        const uint2 atlasCoord = DDGIProbeAtlasCoord(volume, cascade, DDGIStorageFromGrid(volume, cascade, grid));
+        int3 storage = baseStorage + offset;
+        storage -= counts * int3(storage >= counts);
+        const uint2 atlasCoord = DDGIProbeAtlasCoord(volume, cascade, uint3(storage));
         const float4 data = DDGILoadProbeData(probeData, atlasCoord);
-        if (data.w < 1.0f)
-        {
-            // まだ一度も測っていない点は数えない
-            continue;
-        }
         const float3 probePosition = DDGIGridPosition(volume, cascade, grid) + data.xyz;
 
         // 面の向きの重み（点が面の裏側にあるほど小さく、ただし 0 にはしない）
@@ -80,10 +81,12 @@ float4 DDGISampleCascade(
         weight *= max(trilinear.x * trilinear.y * trilinear.z, 0.001f);
 
         // 縮めた値を半分だけ戻して混ぜ、最後に残りを戻す（暗い所の混ざり方を見た目に近づける）
-        const float3 encoded = irradiance.SampleLevel(
-            linearClamp, DDGIAtlasUV(atlasCoord, normal, kDDGIIrradianceTexels, volume.irradianceTexelSize), 0.0f).rgb;
-        sum += weight * pow(max(encoded, 0.0f), kDDGIIrradianceGamma * 0.5f);
-        weightSum += weight;
+        const float3 encoded = irradiance.SampleLevel(linearClamp,
+            DDGIAtlasUVFromTexel(atlasCoord, irradianceTexel, kDDGIIrradianceTexels, volume.irradianceTexelSize), 0.0f).rgb;
+        // まだ一度も測っていない点は数えない
+        const bool measured = data.w >= 1.0f;
+        sum += measured ? weight * DDGIHalfDecodeIrradiance(encoded) : float3(0.0f, 0.0f, 0.0f);
+        weightSum += measured ? weight : 0.0f;
     }
     if (weightSum <= 0.0f)
     {
@@ -93,8 +96,18 @@ float4 DDGISampleCascade(
     return float4(blended * blended, weightSum);
 }
 
+/// @brief 段の入れ物の端に近いほど小さくなる重み（端で 0・端から点の間隔 1 つ分の内側で 1）
+float DDGICascadeEdgeWeight(DDGIVolume volume, uint cascade, float3 worldPosition)
+{
+    const float spacing = volume.cascadeOriginSpacing[cascade].w;
+    const float3 local = (worldPosition - volume.cascadeOriginSpacing[cascade].xyz) / spacing;
+    const float3 inside = min(local, float3(DDGIProbeCounts(volume) - 1u) - local);
+    return saturate(min(inside.x, min(inside.y, inside.z)));
+}
+
 /// @brief 面の点の照り返しを読む（点を含むいちばん細かい段から）
-/// @return rgb = 照り返し（強さを掛ける前）/ a = 重みの合計（0 = 入れ物の外か、読める点が無い）
+/// @return rgb = 照り返し（強さを掛ける前）/ a = 点の値を使う割合（入れ物の端ほど小さい。0 = 入れ物の外か、読める点が無い）
+/// @details 呼ぶ側は a で空の光の拡散と混ぜる
 float4 DDGISampleIrradiance(
     DDGIVolume volume,
     Texture2D<float4> irradiance, Texture2D<float2> distance, Texture2D<float4> probeData, SamplerState linearClamp,
@@ -106,7 +119,7 @@ float4 DDGISampleIrradiance(
             volume, cascade, irradiance, distance, probeData, linearClamp, worldPosition, normal, toViewer);
         if (result.a > 0.0f)
         {
-            return result;
+            return float4(result.rgb, DDGICascadeEdgeWeight(volume, cascade, worldPosition));
         }
     }
     return float4(0.0f, 0.0f, 0.0f, 0.0f);

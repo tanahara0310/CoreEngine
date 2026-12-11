@@ -108,6 +108,13 @@ float3 DDGIGridPosition(DDGIVolume volume, uint cascade, int3 grid)
     return originSpacing.xyz + float3(grid) * originSpacing.w;
 }
 
+/// @brief 縮めた照り返しを半分だけ戻す（kDDGIIrradianceGamma の半分の 2.5 乗 = 2 乗 × 平方根）
+float3 DDGIHalfDecodeIrradiance(float3 encoded)
+{
+    const float3 value = max(encoded, 0.0f);
+    return value * value * sqrt(value);
+}
+
 /// @brief 点の状態（xyz = 格子からずらした量 [m] / w = 測り直した回数）
 float4 DDGILoadProbeData(Texture2D<float4> probeData, uint2 atlasCoord)
 {
@@ -146,15 +153,31 @@ float3 DDGITexelDirection(uint2 texel, uint texels)
     return OctahedralDecode(uv);
 }
 
+/// @brief 向き → 1 点の画像の中の位置（画素の単位。縁を除いた内側に写す）
+/// @param texels 1 点の画像の一辺（縁を含む）
+float2 DDGIOctahedralTexel(float3 direction, uint texels)
+{
+    const float interior = float(texels - 2);
+    return (OctahedralEncode(direction) * 0.5f + 0.5f) * interior + 1.0f;
+}
+
+/// @brief 点の列と行と、1 点の画像の中の位置 → 画像の UV
+/// @param atlasCoord 点の列と行
+/// @param texel      1 点の画像の中の位置（DDGIOctahedralTexel）
+/// @param texels     1 点の画像の一辺（縁を含む）
+/// @param texelSize  1 / 画像の大きさ
+float2 DDGIAtlasUVFromTexel(uint2 atlasCoord, float2 texel, uint texels, float2 texelSize)
+{
+    return (float2(atlasCoord * texels) + texel) * texelSize;
+}
+
 /// @brief 向き → 画像の UV（縁を除いた内側に写す）
 /// @param atlasCoord 点の列と行
 /// @param texels     1 点の画像の一辺（縁を含む）
 /// @param texelSize  1 / 画像の大きさ
 float2 DDGIAtlasUV(uint2 atlasCoord, float3 direction, uint texels, float2 texelSize)
 {
-    const float interior = float(texels - 2);
-    const float2 local = (OctahedralEncode(direction) * 0.5f + 0.5f) * interior + 1.0f;
-    return (float2(atlasCoord * texels) + local) * texelSize;
+    return DDGIAtlasUVFromTexel(atlasCoord, DDGIOctahedralTexel(direction, texels), texels, texelSize);
 }
 
 /// @brief 縁の画素が写す内側の画素（八面体の折り返しに合わせる）
