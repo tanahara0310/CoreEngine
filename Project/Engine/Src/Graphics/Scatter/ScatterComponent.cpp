@@ -2,6 +2,7 @@
 #include "ScatterComponent.h"
 
 #include "Camera/View/ViewInfo.h"
+#include "EngineSystem/PlaybackState.h"
 #include "GameObject/Component/Core/ComponentFactory.h"
 #include "GameObject/Component/Core/ComponentService.h"
 #include "GameObject/GameObject.h"
@@ -24,16 +25,23 @@
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/Scatter/ScatterCVars.h"
 #include "Graphics/Scatter/ScatterGpu.h"
+#include "Graphics/Scatter/ScatterPlacement.h"
 #include "Graphics/Scatter/ScatterRenderPipeline.h"
 #include "Graphics/Shader/ShaderProgram.h"
+#include "Graphics/Terrain/TerrainComponent.h"
+#include "Graphics/Terrain/TerrainHeightfield.h"
 #include "Math/Frustum.h"
+#include "Reflection/PropertySerializer.h"
 #include "Utility/FrameRate/Time.h"
+#include "Utility/JsonManager/JsonManager.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/Path/ProjectPaths.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <exception>
-#include <numbers>
+#include <filesystem>
 
 REFLECT_REGISTER(CoreEngine::ScatterComponent)
 COMPONENT_REGISTER(CoreEngine::ScatterComponent)
@@ -43,16 +51,24 @@ namespace CoreEngine
     namespace
     {
         constexpr const char* kTypesKey = "types";
+        constexpr const char* kAssetKey = "asset";
+        constexpr const char* kVersionKey = "version";
 
-        /// @brief 1 つの種類で調べる格子の点の数の上限
-        constexpr uint64_t kMaxCellsPerType = 16'000'000;
-
-        /// @brief 乱数の使い道ごとの混ぜ値
-        enum class Salt : uint32_t { Chance = 1, OffsetX, OffsetZ, Scale, Yaw, Variant };
-
-        float Unit(uint32_t seed, Salt salt)
+        /// @brief `.scatter` の綴りを `.scatterdata` の綴りにする
+        std::string ToDataPath(const std::string& assetPath)
         {
-            return ScatterHashToUnit(ScatterHash(seed, static_cast<uint32_t>(salt)));
+            std::filesystem::path path(assetPath);
+            path.replace_extension(".scatterdata");
+            return path.generic_string();
+        }
+
+        bool CanWriteAsset()
+        {
+#ifdef CORE_EDITOR
+            return PlaybackStateManager::GetInstance().IsEditing();
+#else
+            return false;
+#endif
         }
     }
 
@@ -70,8 +86,8 @@ namespace CoreEngine
         modelManager_ = FindService<ModelManager>(*this);
         shaders_ = FindService<ShaderProgramCache>(*this);
         awake_ = true;
-        LoadModels();
-        Generate();
+        LoadFromAsset();
+        Refresh();
     }
 
     void ScatterComponent::OnEnable()
@@ -100,15 +116,28 @@ namespace CoreEngine
         drawables_.clear();
         commands_.clear();
         instances_.clear();
+        manual_.clear();
+        excludedSeeds_.clear();
+        stored_ = {};
+        storedValid_ = false;
         pipeline_.reset();
+        placedTerrain_ = nullptr;
         awake_ = false;
     }
 
-    void ScatterComponent::OnPropertyChanged([[maybe_unused]] const Reflection::PropertyDescriptor& property)
+    void ScatterComponent::OnPropertyChanged(const Reflection::PropertyDescriptor& property)
     {
-        if (awake_) {
-            Generate();
+        if (!awake_) {
+            return;
         }
+        if (property.type == Reflection::PropertyType::AssetRef) {
+            LoadFromAsset();
+            Refresh();
+            return;
+        }
+        placementDirty_ = true;
+        assetDirty_ = true;
+        Refresh();
     }
 
     void ScatterComponent::SaveTypesToJson(json& parameters) const
@@ -133,9 +162,11 @@ namespace CoreEngine
             }
             types_.push_back(ScatterType::FromJson(node));
         }
-        if (awake_) {
-            LoadModels();
-            Generate();
+        modelsDirty_ = true;
+        placementDirty_ = true;
+        if (awake_ && !loadingAsset_) {
+            assetDirty_ = true;
+            Refresh();
         }
     }
 
@@ -147,17 +178,92 @@ namespace CoreEngine
         for (ScatterType& type : types_) {
             type = type.Clamped();
         }
-        if (awake_) {
-            LoadModels();
-            Generate();
-        }
+        modelsDirty_ = true;
+        placementDirty_ = true;
+        assetDirty_ = true;
+        Refresh();
     }
 
     void ScatterComponent::Regenerate()
     {
-        if (awake_) {
-            Generate();
+        storedValid_ = false;
+        stored_ = {};
+        placementDirty_ = true;
+        Refresh();
+    }
+
+    TerrainComponent* ScatterComponent::FindTerrain() const
+    {
+        return Sibling<TerrainComponent>();
+    }
+
+    void ScatterComponent::LoadFromAsset()
+    {
+        storedValid_ = false;
+        stored_ = {};
+        excludedSeeds_.clear();
+        manual_.clear();
+        placementDirty_ = true;
+        if (!asset_.IsSet()) {
+            return;
         }
+        const std::string path = asset_.GetPath();
+        if (const Reflection::TypeDescriptor* const descriptor = GetTypeDescriptor()) {
+            json document = JsonManager::GetInstance().LoadJson(path);
+            if (document.is_object()) {
+                document.erase(kAssetKey);
+                document.erase(kVersionKey);
+                loadingAsset_ = true;
+                Reflection::PropertySerializer::Load(*descriptor, this, document);
+                LoadTypesFromJson(document);
+                loadingAsset_ = false;
+            } else {
+                Logger::GetInstance().Warnf(LogCategory::Graphics, "大量配置: 配置の資産を読めません: {}", path);
+            }
+        }
+        if (ScatterDataFile::Read(ProjectPaths::Resolve(ToDataPath(path)), stored_)) {
+            storedValid_ = true;
+            excludedSeeds_ = stored_.excludedSeeds;
+            manual_ = stored_.manual;
+        }
+        assetDirty_ = false;
+    }
+
+    bool ScatterComponent::CreateAsset(const std::string& assetPath)
+    {
+        if (!WriteAsset(assetPath)) {
+            return false;
+        }
+        asset_.SetPath(assetPath);
+        assetDirty_ = false;
+        return true;
+    }
+
+    bool ScatterComponent::WriteAsset(const std::string& assetPath) const
+    {
+        const Reflection::TypeDescriptor* const descriptor = GetTypeDescriptor();
+        if (!descriptor) {
+            return false;
+        }
+        json document = json::object();
+        Reflection::PropertySerializer::Save(*descriptor, this, document);
+        SaveTypesToJson(document);
+        document.erase(kAssetKey);
+        document[kVersionKey] = descriptor->version;
+        if (!JsonManager::GetInstance().SaveJson(assetPath, document)) {
+            return false;
+        }
+        return WriteData(assetPath);
+    }
+
+    bool ScatterComponent::WriteData(const std::string& assetPath) const
+    {
+        ScatterData data;
+        data.inputHash = inputHash_;
+        data.instances.assign(instances_.begin(), instances_.begin() + static_cast<ptrdiff_t>((std::min)(generatedCount_, instances_.size())));
+        data.excludedSeeds = excludedSeeds_;
+        data.manual = manual_;
+        return ScatterDataFile::Write(ProjectPaths::Resolve(ToDataPath(assetPath)), data);
     }
 
     void ScatterComponent::LoadModels()
@@ -225,70 +331,89 @@ namespace CoreEngine
         }
     }
 
-    void ScatterComponent::Generate()
+    void ScatterComponent::Refresh()
     {
-        instances_.clear();
-        instancesDirty_ = true;
+        if (!awake_) {
+            return;
+        }
+        if (modelsDirty_) {
+            modelsDirty_ = false;
+            placementDirty_ = true;
+            LoadModels();
+        }
         const GameObject* const owner = GetOwner();
         if (!owner) {
             return;
         }
+        const TerrainComponent* const terrain = FindTerrain();
         const Vector3 origin = owner->GetWorldPosition();
-        generatedOrigin_ = origin;
-        const float half = areaSize_ * 0.5f;
-        const float minX = origin.x - half;
-        const float maxX = origin.x + half;
-        const float minZ = origin.z - half;
-        const float maxZ = origin.z + half;
+        const uint64_t revision = terrain ? terrain->GetRevision() : 0;
+        const bool moved = origin.x != placedOrigin_.x || origin.y != placedOrigin_.y || origin.z != placedOrigin_.z;
+        if (!placementDirty_ && !moved && terrain == placedTerrain_ && revision == placedRevision_ && areaSize_ == placedAreaSize_) {
+            return;
+        }
 
-        Logger& log = Logger::GetInstance();
-        for (size_t t = 0; t < types_.size(); ++t) {
-            const ScatterType type = types_[t].Clamped();
-            if (!type.enabled || t >= typeDrawableCount_.size() || typeDrawableCount_[t] == 0 || type.density <= 0.0f) {
-                continue;
+        ScatterGround ground;
+        ground.center = origin;
+        ground.size = areaSize_;
+        if (terrain) {
+            // 地形の高さが読めるまで待つ
+            const TerrainHeightfield* const field = terrain->GetHeightfield();
+            if (!field || !field->IsValid()) {
+                return;
             }
-            // 格子は世界の原点に揃えるので、範囲を広げても今ある個体は動かない
-            const float cell = type.spacing;
-            const int64_t x0 = static_cast<int64_t>(std::floor(minX / cell));
-            const int64_t x1 = static_cast<int64_t>(std::floor(maxX / cell));
-            const int64_t z0 = static_cast<int64_t>(std::floor(minZ / cell));
-            const int64_t z1 = static_cast<int64_t>(std::floor(maxZ / cell));
-            const uint64_t cellCount = static_cast<uint64_t>(x1 - x0 + 1) * static_cast<uint64_t>(z1 - z0 + 1);
-            if (cellCount > kMaxCellsPerType) {
-                log.Warnf(LogCategory::Graphics, "大量配置: 種類「{}」は格子の点が {} 個で多すぎるので置きません（間隔を広げるか範囲を狭める）",
-                    type.name, cellCount);
-                continue;
-            }
-            const float chance = type.density * cell * cell / 100.0f;
-            const uint32_t variants = typeDrawableCount_[t];
-            for (int64_t z = z0; z <= z1; ++z) {
-                for (int64_t x = x0; x <= x1; ++x) {
-                    const uint32_t seed = ScatterHash(ScatterHash(type.seed, static_cast<uint32_t>(x)), static_cast<uint32_t>(z));
-                    if (Unit(seed, Salt::Chance) >= chance) {
-                        continue;
-                    }
-                    const float px = (static_cast<float>(x) + Unit(seed, Salt::OffsetX)) * cell;
-                    const float pz = (static_cast<float>(z) + Unit(seed, Salt::OffsetZ)) * cell;
-                    if (px < minX || px >= maxX || pz < minZ || pz >= maxZ) {
-                        continue;
-                    }
-                    if (instances_.size() >= kMaxInstances) {
-                        log.Warnf(LogCategory::Graphics, "大量配置: 置ける数の上限 {} に達したので、残りは置きません", kMaxInstances);
-                        return;
-                    }
-                    ScatterInstance instance;
-                    instance.position = Vector3{ px, origin.y, pz };
-                    const float yaw = Unit(seed, Salt::Yaw) * 2.0f * std::numbers::pi_v<float>;
-                    instance.SetRotation(0.0f, std::sin(yaw * 0.5f), 0.0f, std::cos(yaw * 0.5f));
-                    instance.scale = type.scaleMin + (type.scaleMax - type.scaleMin) * Unit(seed, Salt::Scale);
-                    const uint32_t variant = (std::min)(static_cast<uint32_t>(Unit(seed, Salt::Variant) * static_cast<float>(variants)),
-                        variants - 1);
-                    instance.typeVariant = PackScatterTypeVariant(static_cast<uint32_t>(t), variant);
-                    instance.seed = seed;
-                    instances_.push_back(instance);
-                }
+            ground.field = field;
+            ground.size = terrain->GetSizeMeters();
+            ground.surface = &terrain->GetSurfaceMaps();
+            ground.concavityRadius = terrain->GetSettings().concavityRadius;
+        }
+        placementDirty_ = false;
+        placedOrigin_ = origin;
+        placedTerrain_ = terrain;
+        placedRevision_ = revision;
+        placedAreaSize_ = areaSize_;
+        Place(ground);
+    }
+
+    void ScatterComponent::Place(const ScatterGround& ground)
+    {
+        const ScatterPlacementSettings settings{ kChunkSize, kMaxInstances };
+        inputHash_ = ComputeScatterInputHash(types_, typeDrawableCount_, ground, settings);
+        warnings_.clear();
+        instances_.clear();
+        instancesDirty_ = true;
+
+        bool generated = false;
+        if (storedValid_ && stored_.inputHash == inputHash_) {
+            instances_ = std::move(stored_.instances);
+        } else {
+            const auto start = std::chrono::steady_clock::now();
+            instances_ = PlaceScatter(types_, typeDrawableCount_, ground, excludedSeeds_, settings, &warnings_);
+            generated = true;
+            const double milliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+            Logger::GetInstance().Infof(LogCategory::Graphics, "大量配置: 規則で {} 個を置きました（種類 {}・{:.1f}ms）", instances_.size(),
+                types_.size(), milliseconds);
+        }
+        stored_ = {};
+        storedValid_ = false;
+        generatedCount_ = instances_.size();
+        for (const ScatterInstance& instance : manual_) {
+            if (instance.GetType() < typeDrawableCount_.size() && typeDrawableCount_[instance.GetType()] > 0) {
+                instances_.push_back(instance);
             }
         }
+        for (const std::string& warning : warnings_) {
+            Logger::GetInstance().Warnf(LogCategory::Graphics, "大量配置: {}", warning);
+        }
+
+        if (asset_.IsSet() && CanWriteAsset()) {
+            if (assetDirty_) {
+                WriteAsset(asset_.GetPath());
+            } else if (generated) {
+                WriteData(asset_.GetPath());
+            }
+        }
+        assetDirty_ = false;
     }
 
     void ScatterComponent::UploadInstances()
@@ -393,20 +518,11 @@ namespace CoreEngine
 
     void ScatterComponent::DrawGBuffer(const RenderContext& context)
     {
-        if (!ScatterCVars::Enabled.Get() || !IsActiveAndEnabled() || !graphics_ || !modelManager_ || !context.frameViews
-            || drawables_.empty() || commands_.empty()) {
+        if (!ScatterCVars::Enabled.Get() || !IsActiveAndEnabled() || !graphics_ || !modelManager_ || !context.frameViews) {
             return;
         }
-        const GameObject* const owner = GetOwner();
-        if (!owner) {
-            return;
-        }
-        // オブジェクトを動かしたら置き直す
-        const Vector3 origin = owner->GetWorldPosition();
-        if (origin.x != generatedOrigin_.x || origin.y != generatedOrigin_.y || origin.z != generatedOrigin_.z) {
-            Generate();
-        }
-        if (instances_.empty()) {
+        Refresh();
+        if (drawables_.empty() || commands_.empty() || instances_.empty()) {
             return;
         }
         const ViewInfo& view = context.frameViews->Get(context.viewSettings.viewType);

@@ -236,6 +236,7 @@ namespace CoreEngine::InspectorLayout
         case AssetType::AnimatorController: return "◎";
         case AssetType::Terrain:  return "▲";
         case AssetType::TerrainMaterial: return "◆";
+        case AssetType::Scatter:  return "◇";
         case AssetType::Json:
         case AssetType::Csv:      return "▤";
         default:                  return "▫";
@@ -410,6 +411,30 @@ namespace CoreEngine::InspectorLayout
         int number = value;
         const bool changed = ImGui::DragInt("##value", &number, speed, min, max, "%d", ImGuiSliderFlags_AlwaysClamp);
         value = number;
+        ImGui::PopID();
+        return changed;
+    }
+
+    bool RangeRows(const char* label, bool& enabled, float& rangeMin, float& rangeMax, float& feather, float speed,
+                   float min, float max, const char* format, const char* tooltip)
+    {
+        bool changed = false;
+        ImGui::PushID(label);
+        LabelRow(label, tooltip);
+        changed |= ImGui::Checkbox("##enabled", &enabled);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!enabled);
+        float values[2] = { rangeMin, rangeMax };
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::DragFloat2("##range", values, speed, min, max, format, ImGuiSliderFlags_AlwaysClamp)) {
+            rangeMin = values[0];
+            rangeMax = (std::max)(values[0], values[1]);
+            changed = true;
+        }
+        ImGui::EndDisabled();
+        if (enabled) {
+            changed |= DragFloatRow("ぼかし", feather, speed, 0.0f, max - min, format, "範囲の外へ、この幅で 0 へ落とす");
+        }
         ImGui::PopID();
         return changed;
     }

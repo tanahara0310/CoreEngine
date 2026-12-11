@@ -699,25 +699,8 @@ namespace CoreEngine::Editor::TerrainInspector
         bool RangeRows(const char* label, TerrainSurfaceRange& range, float speed, float min, float max, const char* format,
                        const char* tooltip)
         {
-            bool changed = false;
-            ImGui::PushID(label);
-            LabelRow(label, tooltip);
-            changed |= ImGui::Checkbox("##enabled", &range.enabled);
-            ImGui::SameLine();
-            ImGui::BeginDisabled(!range.enabled);
-            float values[2] = { range.min, range.max };
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            if (ImGui::DragFloat2("##range", values, speed, min, max, format, ImGuiSliderFlags_AlwaysClamp)) {
-                range.min = values[0];
-                range.max = (std::max)(values[0], values[1]);
-                changed = true;
-            }
-            ImGui::EndDisabled();
-            if (range.enabled) {
-                changed |= DragFloatRow("ぼかし", range.feather, speed, 0.0f, max - min, format, "範囲の外へ、この幅で 0 へ落とす");
-            }
-            ImGui::PopID();
-            return changed;
+            return InspectorLayout::RangeRows(label, range.enabled, range.min, range.max, range.feather, speed, min, max, format,
+                tooltip);
         }
 
         bool DrawRuleBody(const std::vector<std::string>& slots, TerrainSurfaceRule& rule)

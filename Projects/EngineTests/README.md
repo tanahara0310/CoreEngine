@@ -1296,6 +1296,24 @@ UI 入力欄（UIInputField）を確かめます。押すと文字を打てる�
 4. SetPose の向きを `3.14159` にして範囲に背を向けると、Engine Stats の「G-Buffer (内訳)」の `GBuffer Scatter` がほぼ 0 になる（見えない個体は描かない）。`GBuffer Scatter Cull` は見える個体を選ぶ CS の時間。
 5. `r.Scatter.Enabled` を切ると全部消える。
 
+## ScatterBasic
+
+大量配置を地形の規則で置いて保存するのを確かめます。Terrain_Surface と同じ地形（資産 `Application/Assets/Terrain/Terrain_Surface.terrain`）の同じオブジェクトに `Scatter` を付け、配置の資産 `Application/Assets/Scatter/ScatterBasic.scatter` を指しています。置いた記録は隣の `ScatterBasic.scatterdata` に入り、種類か地形を変えるまでは開いても置き直しません。
+
+| 物 | 見るところ |
+|---|---|
+| Terrain | 地形と大量配置。種類は「斜面の岩」（傾き 22° から・斜面に 7 割沿わせる・端ほど小さい）・「平地の松」（傾き 18° まで・高さ 140m まで・草の材質の重み 0.5 から・まだら）・「谷の広葉樹」（凹み 0.3m から）・「高い所の枯れ木」（高さ 110m から） |
+| Sun | 大気の太陽 |
+| MainCamera | 平原の端から山の斜面を見上げる。スクリプト GrassCameraProbe の SetPose で外から構図を変えられる（高さは地面から） |
+
+確かめ方:
+
+1. 開くと、斜面に岩が散らばり、平原の草の所に松の林がまだらに、谷に広葉樹が、山の高い所に枯れ木が立つ。急な崖の岩は斜面に沿って傾く。
+2. Console に「大量配置: 規則で … 個を置きました」が出るのは、記録が無いか古いときだけ。もう一度開くと出ない（記録をそのまま読む）。
+3. Terrain の「種類」の「平地の松」の「まだら」の「残す割合」を変えて手を離すと、林の広さが変わり、`ScatterBasic.scatter` と `.scatterdata` が書き直される。Ctrl+Z で戻ると資産も戻る。
+4. 地形の筆で山を盛り上げて手を離すと、その上の岩や木が新しい地面に置き直される。
+5. 「置き直す」は記録を使わずに今の規則で置き直す（結果は同じになる）。
+
 ## Material_Translucency
 
 マテリアルの「透け」（`translucency`）を確かめます。同じ緑の薄い板を 2 枚並べ、左を透け 0、右を透け 0.8 にしています。太陽は板の向こう（カメラの正面）にあり、板の後ろの下に点光源（BackLight）を置いています。

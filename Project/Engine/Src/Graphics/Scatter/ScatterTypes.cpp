@@ -2,14 +2,85 @@
 #include "ScatterTypes.h"
 
 #include "Graphics/Asset/AssetRef.h"
+#include "Utility/Compression/CompressedFile.h"
+#include "Utility/Logger/Logger.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace CoreEngine
 {
     namespace
     {
+        json RangeToJson(const TerrainSurfaceRange& range)
+        {
+            return json{ { "enabled", range.enabled }, { "min", range.min }, { "max", range.max }, { "feather", range.feather } };
+        }
+
+        void RangeFromJson(const json& node, const char* key, TerrainSurfaceRange& range)
+        {
+            const auto it = node.find(key);
+            if (it == node.end() || !it->is_object()) {
+                return;
+            }
+            range.enabled = it->value("enabled", range.enabled);
+            range.min = it->value("min", range.min);
+            range.max = it->value("max", range.max);
+            range.feather = it->value("feather", range.feather);
+        }
+
+        TerrainSurfaceRange ClampRange(TerrainSurfaceRange range)
+        {
+            range.feather = (std::max)(range.feather, 0.0f);
+            if (range.max < range.min) {
+                std::swap(range.min, range.max);
+            }
+            return range;
+        }
+
+        /// @brief `.scatterdata` の頭
+        struct DataHeader
+        {
+            char magic[4] = { 'C', 'E', 'S', 'D' };
+            uint32_t version = 1;
+            uint64_t inputHash = 0;
+            uint32_t instanceCount = 0;
+            uint32_t excludedCount = 0;
+            uint32_t manualCount = 0;
+            uint32_t reserved = 0;
+        };
+        static_assert(sizeof(DataHeader) == 32);
+
+        constexpr uint32_t kDataVersion = 1;
+        constexpr uint32_t kMaxDataCount = 64u * 1024u * 1024u;
+
+        template <class T>
+        void AppendBytes(std::vector<uint8_t>& bytes, const T* data, size_t count)
+        {
+            const size_t size = sizeof(T) * count;
+            const size_t offset = bytes.size();
+            bytes.resize(offset + size);
+            if (size > 0) {
+                std::memcpy(bytes.data() + offset, data, size);
+            }
+        }
+
+        template <class T>
+        bool ReadArray(const std::vector<uint8_t>& bytes, size_t& offset, uint32_t count, std::vector<T>& out)
+        {
+            const size_t size = sizeof(T) * static_cast<size_t>(count);
+            if (offset + size > bytes.size()) {
+                return false;
+            }
+            out.resize(count);
+            if (size > 0) {
+                std::memcpy(out.data(), bytes.data() + offset, size);
+            }
+            offset += size;
+            return true;
+        }
+
         uint32_t PackSnorm16(float value)
         {
             const float clamped = std::clamp(value, -1.0f, 1.0f);
@@ -85,6 +156,20 @@ namespace CoreEngine
             { "scaleMin", scaleMin },
             { "scaleMax", scaleMax },
             { "seed", seed },
+            { "slope", RangeToJson(slope) },
+            { "height", RangeToJson(height) },
+            { "concavity", RangeToJson(concavity) },
+            { "material", material },
+            { "materialWeight", RangeToJson(materialWeight) },
+            { "noise", noise },
+            { "noiseScale", noiseScale },
+            { "noiseCoverage", noiseCoverage },
+            { "noiseFeather", noiseFeather },
+            { "noiseSeed", noiseSeed },
+            { "edgeScale", edgeScale },
+            { "alignToSlope", alignToSlope },
+            { "tilt", tilt },
+            { "sink", sink },
         };
     }
 
@@ -109,6 +194,20 @@ namespace CoreEngine
         type.scaleMin = node.value("scaleMin", type.scaleMin);
         type.scaleMax = node.value("scaleMax", type.scaleMax);
         type.seed = node.value("seed", type.seed);
+        RangeFromJson(node, "slope", type.slope);
+        RangeFromJson(node, "height", type.height);
+        RangeFromJson(node, "concavity", type.concavity);
+        type.material = node.value("material", type.material);
+        RangeFromJson(node, "materialWeight", type.materialWeight);
+        type.noise = node.value("noise", type.noise);
+        type.noiseScale = node.value("noiseScale", type.noiseScale);
+        type.noiseCoverage = node.value("noiseCoverage", type.noiseCoverage);
+        type.noiseFeather = node.value("noiseFeather", type.noiseFeather);
+        type.noiseSeed = node.value("noiseSeed", type.noiseSeed);
+        type.edgeScale = node.value("edgeScale", type.edgeScale);
+        type.alignToSlope = node.value("alignToSlope", type.alignToSlope);
+        type.tilt = node.value("tilt", type.tilt);
+        type.sink = node.value("sink", type.sink);
         return type.Clamped();
     }
 
@@ -122,7 +221,73 @@ namespace CoreEngine
         type.density = std::clamp(type.density, 0.0f, 100.0f / (type.spacing * type.spacing));
         type.scaleMin = std::clamp(type.scaleMin, 0.01f, 100.0f);
         type.scaleMax = std::clamp(type.scaleMax, type.scaleMin, 100.0f);
+        type.slope = ClampRange(type.slope);
+        type.height = ClampRange(type.height);
+        type.concavity = ClampRange(type.concavity);
+        type.material = std::clamp(type.material, 0, static_cast<int32_t>(TerrainSurfaceMaps::kMaxMaterials) - 1);
+        type.materialWeight = ClampRange(type.materialWeight);
+        type.noiseScale = std::clamp(type.noiseScale, 0.1f, 100000.0f);
+        type.noiseCoverage = std::clamp(type.noiseCoverage, 0.0f, 1.0f);
+        type.noiseFeather = std::clamp(type.noiseFeather, 0.0f, 1.0f);
+        type.edgeScale = std::clamp(type.edgeScale, 0.0f, 1.0f);
+        type.alignToSlope = std::clamp(type.alignToSlope, 0.0f, 1.0f);
+        type.tilt = std::clamp(type.tilt, 0.0f, 90.0f);
+        type.sink = std::clamp(type.sink, -100.0f, 100.0f);
         return type;
+    }
+
+    namespace ScatterDataFile
+    {
+        bool Write(const std::filesystem::path& path, const ScatterData& data)
+        {
+            DataHeader header;
+            header.version = kDataVersion;
+            header.inputHash = data.inputHash;
+            header.instanceCount = static_cast<uint32_t>(data.instances.size());
+            header.excludedCount = static_cast<uint32_t>(data.excludedSeeds.size());
+            header.manualCount = static_cast<uint32_t>(data.manual.size());
+            std::vector<uint8_t> bytes;
+            bytes.reserve(sizeof(DataHeader) + data.instances.size() * sizeof(ScatterInstance)
+                + data.excludedSeeds.size() * sizeof(uint32_t) + data.manual.size() * sizeof(ScatterInstance));
+            AppendBytes(bytes, &header, 1);
+            AppendBytes(bytes, data.instances.data(), data.instances.size());
+            AppendBytes(bytes, data.excludedSeeds.data(), data.excludedSeeds.size());
+            AppendBytes(bytes, data.manual.data(), data.manual.size());
+            std::error_code error;
+            std::filesystem::create_directories(path.parent_path(), error);
+            if (!CompressedFile::WriteCompressedData(bytes, path)) {
+                Logger::GetInstance().Warnf(LogCategory::System, "Scatter: 配置の記録を書けません: {}", path.string());
+                return false;
+            }
+            return true;
+        }
+
+        bool Read(const std::filesystem::path& path, ScatterData& data)
+        {
+            std::vector<uint8_t> bytes;
+            if (!CompressedFile::Read(path, bytes) || bytes.size() < sizeof(DataHeader)) {
+                return false;
+            }
+            DataHeader header;
+            std::memcpy(&header, bytes.data(), sizeof(DataHeader));
+            if (std::memcmp(header.magic, "CESD", 4) != 0 || header.version != kDataVersion
+                || header.instanceCount > kMaxDataCount || header.excludedCount > kMaxDataCount || header.manualCount > kMaxDataCount) {
+                Logger::GetInstance().Warnf(LogCategory::System, "Scatter: 配置の記録の形が違います: {}", path.string());
+                return false;
+            }
+            ScatterData loaded;
+            loaded.inputHash = header.inputHash;
+            size_t offset = sizeof(DataHeader);
+            if (!ReadArray(bytes, offset, header.instanceCount, loaded.instances)
+                || !ReadArray(bytes, offset, header.excludedCount, loaded.excludedSeeds)
+                || !ReadArray(bytes, offset, header.manualCount, loaded.manual)
+                || offset != bytes.size()) {
+                Logger::GetInstance().Warnf(LogCategory::System, "Scatter: 配置の記録の大きさが合いません: {}", path.string());
+                return false;
+            }
+            data = std::move(loaded);
+            return true;
+        }
     }
 
     uint32_t ScatterHash(uint32_t value)

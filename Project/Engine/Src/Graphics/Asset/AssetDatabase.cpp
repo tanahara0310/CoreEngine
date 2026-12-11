@@ -700,6 +700,12 @@ namespace CoreEngine
             return AssetType::TerrainMaterial;
         }
 
+        // 大量配置
+        if (ext == ".scatter")
+        {
+            return AssetType::Scatter;
+        }
+
         // シェーダーグラフとサブグラフ
         if (ext == ".shadergraph" || ext == ".shadersubgraph")
         {

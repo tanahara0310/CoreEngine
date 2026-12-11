@@ -25,7 +25,8 @@ namespace CoreEngine
         ShaderGraph,
         AnimatorController,
         Terrain,
-        TerrainMaterial
+        TerrainMaterial,
+        Scatter
     };
 
     // AssetType と保存に使う名前の表（Unknown は載せない）
@@ -49,6 +50,7 @@ namespace CoreEngine
             { AssetType::AnimatorController, "AnimatorController" },
             { AssetType::Terrain,         "Terrain" },
             { AssetType::TerrainMaterial, "TerrainMaterial" },
+            { AssetType::Scatter,         "Scatter" },
         };
         return kNames;
     }

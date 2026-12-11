@@ -142,6 +142,9 @@ namespace CoreEngine
         /// @brief 高さの図（無ければ nullptr）
         const TerrainHeightfield* GetHeightfield() const { return field_.get(); }
 
+        /// @brief 高さか地表を作り直して確定するたびに増える番号（筆や塗りの途中では増えない）
+        uint64_t GetRevision() const { return revision_; }
+
         /// @brief 区画のモデルの数
         size_t GetChunkCount() const { return chunks_.size(); }
 
@@ -356,6 +359,7 @@ namespace CoreEngine
         uint32_t chunkTriangleCount_ = 0;
         uint32_t chunkGeneration_ = 0;
         uint32_t serial_ = 0;
+        uint64_t revision_ = 0;
 
         Matrix4x4 prevViewProjection_{};
         Vector3 prevCameraPosition_{};

@@ -8,8 +8,14 @@
 #include "Editor/Inspector/ComponentJsonUndo.h"
 #include "Editor/Inspector/InspectorLayout.h"
 #include "Editor/Inspector/InspectorRenderer.h"
+#include "GameObject/GameObject.h"
+#include "Graphics/Asset/AssetDatabase.h"
 #include "Graphics/Asset/AssetRef.h"
 #include "Graphics/Scatter/ScatterComponent.h"
+#include "Graphics/Terrain/TerrainComponent.h"
+#include "Reflection/PropertySerializer.h"
+#include "Utility/JsonManager/JsonManager.h"
+#include "Utility/Path/ProjectPaths.h"
 
 #include <format>
 #include <string>
@@ -22,10 +28,118 @@ namespace CoreEngine::Editor::ScatterInspector
         constexpr const char* kAddTypeLabel = "種類を足す";
         constexpr const char* kAddModelLabel = "モデルを足す";
         constexpr const char* kRegenerateLabel = "置き直す";
+        constexpr const char* kCreateLabel = "資産を作る";
+        constexpr const char* kAssetFolder = "Application/Assets/Scatter";
 
         using InspectorLayout::DragFloatRow;
         using InspectorLayout::DragIntRow;
         using InspectorLayout::LabelRow;
+        using InspectorLayout::RangeRows;
+
+        std::string ToFileName(std::string name)
+        {
+            for (char& c : name) {
+                if (c == '\\' || c == '/' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') {
+                    c = '_';
+                }
+            }
+            return name.empty() ? std::string("Scatter") : name;
+        }
+
+        /// @brief パスのファイル名から拡張子を除いた部分
+        std::string FileStem(const std::string& path)
+        {
+            const size_t slash = path.find_last_of("/\\");
+            std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+            const size_t dot = name.find_last_of('.');
+            return dot == std::string::npos ? name : name.substr(0, dot);
+        }
+
+        std::string SlotName(const std::vector<std::string>& slots, int32_t index)
+        {
+            if (index < 0 || index >= static_cast<int32_t>(slots.size())) {
+                return std::format("{}. （地形に無い枠）", index + 1);
+            }
+            const std::string& path = slots[static_cast<size_t>(index)];
+            return std::format("{}. {}", index + 1, path.empty() ? std::string("（空き）") : FileStem(path));
+        }
+
+        /// @brief 今の設定で資産を作り、それを指す
+        bool CreateAsset(ScatterComponent& scatter, const InspectorRenderer::DrawContext& context)
+        {
+            const GameObject* const owner = scatter.GetOwner();
+            const std::string baseName = ToFileName(owner ? owner->GetName() : std::string());
+            std::string path = std::format("{}/{}.scatter", kAssetFolder, baseName);
+            for (int n = 2; JsonManager::GetInstance().FileExists(path); ++n) {
+                path = std::format("{}/{}_{}.scatter", kAssetFolder, baseName, n);
+            }
+            if (!scatter.CreateAsset(path)) {
+                return false;
+            }
+            const AssetInfo* const info = AssetDatabase::GetInstance().ImportAsset(ProjectPaths::Resolve(path));
+            if (!info) {
+                return false;
+            }
+            const json values = { { "asset",
+                Reflection::PropertySerializer::AssetRefToJson(Reflection::AssetRefValue{ info->guid, ToAssetPath(*info) }) } };
+            return InspectorRenderer::Assign(*scatter.GetTypeDescriptor(), scatter.GetReflectionInstance(), values, context,
+                "大量配置の資産を作って指す");
+        }
+
+        /// @brief 置く場所の規則（地形の地表の規則と同じ作り）
+        bool DrawRules(ScatterType& type, const TerrainComponent* terrain)
+        {
+            bool changed = false;
+            changed |= RangeRows("傾き", type.slope.enabled, type.slope.min, type.slope.max, type.slope.feather, 0.2f, 0.0f, 90.0f,
+                "%.1f°", "斜面の傾き [度] がこの範囲の所に置く");
+            changed |= RangeRows("高さ", type.height.enabled, type.height.min, type.height.max, type.height.feather, 0.2f, -4000.0f,
+                4000.0f, "%.1f m", "オブジェクトの位置の Y からの高さがこの範囲の所に置く");
+            changed |= RangeRows("凹み", type.concavity.enabled, type.concavity.min, type.concavity.max, type.concavity.feather,
+                0.05f, -100.0f, 100.0f, "%.2f m", "周りの平均より低い分 [m] がこの範囲の所に置く（谷・くぼみは正、尾根は負）");
+
+            ImGui::PushID("material");
+            LabelRow("材質", "重みを見る地形の材質の枠");
+            static const std::vector<std::string> kNoSlots;
+            const std::vector<std::string>& slots = terrain ? terrain->GetSettings().materials : kNoSlots;
+            if (ImGui::BeginCombo("##value", SlotName(slots, type.material).c_str())) {
+                const int32_t count = (std::max)(static_cast<int32_t>(slots.size()), type.material + 1);
+                for (int32_t i = 0; i < count; ++i) {
+                    if (ImGui::Selectable(SlotName(slots, i).c_str(), i == type.material)) {
+                        type.material = i;
+                        changed = true;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::PopID();
+            changed |= RangeRows("材質の重み", type.materialWeight.enabled, type.materialWeight.min, type.materialWeight.max,
+                type.materialWeight.feather, 0.01f, 0.0f, 1.0f, "%.2f", "その材質の重み（0〜1）がこの範囲の所に置く");
+
+            ImGui::PushID("noise");
+            LabelRow("まだら", "ノイズの模様で、ところどころだけに置く");
+            changed |= ImGui::Checkbox("##value", &type.noise);
+            ImGui::PopID();
+            if (type.noise) {
+                changed |= DragFloatRow("模様の大きさ", type.noiseScale, 0.1f, 0.5f, 10000.0f, "%.1f m");
+                changed |= DragFloatRow("残す割合", type.noiseCoverage, 0.005f, 0.0f, 1.0f, "%.3f", "模様のうち置く所の割合");
+                changed |= DragFloatRow("縁のぼかし", type.noiseFeather, 0.005f, 0.0f, 1.0f, "%.3f");
+                changed |= DragIntRow("模様の種", type.noiseSeed, 1.0f, INT32_MIN, INT32_MAX);
+            }
+            return changed;
+        }
+
+        /// @brief 置き方（大きさ・向き・沈め方）
+        bool DrawPose(ScatterType& type)
+        {
+            bool changed = false;
+            changed |= DragFloatRow("端の大きさ", type.edgeScale, 0.01f, 0.0f, 1.0f, "%.2f",
+                "規則の端（置く確からしさが低い所）での大きさの倍率。1 なら端でも小さくしない");
+            changed |= DragFloatRow("斜面に沿わせる", type.alignToSlope, 0.01f, 0.0f, 1.0f, "%.2f",
+                "0 で真上を向け、1 で地面の傾きに沿わせる");
+            changed |= DragFloatRow("ばらつく傾き", type.tilt, 0.1f, 0.0f, 90.0f, "%.1f°", "乱数で傾ける最大の角度");
+            changed |= DragFloatRow("沈める深さ", type.sink, 0.01f, -100.0f, 100.0f, "%.2f m", "根元を地面へ沈める深さ");
+            return changed;
+        }
 
         /// @brief 種類のモデルの一覧（パスの欄に Project のモデルを落とせる）
         bool DrawModels(ScatterType& type)
@@ -71,7 +185,7 @@ namespace CoreEngine::Editor::ScatterInspector
             return changed;
         }
 
-        bool DrawTypeBody(ScatterType& type)
+        bool DrawTypeBody(ScatterType& type, const TerrainComponent* terrain)
         {
             bool changed = false;
             ImGui::PushID("name");
@@ -90,12 +204,21 @@ namespace CoreEngine::Editor::ScatterInspector
                 type.seed = static_cast<uint32_t>(seed);
                 changed = true;
             }
+            if (ImGui::TreeNodeEx("置く場所", ImGuiTreeNodeFlags_DefaultOpen)) {
+                changed |= DrawRules(type, terrain);
+                ImGui::TreePop();
+            }
+            if (ImGui::TreeNodeEx("置き方", ImGuiTreeNodeFlags_DefaultOpen)) {
+                changed |= DrawPose(type);
+                ImGui::TreePop();
+            }
             return changed;
         }
 
         bool DrawTypes(ScatterComponent& scatter)
         {
             std::vector<ScatterType>& types = scatter.EditTypes();
+            const TerrainComponent* const terrain = scatter.FindTerrain();
             bool changed = false;
             int removeAt = -1;
             int moveUp = -1;
@@ -130,7 +253,7 @@ namespace CoreEngine::Editor::ScatterInspector
                     removeAt = i;
                 }
                 if (open) {
-                    changed |= DrawTypeBody(type);
+                    changed |= DrawTypeBody(type, terrain);
                     ImGui::TreePop();
                 }
                 ImGui::PopID();
@@ -180,19 +303,32 @@ namespace CoreEngine::Editor::ScatterInspector
             return false;
         }
 
-        bool changed = InspectorRenderer::DrawProperties(*type, instance, context, { "areaSize", "instanceCount" });
+        bool changed = InspectorRenderer::DrawProperties(*type, instance, context, { "asset", "areaSize", "instanceCount" });
+        if (scatter.GetAssetPath().empty()) {
+            InspectorLayout::AlignToRight(UI::Bar::ButtonWidth(kCreateLabel));
+            if (UI::Bar::Button(kCreateLabel, false, "今の設定で Assets/Scatter に .scatter と .scatterdata を作り、それを指す")) {
+                changed = CreateAsset(scatter, context) || changed;
+            }
+            InspectorLayout::Hint("資産を作るまでは、開くたびに規則で置き直す。");
+        }
+        if (scatter.IsOnTerrain()) {
+            InspectorLayout::Hint("同じオブジェクトの地形の上に置く（範囲は地形の大きさ）。");
+        }
         if (InspectorLayout::Foldout("種類", true)) {
             changed = ComponentInspectors::DrawWithJsonUndo<ScatterComponent>(scatter,
                 [](const ScatterComponent& target, json& state) { target.SaveTypesToJson(state); },
                 [](ScatterComponent& target, const json& state) { target.LoadTypesFromJson(state); },
                 [](ScatterComponent& target) { return DrawTypes(target); }) || changed;
         }
+        for (const std::string& warning : scatter.GetWarnings()) {
+            InspectorLayout::HelpBox(warning.c_str(), InspectorLayout::Message::Warning);
+        }
         if (scatter.GetMissingModelCount() > 0) {
             InspectorLayout::HelpBox(std::format("読めないモデルが {} 個ある（その分は置かない）", scatter.GetMissingModelCount()).c_str(),
                 InspectorLayout::Message::Warning);
         }
         InspectorLayout::AlignToRight(UI::Bar::ButtonWidth(kRegenerateLabel));
-        if (UI::Bar::Button(kRegenerateLabel, false, "今の設定で範囲に置き直す")) {
+        if (UI::Bar::Button(kRegenerateLabel, false, "保存した記録を使わずに、今の規則で置き直す")) {
             scatter.Regenerate();
         }
         return changed;

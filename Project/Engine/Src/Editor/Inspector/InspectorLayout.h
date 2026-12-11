@@ -136,6 +136,11 @@ namespace CoreEngine::InspectorLayout
     /// @brief ラベルと DragInt の行（範囲の外へは動かさない）
     /// @return 値を変えたら true
     bool DragIntRow(const char* label, int32_t& value, float speed, int32_t min, int32_t max, const char* tooltip = nullptr);
+
+    /// @brief 使うかのチェックと下限・上限の行に、使うときだけ「ぼかし」の行を続ける
+    /// @return 値を変えたら true
+    bool RangeRows(const char* label, bool& enabled, float& rangeMin, float& rangeMax, float& feather, float speed,
+                   float min, float max, const char* format, const char* tooltip = nullptr);
 }
 
 #endif // CORE_EDITOR

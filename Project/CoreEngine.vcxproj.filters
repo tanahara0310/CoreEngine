@@ -25,6 +25,9 @@
     <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterCVars.cpp">
       <Filter>Engine\Src\Graphics\Scatter</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterPlacement.cpp">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterRenderPipeline.cpp">
       <Filter>Engine\Src\Graphics\Scatter</Filter>
     </ClCompile>
@@ -2575,6 +2578,9 @@
       <Filter>Engine\Src\Graphics\Scatter</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterGpu.h">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterPlacement.h">
       <Filter>Engine\Src\Graphics\Scatter</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterRenderPipeline.h">

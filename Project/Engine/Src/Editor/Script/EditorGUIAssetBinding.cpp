@@ -241,7 +241,7 @@ namespace CoreEngine::Editor::ScriptBinding
                 }
                 std::vector<AssetType> types;
                 if (*assetType == AssetType::Unknown) {
-                    for (int value = static_cast<int>(AssetType::Texture); value <= static_cast<int>(AssetType::TerrainMaterial); ++value) {
+                    for (int value = static_cast<int>(AssetType::Texture); value <= static_cast<int>(AssetType::Scatter); ++value) {
                         types.push_back(static_cast<AssetType>(value));
                     }
                 } else {

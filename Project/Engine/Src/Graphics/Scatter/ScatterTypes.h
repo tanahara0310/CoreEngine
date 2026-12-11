@@ -1,10 +1,12 @@
 #pragma once
 
+#include "Graphics/Terrain/TerrainSurface.h"
 #include "Math/Matrix/Matrix4x4.h"
 #include "Math/Vector/Vector3.h"
 #include "Utility/JsonManager/JsonManager.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -57,12 +59,50 @@ namespace CoreEngine
         float scaleMax = 1.2f;            ///< 大きさの上限
         uint32_t seed = 1;                ///< 乱数の種
 
+        /// @name 置く場所の規則（地形の上で使う。地形の地表の規則と同じ範囲＋ぼかし）
+        /// @{
+        TerrainSurfaceRange slope{ false, 0.0f, 30.0f, 5.0f };         ///< 傾き [度]
+        TerrainSurfaceRange height{ false, 0.0f, 100.0f, 5.0f };       ///< 高さ [m]（オブジェクトの位置の Y から）
+        TerrainSurfaceRange concavity{ false, 0.5f, 100.0f, 0.5f };    ///< 凹み [m]（周りの平均より低い分）
+        int32_t material = 0;                                          ///< 重みを見る地表の材質の枠
+        TerrainSurfaceRange materialWeight{ false, 0.5f, 1.0f, 0.2f }; ///< その材質の重み（0〜1）
+        bool noise = false;                                            ///< まだらに置く
+        float noiseScale = 30.0f;                                      ///< まだらの大きさ [m]
+        float noiseCoverage = 0.5f;                                    ///< まだらが覆う割合
+        float noiseFeather = 0.1f;                                     ///< まだらの縁のぼかし
+        int32_t noiseSeed = 1;                                         ///< まだらの種
+        /// @}
+
+        /// @name 置き方
+        /// @{
+        float edgeScale = 1.0f;     ///< 規則の端（置く確からしさが 0 に近い所）での大きさの倍率
+        float alignToSlope = 0.0f;  ///< 地面の傾きに沿わせる割合（0 で真上、1 で地面の法線）
+        float tilt = 0.0f;          ///< 乱数で傾ける最大の角度 [度]
+        float sink = 0.0f;          ///< 地面へ沈める深さ [m]
+        /// @}
+
         json ToJson() const;
         static ScatterType FromJson(const json& node);
 
         /// @brief 欄の値を使える範囲に収めた写し
         ScatterType Clamped() const;
     };
+
+    /// @brief `.scatterdata` の中身（置いた個体と、手で消した・置いた分）
+    struct ScatterData
+    {
+        uint64_t inputHash = 0;                 ///< 置いたときの入力（種類・地面）のハッシュ
+        std::vector<ScatterInstance> instances; ///< 規則で置いた個体（区画・種類の順）
+        std::vector<uint32_t> excludedSeeds;    ///< 手で消した個体の種の番号
+        std::vector<ScatterInstance> manual;    ///< 手で置いた個体
+    };
+
+    /// @brief `.scatterdata`（zstd で圧縮した ScatterData）の読み書き
+    namespace ScatterDataFile
+    {
+        bool Write(const std::filesystem::path& path, const ScatterData& data);
+        bool Read(const std::filesystem::path& path, ScatterData& data);
+    }
 
     /// @brief 乱数の混ぜ方（GPU の ScatterHash と同じ）
     uint32_t ScatterHash(uint32_t value);

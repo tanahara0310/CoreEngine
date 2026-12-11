@@ -1190,6 +1190,8 @@ class Scatter {
 	bool get_enabled() const property;
 	void set_enabled(bool) property;
 	CoreEngine::GameObject@ get_gameObject() const property;
+	string get_asset() const property;
+	void set_asset(const string&in) property;
 	float get_areaSize() const property;
 	void set_areaSize(float) property;
 	int get_instanceCount() const property;

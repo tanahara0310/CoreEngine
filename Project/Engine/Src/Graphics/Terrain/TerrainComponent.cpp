@@ -391,6 +391,8 @@ namespace CoreEngine
 #endif
         if (pendingEdits_) {
             RebuildChunks();
+        } else {
+            ++revision_;
         }
         pendingEdits_ = false;
         surfacePending_ = false;
@@ -1059,6 +1061,7 @@ namespace CoreEngine
         }
         painting_ = false;
         if (paintRect_.valid && paintStart_.size() == surface_.paint.size() && grassCutStart_.size() == surface_.grassCut.size()) {
+            ++revision_;
             before.resolution = surface_.resolution;
             before.rect = paintRect_;
             for (uint32_t z = paintRect_.z0; z <= paintRect_.z1; ++z) {
@@ -1122,6 +1125,7 @@ namespace CoreEngine
         }
         BakeSurface(rect);
         UploadSurface(rect);
+        ++revision_;
         if (asset_.IsSet() && PlaybackStateManager::GetInstance().IsEditing()) {
             WriteAsset(asset_.GetPath());
         }
@@ -1190,6 +1194,7 @@ namespace CoreEngine
 
     void TerrainComponent::RebuildChunks(const SampleRect& rect)
     {
+        ++revision_;
         GameObject* const owner = GetOwner();
         GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
         if (!manager || !field_ || !field_->IsValid()) {

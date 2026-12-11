@@ -208,6 +208,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Scatter\ScatterInspector.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterComponent.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterPlacement.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterRenderPipeline.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterTypes.cpp" />
     <ClCompile Include="Engine\Src\Editor\Terrain\TerrainSurfaceBaker.cpp" />
@@ -1607,6 +1608,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterComponent.h" />
     <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterCVars.h" />
     <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterGpu.h" />
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterPlacement.h" />
     <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterRenderPipeline.h" />
     <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterTypes.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.h" />

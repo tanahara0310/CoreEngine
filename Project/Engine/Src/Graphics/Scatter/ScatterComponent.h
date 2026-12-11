@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameObject/Component/Core/IComponent.h"
+#include "Graphics/Asset/AssetRef.h"
 #include "Graphics/Render/GBuffer/GBufferDrawers.h"
 #include "Graphics/RHI/Resource/GpuResource.h"
 #include "Graphics/Scatter/ScatterTypes.h"
@@ -24,17 +25,23 @@ namespace CoreEngine
     class ModelResource;
     class ScatterRenderPipeline;
     class ShaderProgramCache;
+    class TerrainComponent;
+    struct ScatterGround;
 
     /// @brief 岩や木のモデルを数多く置く（1 個ずつの GameObject にしない）
     /// @details 1 個を 32 バイトの記録で持ち、G バッファの段で GPU が見える個体を選んで
     ///          モデルの頂点シェーダーが読む行列を書き、今のモデルのシェーダーで間接描画する。
-    ///          オブジェクトの位置を真ん中にした正方形の範囲に、種類ごとの間隔の格子に 1 つずつ置く
+    ///          同じオブジェクトに地形があれば地形の上に、無ければオブジェクトの位置を真ん中にした
+    ///          正方形の範囲に、種類ごとの間隔の格子に 1 つずつ、種類の規則に合う所へ置く。
+    ///          資産（.scatter）を指すと、設定は資産に、置いた記録は .scatterdata に保存する
     class ScatterComponent : public IComponent, public IGBufferDrawer {
     public:
         /// @brief 種類の数の上限
         static constexpr size_t kMaxTypes = 64;
         /// @brief 1 つの大量配置に置ける数の上限
         static constexpr size_t kMaxInstances = 4'000'000;
+        /// @brief 記録を並べる区画の一辺 [m]
+        static constexpr float kChunkSize = 32.0f;
 
         ScatterComponent();
         ~ScatterComponent() override;
@@ -43,8 +50,9 @@ namespace CoreEngine
 
         REFLECT_BEGIN(ScatterComponent, "大量配置")
             REFLECT_JSON(SaveTypesToJson, LoadTypesFromJson)
+            REFLECT_ASSET_REF(asset_, "配置の資産")
             REFLECT_PROPERTY(areaSize_, "範囲", p.range = Range(1.0f, 8192.0f, 1.0f),
-                p.tooltip = "オブジェクトの位置を真ん中にした正方形の一辺 [m]。この中に置く")
+                p.tooltip = "オブジェクトの位置を真ん中にした正方形の一辺 [m]。この中に置く（同じオブジェクトに地形があれば地形の大きさ）")
             REFLECT_READONLY_ACCESSOR("instanceCount", "置いた数", GetInstanceCountForDisplay)
         REFLECT_END()
 
@@ -70,8 +78,26 @@ namespace CoreEngine
         /// @brief 種類を変えた後に、モデルを読み直して置き直す
         void OnTypesEdited();
 
-        /// @brief 置き直す
+        /// @brief 置き直す（保存した記録を使わずに規則で置く）
         void Regenerate();
+
+        /// @brief 種類・地面・位置が変わっていたら置き直す（描く前に毎回呼ぶ）
+        void Refresh();
+
+        /// @brief 今の設定で資産（.scatter と .scatterdata）を書き、それを指す
+        bool CreateAsset(const std::string& assetPath);
+
+        /// @brief 資産のパス（.scatter。指していなければ空）
+        std::string GetAssetPath() const { return asset_.IsSet() ? asset_.GetPath() : std::string(); }
+
+        /// @brief 同じオブジェクトの地形の上に置いているか
+        bool IsOnTerrain() const { return placedTerrain_ != nullptr; }
+
+        /// @brief 置いたときの注意（上限など）
+        const std::vector<std::string>& GetWarnings() const { return warnings_; }
+
+        /// @brief 同じオブジェクトの地形（無ければ nullptr）
+        TerrainComponent* FindTerrain() const;
 
         /// @brief 置いた数
         size_t GetInstanceCount() const { return instances_.size(); }
@@ -108,8 +134,17 @@ namespace CoreEngine
         /// @brief 種類のモデルを読み直し、描く表を作り直す
         void LoadModels();
 
-        /// @brief 範囲に置き直す
-        void Generate();
+        /// @brief 地面に置く（保存した記録が今の入力と同じならそれを使う）
+        void Place(const ScatterGround& ground);
+
+        /// @brief 資産の設定と記録を読む
+        void LoadFromAsset();
+
+        /// @brief 資産（.scatter と .scatterdata）を書く
+        bool WriteAsset(const std::string& assetPath) const;
+
+        /// @brief 置いた記録（.scatterdata）を書く
+        bool WriteData(const std::string& assetPath) const;
 
         /// @brief 記録を GPU へ上げる（前のバッファは GPU が使い終えてから放す）
         void UploadInstances();
@@ -125,16 +160,32 @@ namespace CoreEngine
         void ReleaseGpu();
 
         std::vector<ScatterType> types_;
+        AssetRef<ScatterAsset> asset_;
         float areaSize_ = 100.0f;
 
         std::vector<ScatterInstance> instances_;
+        size_t generatedCount_ = 0;
+        std::vector<uint32_t> excludedSeeds_;
+        std::vector<ScatterInstance> manual_;
+        ScatterData stored_;
+        bool storedValid_ = false;
+        uint64_t inputHash_ = 0;
+        std::vector<std::string> warnings_;
         std::vector<Drawable> drawables_;
         std::vector<uint32_t> typeFirstDrawable_;
         std::vector<uint32_t> typeDrawableCount_;
         std::vector<DrawCommand> commands_;
         uint32_t bucketCount_ = 0;
         size_t missingModels_ = 0;
-        Vector3 generatedOrigin_{};
+
+        bool modelsDirty_ = true;
+        bool placementDirty_ = true;
+        bool assetDirty_ = false;
+        bool loadingAsset_ = false;
+        Vector3 placedOrigin_{};
+        float placedAreaSize_ = 0.0f;
+        const TerrainComponent* placedTerrain_ = nullptr;
+        uint64_t placedRevision_ = 0;
 
         GraphicsCore* graphics_ = nullptr;
         ModelManager* modelManager_ = nullptr;
