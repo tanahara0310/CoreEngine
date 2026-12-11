@@ -10,5 +10,7 @@ namespace CoreEngine
         extern CVar<bool> Enabled;
         extern CVar<int>  MaxVisible;
         extern CVar<float> DistanceScale;
+        extern CVar<float> RayTracingDistance;
+        extern CVar<bool> ClearGrass;
     }
 }

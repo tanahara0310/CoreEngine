@@ -44,6 +44,18 @@ namespace CoreEngine
         return (type & 0xFFFFu) | ((variant & 0xFFu) << 16);
     }
 
+    /// @brief 大量配置の個体の当たりの形
+    enum class ScatterCollision : int32_t
+    {
+        None = 0,  ///< 当たらない
+        Capsule,   ///< 幹（モデルの下の方の頂点）に合わせた立てたカプセル
+        Box,       ///< モデルの外接箱
+        Mesh,      ///< いちばん簡単な LOD の三角形（多ければ減らす）
+    };
+
+    /// @brief 当たりの形の名前（ScatterCollision の並び）
+    inline constexpr const char* kScatterCollisionNames[] = { "なし", "カプセル", "箱", "形のまま" };
+
     /// @brief 大量配置の種類 1 つ（同じ置き方で置くモデルの組）
     struct ScatterType
     {
@@ -79,6 +91,13 @@ namespace CoreEngine
         float minScreenSize = 0.3f; ///< 画面の大きさの下限（外接球の直径の、画面の高さに対する割合 [%]。0 なら消さない）
         float lod1ScreenSize = 10.0f; ///< 画面の大きさがこれ未満なら LOD1 で描く [%]（モデルに LOD があるときだけ）
         float lod2ScreenSize = 4.0f;  ///< 画面の大きさがこれ未満なら LOD2 で描く [%]
+        /// @}
+
+        /// @name 影と当たり
+        /// @{
+        bool castShadow = true;                           ///< レイトレーシングの影を落とす（カメラから r.Scatter.RT.Distance まで）
+        ScatterCollision collision = ScatterCollision::None; ///< 当たりの形
+        float clearGrassRadius = 0.0f;                    ///< 下の地形の草を刈る半径 [m]（大きさ 1 のとき。0 なら刈らない）
         /// @}
 
         /// @name 置き方

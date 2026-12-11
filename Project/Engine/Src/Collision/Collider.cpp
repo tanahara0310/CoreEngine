@@ -277,8 +277,25 @@ Vector3 Collider::GetLocalBoxSize() const
 // メッシュの形
 //================================================
 
+void Collider::SetProvidedMesh(std::shared_ptr<const Geometry::TriangleMesh> mesh)
+{
+    meshProvided_ = mesh != nullptr;
+    shape_.type = ColliderShapeType::Mesh;
+    mesh_ = std::move(mesh);
+    meshKey_ = nullptr;
+    meshLod_ = -1;
+    meshStatus_ = mesh_ ? CollisionMeshStatus::Ready : CollisionMeshStatus::None;
+    boundsValid_ = false;
+}
+
 void Collider::RefreshMesh()
 {
+    if (meshProvided_) {
+        if (shape_.type == ColliderShapeType::Mesh) {
+            return;
+        }
+        meshProvided_ = false;
+    }
     const CollisionMeshStatus previous = meshStatus_;
     const Geometry::TriangleMesh* const previousMesh = mesh_.get();
 

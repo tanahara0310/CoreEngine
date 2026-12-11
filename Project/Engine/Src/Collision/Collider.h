@@ -73,6 +73,10 @@ public:
     /// @brief メッシュの形の三角形（まだ無ければ nullptr）
     const Geometry::TriangleMesh* GetMesh() const { return mesh_.get(); }
 
+    /// @brief メッシュの形の三角形を直接持たせる（モデルから取らず、RefreshMesh でも取り直さない）
+    /// @note 形の種類を Mesh にする。nullptr を渡すと、モデルから取る形に戻す
+    void SetProvidedMesh(std::shared_ptr<const Geometry::TriangleMesh> mesh);
+
     /// @brief 箱として見たときのローカルの大きさ（箱はその大きさ・メッシュは三角形を包む箱の大きさ）
     Vector3 GetLocalBoxSize() const;
 
@@ -170,6 +174,7 @@ private:
     const void*         meshKey_ = nullptr;   ///< 三角形を取ったときの出どころ
     int                 meshLod_ = -1;        ///< 三角形を取ったときの LOD の段
     CollisionMeshStatus meshStatus_ = CollisionMeshStatus::None;
+    bool                meshProvided_ = false; ///< 三角形を SetProvidedMesh で直接持っているか
 
     mutable WorldFrame     frame_;                 ///< GetWorldFrame が出した値
     mutable Matrix4x4      frameMatrix_{};         ///< frame_ を出したときの持ち主の行列

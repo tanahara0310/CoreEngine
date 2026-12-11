@@ -1,0 +1,86 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.5,
+                    0.5,
+                    0.5
+                ],
+                "translate": [
+                    103.0,
+                    30.0,
+                    100.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "model": {
+                    "guid": "e16552a6-c74d-f458-71fe-2810a97c3777",
+                    "path": "Engine/Assets/Models/Primitives/Sphere/sphere.obj"
+                },
+                "materials": [
+                    {
+                        "color": [
+                            0.25,
+                            0.55,
+                            1.0,
+                            1.0
+                        ],
+                        "roughness": 0.5,
+                        "metallic": 0.0,
+                        "lighting": true
+                    }
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Collider",
+            "parameters": {
+                "shapes": [
+                    {
+                        "enabled": true,
+                        "layer": "Default",
+                        "offset": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "static": false,
+                        "trigger": false,
+                        "type": "Sphere",
+                        "radius": 1.0
+                    }
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Rigidbody",
+            "version": 2,
+            "parameters": {
+                "bodyType": 0,
+                "mass": 1.0,
+                "useGravity": true,
+                "linearDamping": 0.0,
+                "angularDamping": 0.05
+            }
+        }
+    ],
+    "id": "34db44f705e29472",
+    "name": "Ball_B",
+    "order": 5
+}

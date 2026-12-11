@@ -290,6 +290,9 @@ namespace CoreEngine
             type.erase("minScreenSize");
             type.erase("lod1ScreenSize");
             type.erase("lod2ScreenSize");
+            type.erase("castShadow");
+            type.erase("collision");
+            type.erase("clearGrassRadius");
             Fnv1a::MixString(hash, type.dump());
             Fnv1a::MixValue(hash, t < variantCounts.size() ? variantCounts[t] : 0u);
         }

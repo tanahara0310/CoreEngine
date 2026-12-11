@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameObject/Component/Core/IComponent.h"
+#include "GameObject/ObjectId.h"
 #include "Graphics/Asset/AssetRef.h"
 #include "Graphics/Render/GBuffer/GBufferDrawers.h"
 #include "Graphics/RHI/Resource/GpuResource.h"
@@ -15,6 +16,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -44,6 +46,8 @@ namespace CoreEngine
         static constexpr size_t kMaxInstances = 4'000'000;
         /// @brief 記録を並べる区画の一辺 [m]
         static constexpr float kChunkSize = 32.0f;
+        /// @brief 当たりを 1 つの三角形の集まりへ束ねる区画の一辺 [m]
+        static constexpr float kCollisionChunkSize = 128.0f;
         /// @brief 見えている数を分けて数える LOD の段の数
         static constexpr uint32_t kMaxLods = 3;
         /// @brief 見えている数を読む入れ物の数の上限
@@ -115,6 +119,17 @@ namespace CoreEngine
         /// @brief 読めなかったモデルの数
         size_t GetMissingModelCount() const { return missingModels_; }
 
+        /// @brief カメラから distance [m] の内にある、影を落とす種類の個体を順に渡す
+        /// @param fn void(const Model& model, const Matrix4x4& world)
+        void ForEachShadowCaster(const Vector3& cameraPosition, float distance,
+            const std::function<void(const Model&, const Matrix4x4&)>& fn) const;
+
+        /// @brief 当たりの区画の子の数
+        size_t GetCollisionChunkCount() const { return collisionChunks_.size(); }
+
+        /// @brief 当たりの三角形の数（全区画の和）
+        size_t GetCollisionTriangleCount() const { return collisionTriangleCount_; }
+
         /// @brief 種類ごとの置いた数
         const std::vector<uint32_t>& GetPlacedCounts() const { return placedByType_; }
 
@@ -136,6 +151,15 @@ namespace CoreEngine
             uint32_t firstBucket = 0;
         };
 
+        /// @brief 記録の並びの中で、同じ区画に続けて並ぶ個体の組（外接球で近さを調べる）
+        struct ChunkRange
+        {
+            Vector3 center{};
+            float radius = 0.0f;
+            uint32_t begin = 0;
+            uint32_t end = 0;
+        };
+
         /// @brief 間接描画 1 回（モデル・LOD の段・サブメッシュ）
         struct DrawCommand
         {
@@ -152,6 +176,24 @@ namespace CoreEngine
 
         /// @brief 資産の設定と記録を読む
         void LoadFromAsset();
+
+        /// @brief 記録の並びから区画の組を作り直す
+        void BuildChunkRanges();
+
+        /// @brief 当たりの区画（kCollisionChunkSize）ごとに、当たりの形を 1 つの三角形の集まりへ束ねた子を作り直す（保存しない）
+        void RebuildCollision();
+
+        /// @brief 当たりの区画の子を消す
+        void DestroyCollision();
+
+        /// @brief 当たりの区画の子を有効・無効にする
+        void SetCollisionActive(bool active);
+
+        /// @brief 同じオブジェクトの地形へ、草を生やさない円を渡す（active が false なら外す）
+        void UpdateGrassExclusions(bool active);
+
+        /// @brief 個体の描くモデル（種類のモデルが無ければ nullptr）
+        const Drawable* FindDrawable(const ScatterInstance& instance) const;
 
         /// @brief 資産（.scatter と .scatterdata）を書く
         bool WriteAsset(const std::string& assetPath) const;
@@ -198,6 +240,13 @@ namespace CoreEngine
         size_t missingModels_ = 0;
         uint64_t layoutRevision_ = 0;
         std::vector<uint32_t> placedByType_;
+        std::vector<ChunkRange> chunkRanges_;
+
+        std::vector<ObjectId> collisionChunks_;  ///< 当たりの区画の子
+        size_t collisionTriangleCount_ = 0;
+        uint64_t collisionKey_ = 0;  ///< 当たりを作ったときの記録・形・位置の値
+        uint64_t grassKey_ = 0;      ///< 草を生やさない円を渡したときの記録と半径の値
+        bool grassCleared_ = true;   ///< 草を生やさない円を渡したときの r.Scatter.ClearGrass
 
         bool modelsDirty_ = true;
         bool placementDirty_ = true;

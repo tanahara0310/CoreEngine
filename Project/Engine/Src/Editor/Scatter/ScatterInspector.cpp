@@ -224,6 +224,21 @@ namespace CoreEngine::Editor::ScatterInspector
                     "外接球の直径が画面の高さのこの割合より小さく見える個体は描かない（個体ごとにずらす）。0 なら消さない");
                 ImGui::TreePop();
             }
+            if (ImGui::TreeNodeEx("影と当たり", ImGuiTreeNodeFlags_DefaultOpen)) {
+                ImGui::PushID("castShadow");
+                LabelRow("影を落とす", "カメラから r.Scatter.RT.Distance（既定 150m）の内の個体を、レイトレーシングの影と映り込みに載せる");
+                changed |= ImGui::Checkbox("##value", &type.castShadow);
+                ImGui::PopID();
+                ImGui::PushID("collision");
+                LabelRow("当たり", "128m の区画ごとに 1 つの三角形の集まりへ束ねて当てる。カプセルは幹（下の方の太さ）に、箱はモデルの外接箱に合わせる。"
+                    "形のままはいちばん簡単な LOD を 1 個 512 枚まで減らして使う");
+                ImGui::SetNextItemWidth(-FLT_MIN);
+                changed |= InspectorLayout::EnumCombo("##value", type.collision, kScatterCollisionNames);
+                ImGui::PopID();
+                changed |= DragFloatRow("下の草を刈る半径", type.clearGrassRadius, 0.05f, 0.0f, 100.0f,
+                    type.clearGrassRadius > 0.0f ? "%.2f m" : "刈らない", "大きさ 1 のときの半径。同じオブジェクトの地形の草を、この円の中だけ生やさない");
+                ImGui::TreePop();
+            }
             return changed;
         }
 
@@ -394,6 +409,10 @@ namespace CoreEngine::Editor::ScatterInspector
         }
         if (InspectorLayout::Foldout("数", true)) {
             DrawCounts(scatter);
+            if (scatter.GetCollisionChunkCount() > 0) {
+                InspectorLayout::InfoRow("当たり", "%zu 区画・%zu 三角形", scatter.GetCollisionChunkCount(),
+                    scatter.GetCollisionTriangleCount());
+            }
         }
         if (InspectorLayout::Foldout("種類", true)) {
             changed = ComponentInspectors::DrawWithJsonUndo<ScatterComponent>(scatter,

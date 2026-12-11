@@ -22,6 +22,9 @@
     <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterComponent.cpp">
       <Filter>Engine\Src\Graphics\Scatter</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterCollisionMesh.cpp">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterCVars.cpp">
       <Filter>Engine\Src\Graphics\Scatter</Filter>
     </ClCompile>
@@ -2575,6 +2578,9 @@
       <Filter>Engine\Src\Editor\Scatter</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterComponent.h">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterCollisionMesh.h">
       <Filter>Engine\Src\Graphics\Scatter</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterCVars.h">

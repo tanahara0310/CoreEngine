@@ -3,9 +3,12 @@
 
 #include "Camera/View/ViewInfo.h"
 #include "EngineSystem/PlaybackState.h"
+#include "Collision/ColliderComponent.h"
 #include "GameObject/Component/Core/ComponentFactory.h"
 #include "GameObject/Component/Core/ComponentService.h"
+#include "GameObject/Component/Transform/TransformComponent.h"
 #include "GameObject/GameObject.h"
+#include "GameObject/GameObjectManager.h"
 #include "Graphics/Asset/AssetRef.h"
 #include "Graphics/Model/Model.h"
 #include "Graphics/Model/ModelManager.h"
@@ -23,6 +26,7 @@
 #include "Graphics/RHI/Resource/ResourceFactory.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/Scatter/ScatterCVars.h"
+#include "Graphics/Scatter/ScatterCollisionMesh.h"
 #include "Graphics/Scatter/ScatterGpu.h"
 #include "Graphics/Scatter/ScatterPlacement.h"
 #include "Graphics/Scatter/ScatterRenderPipeline.h"
@@ -32,6 +36,7 @@
 #include "Math/Frustum.h"
 #include "Reflection/PropertySerializer.h"
 #include "Utility/FrameRate/Time.h"
+#include "Utility/Hash/Fnv1a.h"
 #include "Utility/JsonManager/JsonManager.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
@@ -41,7 +46,11 @@
 #include <cmath>
 #include <cstring>
 #include <exception>
+#include <execution>
 #include <filesystem>
+#include <format>
+#include <map>
+#include <numeric>
 
 REFLECT_REGISTER(CoreEngine::ScatterComponent)
 COMPONENT_REGISTER(CoreEngine::ScatterComponent)
@@ -96,6 +105,10 @@ namespace CoreEngine
             GBufferDrawers::Add(this);
             registered_ = true;
         }
+        SetCollisionActive(true);
+        if (placed_) {
+            UpdateGrassExclusions(true);
+        }
     }
 
     void ScatterComponent::OnDisable()
@@ -104,6 +117,8 @@ namespace CoreEngine
             GBufferDrawers::Remove(this);
             registered_ = false;
         }
+        SetCollisionActive(false);
+        UpdateGrassExclusions(false);
     }
 
     void ScatterComponent::OnDestroy()
@@ -112,6 +127,10 @@ namespace CoreEngine
             GBufferDrawers::Remove(this);
             registered_ = false;
         }
+        DestroyCollision();
+        UpdateGrassExclusions(false);
+        collisionKey_ = 0;
+        grassKey_ = 0;
         ReleaseGpu();
         drawables_.clear();
         commands_.clear();
@@ -380,6 +399,255 @@ namespace CoreEngine
         placedRevision_ = revision;
         placedAreaSize_ = areaSize_;
         Place(ground);
+        BuildChunkRanges();
+
+        // 記録・当たりの形・草を刈る半径が変わったときだけ、当たりと草を作り直す
+        uint64_t instancesHash = Fnv1a::kOffsetBasis;
+        Fnv1a::MixBytes(instancesHash, instances_.data(), instances_.size() * sizeof(ScatterInstance));
+        uint64_t collisionKey = instancesHash;
+        uint64_t grassKey = instancesHash;
+        Fnv1a::MixValue(collisionKey, origin);
+        for (const ScatterType& type : types_) {
+            Fnv1a::MixValue(collisionKey, type.collision);
+            Fnv1a::MixValue(grassKey, type.clearGrassRadius);
+        }
+        for (const Drawable& drawable : drawables_) {
+            Fnv1a::MixValue(collisionKey, drawable.resource);
+        }
+        if (collisionKey != collisionKey_) {
+            collisionKey_ = collisionKey;
+            RebuildCollision();
+        }
+        if (grassKey != grassKey_) {
+            grassKey_ = grassKey;
+            UpdateGrassExclusions(IsActiveAndEnabled());
+        }
+    }
+
+    void ScatterComponent::RebuildCollision()
+    {
+        DestroyCollision();
+        GameObject* const owner = GetOwner();
+        GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
+        if (!manager) {
+            return;
+        }
+
+        // 種類の中のモデルごとの当たりの形
+        std::vector<ScatterCollisionTemplate> shapes(drawables_.size());
+        bool any = false;
+        for (size_t d = 0; d < drawables_.size(); ++d) {
+            const Drawable& drawable = drawables_[d];
+            if (drawable.type >= types_.size() || !drawable.resource || !drawable.resource->IsLoaded()) {
+                continue;
+            }
+            const ScatterCollision kind = types_[drawable.type].collision;
+            if (kind == ScatterCollision::None) {
+                continue;
+            }
+            shapes[d] = BuildScatterCollisionTemplate(drawable.resource->GetModelData(),
+                drawable.resource->GetLocalBoundingBox(), kind);
+            any |= !shapes[d].IsEmpty();
+        }
+        if (!any) {
+            return;
+        }
+
+        // 当たりのある個体を当たりの区画ごとに分ける
+        const auto startTime = std::chrono::steady_clock::now();
+        std::map<std::pair<int64_t, int64_t>, std::vector<uint32_t>> groups;
+        for (uint32_t i = 0; i < static_cast<uint32_t>(instances_.size()); ++i) {
+            const ScatterInstance& instance = instances_[i];
+            const Drawable* const drawable = FindDrawable(instance);
+            if (!drawable || shapes[static_cast<size_t>(drawable - drawables_.data())].IsEmpty()) {
+                continue;
+            }
+            groups[{ static_cast<int64_t>(std::floor(instance.position.x / kCollisionChunkSize)),
+                static_cast<int64_t>(std::floor(instance.position.z / kCollisionChunkSize)) }].push_back(i);
+        }
+        std::vector<const std::vector<uint32_t>*> members;
+        std::vector<std::pair<int64_t, int64_t>> keys;
+        for (const auto& [key, indices] : groups) {
+            keys.push_back(key);
+            members.push_back(&indices);
+        }
+
+        // 区画ごとの三角形の集まりを並列に作る（頂点は大量配置のオブジェクトの位置から測る）
+        const Vector3 origin = owner->GetWorldPosition();
+        std::vector<std::shared_ptr<const Geometry::TriangleMesh>> meshes(members.size());
+        std::vector<uint32_t> order(members.size());
+        std::iota(order.begin(), order.end(), 0u);
+        std::for_each(std::execution::par, order.begin(), order.end(), [&](uint32_t c) {
+            Geometry::TriangleMeshInput input;
+            for (const uint32_t i : *members[c]) {
+                const ScatterInstance& instance = instances_[i];
+                const Drawable* const drawable = FindDrawable(instance);
+                if (!drawable) {
+                    continue;
+                }
+                const ScatterCollisionTemplate& shape = shapes[static_cast<size_t>(drawable - drawables_.data())];
+                if (!shape.IsEmpty()) {
+                    AppendScatterCollision(input, shape, instance.BuildWorldMatrix(), origin);
+                }
+            }
+            if (!input.indices.empty()) {
+                meshes[c] = Geometry::TriangleMesh::Build(input);
+            }
+        });
+
+        TransformComponent* const parent = owner->GetComponent<TransformComponent>();
+        const bool active = IsActiveAndEnabled();
+        for (size_t c = 0; c < meshes.size(); ++c) {
+            if (!meshes[c]) {
+                continue;
+            }
+            auto object = std::make_unique<GameObject>();
+            object->SetName(std::format("ScatterCollision_{}_{}", keys[c].first, keys[c].second));
+            GameObject* const chunk = manager->AddObject(std::move(object));
+            if (!chunk) {
+                continue;
+            }
+            chunk->SetSerializeEnabled(false);
+            if (auto* transform = chunk->GetOrAddComponent<TransformComponent>()) {
+                transform->SetParent(parent);
+                transform->SetTranslate({ 0.0f, 0.0f, 0.0f });
+            }
+            chunk->GetOrAddComponent<ColliderComponent>()->AddTriangleMesh(meshes[c]);
+            chunk->DispatchComponentStart();
+            if (!active) {
+                chunk->SetActive(false);
+            }
+            collisionChunks_.push_back(chunk->GetObjectId());
+            collisionTriangleCount_ += meshes[c]->Stats().triangles;
+        }
+        const double milliseconds =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - startTime).count();
+        Logger::GetInstance().Infof(LogCategory::Graphics, "大量配置: 当たりを {} 区画・{} 三角形に束ねました（{:.1f}ms）",
+            collisionChunks_.size(), collisionTriangleCount_, milliseconds);
+    }
+
+    void ScatterComponent::DestroyCollision()
+    {
+        const GameObject* const owner = GetOwner();
+        GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
+        for (const ObjectId chunk : collisionChunks_) {
+            if (GameObject* const object = manager ? manager->FindObject(chunk) : nullptr) {
+                object->Destroy();
+            }
+        }
+        collisionChunks_.clear();
+        collisionTriangleCount_ = 0;
+    }
+
+    void ScatterComponent::SetCollisionActive(bool active)
+    {
+        const GameObject* const owner = GetOwner();
+        GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
+        if (!manager) {
+            return;
+        }
+        for (const ObjectId chunk : collisionChunks_) {
+            if (GameObject* const object = manager->FindObject(chunk)) {
+                object->SetActive(active);
+            }
+        }
+    }
+
+    void ScatterComponent::UpdateGrassExclusions(bool active)
+    {
+        TerrainComponent* const terrain = FindTerrain();
+        if (!terrain) {
+            return;
+        }
+        std::vector<TerrainComponent::GrassExclusion> circles;
+        grassCleared_ = ScatterCVars::ClearGrass.Get();
+        if (active && grassCleared_) {
+            for (const ScatterInstance& instance : instances_) {
+                const uint32_t type = instance.GetType();
+                if (type < types_.size() && types_[type].clearGrassRadius > 0.0f) {
+                    circles.push_back({ instance.position.x, instance.position.z,
+                        types_[type].clearGrassRadius * instance.scale });
+                }
+            }
+        }
+        terrain->SetGrassExclusions(this, std::move(circles));
+    }
+
+    const ScatterComponent::Drawable* ScatterComponent::FindDrawable(const ScatterInstance& instance) const
+    {
+        const uint32_t type = instance.GetType();
+        if (type >= typeDrawableCount_.size() || typeDrawableCount_[type] == 0) {
+            return nullptr;
+        }
+        const uint32_t variant = (std::min)(instance.GetVariant(), typeDrawableCount_[type] - 1);
+        const uint32_t index = typeFirstDrawable_[type] + variant;
+        return index < drawables_.size() ? &drawables_[index] : nullptr;
+    }
+
+    void ScatterComponent::BuildChunkRanges()
+    {
+        chunkRanges_.clear();
+        const auto chunkKey = [](const Vector3& position) {
+            return std::pair{ static_cast<int64_t>(std::floor(position.x / kChunkSize)),
+                static_cast<int64_t>(std::floor(position.z / kChunkSize)) };
+        };
+        const uint32_t count = static_cast<uint32_t>(instances_.size());
+        uint32_t begin = 0;
+        while (begin < count) {
+            const auto key = chunkKey(instances_[begin].position);
+            uint32_t end = begin + 1;
+            while (end < count && chunkKey(instances_[end].position) == key) {
+                ++end;
+            }
+            Vector3 lo = instances_[begin].position;
+            Vector3 hi = lo;
+            for (uint32_t i = begin; i < end; ++i) {
+                const Vector3& p = instances_[i].position;
+                lo = { (std::min)(lo.x, p.x), (std::min)(lo.y, p.y), (std::min)(lo.z, p.z) };
+                hi = { (std::max)(hi.x, p.x), (std::max)(hi.y, p.y), (std::max)(hi.z, p.z) };
+            }
+            ChunkRange range;
+            range.center = (lo + hi) * 0.5f;
+            range.begin = begin;
+            range.end = end;
+            for (uint32_t i = begin; i < end; ++i) {
+                const ScatterInstance& instance = instances_[i];
+                const Drawable* const drawable = FindDrawable(instance);
+                const float extent = drawable ? (Length(drawable->boundsCenter) + drawable->boundsRadius) * instance.scale : 0.0f;
+                range.radius = (std::max)(range.radius, Length(instance.position - range.center) + extent);
+            }
+            chunkRanges_.push_back(range);
+            begin = end;
+        }
+    }
+
+    void ScatterComponent::ForEachShadowCaster(const Vector3& cameraPosition, float distance,
+        const std::function<void(const Model&, const Matrix4x4&)>& fn) const
+    {
+        if (!ScatterCVars::Enabled.Get() || !IsActiveAndEnabled() || distance <= 0.0f) {
+            return;
+        }
+        for (const ChunkRange& range : chunkRanges_) {
+            if (Length(range.center - cameraPosition) - range.radius > distance) {
+                continue;
+            }
+            for (uint32_t i = range.begin; i < range.end; ++i) {
+                const ScatterInstance& instance = instances_[i];
+                const uint32_t type = instance.GetType();
+                if (type >= types_.size() || !types_[type].castShadow) {
+                    continue;
+                }
+                const Drawable* const drawable = FindDrawable(instance);
+                if (!drawable || !drawable->model) {
+                    continue;
+                }
+                const float extent = (Length(drawable->boundsCenter) + drawable->boundsRadius) * instance.scale;
+                if (Length(instance.position - cameraPosition) - extent > distance) {
+                    continue;
+                }
+                fn(*drawable->model, instance.BuildWorldMatrix());
+            }
+        }
     }
 
     void ScatterComponent::Place(const ScatterGround& ground)
@@ -614,6 +882,9 @@ namespace CoreEngine
             return;
         }
         Refresh();
+        if (placed_ && ScatterCVars::ClearGrass.Get() != grassCleared_) {
+            UpdateGrassExclusions(true);
+        }
         if (drawables_.empty() || commands_.empty() || instances_.empty()) {
             return;
         }

@@ -174,6 +174,9 @@ namespace CoreEngine
             { "minScreenSize", minScreenSize },
             { "lod1ScreenSize", lod1ScreenSize },
             { "lod2ScreenSize", lod2ScreenSize },
+            { "castShadow", castShadow },
+            { "collision", static_cast<int32_t>(collision) },
+            { "clearGrassRadius", clearGrassRadius },
         };
     }
 
@@ -216,6 +219,9 @@ namespace CoreEngine
         type.minScreenSize = node.value("minScreenSize", type.minScreenSize);
         type.lod1ScreenSize = node.value("lod1ScreenSize", type.lod1ScreenSize);
         type.lod2ScreenSize = node.value("lod2ScreenSize", type.lod2ScreenSize);
+        type.castShadow = node.value("castShadow", type.castShadow);
+        type.collision = static_cast<ScatterCollision>(node.value("collision", static_cast<int32_t>(type.collision)));
+        type.clearGrassRadius = node.value("clearGrassRadius", type.clearGrassRadius);
         return type.Clamped();
     }
 
@@ -245,6 +251,9 @@ namespace CoreEngine
         type.minScreenSize = std::clamp(type.minScreenSize, 0.0f, 100.0f);
         type.lod1ScreenSize = std::clamp(type.lod1ScreenSize, 0.0f, 100.0f);
         type.lod2ScreenSize = std::clamp(type.lod2ScreenSize, 0.0f, type.lod1ScreenSize);
+        type.collision = static_cast<ScatterCollision>(std::clamp(static_cast<int32_t>(type.collision),
+            static_cast<int32_t>(ScatterCollision::None), static_cast<int32_t>(ScatterCollision::Mesh)));
+        type.clearGrassRadius = std::clamp(type.clearGrassRadius, 0.0f, 100.0f);
         return type;
     }
 

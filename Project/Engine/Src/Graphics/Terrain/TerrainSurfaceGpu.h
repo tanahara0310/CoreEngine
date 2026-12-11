@@ -78,10 +78,12 @@ namespace CoreEngine
         void SetMaterial(GraphicsCore& graphics, size_t index, const TerrainMaterial& material);
 
         /// @brief 地表の図の矩形を GPU へ写す（大きさが変わったら全部）
-        void UploadMaps(GraphicsCore& graphics, const TerrainSurfaceMaps& maps, uint32_t x0, uint32_t z0, uint32_t x1, uint32_t z1);
+        /// @param control 制御の値を差し替える並び（maps.control と同じ大きさ。nullptr なら maps.control）
+        void UploadMaps(GraphicsCore& graphics, const TerrainSurfaceMaps& maps, uint32_t x0, uint32_t z0, uint32_t x1, uint32_t z1,
+            const uint32_t* control = nullptr);
 
         /// @brief 地表の図の全部を GPU へ写す
-        void UploadMaps(GraphicsCore& graphics, const TerrainSurfaceMaps& maps);
+        void UploadMaps(GraphicsCore& graphics, const TerrainSurfaceMaps& maps, const uint32_t* control = nullptr);
 
         /// @brief 制御の図と色の図を放す
         void Release();
