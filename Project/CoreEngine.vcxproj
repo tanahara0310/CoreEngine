@@ -202,6 +202,21 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
   <ItemGroup>
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorLayerPanel.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorPreview.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainErosion.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainInspector.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Terrain\TerrainSurfaceBaker.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainComponent.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainGrassPipeline.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainLayer.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainSurface.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainSurfaceGpu.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Texture\Runtime\CpuWritableTexture2D.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\AnimationBinding.cpp" />
     <ClCompile Include="Engine\Src\Animation\BlendTree.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorLiveView.cpp" />
@@ -509,6 +524,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\ToneMapping\ToneMapping.cpp" />
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\Vignette\Vignette.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Primitive\CubeMeshGenerator.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Primitive\NestedGridMesh.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Primitive\PlaneMeshGenerator.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Primitive\SphereMeshGenerator.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Primitive\PrimitiveMeshUtil.cpp" />
@@ -1578,6 +1594,23 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
   <ItemGroup>
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorLayerPanel.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorPreview.h" />
+    <ClInclude Include="Engine\Src\Editor\Inspector\ComponentJsonUndo.h" />
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainErosion.h" />
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.h" />
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainInspector.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainComponent.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainCVars.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainGrassPipeline.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainHeightfield.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainLayer.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainSurface.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainSurfaceGpu.h" />
+    <ClInclude Include="Engine\Src\Graphics\Texture\Runtime\CpuWritableTexture2D.h" />
+    <ClInclude Include="Engine\Src\Editor\Terrain\TerrainSurfaceBaker.h" />
+    <ClInclude Include="Engine\Src\Math\ColorSpace.h" />
+    <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainRenderPipeline.h" />
     <ClInclude Include="Engine\Src\Script\Binding\AnimationBinding.h" />
     <ClInclude Include="Engine\Src\Animation\AnimationEvent.h" />
     <ClInclude Include="Engine\Src\Animation\BlendTree.h" />
@@ -1843,6 +1876,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Primitive\CubeMeshGenerator.h" />
     <ClInclude Include="Engine\Src\Graphics\Primitive\CylinderMeshGenerator.h" />
     <ClInclude Include="Engine\Src\Graphics\Primitive\IPrimitiveMeshGenerator.h" />
+    <ClInclude Include="Engine\Src\Graphics\Primitive\NestedGridMesh.h" />
     <ClInclude Include="Engine\Src\Graphics\Primitive\PlaneMeshGenerator.h" />
     <ClInclude Include="Engine\Src\Graphics\Primitive\RingMeshGenerator.h" />
     <ClInclude Include="Engine\Src\Graphics\Primitive\SphereMeshGenerator.h" />

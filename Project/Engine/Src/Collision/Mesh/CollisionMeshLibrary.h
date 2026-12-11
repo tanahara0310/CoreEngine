@@ -63,6 +63,9 @@ namespace CoreEngine
         /// @brief 出どころと LOD の段の三角形の集まりを、もう控えているか
         static bool Contains(const void* key, int lod);
 
+        /// @brief 出どころの控えを全部の段で捨てる（出どころの資源を放す前に呼ぶ）
+        static void Forget(const void* key);
+
         /// @brief 控えを全部捨てる
         static void Clear();
 

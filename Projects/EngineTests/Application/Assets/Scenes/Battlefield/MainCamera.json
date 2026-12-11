@@ -1,0 +1,61 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.08,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.8,
+                    64.0,
+                    4.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Camera",
+            "parameters": {
+                "background": 0,
+                "backgroundColor": [
+                    0.02,
+                    0.02,
+                    0.025,
+                    1.0
+                ],
+                "farClip": 3000.0,
+                "fov": 55.0,
+                "isMainCamera": true,
+                "nearClip": 0.1,
+                "orthographicSize": 5.0,
+                "projection": 0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "GrassCameraProbe",
+            "parameters": {
+                "eyeHeight": 1.7,
+                "followGround": true,
+                "moveRange": 30.0,
+                "moveSpeed": 0.0,
+                "turnRange": 0.6,
+                "turnSpeed": 0.0
+            }
+        }
+    ],
+    "id": "23b8e175f6575caf",
+    "name": "MainCamera",
+    "order": 0
+}

@@ -145,8 +145,14 @@ namespace CoreEngine
         if (!Read(source, raw)) {
             return false;
         }
-        std::vector<uint8_t> packed(ZSTD_compressBound(raw.size()));
-        const size_t written = ZSTD_compressCCtx(CompressContext(), packed.data(), packed.size(), raw.data(), raw.size(),
+        return WriteCompressedData(raw, destination, level);
+    }
+
+    bool CompressedFile::WriteCompressedData(const std::vector<uint8_t>& data, const std::filesystem::path& destination,
+        int level)
+    {
+        std::vector<uint8_t> packed(ZSTD_compressBound(data.size()));
+        const size_t written = ZSTD_compressCCtx(CompressContext(), packed.data(), packed.size(), data.data(), data.size(),
             level);
         if (ZSTD_isError(written)) {
             return false;

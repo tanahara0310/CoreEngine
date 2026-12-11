@@ -50,6 +50,8 @@ REFLECT_DEFINE_BEGIN(CoreEngine::MeshRendererComponent, "メッシュ描画")
     REFLECT_ACCESSOR("boundsPadding", "境界の余白", GetBoundsPadding, SetBoundsPadding,
         p.range = Range(0.0f, 1000.0f, 0.01f),
         p.tooltip = "画面の外かを決める箱を各向きへ広げる量（m）。マテリアルで頂点を大きく動かして画面の端で消えるときに増やす")
+    REFLECT_ACCESSOR("drawOnScreen", "画面に描く", GetDrawOnScreen, SetDrawOnScreen,
+        p.tooltip = "オフにすると画面には描かず、影・水面の反射と屈折・メッシュの当たり判定にだけ使う")
     REFLECT_ACCESSOR("rayTracing", "レイトレーシング", IsRayTracingEnabled, SetRayTracingEnabled,
         p.tooltip = "オフにすると、影・水面の反射と屈折・海底の高さのどれにも出ない")
     REFLECT_ENUM_ACCESSOR("castShadows", "影を落とす", GetCastShadows, SetCastShadows, ::CoreEngine::kRTCastShadowNames,

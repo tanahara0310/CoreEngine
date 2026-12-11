@@ -77,18 +77,19 @@ namespace CoreEngine
     }
 
     const ShaderProgram* ShaderProgramCache::GetOrCreateGraphics(
-        const std::wstring& vsPath, const std::wstring& psPath, const std::string& debugName)
+        const std::wstring& vsPath, const std::wstring& psPath, const std::string& debugName,
+        const wchar_t* vsProfile, const wchar_t* psProfile)
     {
         assert(initialized_ && "ShaderProgramCache::Initialize() を先に呼ぶこと");
 
-        const std::wstring key = MakeKey(vsPath, psPath);
+        const std::wstring key = MakeKey(MakeKey(vsPath, psPath), MakeKey(vsProfile, psProfile));
         if (auto it = programs_.find(key); it != programs_.end()) {
             ++hitCount_;
             return it->second.get();
         }
 
-        IDxcBlob* vs = GetOrCompile(vsPath, L"vs_6_0");
-        IDxcBlob* ps = GetOrCompile(psPath, L"ps_6_0");
+        IDxcBlob* vs = GetOrCompile(vsPath, vsProfile);
+        IDxcBlob* ps = GetOrCompile(psPath, psProfile);
         if (!vs || !ps) {
             Logger::GetInstance().Logf(LogLevel::Error, LogCategory::Shader,
                 "シェーダーのコンパイルに失敗しました: name={} (vs={}, ps={})",
@@ -101,6 +102,42 @@ namespace CoreEngine
         program->ps_ = ps;
         program->debugName_ = debugName;
         program->reflection_ = reflectionBuilder_.BuildFromShaders(vs, ps, debugName);
+
+        const ShaderProgram* result = program.get();
+        programs_.emplace(key, std::move(program));
+        return result;
+    }
+
+    const ShaderProgram* ShaderProgramCache::GetOrCreateMesh(
+        const std::wstring& asPath, const std::wstring& msPath, const std::wstring& psPath,
+        const std::string& debugName,
+        const wchar_t* asProfile, const wchar_t* msProfile, const wchar_t* psProfile)
+    {
+        assert(initialized_ && "ShaderProgramCache::Initialize() を先に呼ぶこと");
+
+        const std::wstring key = MakeKey(MakeKey(MakeKey(asPath, msPath), psPath),
+            MakeKey(MakeKey(asProfile, msProfile), psProfile));
+        if (auto it = programs_.find(key); it != programs_.end()) {
+            ++hitCount_;
+            return it->second.get();
+        }
+
+        IDxcBlob* as = asPath.empty() ? nullptr : GetOrCompile(asPath, asProfile);
+        IDxcBlob* ms = GetOrCompile(msPath, msProfile);
+        IDxcBlob* ps = GetOrCompile(psPath, psProfile);
+        if ((!asPath.empty() && !as) || !ms || !ps) {
+            Logger::GetInstance().Logf(LogLevel::Error, LogCategory::Shader,
+                "メッシュシェーダのコンパイルに失敗しました: name={} (as={}, ms={}, ps={})",
+                debugName, static_cast<const void*>(as), static_cast<const void*>(ms), static_cast<const void*>(ps));
+            return nullptr;
+        }
+
+        auto program = std::make_unique<ShaderProgram>();
+        program->as_ = as;
+        program->ms_ = ms;
+        program->ps_ = ps;
+        program->debugName_ = debugName;
+        program->reflection_ = reflectionBuilder_.BuildFromMeshShaders(as, ms, ps, debugName);
 
         const ShaderProgram* result = program.get();
         programs_.emplace(key, std::move(program));

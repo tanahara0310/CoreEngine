@@ -1,0 +1,52 @@
+{
+    "albedo": "Application/Assets/Terrain/Surface/Grass004_1K-JPG_Color.jpg",
+    "color": [
+        0.95,
+        0.92,
+        0.78
+    ],
+    "grass": {
+        "density": 0.8,
+        "heightMin": 0.7,
+        "heightMax": 1.2,
+        "width": 0.011,
+        "bend": 0.55,
+        "clumpSize": 1.2,
+        "windStrength": 1.2,
+        "groundBlend": 0.3,
+        "baseColor": [
+            0.2,
+            0.27,
+            0.1
+        ],
+        "tipColor": [
+            0.58,
+            0.6,
+            0.32
+        ],
+        "colorVariation": 0.15,
+        "roughness": 0.7,
+        "translucency": 0.5,
+        "tilt": 0.3,
+        "tiltVariation": 0.25,
+        "clumpHeight": 0.3,
+        "clumpPull": 0.5,
+        "clumpAlign": 0.3,
+        "clumpSpread": 0.9,
+        "plumeRatio": 0.1,
+        "plumeColor": [
+            0.86,
+            0.8,
+            0.66
+        ]
+    },
+    "height": "Application/Assets/Terrain/Surface/Grass004_1K-JPG_Displacement.jpg",
+    "heightBlend": 0.7,
+    "normal": "Application/Assets/Terrain/Surface/Grass004_1K-JPG_NormalDX.jpg",
+    "normalStrength": 1.0,
+    "occlusion": "Application/Assets/Terrain/Surface/Grass004_1K-JPG_AmbientOcclusion.jpg",
+    "roughness": 0.9,
+    "roughnessMap": "",
+    "tileSize": 3.0,
+    "version": 1
+}

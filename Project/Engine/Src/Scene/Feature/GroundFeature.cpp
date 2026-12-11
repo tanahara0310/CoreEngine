@@ -136,6 +136,15 @@ namespace CoreEngine
 #endif
     }
 
+    void GroundFeature::SetSuppressed(bool suppressed)
+    {
+        suppressed_ = suppressed;
+        // 参照は Update が削除の印を見て手放す
+        if (suppressed_ && ground_ && !ground_->IsMarkedForDestroy()) {
+            ground_->Destroy();
+        }
+    }
+
     void GroundFeature::PostSceneInitialize(SceneContext& ctx)
     {
         // 抑止されているシーンでは床オブジェクト自体を作らない

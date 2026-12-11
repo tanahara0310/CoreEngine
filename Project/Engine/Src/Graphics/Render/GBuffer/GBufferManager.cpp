@@ -83,17 +83,28 @@ namespace CoreEngine
         ID3D12GraphicsCommandList* cmdList,
         SceneDepth* sceneDepth)
     {
-        // 全 RT を一括で OMSetRenderTargets する。深度は共有 DSV を使う
+        // 全ターゲットをクリアしてから、共有の深度と一緒に描画先として束ねる
+        assert(cmdList);
+        ValidateState();
+        for (uint32_t i = 0; i < kTargetCount; ++i) {
+            cmdList->ClearRenderTargetView(targets_[i].rtvHandle.cpuHandle, kGBufferClearColors[i].data(), 0, nullptr);
+        }
+
+        BindGeometryTargets(cmdList, sceneDepth);
+    }
+
+    void GBufferManager::BindGeometryTargets(
+        ID3D12GraphicsCommandList* cmdList,
+        SceneDepth* sceneDepth)
+    {
         assert(cmdList);
         assert(sceneDepth);
         ValidateState();
 
+        // 全 RT を一括で OMSetRenderTargets する。深度は共有 DSV を使う
         std::array<D3D12_CPU_DESCRIPTOR_HANDLE, kTargetCount> rtvHandles{};
-
         for (uint32_t i = 0; i < kTargetCount; ++i) {
-            auto& target = targets_[i];
-            rtvHandles[i] = target.rtvHandle.cpuHandle;
-            cmdList->ClearRenderTargetView(target.rtvHandle.cpuHandle, kGBufferClearColors[i].data(), 0, nullptr);
+            rtvHandles[i] = targets_[i].rtvHandle.cpuHandle;
         }
 
         const D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = sceneDepth->GetDSVHandle();

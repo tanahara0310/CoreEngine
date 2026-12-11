@@ -3,6 +3,7 @@
 #include <d3d12.h>
 #include <dxcapi.h>
 #include <array>
+#include <functional>
 #include <iterator>
 #include <vector>
 #include <string>
@@ -160,6 +161,18 @@ public:
         IDxcBlob* ps,
         ID3D12RootSignature* rootSignature);
 
+    /// @brief メッシュシェーダの PSO を構築（入力レイアウトは使わない）
+    /// @param as 増幅シェーダー（無ければ nullptr）
+    /// @param modes 生成するブレンドモード（空なら kBlendModeNone のみ）
+    /// @note GPU がメッシュシェーダを使えないと失敗する（先に GraphicsCore::CanUseMeshShaders で確かめる）
+    bool BuildMesh(
+        ID3D12Device* device,
+        IDxcBlob* as,
+        IDxcBlob* ms,
+        IDxcBlob* ps,
+        ID3D12RootSignature* rootSignature,
+        const std::vector<BlendMode>& modes = {});
+
 private:
 friend class PipelineStateManager;
 
@@ -185,12 +198,19 @@ bool depthWriteWhenBlending_;
     /// @brief ブレンド設定を作成
     D3D12_BLEND_DESC CreateBlendDesc(BlendMode mode) const;
 
-    /// @brief パイプラインステート記述子を作成
+    /// @brief パイプラインステート記述子を作成（vs が nullptr なら VS は空）
     D3D12_GRAPHICS_PIPELINE_STATE_DESC CreatePipelineStateDesc(
         IDxcBlob* vs,
         IDxcBlob* ps,
         ID3D12RootSignature* rootSignature,
         BlendMode mode) const;
+
+    /// @brief モードごとに PSO を作り、全部できてからマネージャへ登録する
+    /// @param create モードの PSO を作る
+    bool BuildEachMode(
+        ID3D12Device* device,
+        const std::vector<BlendMode>& modes,
+        const std::function<HRESULT(BlendMode, ComPtr<ID3D12PipelineState>&)>& create);
 };
 
 /// @brief psoの管理クラス

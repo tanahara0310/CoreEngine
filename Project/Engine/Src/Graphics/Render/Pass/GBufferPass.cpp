@@ -5,6 +5,7 @@
 
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/Render/RenderTarget/SceneDepth.h"
+#include "Graphics/Render/GBuffer/GBufferDrawers.h"
 #include "Graphics/Render/GBuffer/GBufferManager.h"
 #include "Graphics/Render/RenderManager.h"
 #include "Graphics/Render/RenderGraph.h"
@@ -43,6 +44,12 @@ namespace CoreEngine
         // 不透明オブジェクトを GBuffer へ描画する。
         // ビュー種別は DrawViewInfo として各オブジェクト（Model）まで明示的に流れる。
         context.renderManager->DrawGBufferPass(cmdList, context.viewSettings.viewType, context.gpuProfiler);
+
+        // モデル以外の描き手（地形など）が深度と 4 枚へ書き足す
+        if (GBufferDrawers::HasAny()) {
+            gBufferManager->BindGeometryTargets(cmdList, context.sceneDepth);
+            GBufferDrawers::DrawAll(context);
+        }
 
         // GBuffer 各 MRT と SceneDepth は RegisterFrameResources で同一の実体が
         // 登録済みのため、実行中の Blackboard 再登録は行わない（パス分離契約 3）。

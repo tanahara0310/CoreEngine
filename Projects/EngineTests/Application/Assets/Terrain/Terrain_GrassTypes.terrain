@@ -1,0 +1,225 @@
+{
+    "concavityRadius": 8.0,
+    "heightRange": 131.07,
+    "layers": [
+        {
+            "blend": "add",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "enabled": true,
+            "feather": 32.0,
+            "name": "遠くの丘",
+            "noise": {
+                "amplitude": 5.0,
+                "baseHeight": 0.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 4,
+                "scale": 70.0,
+                "seed": 4242,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "whole",
+            "size": [
+                256.0,
+                256.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "replace",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "enabled": true,
+            "feather": 40.0,
+            "name": "真ん中を平らに",
+            "noise": {
+                "amplitude": 0.0,
+                "baseHeight": 0.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 5,
+                "scale": 100.0,
+                "seed": 1337,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "circle",
+            "size": [
+                140.0,
+                140.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "add",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "enabled": true,
+            "feather": 32.0,
+            "name": "細かい起伏",
+            "noise": {
+                "amplitude": 0.06,
+                "baseHeight": 0.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 2,
+                "scale": 8.0,
+                "seed": 77,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "whole",
+            "size": [
+                256.0,
+                256.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "add",
+            "center": [
+                0.0,
+                14.0
+            ],
+            "enabled": true,
+            "feather": 2.5,
+            "name": "枯れ草の区画",
+            "noise": {
+                "amplitude": 0.0,
+                "baseHeight": 0.5,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 5,
+                "scale": 100.0,
+                "seed": 1337,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "rect",
+            "size": [
+                10.0,
+                18.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "add",
+            "center": [
+                11.0,
+                14.0
+            ],
+            "enabled": true,
+            "feather": 2.5,
+            "name": "ススキの区画",
+            "noise": {
+                "amplitude": 0.0,
+                "baseHeight": 1.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 5,
+                "scale": 100.0,
+                "seed": 1337,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "rect",
+            "size": [
+                10.0,
+                18.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        }
+    ],
+    "materials": [
+        "Application/Assets/Terrain/Surface/GrassLawn.terrainmat",
+        "Application/Assets/Terrain/Surface/GrassDry.terrainmat",
+        "Application/Assets/Terrain/Surface/GrassSusuki.terrainmat"
+    ],
+    "minHeight": -20.0,
+    "resolutionIndex": 4,
+    "spacing": 1.0,
+    "surfaceRules": [
+        {
+            "concavity": {
+                "enabled": false,
+                "feather": 0.6,
+                "max": 100.0,
+                "min": 0.6
+            },
+            "enabled": true,
+            "height": {
+                "enabled": true,
+                "feather": 0.08,
+                "min": 0.3,
+                "max": 0.7
+            },
+            "material": 1,
+            "name": "枯れ草（高さ 0.3〜0.7m）",
+            "noise": false,
+            "noiseCoverage": 0.3,
+            "noiseFeather": 0.3,
+            "noiseScale": 12.0,
+            "noiseSeed": 3,
+            "slope": {
+                "enabled": true,
+                "feather": 3.0,
+                "min": 0.0,
+                "max": 8.0
+            },
+            "strength": 1.0
+        },
+        {
+            "concavity": {
+                "enabled": false,
+                "feather": 0.6,
+                "max": 100.0,
+                "min": 0.6
+            },
+            "enabled": true,
+            "height": {
+                "enabled": true,
+                "feather": 0.08,
+                "min": 0.8,
+                "max": 1.5
+            },
+            "material": 2,
+            "name": "ススキ（高さ 0.8〜1.5m）",
+            "noise": false,
+            "noiseCoverage": 0.3,
+            "noiseFeather": 0.3,
+            "noiseScale": 12.0,
+            "noiseSeed": 3,
+            "slope": {
+                "enabled": true,
+                "feather": 3.0,
+                "min": 0.0,
+                "max": 8.0
+            },
+            "strength": 1.0
+        }
+    ],
+    "version": 1
+}

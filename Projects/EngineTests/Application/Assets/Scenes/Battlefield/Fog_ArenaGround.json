@@ -1,0 +1,58 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    60.8,
+                    20.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "FogVolume",
+            "parameters": {
+                "albedo": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "density": 0.007,
+                "edgeFade": 0.6,
+                "emissiveColor": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "emissiveIntensity": 0.0,
+                "noiseStrength": 1.0,
+                "shape": 0,
+                "size": [
+                    140.0,
+                    3.0,
+                    140.0
+                ]
+            }
+        }
+    ],
+    "id": "7f5feb005c92583c",
+    "name": "Fog_ArenaGround",
+    "order": 20
+}

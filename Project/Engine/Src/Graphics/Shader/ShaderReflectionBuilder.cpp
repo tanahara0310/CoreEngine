@@ -40,6 +40,37 @@ namespace CoreEngine
         return reflectionData;
     }
 
+    std::unique_ptr<ShaderReflectionData> ShaderReflectionBuilder::BuildFromMeshShaders(
+        IDxcBlob* amplificationShaderBlob,
+        IDxcBlob* meshShaderBlob,
+        IDxcBlob* pixelShaderBlob,
+        const std::string& shaderName) {
+
+        auto reflectionData = std::make_unique<ShaderReflectionData>();
+        reflectionData->SetShaderName(shaderName);
+
+        // 段ごとに見て合わせる（同じ資源を複数の段が使えば可視性は ALL になる）
+        const std::pair<IDxcBlob*, D3D12_SHADER_VISIBILITY> stages[] = {
+            { amplificationShaderBlob, D3D12_SHADER_VISIBILITY_AMPLIFICATION },
+            { meshShaderBlob, D3D12_SHADER_VISIBILITY_MESH },
+            { pixelShaderBlob, D3D12_SHADER_VISIBILITY_PIXEL },
+        };
+        for (const auto& [blob, visibility] : stages) {
+            if (!blob) {
+                continue;
+            }
+            ShaderReflectionData stageData;
+            ReflectShader(blob, visibility, stageData);
+            reflectionData->Merge(stageData);
+        }
+
+#ifdef _DEBUG
+        Logger::GetInstance().Logf(LogLevel::INFO, LogCategory::Shader, "{}", reflectionData->ToString());
+#endif
+
+        return reflectionData;
+    }
+
     std::unique_ptr<ShaderReflectionData> ShaderReflectionBuilder::BuildFromShader(
         IDxcBlob* shaderBlob,
         D3D12_SHADER_VISIBILITY visibility,

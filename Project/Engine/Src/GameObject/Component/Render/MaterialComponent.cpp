@@ -40,6 +40,7 @@ namespace CoreEngine
             pendingVertexAnimStrength_.reset();
         }
         if (pendingVertexAnimSpeed_) { SetVertexAnimSpeed(*pendingVertexAnimSpeed_); pendingVertexAnimSpeed_.reset(); }
+        if (pendingTranslucency_) { SetTranslucency(*pendingTranslucency_); pendingTranslucency_.reset(); }
     }
 
     bool MaterialComponent::ForEachMaterial(const std::function<void(MaterialInstance*)>& fn) const
@@ -187,6 +188,13 @@ namespace CoreEngine
         }
     }
 
+    void MaterialComponent::SetTranslucency(float value)
+    {
+        if (!ForEachMaterial([value](MaterialInstance* mat) { mat->SetTranslucency(value); })) {
+            pendingTranslucency_ = value;
+        }
+    }
+
     // ===== 取得 =====
     // 実体（MaterialInstance）が出来るのはメッシュを読み終えた後なので、
     // それまでは Start で流し込む控えを返す。どちらも無ければエンジン既定値
@@ -263,5 +271,11 @@ namespace CoreEngine
     {
         if (const MaterialInstance* mat = GetMaterial()) { return mat->GetVertexAnimSpeed(); }
         return pendingVertexAnimSpeed_.value_or(1.0f);
+    }
+
+    float MaterialComponent::GetTranslucency() const
+    {
+        if (const MaterialInstance* mat = GetMaterial()) { return mat->GetTranslucency(); }
+        return pendingTranslucency_.value_or(0.0f);
     }
 }

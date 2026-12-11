@@ -101,6 +101,24 @@
       "usage": "メッシュの最適化と LOD"
     },
     {
+      "name": "FastNoiseLite",
+      "version": "1.1.1",
+      "source": "https://github.com/Auburn/FastNoiseLite",
+      "license": "MIT",
+      "licenseFiles": [ "FastNoiseLite/LICENSE" ],
+      "inGame": false,
+      "usage": "地形の高さの図を作るノイズ（エディタだけ）"
+    },
+    {
+      "name": "hextile-demo（hextiling.h）",
+      "version": "コミット 43c3ed7（2022-08-25）",
+      "source": "https://github.com/mmikk/hextile-demo",
+      "license": "MIT",
+      "licenseFiles": [ "ThirdPartyLicenses/hextile-demo/LICENSE" ],
+      "inGame": true,
+      "usage": "地形の地表の画像を六角形のタイルで回して読む（Engine/Assets/Shaders/Include/ThirdParty/hextiling.h と、それが読む surfgrad_framework.h）"
+    },
+    {
       "name": "msdfgen",
       "version": "不明（CoreEngine が使う分だけに削った版。msdfgen/USAGE_IN_COREENGINE.md を参照）",
       "source": "https://github.com/Chlumsky/msdfgen",

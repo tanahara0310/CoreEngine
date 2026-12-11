@@ -71,6 +71,11 @@ namespace CoreEngine
         void SetVertexAnimSpeed(float speed) { materialData_.vertexAnimSpeed = speed; Upload(); }
         float GetVertexAnimSpeed() const     { return materialData_.vertexAnimSpeed; }
 
+        // ===== 透け（Shaders/Include/Lighting/Translucency.hlsli） =====
+        /// @brief 透け（0〜1。裏から当たる光が抜けて見える。G バッファへ書く材質だけで効き、金属度より先に使う）
+        void SetTranslucency(float value) { materialData_.translucency = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value); Upload(); }
+        float GetTranslucency() const     { return materialData_.translucency; }
+
         // ===== Serialization =====
         /// @brief マテリアルパラメータを JSON に書き出す
         nlohmann::json ToJson() const;

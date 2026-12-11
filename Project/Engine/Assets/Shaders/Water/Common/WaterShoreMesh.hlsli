@@ -11,6 +11,7 @@
 #define WATER_SHORE_MESH_INCLUDED
 
 #include "WaterMeshLodValues.hlsli"
+#include "../../Include/Common/NestedGrid.hlsli"
 
 // 段の番号: 0 = 岸の格子、k = 輪 k（1..kWaterMeshRingMaxCount）、kWaterMeshLevelCoarse = 粗い格子
 static const uint kWaterMeshRingMaxCount = WATER_MESH_RING_MAX_COUNT;
@@ -37,7 +38,7 @@ uint GetShoreMeshVertexLevel(float4 animData)
 /// @brief 段 level（0 = 岸の格子、k = 輪 k）の 1 マスと一辺の長さの、岸の格子に対する倍率（2^level）
 float GetWaterMeshLevelScale(uint level)
 {
-    return (float)(1u << level);
+    return GetNestedGridLevelScale(level);
 }
 
 /// @brief 輪 ring（1..4）の範囲の XZ の最小の角
@@ -73,8 +74,8 @@ static const uint kWaterMeshRingHoleWriteMargin = 4u;
 /// @brief 輪の頂点 (i, j) が、抜いたマスの端から kWaterMeshRingHoleWriteMargin より奥にあるか
 bool IsWaterMeshRingUnusedVertex(uint2 vertexIndex)
 {
-    return all(vertexIndex > kWaterMeshRingHoleBeginCell + kWaterMeshRingHoleWriteMargin)
-        && all(vertexIndex + kWaterMeshRingHoleWriteMargin < kWaterMeshRingHoleEndCell);
+    return IsNestedGridHoleVertex(
+        vertexIndex, kWaterMeshRingHoleBeginCell, kWaterMeshRingHoleEndCell, kWaterMeshRingHoleWriteMargin);
 }
 
 /// @brief 段 level の画素のうち、内側の段が描くので描かない段の番号（level が岸の格子なら描かない段は無い）
@@ -95,8 +96,7 @@ uint GetWaterMeshInnerLevel(uint level, uint ringCount)
 /// @param size     範囲の一辺の長さ [m]
 bool IsInsideShoreMesh(float2 baseXZ, float2 originXZ, float size)
 {
-    const float2 local = baseXZ - originXZ;
-    return all(local >= 0.0f) && all(local <= size);
+    return IsInsideNestedGridWindow(baseXZ, originXZ, size);
 }
 
 /// @brief 岸の格子の頂点の変位前の位置を、水面メッシュの範囲の中へ寄せる
@@ -105,50 +105,24 @@ bool IsInsideShoreMesh(float2 baseXZ, float2 originXZ, float size)
 /// @param surfaceMaxXZ 水面メッシュの XZ の最大の角 [m]
 float2 ClampShoreMeshVertexToSurface(float2 baseXZ, float2 surfaceMinXZ, float2 surfaceMaxXZ)
 {
-    return clamp(baseXZ, surfaceMinXZ, surfaceMaxXZ);
+    return ClampNestedGridVertex(baseXZ, surfaceMinXZ, surfaceMaxXZ);
 }
 
 /// @brief 岸の格子の形を、粗い格子の形から岸の格子の形へ移す重み（範囲の端で 0、端から blendWidth より内側で 1）
 float ComputeShoreMeshBlend(float2 baseXZ, float2 originXZ, float size, float blendWidth)
 {
-    const float2 local = baseXZ - originXZ;
-    const float2 edge = min(local, size - local);
-    return saturate(min(edge.x, edge.y) / max(blendWidth, 1.0e-4f));
+    return ComputeNestedGridEdgeBlend(baseXZ, originXZ, size, blendWidth);
 }
 
 /// @brief 格子の三角形のうち、点を含むものの 3 頂点と重み
-struct WaterGridTriangle
-{
-    float2 corner0;
-    float2 corner1;
-    float2 corner2;
-    float3 weights;
-};
+typedef NestedGridTriangle WaterGridTriangle;
 
 /// @brief 点を含む格子の三角形を返す（各マスの対角は (1,0)-(0,1)。PlaneMeshGenerator と同じ）
 /// @param gridOrigin 格子の XZ の最小の角 [m]
 /// @param cellSize   1 マスの幅 [m]
 WaterGridTriangle FindWaterGridTriangle(float2 xz, float2 gridOrigin, float2 cellSize)
 {
-    const float2 gridCoord = (xz - gridOrigin) / cellSize;
-    const float2 cellIndex = floor(gridCoord);
-    const float2 f = gridCoord - cellIndex;
-    const float2 cellCorner = gridOrigin + cellIndex * cellSize;
-
-    WaterGridTriangle tri;
-    tri.corner1 = cellCorner + float2(cellSize.x, 0.0f);
-    tri.corner2 = cellCorner + float2(0.0f, cellSize.y);
-    if (f.x + f.y <= 1.0f)
-    {
-        tri.corner0 = cellCorner;
-        tri.weights = float3(1.0f - f.x - f.y, f.x, f.y);
-    }
-    else
-    {
-        tri.corner0 = cellCorner + cellSize;
-        tri.weights = float3(f.x + f.y - 1.0f, 1.0f - f.y, 1.0f - f.x);
-    }
-    return tri;
+    return FindNestedGridTriangle(xz, gridOrigin, cellSize);
 }
 
 #endif // WATER_SHORE_MESH_INCLUDED

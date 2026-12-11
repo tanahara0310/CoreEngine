@@ -28,6 +28,9 @@ namespace CoreEngine
         /// @brief DXRレイトレーシングのティアを取得
         D3D12_RAYTRACING_TIER GetDXRTier() const { return dxrTier_; }
 
+        /// @brief メッシュシェーダ（と as・ms・ps の 6.6）が使えるか
+        bool IsMeshShaderSupported() const { return isMeshShaderSupported_; }
+
         /// @brief デバッグレイヤーが溜めたメッセージをログへ吸い出して空にする
         /// @return 吸い出した件数（デバッグレイヤー無効なら常に 0）
         /// @details ID3D12InfoQueue のメッセージは既定でデバッガの出力ウィンドウにしか出ず、
@@ -43,6 +46,9 @@ namespace CoreEngine
         /// @brief DXRサポートの確認
         void CheckDXRSupport();
 
+        /// @brief メッシュシェーダが使えるかの確認
+        void CheckMeshShaderSupport();
+
     private:
         // DXGIファクトリとデバイス
         Microsoft::WRL::ComPtr<IDXGIFactory7> dxgiFactory_;
@@ -54,6 +60,7 @@ namespace CoreEngine
         // DXRサポート情報
         bool isDXRSupported_ = false;
         D3D12_RAYTRACING_TIER dxrTier_ = D3D12_RAYTRACING_TIER_NOT_SUPPORTED;
+        bool isMeshShaderSupported_ = false;
 
         // デバッグ設定（コンフィグから取得）
         bool enableDebugLayer_ = false;

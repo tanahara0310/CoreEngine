@@ -268,6 +268,23 @@ namespace CoreEngine
         return instance;
     }
 
+    void ModelManager::ReleasePrimitiveModel(const std::string& key)
+    {
+        std::unique_ptr<ModelResource> resource;
+        {
+            std::lock_guard<std::mutex> lock(cacheMutex_);
+            auto it = resourceCache_.find(key);
+            if (it == resourceCache_.end()) {
+                return;
+            }
+            resource = std::move(it->second);
+            resourceCache_.erase(it);
+        }
+        if (dxCommon_) {
+            dxCommon_->DeferredRelease().PushForCurrentFrame(std::shared_ptr<ModelResource>(std::move(resource)));
+        }
+    }
+
     ModelResource* ModelManager::LoadModelResourceInternal(const std::string& directoryPath, const std::string& filename)
     {
         assert(IsInitialized());

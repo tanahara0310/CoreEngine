@@ -225,6 +225,8 @@ namespace CoreEngine
         case D3D12_SHADER_VISIBILITY_DOMAIN: return "DS";
         case D3D12_SHADER_VISIBILITY_GEOMETRY: return "GS";
         case D3D12_SHADER_VISIBILITY_PIXEL: return "PS";
+        case D3D12_SHADER_VISIBILITY_AMPLIFICATION: return "AS";
+        case D3D12_SHADER_VISIBILITY_MESH: return "MS";
         default: return "UNKNOWN";
         }
     }

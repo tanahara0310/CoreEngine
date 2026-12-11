@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "Camera/Camera.h"
+#include "Graphics/Primitive/NestedGridMesh.h"
 #include "Graphics/Render/RenderDomainContext.h"
 #include "Graphics/Water/Foam/WaterShoreFoam.h"
 #include "Graphics/Water/RayTracing/WaterSeabedRayTracingManager.h"
@@ -76,10 +77,9 @@ namespace CoreEngine
                     break;
                 }
                 const float ringSize = window.size * scale;
-                const float snap = 2.0f * ringCell;
                 float* const origin = window_.ringOriginsXZ[ring - 1];
-                origin[0] = std::floor((cameraPosition.x - 0.5f * ringSize) / snap) * snap;
-                origin[1] = std::floor((cameraPosition.z - 0.5f * ringSize) / snap) * snap;
+                origin[0] = NestedGridMesh::SnapRingOrigin(cameraPosition.x, ringSize, ringCell);
+                origin[1] = NestedGridMesh::SnapRingOrigin(cameraPosition.z, ringSize, ringCell);
                 innerOriginX = origin[0];
                 innerOriginZ = origin[1];
                 innerSize = ringSize;

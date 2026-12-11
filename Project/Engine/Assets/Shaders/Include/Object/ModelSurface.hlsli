@@ -21,6 +21,7 @@
 
 #include "Object3dForward.hlsli"
 #include "VertexAnimation.hlsli"
+#include "../Lighting/Translucency.hlsli"
 
 #if defined(SURFACE_VERTEX) || defined(SURFACE_OBJECT_SPACE) || defined(SURFACE_VERTEX_COLOR)
 #define SURFACE_OWN_VERTEX_SHADER
@@ -69,6 +70,7 @@ struct SurfaceOutput
     float roughness;
     float occlusion; ///< 1 = 遮られていない
     float3 emission; ///< 自己発光（リニア。1 を超えてよい）
+    float translucency; ///< 透け（0〜1。G バッファへ書くときだけ効く）
 };
 
 /// @brief SurfaceVertex() に渡す頂点ごとの値
@@ -157,6 +159,7 @@ SurfaceOutput DefaultSurface(SurfaceInput IN)
     OUT.roughness = roughness;
     OUT.occlusion = occlusion;
     OUT.emission = GetEmissive(IN.uv);
+    OUT.translucency = gMaterial.translucency;
     return OUT;
 }
 
@@ -272,7 +275,7 @@ GBufferOutput SurfaceGBuffer(VertexShaderOutput input, float movingObject)
 
     output.albedoAO = float4(albedo, ao);
     output.normalRoughness = float4(encodedNormal, roughness);
-    output.emissiveMetallic = float4(max(OUT.emission, 0.0f), metallic);
+    output.emissiveMetallic = float4(max(OUT.emission, 0.0f), EncodeMetallicTranslucency(metallic, OUT.translucency));
 
     return output;
 }

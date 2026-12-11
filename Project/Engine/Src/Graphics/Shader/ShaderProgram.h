@@ -21,6 +21,10 @@ namespace CoreEngine
         IDxcBlob* GetPS() const { return ps_; }
         /// @brief コンピュートシェーダーの blob（コンピュートのみ。それ以外は nullptr）
         IDxcBlob* GetCS() const { return cs_; }
+        /// @brief 増幅シェーダーの blob（メッシュのプログラムで使うときだけ。それ以外は nullptr）
+        IDxcBlob* GetAS() const { return as_; }
+        /// @brief メッシュシェーダーの blob（メッシュのプログラムのみ。それ以外は nullptr）
+        IDxcBlob* GetMS() const { return ms_; }
 
         /// @brief VS+PS もしくは CS をマージしたリフレクション結果
         const ShaderReflectionData& GetReflection() const { return *reflection_; }
@@ -34,6 +38,8 @@ namespace CoreEngine
         IDxcBlob* vs_ = nullptr;
         IDxcBlob* ps_ = nullptr;
         IDxcBlob* cs_ = nullptr;
+        IDxcBlob* as_ = nullptr;
+        IDxcBlob* ms_ = nullptr;
         std::unique_ptr<ShaderReflectionData> reflection_;
         std::string debugName_;
     };
@@ -49,9 +55,24 @@ namespace CoreEngine
         /// @param vsPath    頂点シェーダーのパス（AssetDatabase が解決できるファイル名も可）
         /// @param psPath    ピクセルシェーダーのパス
         /// @param debugName ログ用の識別名
+        /// @param vsProfile 頂点シェーダーのプロファイル（キーに含まれる）
+        /// @param psProfile ピクセルシェーダーのプロファイル（キーに含まれる）
         /// @return 失敗時は nullptr
         const ShaderProgram* GetOrCreateGraphics(
-            const std::wstring& vsPath, const std::wstring& psPath, const std::string& debugName);
+            const std::wstring& vsPath, const std::wstring& psPath, const std::string& debugName,
+            const wchar_t* vsProfile = L"vs_6_0", const wchar_t* psProfile = L"ps_6_0");
+
+        /// @brief AS（無くてもよい）+MS+PS のメッシュシェーダのプログラムを取得する（無ければコンパイルして作る）
+        /// @param asPath 増幅シェーダーのパス（空なら使わない）
+        /// @param msPath メッシュシェーダーのパス
+        /// @param psPath ピクセルシェーダーのパス
+        /// @param debugName ログ用の識別名
+        /// @return 失敗時は nullptr
+        const ShaderProgram* GetOrCreateMesh(
+            const std::wstring& asPath, const std::wstring& msPath, const std::wstring& psPath,
+            const std::string& debugName,
+            const wchar_t* asProfile = L"as_6_6", const wchar_t* msProfile = L"ms_6_6",
+            const wchar_t* psProfile = L"ps_6_6");
 
         /// @brief CS のプログラムを取得する（無ければコンパイルして作る）
         /// @param profile シェーダープロファイル（キーに含まれる）

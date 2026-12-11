@@ -62,6 +62,9 @@ namespace CoreEngine
         ID3D12Device* GetDevice() const;
         IDXGIFactory7* GetDXGIFactory() const;
 
+        /// @brief メッシュシェーダで描けるか（GPU が使えて、CVar r.MeshShader.Enabled が入り）
+        bool CanUseMeshShaders() const;
+
         // ── フレームのライフサイクル ────────────────────────────
 
         /// @brief フレーム開始。フレーム番号を進め、前フレームの後始末を回収する

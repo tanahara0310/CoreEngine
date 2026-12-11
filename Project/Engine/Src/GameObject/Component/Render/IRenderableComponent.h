@@ -32,6 +32,9 @@ public:
     /// @brief レイヤー内の描画順（大きいほど後に描く）
     virtual int GetOrderInLayer() const { return 0; }
 
+    /// @brief 画面に描くか（false なら描画の列に入れない。レイトレーシングと当たり判定には残る）
+    virtual bool IsDrawnOnScreen() const { return true; }
+
     /// @brief 実際の描画（カリング込み）
     virtual void Render(const DrawViewInfo& view) = 0;
 };

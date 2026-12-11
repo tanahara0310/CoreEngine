@@ -234,6 +234,8 @@ namespace CoreEngine::InspectorLayout
         case AssetType::Shader:   return "▧";
         case AssetType::ShaderGraph: return "◆";
         case AssetType::AnimatorController: return "◎";
+        case AssetType::Terrain:  return "▲";
+        case AssetType::TerrainMaterial: return "◆";
         case AssetType::Json:
         case AssetType::Csv:      return "▤";
         default:                  return "▫";

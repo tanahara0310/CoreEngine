@@ -1,0 +1,49 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.38,
+                    1.5707963,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -21.0,
+                    8.0,
+                    10.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Camera",
+            "parameters": {
+                "background": 0,
+                "backgroundColor": [
+                    0.02,
+                    0.02,
+                    0.025,
+                    1.0
+                ],
+                "farClip": 3000.0,
+                "fov": 55.0,
+                "isMainCamera": true,
+                "nearClip": 0.1,
+                "orthographicSize": 5.0,
+                "projection": 0
+            }
+        }
+    ],
+    "id": "0f4b8d2a6c1e3975",
+    "name": "MainCamera",
+    "order": 0
+}

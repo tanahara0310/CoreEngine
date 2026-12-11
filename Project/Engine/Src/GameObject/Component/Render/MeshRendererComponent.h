@@ -155,6 +155,10 @@ public:
     // ===== IRenderableComponent =====
 
     RenderPassType GetRenderPassType() const override;
+    bool IsDrawnOnScreen() const override { return drawOnScreen_; }
+    bool GetDrawOnScreen() const { return drawOnScreen_; }
+    /// @brief 画面に描くか（false でも影・反射と屈折・当たり判定には使う）
+    void SetDrawOnScreen(bool draw) { drawOnScreen_ = draw; }
     BlendMode GetBlendMode() const override { return blendMode_; }
     void SetBlendMode(BlendMode mode) override { blendMode_ = mode; }
     void Render(const DrawViewInfo& view) override { DrawIfVisible(view); }
@@ -227,6 +231,7 @@ private:
     std::string pendingTexturePath_;
     BlendMode blendMode_ = BlendMode::kBlendModeNone;
     float boundsPadding_ = 0.0f;
+    bool drawOnScreen_ = true;
     RTObjectSettings rayTracing_;
 
     json pendingMaterials_;  ///< メッシュを読み込むまで控えるマテリアル（`materials` の配列）

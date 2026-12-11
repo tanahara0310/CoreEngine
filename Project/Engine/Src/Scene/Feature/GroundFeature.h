@@ -38,8 +38,8 @@ namespace CoreEngine
         void Finalize(SceneContext& ctx) override;
 
         /// @brief シーン側から既定床を抑止する（独自の地形・水面を持つシーン用）
-        /// @note シーンの `OnInitialize()` から呼ぶこと（床の生成前でなければ効かない）。
-        void SetSuppressed(bool suppressed) { suppressed_ = suppressed; }
+        /// @note 床を作った後に抑止すると床を消す。抑止を外しても、床はシーンを開き直すまで作らない。
+        void SetSuppressed(bool suppressed);
         bool IsSuppressed() const { return suppressed_; }
 
         /// @brief 生成された床オブジェクト（抑止時・生成前は nullptr）

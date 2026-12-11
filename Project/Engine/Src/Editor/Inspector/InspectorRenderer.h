@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Graphics/Asset/AssetType.h"
 #include "Utility/JsonManager/JsonManager.h"
 
 #include <functional>
@@ -94,5 +95,10 @@ namespace CoreEngine
         /// @note 戻した分をまとめて 1 件だけ `EditorCommandStack` へ積む。
         bool ResetToDefaults(const Reflection::TypeDescriptor& type, void* instance,
                              const DrawContext& context);
+
+        /// @brief 種類 type のアセットを選ぶ欄（種類で絞った一覧と、ProjectView からのドロップ）
+        /// @param path 選んでいるアセットの `Application/Assets/…` の綴り（空なら選んでいない）
+        /// @return 選び直したら true（履歴は呼び出し側で積む）
+        bool DrawAssetPathPicker(AssetType type, std::string& path);
     }
 }

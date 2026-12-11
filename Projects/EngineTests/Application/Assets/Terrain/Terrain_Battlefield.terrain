@@ -1,0 +1,522 @@
+{
+    "concavityRadius": 8.0,
+    "heightRange": 131.07,
+    "layers": [
+        {
+            "blend": "add",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "enabled": true,
+            "feather": 32.0,
+            "name": "遠くの山並み",
+            "noise": {
+                "amplitude": 48.0,
+                "baseHeight": 12.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 6,
+                "scale": 240.0,
+                "seed": 9,
+                "warpAmplitude": 60.0,
+                "warpScale": 300.0
+            },
+            "shape": "whole",
+            "size": [
+                256.0,
+                256.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "max",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "enabled": true,
+            "feather": 40.0,
+            "name": "島の台地",
+            "noise": {
+                "amplitude": 1.0,
+                "baseHeight": 60.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 3,
+                "scale": 90.0,
+                "seed": 21,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "circle",
+            "size": [
+                330.0,
+                0.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "max",
+            "center": [
+                95.0,
+                -70.0
+            ],
+            "enabled": true,
+            "feather": 40.0,
+            "name": "台地の張り出し（東）",
+            "noise": {
+                "amplitude": 1.0,
+                "baseHeight": 58.5,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 3,
+                "scale": 90.0,
+                "seed": 22,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "circle",
+            "size": [
+                170.0,
+                0.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "max",
+            "center": [
+                -105.0,
+                60.0
+            ],
+            "enabled": true,
+            "feather": 40.0,
+            "name": "台地の張り出し（西）",
+            "noise": {
+                "amplitude": 1.0,
+                "baseHeight": 59.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 3,
+                "scale": 90.0,
+                "seed": 23,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "circle",
+            "size": [
+                150.0,
+                0.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "max",
+            "center": [
+                150.0,
+                60.0
+            ],
+            "enabled": true,
+            "feather": 30.0,
+            "name": "台地の段（北東）",
+            "noise": {
+                "amplitude": 1.0,
+                "baseHeight": 56.5,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 3,
+                "scale": 90.0,
+                "seed": 24,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "circle",
+            "size": [
+                120.0,
+                0.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "max",
+            "center": [
+                -40.0,
+                -150.0
+            ],
+            "enabled": true,
+            "feather": 30.0,
+            "name": "台地の段（南）",
+            "noise": {
+                "amplitude": 1.0,
+                "baseHeight": 57.5,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 3,
+                "scale": 90.0,
+                "seed": 25,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "circle",
+            "size": [
+                130.0,
+                0.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "max",
+            "center": [
+                60.0,
+                140.0
+            ],
+            "enabled": true,
+            "feather": 30.0,
+            "name": "台地の段（北）",
+            "noise": {
+                "amplitude": 1.0,
+                "baseHeight": 55.5,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 3,
+                "scale": 90.0,
+                "seed": 26,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "circle",
+            "size": [
+                110.0,
+                0.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "max",
+            "center": [
+                -165.0,
+                -55.0
+            ],
+            "enabled": true,
+            "feather": 30.0,
+            "name": "台地の段（西）",
+            "noise": {
+                "amplitude": 1.0,
+                "baseHeight": 57.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 3,
+                "scale": 90.0,
+                "seed": 27,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "circle",
+            "size": [
+                100.0,
+                0.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "min",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "enabled": true,
+            "feather": 32.0,
+            "name": "崖の切れ込み",
+            "noise": {
+                "amplitude": 30.0,
+                "baseHeight": 72.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 4,
+                "scale": 60.0,
+                "seed": 31,
+                "warpAmplitude": 35.0,
+                "warpScale": 120.0
+            },
+            "shape": "whole",
+            "size": [
+                256.0,
+                256.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "replace",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "enabled": true,
+            "feather": 32.0,
+            "name": "浸食",
+            "erosion": {
+                "capacity": 4.0,
+                "depositSpeed": 0.3,
+                "droplets": 2.0,
+                "erodeSpeed": 0.4,
+                "evaporateSpeed": 0.01,
+                "inertia": 0.05,
+                "lifetime": 45,
+                "radius": 3,
+                "seed": 1
+            },
+            "shape": "whole",
+            "size": [
+                256.0,
+                256.0
+            ],
+            "strength": 1.0,
+            "type": "erosion"
+        },
+        {
+            "blend": "replace",
+            "center": [
+                0.0,
+                20.0
+            ],
+            "enabled": true,
+            "feather": 8.0,
+            "name": "闘技場の床",
+            "noise": {
+                "amplitude": 0.0,
+                "baseHeight": 61.6,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 5,
+                "scale": 100.0,
+                "seed": 1337,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "circle",
+            "size": [
+                46.0,
+                0.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        },
+        {
+            "blend": "add",
+            "center": [
+                0.0,
+                0.0
+            ],
+            "enabled": true,
+            "feather": 32.0,
+            "name": "細かい起伏",
+            "noise": {
+                "amplitude": 0.08,
+                "baseHeight": 0.0,
+                "fractalType": 1,
+                "gain": 0.5,
+                "lacunarity": 2.0,
+                "noiseType": 0,
+                "octaves": 2,
+                "scale": 6.0,
+                "seed": 77,
+                "warpAmplitude": 0.0,
+                "warpScale": 200.0
+            },
+            "shape": "whole",
+            "size": [
+                256.0,
+                256.0
+            ],
+            "strength": 1.0,
+            "type": "noise"
+        }
+    ],
+    "materials": [
+        "Application/Assets/Terrain/Surface/GrassDry.terrainmat",
+        "Application/Assets/Terrain/Surface/GrassSusuki.terrainmat",
+        "Application/Assets/Terrain/Surface/Ground.terrainmat",
+        "Application/Assets/Terrain/Surface/Gravel.terrainmat",
+        "Application/Assets/Terrain/Surface/Rock.terrainmat"
+    ],
+    "minHeight": -20.0,
+    "resolutionIndex": 4,
+    "spacing": 0.625,
+    "surfaceRules": [
+        {
+            "concavity": {
+                "enabled": false,
+                "feather": 0.6,
+                "min": 0.6,
+                "max": 100.0
+            },
+            "enabled": true,
+            "height": {
+                "enabled": false,
+                "feather": 5.0,
+                "min": 0.0,
+                "max": 100.0
+            },
+            "material": 1,
+            "name": "ススキの群れ",
+            "noise": true,
+            "noiseCoverage": 0.22,
+            "noiseFeather": 0.25,
+            "noiseScale": 45.0,
+            "noiseSeed": 11,
+            "slope": {
+                "enabled": true,
+                "feather": 4.0,
+                "min": 0.0,
+                "max": 14.0
+            },
+            "strength": 1.0
+        },
+        {
+            "concavity": {
+                "enabled": false,
+                "feather": 0.6,
+                "min": 0.6,
+                "max": 100.0
+            },
+            "enabled": true,
+            "height": {
+                "enabled": false,
+                "feather": 5.0,
+                "min": 0.0,
+                "max": 100.0
+            },
+            "material": 2,
+            "name": "土のまだら",
+            "noise": true,
+            "noiseCoverage": 0.3,
+            "noiseFeather": 0.3,
+            "noiseScale": 26.0,
+            "noiseSeed": 5,
+            "slope": {
+                "enabled": true,
+                "feather": 4.0,
+                "min": 0.0,
+                "max": 30.0
+            },
+            "strength": 1.0
+        },
+        {
+            "concavity": {
+                "enabled": false,
+                "feather": 0.6,
+                "min": 0.6,
+                "max": 100.0
+            },
+            "enabled": true,
+            "height": {
+                "enabled": true,
+                "feather": 0.35,
+                "min": 61.1,
+                "max": 63.6
+            },
+            "material": 2,
+            "name": "闘技場の床（踏み固めた土）",
+            "noise": true,
+            "noiseCoverage": 0.35,
+            "noiseFeather": 0.5,
+            "noiseScale": 7.0,
+            "noiseSeed": 17,
+            "slope": {
+                "enabled": true,
+                "feather": 4.0,
+                "min": 0.0,
+                "max": 12.0
+            },
+            "strength": 1.0
+        },
+        {
+            "concavity": {
+                "enabled": false,
+                "feather": 0.6,
+                "min": 0.6,
+                "max": 100.0
+            },
+            "enabled": true,
+            "height": {
+                "enabled": true,
+                "feather": 0.35,
+                "min": 61.1,
+                "max": 63.6
+            },
+            "material": 3,
+            "name": "闘技場の石",
+            "noise": true,
+            "noiseCoverage": 0.18,
+            "noiseFeather": 0.3,
+            "noiseScale": 3.0,
+            "noiseSeed": 19,
+            "slope": {
+                "enabled": true,
+                "feather": 4.0,
+                "min": 0.0,
+                "max": 12.0
+            },
+            "strength": 1.0
+        },
+        {
+            "concavity": {
+                "enabled": false,
+                "feather": 0.6,
+                "min": 0.6,
+                "max": 100.0
+            },
+            "enabled": true,
+            "height": {
+                "enabled": false,
+                "feather": 5.0,
+                "min": 0.0,
+                "max": 100.0
+            },
+            "material": 4,
+            "name": "斜面の岩",
+            "noise": false,
+            "noiseCoverage": 0.5,
+            "noiseFeather": 0.1,
+            "noiseScale": 30.0,
+            "noiseSeed": 1,
+            "slope": {
+                "enabled": true,
+                "feather": 6.0,
+                "min": 24.0,
+                "max": 90.0
+            },
+            "strength": 1.0
+        }
+    ],
+    "version": 1
+}
