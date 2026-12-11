@@ -48,7 +48,9 @@
             "spacing": 3.0,
             "scaleMin": 0.8,
             "scaleMax": 2.5,
-            "seed": 11
+            "seed": 11,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.6
         },
         {
             "slope": {
@@ -97,7 +99,9 @@
             "spacing": 6.0,
             "scaleMin": 0.8,
             "scaleMax": 1.3,
-            "seed": 12
+            "seed": 12,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.3
         },
         {
             "slope": {
@@ -146,7 +150,9 @@
             "spacing": 7.0,
             "scaleMin": 0.9,
             "scaleMax": 1.4,
-            "seed": 13
+            "seed": 13,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.3
         },
         {
             "slope": {
@@ -195,7 +201,9 @@
             "spacing": 9.0,
             "scaleMin": 0.8,
             "scaleMax": 1.4,
-            "seed": 14
+            "seed": 14,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.3
         }
     ],
     "version": 1

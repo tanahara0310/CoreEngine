@@ -20,8 +20,10 @@ namespace CoreEngine
         // LOD を作るのはハイポリのモデルだけ（小さいモデルは簡略化の効果が無く、生成とバッファの増加だけが残る）
         constexpr size_t kMinTriangleCountForLod = 10000;   // モデル全体でこれ未満なら LOD を作らない
         constexpr size_t kMinSubMeshIndexCount = 3 * 256;   // サブメッシュ単位の下限（小物は原型のまま）
+        constexpr size_t kMinSubMeshIndexCountOn = 3 * 32;  // 「作る」のときのサブメッシュ単位の下限
         constexpr float kLodRatios[] = { 0.25f, 0.06f };    // LOD1 / LOD2 の目標三角形比率
         constexpr float kLodTargetError = 0.05f;            // 許容誤差（AABB 対角に対する相対値）
+        constexpr float kLodKeepShapeError = 0.01f;         // 「作る」のときの許容誤差（細い枝などを残す）
         // Sloppy への切り替えは目標三角形数への到達を優先するので、誤差の上限を実質無効にする
         constexpr float kLodSloppyTargetError = std::numeric_limits<float>::max();
         constexpr float kOverdrawThreshold = 1.05f;         // ACMR を最大 5% 悪化させてよい範囲でオーバードローを減らす
@@ -42,14 +44,32 @@ namespace CoreEngine
         }
     }
 
-    std::string MeshImporter::Settings()
+    MeshLodMode MeshImporter::ParseLodMode(std::string_view value)
     {
-        return std::format("lod={},{};err={};min={};sub={};overdraw={};stride={};cmesh={};vcol=1",
-            kLodRatios[0], kLodRatios[1], kLodTargetError, kMinTriangleCountForLod, kMinSubMeshIndexCount,
-            kOverdrawThreshold, sizeof(VertexData), CmeshFile::kVersion);
+        if (value == "on") {
+            return MeshLodMode::On;
+        }
+        if (value == "off") {
+            return MeshLodMode::Off;
+        }
+        return MeshLodMode::Auto;
     }
 
-    bool MeshImporter::Import(const std::filesystem::path& sourcePath, const std::filesystem::path& cmeshPath)
+    std::string MeshImporter::Settings(MeshLodMode lodMode)
+    {
+        std::string settings = std::format("lod={},{};err={};min={};sub={};overdraw={};stride={};cmesh={};vcol=1",
+            kLodRatios[0], kLodRatios[1], kLodTargetError, kMinTriangleCountForLod, kMinSubMeshIndexCount,
+            kOverdrawThreshold, sizeof(VertexData), CmeshFile::kVersion);
+        if (lodMode == MeshLodMode::On) {
+            settings += std::format(";lodmode=on,{},keepshape,{}", kMinSubMeshIndexCountOn, kLodKeepShapeError);
+        } else if (lodMode == MeshLodMode::Off) {
+            settings += ";lodmode=off";
+        }
+        return settings;
+    }
+
+    bool MeshImporter::Import(const std::filesystem::path& sourcePath, const std::filesystem::path& cmeshPath,
+                              MeshLodMode lodMode)
     {
         Logger& log = Logger::GetInstance();
         MeshAsset asset;
@@ -63,7 +83,7 @@ namespace CoreEngine
             asset.model = ModelLoader::LoadModelFile(
                 log.PathToUtf8(sourcePath.parent_path()), log.PathToUtf8(sourcePath.filename()));
             asset.lod0IndexCount = static_cast<uint32_t>(asset.model.indices.size());
-            GenerateLods(asset.model);
+            GenerateLods(asset.model, lodMode);
             OptimizeForGpu(asset.model);
             for (MaterialAsset& material : asset.model.materials) {
                 material.baseColorTexture = ToSpelled(material.baseColorTexture);
@@ -91,15 +111,20 @@ namespace CoreEngine
         }
     }
 
-    void MeshImporter::GenerateLods(ModelData& data)
+    void MeshImporter::GenerateLods(ModelData& data, MeshLodMode lodMode)
     {
         // lods[0] は常に原型の範囲を指すよう先に埋めておく
         InitLod0(data);
 
         const size_t totalTriangles = data.indices.size() / 3;
-        if (totalTriangles < kMinTriangleCountForLod) {
+        if (lodMode == MeshLodMode::Off || (lodMode == MeshLodMode::Auto && totalTriangles < kMinTriangleCountForLod)) {
             return;
         }
+        const size_t minSubMeshIndexCount = lodMode == MeshLodMode::On ? kMinSubMeshIndexCountOn : kMinSubMeshIndexCount;
+        // 「作る」のときは部品を消さず、粗く固めもせず、形を保つ簡略化だけにする
+        const bool keepShape = lodMode == MeshLodMode::On;
+        const unsigned int simplifyOptions = keepShape ? 0u : static_cast<unsigned int>(meshopt_SimplifyPrune);
+        const float targetError = keepShape ? kLodKeepShapeError : kLodTargetError;
 
         const size_t vertexCount = data.vertices.size();
         const float* vertexPositions = &data.vertices[0].position.x;
@@ -108,7 +133,7 @@ namespace CoreEngine
         std::vector<int32_t>& indices = data.indices;
 
         for (auto& subMesh : data.subMeshes) {
-            if (subMesh.indexCount < kMinSubMeshIndexCount) {
+            if (subMesh.indexCount < minSubMeshIndexCount) {
                 continue;
             }
 
@@ -121,7 +146,7 @@ namespace CoreEngine
 
                 std::vector<unsigned int> simplified(subMesh.indexCount);
                 float resultError = 0.0f;
-                // Prune オプションで小さな孤立部品（葉・小石など）の除去を許可する
+                // 自動のときは Prune で小さな孤立部品（葉・小石など）の除去を許す
                 size_t simplifiedCount = meshopt_simplify(
                     simplified.data(),
                     reinterpret_cast<const unsigned int*>(indices.data()) + subMesh.startIndex,
@@ -130,8 +155,8 @@ namespace CoreEngine
                     vertexCount,
                     sizeof(VertexData),
                     targetIndexCount,
-                    kLodTargetError,
-                    meshopt_SimplifyPrune,
+                    targetError,
+                    simplifyOptions,
                     &resultError);
 
                 Logger::GetInstance().Logf(LogLevel::Trace, LogCategory::Resource, "{}",
@@ -140,7 +165,7 @@ namespace CoreEngine
 
                 // 目標に届かない（つながっていない三角形の集まりなど）か、孤立部品を全部消した（count==0）ときは
                 // クラスタリング型の Sloppy 版に切り替える
-                if (simplifiedCount == 0 || simplifiedCount > targetIndexCount * 3 / 2) {
+                if (!keepShape && (simplifiedCount == 0 || simplifiedCount > targetIndexCount * 3 / 2)) {
                     simplifiedCount = meshopt_simplifySloppy(
                         simplified.data(),
                         reinterpret_cast<const unsigned int*>(indices.data()) + subMesh.startIndex,

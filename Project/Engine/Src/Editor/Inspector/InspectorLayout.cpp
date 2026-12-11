@@ -415,6 +415,31 @@ namespace CoreEngine::InspectorLayout
         return changed;
     }
 
+    bool ChoiceCombo(const char* id, std::span<const Choice> choices, std::string& value)
+    {
+        if (choices.empty()) {
+            return false;
+        }
+        const Choice* current = &choices.front();
+        for (const Choice& choice : choices) {
+            if (value == choice.value) {
+                current = &choice;
+            }
+        }
+        bool changed = false;
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::BeginCombo(id, current->label)) {
+            for (const Choice& choice : choices) {
+                if (ImGui::Selectable(choice.label, &choice == current) && &choice != current) {
+                    value = choice.value;
+                    changed = true;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        return changed;
+    }
+
     bool RangeRows(const char* label, bool& enabled, float& rangeMin, float& rangeMax, float& feather, float speed,
                    float min, float max, const char* format, const char* tooltip)
     {

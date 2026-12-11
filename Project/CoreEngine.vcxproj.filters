@@ -706,6 +706,9 @@
     <ClCompile Include="Engine\Src\Editor\ShaderGraph\ShaderGraphSubGraph.cpp">
       <Filter>Engine\Src\Editor\ShaderGraph</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Inspector\ModelImportInspector.cpp">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Inspector\TextureImportInspector.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
@@ -3104,6 +3107,9 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\ShaderGraph\ShaderGraphSubGraph.h">
       <Filter>Engine\Src\Editor\ShaderGraph</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Inspector\ModelImportInspector.h">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Inspector\TextureImportInspector.h">
       <Filter>Engine\Src\Editor\Inspector</Filter>

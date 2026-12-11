@@ -13,10 +13,14 @@ namespace CoreEngine
     {
         uint32_t firstDrawable = 0;
         uint32_t drawableCount = 0;
+        float drawDistance = 0.0f;
+        float minCoverage = 0.0f;
+        float lod1Coverage = 0.0f;
+        float lod2Coverage = 0.0f;
         uint32_t pad0 = 0;
         uint32_t pad1 = 0;
     };
-    static_assert(sizeof(ScatterTypeGpu) == 16);
+    static_assert(sizeof(ScatterTypeGpu) == 32);
 
     /// @brief 描くモデル 1 つ（ScatterDrawableGpu）
     struct ScatterDrawableGpu
@@ -61,8 +65,6 @@ namespace CoreEngine
         Vector4 frustumPlanes[6]{};
         Vector3 cameraPosition{};
         float projectionScale = 1.0f;
-        float lod1Coverage = 0.0f;
-        float lod2Coverage = 0.0f;
         int32_t forcedLod = -1;
         uint32_t frustumCulling = 1;
         uint32_t instanceCount = 0;
@@ -71,7 +73,6 @@ namespace CoreEngine
         uint32_t capacity = 0;
         uint32_t matrixAddressLow = 0;
         uint32_t matrixAddressHigh = 0;
-        uint32_t pad[2]{};
     };
-    static_assert(sizeof(ScatterParamsGpu) == 288);
+    static_assert(sizeof(ScatterParamsGpu) == 272);
 }

@@ -22,6 +22,10 @@ struct ScatterTypeGpu
 {
     uint firstDrawable;  ///< 種類の最初のモデルの番号
     uint drawableCount;  ///< 種類のモデルの数（0 なら描かない）
+    float drawDistance;  ///< 描く距離 [m]（0 なら限り無し。個体ごとに 0.6〜1.4 倍ずらす）
+    float minCoverage;   ///< 画面の高さに対する外接球の直径の割合の下限（0 なら消さない。個体ごとにずらす）
+    float lod1Coverage;  ///< 画面の大きさがこれ未満なら LOD1
+    float lod2Coverage;  ///< 画面の大きさがこれ未満なら LOD2
     uint pad0;
     uint pad1;
 };
@@ -74,8 +78,6 @@ cbuffer ScatterParams : register(b0)
     float4 gFrustumPlanes[6];      ///< 視錐台の平面（xyz が内向きの法線、w が距離）
     float3 gCameraPosition;
     float gProjectionScale;        ///< 射影行列の [1][1]
-    float gLod1Coverage;           ///< 画面の占める割合がこれ未満なら LOD1
-    float gLod2Coverage;           ///< 画面の占める割合がこれ未満なら LOD2
     int gForcedLod;                ///< 0 以上ならその段に固定する。-1 で画面の大きさから選ぶ。-2 で段 0
     uint gFrustumCulling;          ///< 0 なら視錐台で間引かない
     uint gInstanceCount;
@@ -83,7 +85,6 @@ cbuffer ScatterParams : register(b0)
     uint gCommandCount;
     uint gCapacity;                ///< 行列を置ける数
     uint2 gMatrixAddress;          ///< 行列の置き場の先頭の GPU アドレス（下位・上位）
-    uint2 gPad;
 };
 
 /// @brief 乱数の混ぜ方（C++ の ScatterHash と同じ）
@@ -129,9 +130,8 @@ float3x3 ScatterRotationMatrix(float4 q)
 }
 
 /// @brief 記録から描くモデルの番号を引く（描かないなら kScatterHidden）
-uint ScatterDrawableIndex(ScatterInstance instance, StructuredBuffer<ScatterTypeGpu> types)
+uint ScatterDrawableIndex(ScatterInstance instance, ScatterTypeGpu type)
 {
-    const ScatterTypeGpu type = types[instance.typeVariant & 0xFFFFu];
     if (type.drawableCount == 0) {
         return kScatterHidden;
     }
@@ -139,9 +139,15 @@ uint ScatterDrawableIndex(ScatterInstance instance, StructuredBuffer<ScatterType
     return type.firstDrawable + variant;
 }
 
-/// @brief 視錐台で間引き、画面の大きさで LOD の段を選ぶ
+/// @brief 個体ごとに消す閾値をずらす倍率（0.6〜1.4）
+float ScatterCullJitter(ScatterInstance instance)
+{
+    return lerp(0.6f, 1.4f, float(ScatterHash(instance.seed ^ 0x5bd1e995u) >> 8) / 16777216.0f);
+}
+
+/// @brief 視錐台・描く距離・画面の大きさで間引き、画面の大きさで LOD の段を選ぶ
 /// @return 行列を入れる入れ物の番号（描かないなら kScatterHidden）
-uint ScatterSelectBucket(ScatterInstance instance, ScatterDrawableGpu drawable)
+uint ScatterSelectBucket(ScatterInstance instance, ScatterTypeGpu type, ScatterDrawableGpu drawable)
 {
     const float3x3 rotation = ScatterRotationMatrix(ScatterRotation(instance));
     const float3 center = instance.position + mul(drawable.boundsCenter * instance.scale, rotation);
@@ -156,16 +162,23 @@ uint ScatterSelectBucket(ScatterInstance instance, ScatterDrawableGpu drawable)
         }
     }
 
+    // 遠い・小さい個体を消す（閾値は個体ごとにずらし、消える境目を輪に見せない）
+    const float distance = length(center - gCameraPosition);
+    const float coverage = distance > radius ? radius / distance * gProjectionScale : 1.0e9f;
+    const float jitter = ScatterCullJitter(instance);
+    if (type.drawDistance > 0.0f && distance > type.drawDistance * jitter) {
+        return kScatterHidden;
+    }
+    if (coverage < type.minCoverage * (2.0f - jitter)) {
+        return kScatterHidden;
+    }
+
     uint lod = 0;
     if (gForcedLod >= 0) {
         lod = uint(gForcedLod);
     }
     else if (gForcedLod == -1) {
-        const float distance = length(center - gCameraPosition);
-        if (distance > radius) {
-            const float coverage = radius / distance * gProjectionScale;
-            lod = coverage >= gLod1Coverage ? 0u : (coverage >= gLod2Coverage ? 1u : 2u);
-        }
+        lod = coverage >= type.lod1Coverage ? 0u : (coverage >= type.lod2Coverage ? 1u : 2u);
     }
     lod = min(lod, max(drawable.lodCount, 1u) - 1u);
     return drawable.firstBucket + lod;

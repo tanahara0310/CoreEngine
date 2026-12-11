@@ -17,6 +17,7 @@
 #include "Utility/JsonManager/JsonManager.h"
 #include "Utility/Path/ProjectPaths.h"
 
+#include <array>
 #include <format>
 #include <string>
 #include <utility>
@@ -212,6 +213,17 @@ namespace CoreEngine::Editor::ScatterInspector
                 changed |= DrawPose(type);
                 ImGui::TreePop();
             }
+            if (ImGui::TreeNodeEx("遠く", ImGuiTreeNodeFlags_DefaultOpen)) {
+                changed |= DragFloatRow("描く距離", type.drawDistance, 1.0f, 0.0f, 100000.0f, type.drawDistance > 0.0f ? "%.0f m" : "限り無し",
+                    "これより遠い個体は描かない（個体ごとに 0.6〜1.4 倍ずらす）。0 なら限り無く描く");
+                changed |= DragFloatRow("LOD1 にする大きさ", type.lod1ScreenSize, 0.05f, 0.0f, 100.0f, "%.1f %%",
+                    "画面の大きさ（外接球の直径が画面の高さに占める割合）がこれより小さいと LOD1 で描く。モデルに LOD があるときだけ効く");
+                changed |= DragFloatRow("LOD2 にする大きさ", type.lod2ScreenSize, 0.05f, 0.0f, 100.0f, "%.1f %%",
+                    "画面の大きさがこれより小さいと LOD2 で描く");
+                changed |= DragFloatRow("画面の大きさの下限", type.minScreenSize, 0.01f, 0.0f, 100.0f, "%.2f %%",
+                    "外接球の直径が画面の高さのこの割合より小さく見える個体は描かない（個体ごとにずらす）。0 なら消さない");
+                ImGui::TreePop();
+            }
             return changed;
         }
 
@@ -295,6 +307,72 @@ namespace CoreEngine::Editor::ScatterInspector
         }
     }
 
+    namespace
+    {
+        /// @brief 種類ごとの置いた数と、ゲームの画面で見えている数（LOD の段ごと）の表
+        void DrawCounts(const ScatterComponent& scatter)
+        {
+            const std::vector<ScatterType>& types = scatter.GetTypes();
+            const std::vector<uint32_t>& placed = scatter.GetPlacedCounts();
+            const auto& visible = scatter.GetVisibleCounts();
+            constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV;
+            if (!ImGui::BeginTable("##counts", 3 + ScatterComponent::kMaxLods, kFlags)) {
+                return;
+            }
+            ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+            ImGui::TableSetupColumn("置いた", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            ImGui::TableSetupColumn("見える", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            for (uint32_t lod = 0; lod < ScatterComponent::kMaxLods; ++lod) {
+                static const char* const kLodLabels[] = { "LOD0", "LOD1", "LOD2" };
+                ImGui::TableSetupColumn(kLodLabels[lod], ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            }
+            ImGui::TableHeadersRow();
+            std::array<uint64_t, 2 + ScatterComponent::kMaxLods> totals{};
+            const auto cell = [](uint64_t value) {
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(std::to_string(value).c_str());
+            };
+            for (size_t t = 0; t < types.size(); ++t) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(types[t].name.empty() ? "（名前なし）" : types[t].name.c_str());
+                const uint64_t placedCount = t < placed.size() ? placed[t] : 0;
+                cell(placedCount);
+                totals[0] += placedCount;
+                if (t < visible.size()) {
+                    uint64_t sum = 0;
+                    for (uint32_t count : visible[t]) {
+                        sum += count;
+                    }
+                    cell(sum);
+                    totals[1] += sum;
+                    for (uint32_t lod = 0; lod < ScatterComponent::kMaxLods; ++lod) {
+                        cell(visible[t][lod]);
+                        totals[2 + lod] += visible[t][lod];
+                    }
+                } else {
+                    for (uint32_t column = 0; column < 1 + ScatterComponent::kMaxLods; ++column) {
+                        ImGui::TableNextColumn();
+                        ImGui::TextDisabled("—");
+                    }
+                }
+            }
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted("計");
+            for (size_t column = 0; column < totals.size(); ++column) {
+                if (column >= 1 && visible.empty()) {
+                    ImGui::TableNextColumn();
+                    ImGui::TextDisabled("—");
+                } else {
+                    cell(totals[column]);
+                }
+            }
+            ImGui::EndTable();
+            InspectorLayout::Hint("見える数はゲームの画面で描いた数（GPU が数えた数を数フレーム遅れで読む）。");
+        }
+    }
+
     bool Draw(ScatterComponent& scatter, const InspectorRenderer::DrawContext& context)
     {
         const Reflection::TypeDescriptor* const type = scatter.GetTypeDescriptor();
@@ -313,6 +391,9 @@ namespace CoreEngine::Editor::ScatterInspector
         }
         if (scatter.IsOnTerrain()) {
             InspectorLayout::Hint("同じオブジェクトの地形の上に置く（範囲は地形の大きさ）。");
+        }
+        if (InspectorLayout::Foldout("数", true)) {
+            DrawCounts(scatter);
         }
         if (InspectorLayout::Foldout("種類", true)) {
             changed = ComponentInspectors::DrawWithJsonUndo<ScatterComponent>(scatter,

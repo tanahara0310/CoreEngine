@@ -17,9 +17,10 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID)
     }
     const ScatterInstance instance = gInstances[index];
     uint bucket = kScatterHidden;
-    const uint drawable = ScatterDrawableIndex(instance, gTypes);
+    const ScatterTypeGpu type = gTypes[instance.typeVariant & 0xFFFFu];
+    const uint drawable = ScatterDrawableIndex(instance, type);
     if (drawable != kScatterHidden) {
-        bucket = ScatterSelectBucket(instance, gDrawables[drawable]);
+        bucket = ScatterSelectBucket(instance, type, gDrawables[drawable]);
     }
     uint slot = 0;
     if (bucket != kScatterHidden) {

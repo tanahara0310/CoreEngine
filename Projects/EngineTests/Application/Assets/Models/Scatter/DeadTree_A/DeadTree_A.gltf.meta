@@ -1,4 +1,7 @@
 {
     "guid": "4094433e-2130-4664-baeb-4ce06fa23105",
-    "type": "Model"
+    "type": "Model",
+    "import": {
+        "lod": "on"
+    }
 }

@@ -4,6 +4,7 @@
 #include "Graphics/Asset/AssetRef.h"
 #include "Graphics/Render/GBuffer/GBufferDrawers.h"
 #include "Graphics/RHI/Resource/GpuResource.h"
+#include "Graphics/RHI/Resource/ReadbackRing.h"
 #include "Graphics/Scatter/ScatterTypes.h"
 #include "Math/Matrix/Matrix4x4.h"
 #include "Math/Vector/Vector3.h"
@@ -12,6 +13,7 @@
 #include <d3d12.h>
 #include <wrl.h>
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -42,6 +44,10 @@ namespace CoreEngine
         static constexpr size_t kMaxInstances = 4'000'000;
         /// @brief 記録を並べる区画の一辺 [m]
         static constexpr float kChunkSize = 32.0f;
+        /// @brief 見えている数を分けて数える LOD の段の数
+        static constexpr uint32_t kMaxLods = 3;
+        /// @brief 見えている数を読む入れ物の数の上限
+        static constexpr uint32_t kMaxVisibleStatsBuckets = 4096;
 
         ScatterComponent();
         ~ScatterComponent() override;
@@ -109,6 +115,13 @@ namespace CoreEngine
         /// @brief 読めなかったモデルの数
         size_t GetMissingModelCount() const { return missingModels_; }
 
+        /// @brief 種類ごとの置いた数
+        const std::vector<uint32_t>& GetPlacedCounts() const { return placedByType_; }
+
+        /// @brief 種類ごとの、ゲームの画面で見えている数（LOD の段ごと）。まだ読めていなければ空
+        /// @details GPU が数えた数を、フレームの枠が回ってきてから読む（数フレーム遅れる）
+        const std::vector<std::array<uint32_t, kMaxLods>>& GetVisibleCounts() const { return visibleByType_; }
+
     private:
         /// @brief 描くモデル 1 つ（種類の中のモデル 1 つ）
         struct Drawable
@@ -155,6 +168,12 @@ namespace CoreEngine
         /// @brief GPU の初めは UAV のバッファを作る（足りていれば作らない）
         bool EnsureUavBuffer(GpuResource& buffer, uint64_t bytes, D3D12_RESOURCE_STATES state, const wchar_t* name);
 
+        /// @brief 入れ物ごとの見えている数を読み戻し用のバッファへ写す
+        void CopyVisibleCounts(ID3D12GraphicsCommandList* cmdList);
+
+        /// @brief GPU が写し終えた見えている数を読み、種類と LOD の段ごとに足す
+        void ReadVisibleCounts();
+
         /// @brief バッファを GPU が使い終えてから放す
         void ReleaseBuffer(GpuResource& buffer);
         void ReleaseGpu();
@@ -177,11 +196,15 @@ namespace CoreEngine
         std::vector<DrawCommand> commands_;
         uint32_t bucketCount_ = 0;
         size_t missingModels_ = 0;
+        uint64_t layoutRevision_ = 0;
+        std::vector<uint32_t> placedByType_;
 
         bool modelsDirty_ = true;
         bool placementDirty_ = true;
         bool assetDirty_ = false;
         bool loadingAsset_ = false;
+        bool placed_ = false;
+        bool forcePlace_ = false;
         Vector3 placedOrigin_{};
         float placedAreaSize_ = 0.0f;
         const TerrainComponent* placedTerrain_ = nullptr;
@@ -201,6 +224,18 @@ namespace CoreEngine
         GpuResource args_;
         GpuResource matrices_;
         uint32_t matrixCapacity_ = 0;
+
+        /// @brief 見えている数を写した枠の記録（描く表の版と、写した入れ物の数）
+        struct VisibleStatsMeta
+        {
+            uint64_t layoutRevision = 0;
+            uint32_t bucketCount = 0;
+        };
+        ReadbackRing<VisibleStatsMeta> visibleReadback_{};
+        bool visibleReadbackReady_ = false;
+        bool visibleReadbackFailed_ = false;
+        uint64_t visibleCopiedFrame_ = UINT64_MAX;
+        std::vector<std::array<uint32_t, kMaxLods>> visibleByType_;
 
         Matrix4x4 prevViewProjection_{};
         uint64_t prevViewFrame_ = UINT64_MAX;

@@ -73,6 +73,14 @@ namespace CoreEngine
         int32_t noiseSeed = 1;                                         ///< まだらの種
         /// @}
 
+        /// @name 遠く（閾値は個体ごとに 0.6〜1.4 倍ずらす）
+        /// @{
+        float drawDistance = 0.0f;  ///< 描く距離 [m]（0 なら限り無く描く）
+        float minScreenSize = 0.3f; ///< 画面の大きさの下限（外接球の直径の、画面の高さに対する割合 [%]。0 なら消さない）
+        float lod1ScreenSize = 10.0f; ///< 画面の大きさがこれ未満なら LOD1 で描く [%]（モデルに LOD があるときだけ）
+        float lod2ScreenSize = 4.0f;  ///< 画面の大きさがこれ未満なら LOD2 で描く [%]
+        /// @}
+
         /// @name 置き方
         /// @{
         float edgeScale = 1.0f;     ///< 規則の端（置く確からしさが 0 に近い所）での大きさの倍率

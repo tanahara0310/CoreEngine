@@ -347,6 +347,29 @@ namespace CoreEngine
         return true;
     }
 
+    std::string AssetDatabase::GetImportLod(std::string_view path) const
+    {
+        std::shared_lock lock(mutex_);
+        const AssetInfo* info = FindByPathUnlocked(path);
+        return info ? info->lod : std::string();
+    }
+
+    bool AssetDatabase::SetImportLod(const std::filesystem::path& assetPath, const std::string& lod)
+    {
+        AssetMetadata::ImportSettings settings = AssetMetadata::LoadImportSettings(AssetMetadata::GetMetaFilePath(assetPath));
+        settings.lod = lod;
+        if (!AssetMetadata::SaveImportSettings(AssetMetadata::GetMetaFilePath(assetPath), settings)) {
+            return false;
+        }
+
+        std::unique_lock lock(mutex_);
+        const AssetInfo* found = FindByPathUnlocked(Logger::GetInstance().PathToUtf8(assetPath));
+        if (found) {
+            assetsByGUID_.at(found->guid).lod = lod;
+        }
+        return true;
+    }
+
     std::array<float, 4> AssetDatabase::GetSliceBorder(std::string_view path) const
     {
         std::shared_lock lock(mutex_);
@@ -527,6 +550,10 @@ namespace CoreEngine
             info.format = import.format;
             info.sliceBorder = import.sliceBorder;
         }
+        else if (type == AssetType::Model)
+        {
+            info.lod = AssetMetadata::LoadImportSettings(AssetMetadata::GetMetaFilePath(assetPath)).lod;
+        }
 
         return info;
     }
@@ -606,6 +633,7 @@ namespace CoreEngine
                 info.sliceBorder = import.sliceBorder;
                 ++registeredTextures;
             } else {
+                info.lod = AssetMetadata::LoadImportSettings(metaPath).lod;
                 ++registeredModels;
             }
             MergeAssetInfo(std::move(info));

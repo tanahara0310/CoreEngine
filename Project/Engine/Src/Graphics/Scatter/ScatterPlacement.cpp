@@ -283,7 +283,14 @@ namespace CoreEngine
         constexpr uint32_t kPlacementVersion = 1;
         Fnv1a::MixValue(hash, kPlacementVersion);
         for (size_t t = 0; t < types.size(); ++t) {
-            Fnv1a::MixString(hash, types[t].Clamped().ToJson().dump());
+            // 描き方だけの値は置き方に関わらないので混ぜない
+            json type = types[t].Clamped().ToJson();
+            type.erase("name");
+            type.erase("drawDistance");
+            type.erase("minScreenSize");
+            type.erase("lod1ScreenSize");
+            type.erase("lod2ScreenSize");
+            Fnv1a::MixString(hash, type.dump());
             Fnv1a::MixValue(hash, t < variantCounts.size() ? variantCounts[t] : 0u);
         }
         Fnv1a::MixValue(hash, ground.center);

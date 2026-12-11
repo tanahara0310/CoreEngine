@@ -17,6 +17,7 @@
 #include "Editor/ImGui/Widgets/EditorBars.h"
 #include "Editor/ImGui/Widgets/ModalDialog.h"
 #include "Editor/Inspector/PrefabAssetInspector.h"
+#include "Editor/Inspector/ModelImportInspector.h"
 #include "Editor/Inspector/TextureImportInspector.h"
 #include "Editor/Inspector/ShaderMaterialInspector.h"
 #include "Editor/Scene/EditorSceneAccess.h"
@@ -556,10 +557,11 @@ namespace CoreEngine
             return;
         }
 
-        // プレハブとマテリアルは中身を、画像は取り込み設定を編集できるように出す
+        // プレハブとマテリアルは中身を、画像とモデルは取り込み設定を編集できるように出す
         Editor::PrefabAssetInspector::Draw(selectedPath_);
         Editor::ShaderMaterialInspector::DrawFile(selectedPath_);
         Editor::TextureImportInspector::DrawFile(selectedPath_);
+        Editor::ModelImportInspector::DrawFile(selectedPath_);
         DrawShaderGraphFile(selectedPath_);
         DrawAnimatorFile(selectedPath_);
 

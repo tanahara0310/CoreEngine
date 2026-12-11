@@ -10,7 +10,6 @@
 #include "Graphics/Model/Model.h"
 #include "Graphics/Model/ModelManager.h"
 #include "Graphics/Model/ModelResource.h"
-#include "Graphics/Render/Culling/ModelVisibility.h"
 #include "Graphics/Render/Model/BaseModelRenderer.h"
 #include "Graphics/Render/Model/ModelBindings.h"
 #include "Graphics/Render/Model/ModelDrawPacket.h"
@@ -40,6 +39,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 #include <exception>
 #include <filesystem>
 
@@ -122,6 +122,7 @@ namespace CoreEngine
         storedValid_ = false;
         pipeline_.reset();
         placedTerrain_ = nullptr;
+        placed_ = false;
         awake_ = false;
     }
 
@@ -189,6 +190,7 @@ namespace CoreEngine
         storedValid_ = false;
         stored_ = {};
         placementDirty_ = true;
+        forcePlace_ = true;
         Refresh();
     }
 
@@ -199,6 +201,7 @@ namespace CoreEngine
 
     void ScatterComponent::LoadFromAsset()
     {
+        placed_ = false;
         storedValid_ = false;
         stored_ = {};
         excludedSeeds_.clear();
@@ -266,6 +269,8 @@ namespace CoreEngine
         return ScatterDataFile::Write(ProjectPaths::Resolve(ToDataPath(assetPath)), data);
     }
 
+    static_assert(ScatterComponent::kMaxLods == SubMeshData::kMaxLodCount);
+
     void ScatterComponent::LoadModels()
     {
         drawables_.clear();
@@ -274,6 +279,8 @@ namespace CoreEngine
         typeDrawableCount_.assign(types_.size(), 0);
         bucketCount_ = 0;
         missingModels_ = 0;
+        ++layoutRevision_;
+        visibleByType_.clear();
         if (!modelManager_) {
             return;
         }
@@ -378,7 +385,18 @@ namespace CoreEngine
     void ScatterComponent::Place(const ScatterGround& ground)
     {
         const ScatterPlacementSettings settings{ kChunkSize, kMaxInstances };
-        inputHash_ = ComputeScatterInputHash(types_, typeDrawableCount_, ground, settings);
+        const uint64_t hash = ComputeScatterInputHash(types_, typeDrawableCount_, ground, settings);
+        if (placed_ && !forcePlace_ && hash == inputHash_) {
+            // 置き方の入力が変わっていなければ、置いた記録はそのまま使う
+            if (asset_.IsSet() && CanWriteAsset() && assetDirty_) {
+                WriteAsset(asset_.GetPath());
+            }
+            assetDirty_ = false;
+            return;
+        }
+        inputHash_ = hash;
+        placed_ = true;
+        forcePlace_ = false;
         warnings_.clear();
         instances_.clear();
         instancesDirty_ = true;
@@ -400,6 +418,12 @@ namespace CoreEngine
         for (const ScatterInstance& instance : manual_) {
             if (instance.GetType() < typeDrawableCount_.size() && typeDrawableCount_[instance.GetType()] > 0) {
                 instances_.push_back(instance);
+            }
+        }
+        placedByType_.assign(types_.size(), 0);
+        for (const ScatterInstance& instance : instances_) {
+            if (instance.GetType() < placedByType_.size()) {
+                ++placedByType_[instance.GetType()];
             }
         }
         for (const std::string& warning : warnings_) {
@@ -514,6 +538,74 @@ namespace CoreEngine
         ReleaseBuffer(matrices_);
         matrixCapacity_ = 0;
         instancesDirty_ = true;
+        if (visibleReadbackReady_) {
+            for (uint32_t slot = 0; slot < kMaxFramesInFlight; ++slot) {
+                Microsoft::WRL::ComPtr<ID3D12Resource> buffer = visibleReadback_.Buffer(slot);
+                if (graphics_ && buffer) {
+                    graphics_->DeferredRelease().PushForCurrentFrame(std::move(buffer));
+                }
+            }
+            visibleReadback_.Release();
+            visibleReadbackReady_ = false;
+        }
+        visibleByType_.clear();
+    }
+
+    void ScatterComponent::CopyVisibleCounts(ID3D12GraphicsCommandList* cmdList)
+    {
+        if (visibleReadbackFailed_ || bucketCount_ == 0) {
+            return;
+        }
+        if (!visibleReadbackReady_) {
+            if (!visibleReadback_.Create(graphics_->GetDevice(), size_t{ kMaxVisibleStatsBuckets } * sizeof(uint32_t))) {
+                visibleReadbackFailed_ = true;
+                return;
+            }
+            visibleReadbackReady_ = true;
+        }
+        const FrameSync& sync = graphics_->Frame();
+        const uint32_t slot = sync.FrameIndex();
+        const uint32_t count = (std::min)(bucketCount_, kMaxVisibleStatsBuckets);
+        Barrier::Transition(cmdList, counts_, D3D12_RESOURCE_STATE_COPY_SOURCE);
+        cmdList->CopyBufferRegion(visibleReadback_.Buffer(slot), 0, counts_.Get(), 0, uint64_t{ count } * sizeof(uint32_t));
+        Barrier::Transition(cmdList, counts_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        visibleReadback_.Meta(slot) = VisibleStatsMeta{ layoutRevision_, count };
+        visibleReadback_.MarkSubmitted(slot, sync);
+    }
+
+    void ScatterComponent::ReadVisibleCounts()
+    {
+        if (!visibleReadbackReady_) {
+            return;
+        }
+        const FrameSync& sync = graphics_->Frame();
+        std::vector<uint32_t> counts;
+        // 古い枠から読み、いちばん新しい数を残す
+        visibleReadback_.ForEachOldestFirst(sync, [&](uint32_t slot) {
+            if (!visibleReadback_.TryTakeCompleted(slot, sync)) {
+                return;
+            }
+            const VisibleStatsMeta meta = visibleReadback_.Meta(slot);
+            if (meta.layoutRevision != layoutRevision_ || meta.bucketCount == 0) {
+                return;
+            }
+            counts.resize(meta.bucketCount);
+            const bool read = visibleReadback_.Read(slot, counts.size() * sizeof(uint32_t), [&counts](const void* mapped) {
+                std::memcpy(counts.data(), mapped, counts.size() * sizeof(uint32_t));
+            });
+            if (!read) {
+                return;
+            }
+            visibleByType_.assign(types_.size(), {});
+            for (const Drawable& drawable : drawables_) {
+                for (uint32_t lod = 0; lod < drawable.lodCount && lod < kMaxLods; ++lod) {
+                    const uint32_t bucket = drawable.firstBucket + lod;
+                    if (bucket < counts.size() && drawable.type < visibleByType_.size()) {
+                        visibleByType_[drawable.type][lod] += counts[bucket];
+                    }
+                }
+            }
+        });
     }
 
     void ScatterComponent::DrawGBuffer(const RenderContext& context)
@@ -564,6 +656,9 @@ namespace CoreEngine
         // 前のフレームのビュー射影は、ちょうど 1 フレーム前に Game ビューを描いたときだけ使う
         const bool isGameView = context.viewSettings.viewType == RenderViewType::GameView;
         const uint64_t frame = Time::FrameCount();
+        if (isGameView) {
+            ReadVisibleCounts();
+        }
         const bool hasPrevious = isGameView && prevViewFrame_ + 1 == frame;
         ScatterParamsGpu params{};
         params.viewProjection = view.viewProjection;
@@ -581,8 +676,6 @@ namespace CoreEngine
         const RenderOptimizationSettings& optimization = RenderOptimizationSettings::Get();
         params.cameraPosition = view.position;
         params.projectionScale = view.projection.m[1][1];
-        params.lod1Coverage = ModelVisibility::kLod1CoverageThreshold;
-        params.lod2Coverage = ModelVisibility::kLod2CoverageThreshold;
         params.forcedLod = optimization.forcedLodIndex >= 0 ? optimization.forcedLodIndex : (optimization.lodEnabled ? -1 : -2);
         params.frustumCulling = optimization.frustumCullingEnabled ? 1u : 0u;
         params.instanceCount = static_cast<uint32_t>(instances_.size());
@@ -593,10 +686,15 @@ namespace CoreEngine
         params.matrixAddressLow = static_cast<uint32_t>(matrixAddress & 0xFFFFFFFFull);
         params.matrixAddressHigh = static_cast<uint32_t>(matrixAddress >> 32);
 
+        const float distanceScale = (std::max)(ScatterCVars::DistanceScale.Get(), 0.01f);
         std::vector<ScatterTypeGpu> types(types_.size());
         for (size_t t = 0; t < types_.size(); ++t) {
             types[t].firstDrawable = typeFirstDrawable_[t];
             types[t].drawableCount = typeDrawableCount_[t];
+            types[t].drawDistance = types_[t].drawDistance * distanceScale;
+            types[t].minCoverage = types_[t].minScreenSize * 0.01f / distanceScale;
+            types[t].lod1Coverage = types_[t].lod1ScreenSize * 0.01f / distanceScale;
+            types[t].lod2Coverage = types_[t].lod2ScreenSize * 0.01f / distanceScale;
         }
         std::vector<ScatterDrawableGpu> drawables(drawables_.size());
         for (size_t d = 0; d < drawables_.size(); ++d) {
@@ -644,6 +742,11 @@ namespace CoreEngine
             pipeline_->Dispatch(cmdList, input);
             Barrier::Transition(cmdList, matrices_, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             Barrier::Transition(cmdList, args_, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
+            // 見えている数は Game ビューの分を 1 フレームに 1 回だけ写す
+            if (isGameView && visibleCopiedFrame_ != frame) {
+                visibleCopiedFrame_ = frame;
+                CopyVisibleCounts(cmdList);
+            }
         }
 
         // モデルの G バッファの PSO で、行列の場所と数を引数から差して描く

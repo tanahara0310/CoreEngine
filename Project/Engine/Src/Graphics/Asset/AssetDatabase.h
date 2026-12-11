@@ -74,6 +74,18 @@ namespace CoreEngine
         /// @note 読み込み済みのテクスチャは作り直さない（次に読み込むときに新しい設定で変換する）
         bool SetImportSettings(const std::filesystem::path& assetPath, const std::string& colorSpace, const std::string& format);
 
+        /// @brief モデルの取り込み設定（.meta の import.lod）を返す
+        /// @param path FindAssetByPath と同じ書き方のパス（UTF-8）
+        /// @return "auto" / "on" / "off"。登録されていない・書いていなければ空
+        /// @note ロードのワーカーから呼んでよい（ロックの中で写しを作って返す）
+        std::string GetImportLod(std::string_view path) const;
+
+        /// @brief モデルの LOD を作るかを .meta に書き、登録している情報も書き換える
+        /// @param lod "auto" / "on" / "off" / 空（auto）
+        /// @return 書けたら true
+        /// @note 読み込み済みのモデルは作り直さない（次に読み込むときに新しい設定で変換する）
+        bool SetImportLod(const std::filesystem::path& assetPath, const std::string& lod);
+
         /// @brief 画像の 9 スライスの枠の幅（.meta の import.sliceBorder。左・上・右・下の px）を返す
         /// @param path FindAssetByPath と同じ書き方のパス（UTF-8）
         /// @return 登録されていない・書いていなければすべて 0

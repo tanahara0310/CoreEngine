@@ -170,6 +170,10 @@ namespace CoreEngine
             { "alignToSlope", alignToSlope },
             { "tilt", tilt },
             { "sink", sink },
+            { "drawDistance", drawDistance },
+            { "minScreenSize", minScreenSize },
+            { "lod1ScreenSize", lod1ScreenSize },
+            { "lod2ScreenSize", lod2ScreenSize },
         };
     }
 
@@ -208,6 +212,10 @@ namespace CoreEngine
         type.alignToSlope = node.value("alignToSlope", type.alignToSlope);
         type.tilt = node.value("tilt", type.tilt);
         type.sink = node.value("sink", type.sink);
+        type.drawDistance = node.value("drawDistance", type.drawDistance);
+        type.minScreenSize = node.value("minScreenSize", type.minScreenSize);
+        type.lod1ScreenSize = node.value("lod1ScreenSize", type.lod1ScreenSize);
+        type.lod2ScreenSize = node.value("lod2ScreenSize", type.lod2ScreenSize);
         return type.Clamped();
     }
 
@@ -233,6 +241,10 @@ namespace CoreEngine
         type.alignToSlope = std::clamp(type.alignToSlope, 0.0f, 1.0f);
         type.tilt = std::clamp(type.tilt, 0.0f, 90.0f);
         type.sink = std::clamp(type.sink, -100.0f, 100.0f);
+        type.drawDistance = std::clamp(type.drawDistance, 0.0f, 100000.0f);
+        type.minScreenSize = std::clamp(type.minScreenSize, 0.0f, 100.0f);
+        type.lod1ScreenSize = std::clamp(type.lod1ScreenSize, 0.0f, 100.0f);
+        type.lod2ScreenSize = std::clamp(type.lod2ScreenSize, 0.0f, type.lod1ScreenSize);
         return type;
     }
 
