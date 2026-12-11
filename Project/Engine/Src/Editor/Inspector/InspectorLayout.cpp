@@ -236,6 +236,7 @@ namespace CoreEngine::InspectorLayout
         case AssetType::AnimatorController: return "◎";
         case AssetType::Terrain:  return "▲";
         case AssetType::TerrainMaterial: return "◆";
+        case AssetType::Scatter:  return "◇";
         case AssetType::Json:
         case AssetType::Csv:      return "▤";
         default:                  return "▫";
@@ -384,6 +385,83 @@ namespace CoreEngine::InspectorLayout
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", text);
         ImGui::PopTextWrapPos();
+    }
+
+    void LabelRow(const char* label, const char* tooltip)
+    {
+        if (BeginRow(label, Editor::Theme::kTextDim) && tooltip) {
+            ImGui::SetTooltip("%s", tooltip);
+        }
+    }
+
+    bool DragFloatRow(const char* label, float& value, float speed, float min, float max, const char* format,
+                      const char* tooltip)
+    {
+        ImGui::PushID(label);
+        LabelRow(label, tooltip);
+        const bool changed = ImGui::DragFloat("##value", &value, speed, min, max, format, ImGuiSliderFlags_AlwaysClamp);
+        ImGui::PopID();
+        return changed;
+    }
+
+    bool DragIntRow(const char* label, int32_t& value, float speed, int32_t min, int32_t max, const char* tooltip)
+    {
+        ImGui::PushID(label);
+        LabelRow(label, tooltip);
+        int number = value;
+        const bool changed = ImGui::DragInt("##value", &number, speed, min, max, "%d", ImGuiSliderFlags_AlwaysClamp);
+        value = number;
+        ImGui::PopID();
+        return changed;
+    }
+
+    bool ChoiceCombo(const char* id, std::span<const Choice> choices, std::string& value)
+    {
+        if (choices.empty()) {
+            return false;
+        }
+        const Choice* current = &choices.front();
+        for (const Choice& choice : choices) {
+            if (value == choice.value) {
+                current = &choice;
+            }
+        }
+        bool changed = false;
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::BeginCombo(id, current->label)) {
+            for (const Choice& choice : choices) {
+                if (ImGui::Selectable(choice.label, &choice == current) && &choice != current) {
+                    value = choice.value;
+                    changed = true;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        return changed;
+    }
+
+    bool RangeRows(const char* label, bool& enabled, float& rangeMin, float& rangeMax, float& feather, float speed,
+                   float min, float max, const char* format, const char* tooltip)
+    {
+        bool changed = false;
+        ImGui::PushID(label);
+        LabelRow(label, tooltip);
+        changed |= ImGui::Checkbox("##enabled", &enabled);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!enabled);
+        float values[2] = { rangeMin, rangeMax };
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::DragFloat2("##range", values, speed, min, max, format, ImGuiSliderFlags_AlwaysClamp)) {
+            rangeMin = values[0];
+            rangeMax = (std::max)(values[0], values[1]);
+            changed = true;
+        }
+        ImGui::EndDisabled();
+        if (enabled) {
+            changed |= DragFloatRow("ぼかし", feather, speed, 0.0f, max - min, format, "範囲の外へ、この幅で 0 へ落とす");
+        }
+        ImGui::PopID();
+        return changed;
     }
 
     void InfoRow(const char* label, const char* format, ...)

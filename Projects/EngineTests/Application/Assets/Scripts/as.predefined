@@ -455,6 +455,7 @@ class GameObject {
 	CoreEngine::PhysicsMaterial@ get_physicsMaterial() property;
 	CoreEngine::RectTransform@ get_rectTransform() property;
 	CoreEngine::Rigidbody@ get_rigidbody() property;
+	CoreEngine::Scatter@ get_scatter() property;
 	CoreEngine::SkeletonSocket@ get_skeletonSocket() property;
 	CoreEngine::SkyBox@ get_skyBox() property;
 	CoreEngine::SpriteAnimator@ get_spriteAnimator() property;
@@ -1183,6 +1184,17 @@ class Rigidbody {
 	void AddImpulse(const CoreEngine::Vector3&in);
 	void AddTorque(const CoreEngine::Vector3&in);
 	void WakeUp();
+}
+class Scatter {
+	bool get_exists() const property;
+	bool get_enabled() const property;
+	void set_enabled(bool) property;
+	CoreEngine::GameObject@ get_gameObject() const property;
+	string get_asset() const property;
+	void set_asset(const string&in) property;
+	float get_areaSize() const property;
+	void set_areaSize(float) property;
+	int get_instanceCount() const property;
 }
 class SkeletonSocket {
 	bool get_exists() const property;

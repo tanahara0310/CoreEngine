@@ -1,0 +1,230 @@
+{
+    "areaSize": 100.0,
+    "types": [
+        {
+            "slope": {
+                "enabled": true,
+                "min": 26,
+                "max": 90,
+                "feather": 6
+            },
+            "height": {
+                "enabled": true,
+                "min": 40,
+                "max": 100,
+                "feather": 4
+            },
+            "concavity": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 100,
+                "feather": 0.5
+            },
+            "material": 0,
+            "materialWeight": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 1,
+                "feather": 0.2
+            },
+            "noise": false,
+            "noiseScale": 30.0,
+            "noiseCoverage": 0.5,
+            "noiseFeather": 0.1,
+            "noiseSeed": 1,
+            "edgeScale": 1.0,
+            "alignToSlope": 0.8,
+            "tilt": 15.0,
+            "sink": 0.4,
+            "enabled": true,
+            "name": "崖の岩",
+            "models": [
+                {
+                    "guid": "d547b074-fa06-4f8f-ba77-b4ca501b9536",
+                    "path": "Application/Assets/Models/Scatter/Rock_B/Rock_B.gltf"
+                }
+            ],
+            "density": 0.8,
+            "spacing": 6.0,
+            "scaleMin": 1.5,
+            "scaleMax": 4.0,
+            "seed": 31,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.6,
+            "lod1ScreenSize": 10.0,
+            "lod2ScreenSize": 4.0,
+            "castShadow": true,
+            "collision": 2,
+            "clearGrassRadius": 0.0
+        },
+        {
+            "slope": {
+                "enabled": true,
+                "min": 0,
+                "max": 20,
+                "feather": 4
+            },
+            "height": {
+                "enabled": true,
+                "min": 50,
+                "max": 100,
+                "feather": 0.4
+            },
+            "concavity": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 100,
+                "feather": 0.5
+            },
+            "material": 0,
+            "materialWeight": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 1,
+                "feather": 0.2
+            },
+            "noise": true,
+            "noiseScale": 40.0,
+            "noiseCoverage": 0.35,
+            "noiseFeather": 0.2,
+            "noiseSeed": 3,
+            "edgeScale": 1.0,
+            "alignToSlope": 0.5,
+            "tilt": 12.0,
+            "sink": 0.15,
+            "enabled": true,
+            "name": "台地の岩",
+            "models": [
+                {
+                    "guid": "d547b074-fa06-4f8f-ba77-b4ca501b9536",
+                    "path": "Application/Assets/Models/Scatter/Rock_B/Rock_B.gltf"
+                }
+            ],
+            "density": 0.5,
+            "spacing": 5.0,
+            "scaleMin": 0.6,
+            "scaleMax": 1.8,
+            "seed": 32,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.6,
+            "lod1ScreenSize": 10.0,
+            "lod2ScreenSize": 4.0,
+            "castShadow": true,
+            "collision": 2,
+            "clearGrassRadius": 1.0
+        },
+        {
+            "slope": {
+                "enabled": true,
+                "min": 0,
+                "max": 25,
+                "feather": 4
+            },
+            "height": {
+                "enabled": true,
+                "min": 50,
+                "max": 100,
+                "feather": 0.4
+            },
+            "concavity": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 100,
+                "feather": 0.5
+            },
+            "material": 0,
+            "materialWeight": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 1,
+                "feather": 0.2
+            },
+            "noise": true,
+            "noiseScale": 18.0,
+            "noiseCoverage": 0.5,
+            "noiseFeather": 0.3,
+            "noiseSeed": 5,
+            "edgeScale": 1.0,
+            "alignToSlope": 0.7,
+            "tilt": 20.0,
+            "sink": 0.05,
+            "enabled": true,
+            "name": "小石",
+            "models": [
+                {
+                    "guid": "d547b074-fa06-4f8f-ba77-b4ca501b9536",
+                    "path": "Application/Assets/Models/Scatter/Rock_B/Rock_B.gltf"
+                }
+            ],
+            "density": 3.0,
+            "spacing": 1.5,
+            "scaleMin": 0.15,
+            "scaleMax": 0.4,
+            "seed": 33,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.8,
+            "lod1ScreenSize": 10.0,
+            "lod2ScreenSize": 4.0,
+            "castShadow": false,
+            "collision": 0,
+            "clearGrassRadius": 0.0
+        },
+        {
+            "slope": {
+                "enabled": true,
+                "min": 0,
+                "max": 18,
+                "feather": 4
+            },
+            "height": {
+                "enabled": true,
+                "min": 50,
+                "max": 100,
+                "feather": 0.4
+            },
+            "concavity": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 100,
+                "feather": 0.5
+            },
+            "material": 0,
+            "materialWeight": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 1,
+                "feather": 0.2
+            },
+            "noise": true,
+            "noiseScale": 60.0,
+            "noiseCoverage": 0.45,
+            "noiseFeather": 0.2,
+            "noiseSeed": 7,
+            "edgeScale": 1.0,
+            "alignToSlope": 0.1,
+            "tilt": 4.0,
+            "sink": 0.2,
+            "enabled": true,
+            "name": "枯れ木",
+            "models": [
+                {
+                    "guid": "4094433e-2130-4664-baeb-4ce06fa23105",
+                    "path": "Application/Assets/Models/Scatter/DeadTree_A/DeadTree_A.gltf"
+                }
+            ],
+            "density": 0.1,
+            "spacing": 14.0,
+            "scaleMin": 0.8,
+            "scaleMax": 1.3,
+            "seed": 34,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.3,
+            "lod1ScreenSize": 10.0,
+            "lod2ScreenSize": 4.0,
+            "castShadow": true,
+            "collision": 1,
+            "clearGrassRadius": 0.0
+        }
+    ],
+    "version": 1
+}

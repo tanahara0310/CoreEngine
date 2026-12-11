@@ -20,12 +20,9 @@ namespace CoreEngine
         uint32_t ComputeLodByCoverage(const BoundingBox& localAABB,
             const Matrix4x4& worldMatrix, const Camera* camera, float boundsPadding)
         {
-            // 画面占有率のしきい値。coverage は「モデルの外接球半径が画面半分の高さに
-            // 対して占める割合」で、1.0 なら画面の半分を覆う大きさ。
-            // マイクロトライアングルのラスタライズがGBufferの支配項のため、閾値を上げて
-            // 近〜中距離でも早めにLOD1/2へ落とし三角形数を減らす（2026-07-22チューニング）。
-            constexpr float kLod1CoverageThreshold = 0.75f; // これ未満で LOD1（詳細 25%）
-            constexpr float kLod2CoverageThreshold = 0.35f; // これ未満で LOD2（詳細 6%）
+            // coverage は「モデルの外接球半径が画面半分の高さに対して占める割合」で、1.0 なら画面の半分を覆う大きさ
+            constexpr float kLod1CoverageThreshold = ModelVisibility::kLod1CoverageThreshold;
+            constexpr float kLod2CoverageThreshold = ModelVisibility::kLod2CoverageThreshold;
 
             if (!localAABB.IsValid() || !camera) {
                 return 0;

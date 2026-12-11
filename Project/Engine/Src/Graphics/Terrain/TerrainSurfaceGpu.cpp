@@ -122,11 +122,12 @@ namespace CoreEngine
     }
 
     void TerrainSurfaceGpu::UploadMaps(GraphicsCore& graphics, const TerrainSurfaceMaps& maps,
-                                       uint32_t x0, uint32_t z0, uint32_t x1, uint32_t z1)
+                                       uint32_t x0, uint32_t z0, uint32_t x1, uint32_t z1, const uint32_t* control)
     {
         if (!maps.IsValid()) {
             return;
         }
+        const uint32_t* const controlData = control ? control : maps.control.data();
         const uint32_t resolution = maps.resolution;
         const bool controlRecreated = control_.Ensure(graphics, resolution, resolution, DXGI_FORMAT_R32_UINT,
             DXGI_FORMAT_UNKNOWN, sizeof(uint32_t), "TerrainControlMap");
@@ -138,18 +139,18 @@ namespace CoreEngine
         x1 = (std::min)(x1, resolution - 1);
         z1 = (std::min)(z1, resolution - 1);
         if (controlRecreated || colorRecreated || x0 > x1 || z0 > z1) {
-            control_.UploadAll(maps.control.data());
+            control_.UploadAll(controlData);
             color_.UploadAll(maps.color.data());
             return;
         }
         const size_t rowBytes = static_cast<size_t>(resolution) * sizeof(uint32_t);
-        control_.Upload(maps.control.data(), rowBytes, x0, z0, x1 - x0 + 1, z1 - z0 + 1);
+        control_.Upload(controlData, rowBytes, x0, z0, x1 - x0 + 1, z1 - z0 + 1);
         color_.Upload(maps.color.data(), rowBytes, x0, z0, x1 - x0 + 1, z1 - z0 + 1);
     }
 
-    void TerrainSurfaceGpu::UploadMaps(GraphicsCore& graphics, const TerrainSurfaceMaps& maps)
+    void TerrainSurfaceGpu::UploadMaps(GraphicsCore& graphics, const TerrainSurfaceMaps& maps, const uint32_t* control)
     {
-        UploadMaps(graphics, maps, 1, 1, 0, 0);
+        UploadMaps(graphics, maps, 1, 1, 0, 0, control);
     }
 
     void TerrainSurfaceGpu::Release()

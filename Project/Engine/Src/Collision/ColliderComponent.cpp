@@ -98,6 +98,15 @@ namespace CoreEngine
         return collider;
     }
 
+    Collider& ColliderComponent::AddTriangleMesh(std::shared_ptr<const Geometry::TriangleMesh> mesh, CollisionLayer layer)
+    {
+        Collider& collider = Add(CollisionShape::MakeMesh(0), layer);
+        collider.SetProvidedMesh(std::move(mesh));
+        collider.SetTrigger(false);
+        collider.SetStatic(true);
+        return collider;
+    }
+
     void ColliderComponent::RefreshMeshes()
     {
         for (auto& collider : colliders_) {

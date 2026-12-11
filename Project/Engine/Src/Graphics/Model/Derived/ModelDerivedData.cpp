@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ModelDerivedData.h"
+#include "Graphics/Asset/AssetDatabase.h"
 #include "Graphics/Model/Import/CmeshFile.h"
 #include "Graphics/Model/Import/MeshImporter.h"
 #include "Utility/Logger/Logger.h"
@@ -12,20 +13,27 @@ namespace CoreEngine
     {
         constexpr const char* kExtension = ".cmesh";
 
+        /// @brief モデルの LOD の作り方（取り込み設定が無ければ自動）
+        MeshLodMode LodModeOf(const std::filesystem::path& source)
+        {
+            return MeshImporter::ParseLodMode(
+                AssetDatabase::GetInstance().GetImportLod(Logger::GetInstance().PathToUtf8(source)));
+        }
+
         DerivedData::Request MakeRequest(const std::filesystem::path& source)
         {
             DerivedData::Request request;
             request.kind = ModelDerivedData::kKind;
             request.source = source;
             request.intermediate = DerivedData::IntermediatePath(ModelDerivedData::kKind, source, kExtension);
-            request.settings = MeshImporter::Settings();
+            request.settings = MeshImporter::Settings(LodModeOf(source));
             request.importerVersion = MeshImporter::kVersion;
             return request;
         }
 
         bool Import(const std::filesystem::path& source, const std::filesystem::path& output)
         {
-            return MeshImporter::Import(source, output);
+            return MeshImporter::Import(source, output, LodModeOf(source));
         }
 
         /// @brief 探す頼み（クック済みの置き場も入れる）
@@ -58,6 +66,11 @@ namespace CoreEngine
         }
         source.replace_filename(name.substr(0, name.size() - extension.size()));
         return source;
+    }
+
+    std::string ModelDerivedData::Settings(const std::filesystem::path& source)
+    {
+        return MeshImporter::Settings(LodModeOf(source));
     }
 
     DerivedData::Result ModelDerivedData::Find(const std::filesystem::path& source)

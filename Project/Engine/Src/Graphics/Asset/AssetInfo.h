@@ -21,6 +21,7 @@ namespace CoreEngine
         std::string colorSpace;              // 画像の取り込み設定（.meta の import.colorSpace。"srgb" / "linear" / "normal"、書いていなければ空）
         std::string format;                  // 画像の取り込み設定（.meta の import.format。"bc7" / "bc3" / "bc1" / "bc5" / "none"、書いていなければ空）
         std::array<float, 4> sliceBorder{};  // 画像の 9 スライスの枠の幅（.meta の import.sliceBorder。左・上・右・下の px、書いていなければ 0）
+        std::string lod;                     // モデルの取り込み設定（.meta の import.lod。"auto" / "on" / "off"、書いていなければ空）
 
         AssetInfo()
             : type(AssetType::Unknown)

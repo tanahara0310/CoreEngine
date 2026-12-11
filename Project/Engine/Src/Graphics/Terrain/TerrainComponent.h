@@ -113,6 +113,17 @@ namespace CoreEngine
 
         /// @brief 地表の図
         const TerrainSurfaceMaps& GetSurfaceMaps() const { return surface_; }
+
+        /// @brief 草を生やさない円（世界の XZ [m] と半径 [m]）
+        struct GrassExclusion {
+            float x = 0.0f;
+            float z = 0.0f;
+            float radius = 0.0f;
+        };
+
+        /// @brief 持ち主ごとの草を生やさない円を差し替える（保存しない。空なら外す）
+        /// @details 筆で刈った草とは別に持ち、地表の図を GPU へ写すときに重ねる
+        void SetGrassExclusions(const void* owner, std::vector<GrassExclusion> circles);
         const AssetRef<TerrainAsset>& GetAsset() const { return asset_; }
 
         /// @brief 資産を指し、その設定と高さを読み込む
@@ -141,6 +152,9 @@ namespace CoreEngine
 
         /// @brief 高さの図（無ければ nullptr）
         const TerrainHeightfield* GetHeightfield() const { return field_.get(); }
+
+        /// @brief 高さか地表を作り直して確定するたびに増える番号（筆や塗りの途中では増えない）
+        uint64_t GetRevision() const { return revision_; }
 
         /// @brief 区画のモデルの数
         size_t GetChunkCount() const { return chunks_.size(); }
@@ -305,8 +319,11 @@ namespace CoreEngine
         /// @return 図を変えたら true
         bool EnsureSurface();
 
-        /// @brief 地表の図の矩形を GPU へ写す（矩形が無効なら全部）
+        /// @brief 地表の図の矩形を GPU へ写す（矩形が無効なら全部）。草を生やさない円を重ねる
         void UploadSurface(const SampleRect& rect = {});
+
+        /// @brief 草を生やさない円を、地表の図のサンプルごとの刈る量にする
+        void RasterizeGrassExclusions();
 
         void LoadSettingsFromAsset();
         bool LoadOrGenerateHeights();
@@ -352,10 +369,16 @@ namespace CoreEngine
         TerrainSurfaceMaps surface_;
         TerrainSurfaceGpu surfaceGpu_;
 
+        std::vector<std::pair<const void*, std::vector<GrassExclusion>>> grassExclusions_;
+        std::vector<uint8_t> exclusionCut_;    ///< 円で刈る量（地表の図と同じ並び。円が無ければ空）
+        std::vector<uint32_t> uploadControl_;  ///< 円を重ねた制御の値（GPU へ写す写し）
+        bool exclusionsDirty_ = false;
+
         std::vector<Chunk> chunks_;
         uint32_t chunkTriangleCount_ = 0;
         uint32_t chunkGeneration_ = 0;
         uint32_t serial_ = 0;
+        uint64_t revision_ = 0;
 
         Matrix4x4 prevViewProjection_{};
         Vector3 prevCameraPosition_{};

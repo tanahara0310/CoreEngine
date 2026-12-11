@@ -50,6 +50,11 @@ public:
     /// @details トリガーなし・静止で付ける（止まっている物の形に当てるため）。
     Collider& AddMesh(int lod = 0, CollisionLayer layer = CollisionLayer::Default);
 
+    /// @brief 渡した三角形の集まりで当たるコライダーを追加する
+    /// @details トリガーなし・静止で付ける。モデルを持たない物が、作った三角形をそのまま当たりにする。
+    Collider& AddTriangleMesh(std::shared_ptr<const Geometry::TriangleMesh> mesh,
+                              CollisionLayer layer = CollisionLayer::Default);
+
     /// @brief メッシュの形の三角形を取り直す（毎フレーム、当たりを調べる前に呼ぶ）
     void RefreshMeshes();
 

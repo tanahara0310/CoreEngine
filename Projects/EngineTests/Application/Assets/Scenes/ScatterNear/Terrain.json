@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Terrain",
+            "parameters": {
+                "asset": {
+                    "guid": "",
+                    "path": "Application/Assets/Terrain/Terrain_Grass.terrain"
+                }
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Scatter",
+            "parameters": {
+                "asset": {
+                    "guid": "31fa76d8-1b07-4d77-4e89-c006afdc003d",
+                    "path": "Application/Assets/Scatter/ScatterNear.scatter"
+                }
+            }
+        },
+        {
+            "enabled": true,
+            "parameters": {},
+            "type": "ScatterProbe"
+        }
+    ],
+    "id": "cf9f1230131478ff",
+    "name": "Terrain",
+    "order": 2
+}

@@ -1,0 +1,210 @@
+{
+    "areaSize": 100.0,
+    "types": [
+        {
+            "slope": {
+                "enabled": true,
+                "min": 22,
+                "max": 90,
+                "feather": 6
+            },
+            "height": {
+                "enabled": false,
+                "min": 0,
+                "max": 100,
+                "feather": 5
+            },
+            "concavity": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 100,
+                "feather": 0.5
+            },
+            "material": 0,
+            "materialWeight": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 1,
+                "feather": 0.2
+            },
+            "noise": false,
+            "noiseScale": 30.0,
+            "noiseCoverage": 0.5,
+            "noiseFeather": 0.1,
+            "noiseSeed": 1,
+            "edgeScale": 0.4,
+            "alignToSlope": 0.7,
+            "tilt": 10.0,
+            "sink": 0.15,
+            "enabled": true,
+            "name": "斜面の岩",
+            "models": [
+                {
+                    "guid": "3b1831f7-dc1b-40a1-a183-41e9bd506dc2",
+                    "path": "Application/Assets/Models/Scatter/Rock_A/Rock_A.gltf"
+                }
+            ],
+            "density": 4.0,
+            "spacing": 3.0,
+            "scaleMin": 0.8,
+            "scaleMax": 2.5,
+            "seed": 11,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.6
+        },
+        {
+            "slope": {
+                "enabled": true,
+                "min": 0,
+                "max": 18,
+                "feather": 6
+            },
+            "height": {
+                "enabled": true,
+                "min": -40,
+                "max": 140,
+                "feather": 20
+            },
+            "concavity": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 100,
+                "feather": 0.5
+            },
+            "material": 0,
+            "materialWeight": {
+                "enabled": true,
+                "min": 0.5,
+                "max": 1,
+                "feather": 0.2
+            },
+            "noise": true,
+            "noiseScale": 80.0,
+            "noiseCoverage": 0.5,
+            "noiseFeather": 0.15,
+            "noiseSeed": 7,
+            "edgeScale": 0.6,
+            "alignToSlope": 0.0,
+            "tilt": 3.0,
+            "sink": 0.2,
+            "enabled": true,
+            "name": "平地の松",
+            "models": [
+                {
+                    "guid": "111f2587-bd43-4d01-b9c3-b90d4c65f891",
+                    "path": "Application/Assets/Models/Scatter/TreePine_A/TreePine_A.gltf"
+                }
+            ],
+            "density": 1.0,
+            "spacing": 6.0,
+            "scaleMin": 0.8,
+            "scaleMax": 1.3,
+            "seed": 12,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.3
+        },
+        {
+            "slope": {
+                "enabled": true,
+                "min": 0,
+                "max": 22,
+                "feather": 6
+            },
+            "height": {
+                "enabled": true,
+                "min": -40,
+                "max": 120,
+                "feather": 20
+            },
+            "concavity": {
+                "enabled": true,
+                "min": 0.3,
+                "max": 100,
+                "feather": 0.4
+            },
+            "material": 0,
+            "materialWeight": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 1,
+                "feather": 0.2
+            },
+            "noise": false,
+            "noiseScale": 30.0,
+            "noiseCoverage": 0.5,
+            "noiseFeather": 0.1,
+            "noiseSeed": 1,
+            "edgeScale": 0.6,
+            "alignToSlope": 0.0,
+            "tilt": 3.0,
+            "sink": 0.2,
+            "enabled": true,
+            "name": "谷の広葉樹",
+            "models": [
+                {
+                    "guid": "f59ab161-ff51-4c7a-84c6-e8685b9e82d3",
+                    "path": "Application/Assets/Models/Scatter/TreeBroad_A/TreeBroad_A.gltf"
+                }
+            ],
+            "density": 1.6,
+            "spacing": 7.0,
+            "scaleMin": 0.9,
+            "scaleMax": 1.4,
+            "seed": 13,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.3
+        },
+        {
+            "slope": {
+                "enabled": true,
+                "min": 0,
+                "max": 32,
+                "feather": 6
+            },
+            "height": {
+                "enabled": true,
+                "min": 110,
+                "max": 400,
+                "feather": 25
+            },
+            "concavity": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 100,
+                "feather": 0.5
+            },
+            "material": 0,
+            "materialWeight": {
+                "enabled": false,
+                "min": 0.5,
+                "max": 1,
+                "feather": 0.2
+            },
+            "noise": false,
+            "noiseScale": 30.0,
+            "noiseCoverage": 0.5,
+            "noiseFeather": 0.1,
+            "noiseSeed": 1,
+            "edgeScale": 1.0,
+            "alignToSlope": 0.0,
+            "tilt": 8.0,
+            "sink": 0.3,
+            "enabled": true,
+            "name": "高い所の枯れ木",
+            "models": [
+                {
+                    "guid": "4094433e-2130-4664-baeb-4ce06fa23105",
+                    "path": "Application/Assets/Models/Scatter/DeadTree_A/DeadTree_A.gltf"
+                }
+            ],
+            "density": 0.5,
+            "spacing": 9.0,
+            "scaleMin": 0.8,
+            "scaleMax": 1.4,
+            "seed": 14,
+            "drawDistance": 0.0,
+            "minScreenSize": 0.3
+        }
+    ],
+    "version": 1
+}

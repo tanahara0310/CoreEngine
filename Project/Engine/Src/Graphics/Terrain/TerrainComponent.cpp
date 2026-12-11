@@ -31,6 +31,7 @@
 #include "Graphics/Terrain/TerrainGrassPipeline.h"
 #include "Graphics/Terrain/TerrainRenderPipeline.h"
 #include "Math/Frustum.h"
+#include "Math/MathCore.h"
 #include "Reflection/PropertySerializer.h"
 #include "Utility/FrameRate/Time.h"
 #include "Utility/JsonManager/JsonManager.h"
@@ -391,6 +392,8 @@ namespace CoreEngine
 #endif
         if (pendingEdits_) {
             RebuildChunks();
+        } else {
+            ++revision_;
         }
         pendingEdits_ = false;
         surfacePending_ = false;
@@ -575,10 +578,101 @@ namespace CoreEngine
         if (!graphics_ || !surface_.IsValid()) {
             return;
         }
-        if (rect.valid && rect.x1 < surface_.resolution && rect.z1 < surface_.resolution) {
-            surfaceGpu_.UploadMaps(*graphics_, surface_, rect.x0, rect.z0, rect.x1, rect.z1);
+        const uint32_t resolution = surface_.resolution;
+        bool whole = !(rect.valid && rect.x1 < resolution && rect.z1 < resolution);
+        if (exclusionsDirty_ || (!grassExclusions_.empty() && exclusionCut_.size() != surface_.control.size())) {
+            RasterizeGrassExclusions();
+            whole = true;
+        }
+
+        const uint32_t* control = nullptr;
+        if (!exclusionCut_.empty()) {
+            uploadControl_.resize(surface_.control.size());
+            const uint32_t x0 = whole ? 0 : rect.x0;
+            const uint32_t z0 = whole ? 0 : rect.z0;
+            const uint32_t x1 = whole ? resolution - 1 : rect.x1;
+            const uint32_t z1 = whole ? resolution - 1 : rect.z1;
+            for (uint32_t z = z0; z <= z1; ++z) {
+                for (uint32_t x = x0; x <= x1; ++x) {
+                    const size_t index = static_cast<size_t>(z) * resolution + x;
+                    const uint32_t value = surface_.control[index];
+                    const uint8_t cut = (std::max)(static_cast<uint8_t>((value >> 18) & 255u), exclusionCut_[index]);
+                    uploadControl_[index] = TerrainSurfaceMaps::WithGrassCut(value, cut);
+                }
+            }
+            control = uploadControl_.data();
+        }
+
+        if (whole) {
+            surfaceGpu_.UploadMaps(*graphics_, surface_, control);
         } else {
-            surfaceGpu_.UploadMaps(*graphics_, surface_);
+            surfaceGpu_.UploadMaps(*graphics_, surface_, rect.x0, rect.z0, rect.x1, rect.z1, control);
+        }
+    }
+
+    void TerrainComponent::SetGrassExclusions(const void* owner, std::vector<GrassExclusion> circles)
+    {
+        auto it = std::find_if(grassExclusions_.begin(), grassExclusions_.end(),
+            [owner](const auto& entry) { return entry.first == owner; });
+        if (circles.empty()) {
+            if (it == grassExclusions_.end()) {
+                return;
+            }
+            grassExclusions_.erase(it);
+        } else if (it != grassExclusions_.end()) {
+            it->second = std::move(circles);
+        } else {
+            grassExclusions_.emplace_back(owner, std::move(circles));
+        }
+        exclusionsDirty_ = true;
+        if (awake_) {
+            UploadSurface();
+        }
+    }
+
+    void TerrainComponent::RasterizeGrassExclusions()
+    {
+        exclusionsDirty_ = false;
+        exclusionCut_.clear();
+        uploadControl_.clear();
+        const GameObject* const owner = GetOwner();
+        if (grassExclusions_.empty() || !owner || !field_ || !field_->IsValid() || !surface_.IsValid()
+            || surface_.resolution != field_->resolution) {
+            return;
+        }
+        const uint32_t resolution = surface_.resolution;
+        const float spacing = field_->spacing;
+        const Vector3 position = owner->GetWorldPosition();
+        const float half = field_->GetSizeMeters() * 0.5f;
+        const float originX = position.x - half;
+        const float originZ = position.z - half;
+        const int32_t last = static_cast<int32_t>(resolution) - 1;
+        exclusionCut_.assign(surface_.control.size(), 0u);
+        for (const auto& [source, circles] : grassExclusions_) {
+            for (const GrassExclusion& circle : circles) {
+                if (circle.radius <= 0.0f) {
+                    continue;
+                }
+                const float localX = circle.x - originX;
+                const float localZ = circle.z - originZ;
+                const int32_t x0 = (std::max)(0, static_cast<int32_t>(std::floor((localX - circle.radius) / spacing)));
+                const int32_t x1 = (std::min)(last, static_cast<int32_t>(std::ceil((localX + circle.radius) / spacing)));
+                const int32_t z0 = (std::max)(0, static_cast<int32_t>(std::floor((localZ - circle.radius) / spacing)));
+                const int32_t z1 = (std::min)(last, static_cast<int32_t>(std::ceil((localZ + circle.radius) / spacing)));
+                for (int32_t z = z0; z <= z1; ++z) {
+                    for (int32_t x = x0; x <= x1; ++x) {
+                        const float dx = static_cast<float>(x) * spacing - localX;
+                        const float dz = static_cast<float>(z) * spacing - localZ;
+                        const float amount = 1.0f - MathCore::SmoothStep(circle.radius * 0.7f, circle.radius,
+                            std::sqrt(dx * dx + dz * dz));
+                        if (amount <= 0.0f) {
+                            continue;
+                        }
+                        uint8_t& cut = exclusionCut_[static_cast<size_t>(z) * resolution + x];
+                        cut = (std::max)(cut, static_cast<uint8_t>(std::lround(amount * 255.0f)));
+                    }
+                }
+            }
         }
     }
 
@@ -1059,6 +1153,7 @@ namespace CoreEngine
         }
         painting_ = false;
         if (paintRect_.valid && paintStart_.size() == surface_.paint.size() && grassCutStart_.size() == surface_.grassCut.size()) {
+            ++revision_;
             before.resolution = surface_.resolution;
             before.rect = paintRect_;
             for (uint32_t z = paintRect_.z0; z <= paintRect_.z1; ++z) {
@@ -1122,6 +1217,7 @@ namespace CoreEngine
         }
         BakeSurface(rect);
         UploadSurface(rect);
+        ++revision_;
         if (asset_.IsSet() && PlaybackStateManager::GetInstance().IsEditing()) {
             WriteAsset(asset_.GetPath());
         }
@@ -1190,6 +1286,7 @@ namespace CoreEngine
 
     void TerrainComponent::RebuildChunks(const SampleRect& rect)
     {
+        ++revision_;
         GameObject* const owner = GetOwner();
         GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
         if (!manager || !field_ || !field_->IsValid()) {

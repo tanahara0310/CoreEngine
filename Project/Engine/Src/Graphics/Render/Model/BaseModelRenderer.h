@@ -104,6 +104,14 @@ namespace CoreEngine
         void BindModelDrawPacket(ID3D12GraphicsCommandList* cmdList, const ModelDrawPacket& packet,
             const BindingTable& bindings);
 
+        /// @brief 解決済みの表へモデル描画パケットの頂点・索引・行列・材質・画像を差す（描画はしない）
+        /// @note 行列（instanceDataSRV）が 0 なら差さない（間接描画の引数で差すとき）
+        void BindModelDrawResources(ID3D12GraphicsCommandList* cmdList, const ModelDrawPacket& packet,
+            const BindingTable& bindings);
+
+        /// @brief G バッファの段の既定のルートシグネチャでの結線の表
+        const BindingTable& GetGBufferBindings() const { return gBufferBindings_; }
+
         /// @brief 差し替えたルートシグネチャへ、シーンのリソース（カメラ・ライト・フォグ・頂点アニメーション・画面の深度）を差し直す
         /// @note 表に無いリソースは差さない
         void BindPassSceneResources(ID3D12GraphicsCommandList* cmdList, const BindingTable& bindings);

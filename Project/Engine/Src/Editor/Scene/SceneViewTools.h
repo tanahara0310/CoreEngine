@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace CoreEngine
@@ -62,6 +63,13 @@ namespace CoreEngine::Editor
         /// @brief 前のフレームの道具がマウスを使ったか
         bool WantsMouse() const { return wantsMouse_; }
 
+        /// @brief 塗る道具が選ばれているかを知らせる（選んでいる塗る道具は、最後に選ばれた 1 つだけにする）
+        /// @details 選ばれていなかった道具が選ばれたら、それを選んでいる道具にする。選んでいる道具がほかへ移ったら false を返す
+        /// @param tool 道具を見分ける値（道具ごとに変わらないもの）
+        /// @param selected 道具が今選ばれているか
+        /// @return 道具がこのまま選ばれていてよいか（false なら呼んだ側は選ぶのをやめる）
+        bool UpdateBrushSelection(const void* tool, bool selected);
+
     private:
         struct Entry
         {
@@ -74,6 +82,8 @@ namespace CoreEngine::Editor
         const SceneViewContext* current_ = nullptr;
         bool requested_ = false;
         bool wantsMouse_ = false;
+        const void* selectedBrush_ = nullptr;
+        std::unordered_map<const void*, bool> brushSelected_;
     };
 
     /// @brief シーンビューへ重ねて描く（SceneViewTools::Draw の間だけ描ける）
@@ -99,6 +109,11 @@ namespace CoreEngine::Editor
 
         /// @brief 円の線（normal に垂直な面）
         void WireDisc(const Vector3& center, const Vector3& normal, float radius, ImU32 color, float thickness);
+
+        /// @brief 地面に沿った水平な円の線（地面より少し上に描く）
+        /// @param height 世界の XZ の地面の高さ（空なら center の高さ）
+        void GroundCircle(const Vector3& center, float radius, const std::function<float(float, float)>& height, ImU32 color,
+            float thickness);
 
         /// @brief 球の線（軸ごとの円と、カメラから見た輪郭）
         void WireSphere(const Vector3& center, float radius, ImU32 color, float thickness);

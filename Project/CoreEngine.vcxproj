@@ -205,6 +205,13 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Terrain\TerrainErosion.cpp" />
     <ClCompile Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.cpp" />
     <ClCompile Include="Engine\Src\Editor\Terrain\TerrainInspector.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Scatter\ScatterInspector.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterComponent.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterCollisionMesh.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterPlacement.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterRenderPipeline.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterTypes.cpp" />
     <ClCompile Include="Engine\Src\Editor\Terrain\TerrainSurfaceBaker.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.cpp" />
@@ -432,6 +439,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\ShaderGraph\ShaderGraphPreview.cpp" />
     <ClCompile Include="Engine\Src\Editor\ShaderGraph\ShaderGraphSelfTest.cpp" />
     <ClCompile Include="Engine\Src\Editor\ShaderGraph\ShaderGraphSubGraph.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Inspector\ModelImportInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\TextureImportInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\ImGui\SceneSettingsPanel.cpp" />
     <ClCompile Include="Engine\Src\Collision\CollisionConfig.cpp" />
@@ -1598,6 +1606,14 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Terrain\TerrainErosion.h" />
     <ClInclude Include="Engine\Src\Editor\Terrain\TerrainHeightGenerator.h" />
     <ClInclude Include="Engine\Src\Editor\Terrain\TerrainInspector.h" />
+    <ClInclude Include="Engine\Src\Editor\Scatter\ScatterInspector.h" />
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterComponent.h" />
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterCollisionMesh.h" />
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterCVars.h" />
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterGpu.h" />
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterPlacement.h" />
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterRenderPipeline.h" />
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterTypes.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.h" />
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainChunkMeshGenerator.h" />
     <ClInclude Include="Engine\Src\Graphics\Terrain\TerrainComponent.h" />
@@ -1770,6 +1786,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\ShaderGraph\ShaderGraphPreview.h" />
     <ClInclude Include="Engine\Src\Editor\ShaderGraph\ShaderGraphSelfTest.h" />
     <ClInclude Include="Engine\Src\Editor\ShaderGraph\ShaderGraphSubGraph.h" />
+    <ClInclude Include="Engine\Src\Editor\Inspector\ModelImportInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\TextureImportInspector.h" />
     <ClInclude Include="Engine\Src\Editor\ImGui\SceneSettingsPanel.h" />
     <ClInclude Include="Engine\Src\Collision\CollisionConfig.h" />

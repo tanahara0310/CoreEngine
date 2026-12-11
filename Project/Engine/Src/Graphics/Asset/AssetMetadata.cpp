@@ -82,6 +82,7 @@ namespace CoreEngine
         settings.colorSpace = read("colorSpace", { "srgb", "linear", "normal" }, "\"srgb\"・\"linear\"・\"normal\" のどれか");
         settings.format = read("format", { "bc7", "bc3", "bc1", "bc5", "none" },
             "\"bc7\"・\"bc3\"・\"bc1\"・\"bc5\"・\"none\" のどれか");
+        settings.lod = read("lod", { "auto", "on", "off" }, "\"auto\"・\"on\"・\"off\" のどれか");
 
         // 9 スライスの枠の幅は、0 以上の数 4 つの並びだけを受け取る
         const auto border = import->find("sliceBorder");
@@ -127,6 +128,7 @@ namespace CoreEngine
         };
         assign("colorSpace", settings.colorSpace);
         assign("format", settings.format);
+        assign("lod", settings.lod);
         const bool hasBorder = std::any_of(settings.sliceBorder.begin(), settings.sliceBorder.end(),
             [](float value) { return value != 0.0f; });
         if (hasBorder) {

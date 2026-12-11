@@ -17,12 +17,7 @@ namespace CoreEngine::Editor::TextureImportInspector
 {
     namespace
     {
-        /// @brief 選べる値 1 つ（.meta に書く値と、欄に出す名前）
-        struct Choice
-        {
-            const char* value;
-            const char* label;
-        };
+        using InspectorLayout::Choice;
 
         constexpr const char* kDefaultFormatLabel =
             (TextureImporter::kDefaultCompression == TextureCompression::Auto) ? "既定（法線マップは BC5・透明があれば BC3・無ければ BC1）" :
@@ -62,30 +57,6 @@ namespace CoreEngine::Editor::TextureImportInspector
             ImGui::TableSetColumnIndex(1);
         }
 
-        /// @brief 値を選ぶ欄
-        /// @return 選び直したら true
-        template <size_t N>
-        bool DrawChoice(const char* id, const std::array<Choice, N>& choices, std::string& value)
-        {
-            const Choice* current = &choices[0];
-            for (const Choice& choice : choices) {
-                if (value == choice.value) {
-                    current = &choice;
-                }
-            }
-            bool changed = false;
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            if (ImGui::BeginCombo(id, current->label)) {
-                for (const Choice& choice : choices) {
-                    if (ImGui::Selectable(choice.label, &choice == current) && &choice != current) {
-                        value = choice.value;
-                        changed = true;
-                    }
-                }
-                ImGui::EndCombo();
-            }
-            return changed;
-        }
     }
 
     bool DrawFile(const std::filesystem::path& file)
@@ -114,9 +85,9 @@ namespace CoreEngine::Editor::TextureImportInspector
             ImGui::TableSetupColumn("##label", ImGuiTableColumnFlags_WidthFixed, 130.0f);
             ImGui::TableSetupColumn("##value", ImGuiTableColumnFlags_WidthStretch);
             BeginRow("色空間");
-            changed |= DrawChoice("##colorSpace", kColorSpaces, colorSpace);
+            changed |= InspectorLayout::ChoiceCombo("##colorSpace", kColorSpaces, colorSpace);
             BeginRow("圧縮");
-            changed |= DrawChoice("##format", kFormats, format);
+            changed |= InspectorLayout::ChoiceCombo("##format", kFormats, format);
             BeginRow("9 スライスの縁");
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (InspectorLayout::VectorField("##sliceBorder", border.data(), 4, 1.0f, 0.0f, kMaxBorder,

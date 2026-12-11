@@ -32,6 +32,16 @@
                     "path": "Application/Assets/Terrain/Terrain_Battlefield.terrain"
                 }
             }
+        },
+        {
+            "enabled": true,
+            "type": "Scatter",
+            "parameters": {
+                "asset": {
+                    "guid": "31df844d-2281-404b-9fc8-f426ed960a11",
+                    "path": "Application/Assets/Scatter/Battlefield.scatter"
+                }
+            }
         }
     ],
     "id": "3823b7694c765137",

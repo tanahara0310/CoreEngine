@@ -5,7 +5,6 @@
 
 #include "Graphics/Asset/AssetDatabase.h"
 #include "Graphics/Model/Derived/ModelDerivedData.h"
-#include "Graphics/Model/Import/MeshImporter.h"
 #include "Utility/Compression/CompressedFile.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
@@ -69,7 +68,7 @@ namespace CoreEngine::Editor
         writtenBytes += ec ? 0 : size;
         ++writtenFiles;
         records.push_back({ ToUtf8(relative), AssetDatabase::GetInstance().GetGUID(source), ToUtf8(cookedRelative),
-            MeshImporter::Settings(), derived.key });
+            ModelDerivedData::Settings(source), derived.key });
         return {};
     }
 }

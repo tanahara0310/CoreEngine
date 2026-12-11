@@ -7,7 +7,9 @@
 #include <imgui.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <span>
 #include <string>
 
 /// @file
@@ -123,6 +125,34 @@ namespace CoreEngine::InspectorLayout
     /// @brief コンポーネントの中のグループを開閉する見出し（矢印と文字。下地は塗らない）
     /// @return 開いていれば true（TreePop は要らない）
     bool Foldout(const char* label, bool defaultOpen = true);
+
+    /// @brief 左にラベル（乗せると tooltip を出す）、右に欄を置く行を始める
+    void LabelRow(const char* label, const char* tooltip = nullptr);
+
+    /// @brief ラベルと DragFloat の行（範囲の外へは動かさない）
+    /// @return 値を変えたら true
+    bool DragFloatRow(const char* label, float& value, float speed, float min, float max, const char* format,
+                      const char* tooltip = nullptr);
+
+    /// @brief ラベルと DragInt の行（範囲の外へは動かさない）
+    /// @return 値を変えたら true
+    bool DragIntRow(const char* label, int32_t& value, float speed, int32_t min, int32_t max, const char* tooltip = nullptr);
+
+    /// @brief 選べる値 1 つ（保存する値と、欄に出す名前）
+    struct Choice
+    {
+        const char* value;
+        const char* label;
+    };
+
+    /// @brief 値を選ぶ欄（幅いっぱい。今の値に合う物が無ければ先頭の名前を出す）
+    /// @return 選び直したら true
+    bool ChoiceCombo(const char* id, std::span<const Choice> choices, std::string& value);
+
+    /// @brief 使うかのチェックと下限・上限の行に、使うときだけ「ぼかし」の行を続ける
+    /// @return 値を変えたら true
+    bool RangeRows(const char* label, bool& enabled, float& rangeMin, float& rangeMax, float& feather, float speed,
+                   float min, float max, const char* format, const char* tooltip = nullptr);
 }
 
 #endif // CORE_EDITOR

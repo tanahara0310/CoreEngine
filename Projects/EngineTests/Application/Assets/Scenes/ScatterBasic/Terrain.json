@@ -1,0 +1,50 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Terrain",
+            "parameters": {
+                "asset": {
+                    "guid": "",
+                    "path": "Application/Assets/Terrain/Terrain_Surface.terrain"
+                }
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Scatter",
+            "parameters": {
+                "asset": {
+                    "guid": "",
+                    "path": "Application/Assets/Scatter/ScatterBasic.scatter"
+                }
+            }
+        }
+    ],
+    "id": "5b2830096af6e9b2",
+    "name": "Terrain",
+    "order": 2
+}

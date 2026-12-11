@@ -16,6 +16,8 @@
 #include "Graphics/RayTracing/RTScene.h"
 #include "Graphics/RayTracing/VertexAnimationDeformer.h"
 #include "Graphics/Render/Model/VertexAnimation.h"
+#include "Graphics/Scatter/ScatterCVars.h"
+#include "Graphics/Scatter/ScatterComponent.h"
 #include "Particle/ParticleSystemComponent.h"
 #include "Utility/CVar/CVar.h"
 
@@ -244,8 +246,38 @@ namespace CoreEngine
                     }
                 });
         }
+
+        /// @brief 大量配置の、カメラに近い個体を静止形の BLAS で載せる
+        /// @details 止まっている形の印（kStaticSolid）は付けない。揺れる木も影は静止形のまま
+        void CollectScatter(RTScene::Builder& builder)
+        {
+            const RTScene::FrameInput& frame = builder.GetFrame();
+            if (!frame.objects || !frame.hasCamera) {
+                return;
+            }
+            const float distance = ScatterCVars::RayTracingDistance.Get();
+            if (distance <= 0.0f) {
+                return;
+            }
+            frame.objects->ForEachComponent<ScatterComponent>([&](ScatterComponent& scatter) {
+                RTScene::Instance instance;
+                instance.mask = RTInstanceMask::kShadowCaster | RTInstanceMask::kReflected;
+                instance.owner = scatter.GetOwner() ? scatter.GetOwner()->GetObjectId() : ObjectId{};
+                scatter.ForEachShadowCaster(frame.cameraPosition, distance, [&](const Model& model, const Matrix4x4& world) {
+                    const ModelResource* const resource = model.GetModelResource();
+                    if (!resource || !resource->IsLoaded()) {
+                        return;
+                    }
+                    instance.resource = resource;
+                    instance.model = &model;
+                    instance.world = world;
+                    builder.Add(instance);
+                });
+            });
+        }
     }
 }
 
 RT_SCENE_SOURCE_REGISTER("メッシュ描画", CoreEngine::CollectMeshRenderers)
+RT_SCENE_SOURCE_REGISTER("大量配置", CoreEngine::CollectScatter)
 RT_SCENE_SOURCE_REGISTER("パーティクル", CoreEngine::CollectParticleSystems)

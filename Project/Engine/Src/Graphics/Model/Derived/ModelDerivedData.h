@@ -21,6 +21,9 @@ namespace CoreEngine
         /// @brief クック済みの .cmesh の綴りから、元のファイルの綴りを作る（ToCookedPath の逆。.cmesh でなければ空）
         std::filesystem::path ToSourcePath(const std::filesystem::path& cookedRelative);
 
+        /// @brief 元のファイルの変換の設定の文字列（取り込み設定の LOD の作り方を入れる）
+        std::string Settings(const std::filesystem::path& source);
+
         /// @brief 元のファイルに対応する .cmesh を探す（クック済み → 開発中の置き場 → いま変換）
         DerivedData::Result Find(const std::filesystem::path& source);
 
