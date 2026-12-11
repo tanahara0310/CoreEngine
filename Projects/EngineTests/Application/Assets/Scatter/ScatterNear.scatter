@@ -51,8 +51,8 @@
             "seed": 21,
             "drawDistance": 0.0,
             "minScreenSize": 0.6,
-            "lod1ScreenSize": 10.0,
-            "lod2ScreenSize": 4.0,
+            "lod1ScreenSize": 4.0,
+            "lod2ScreenSize": 2.0,
             "castShadow": true,
             "collision": 2,
             "clearGrassRadius": 1.2
@@ -107,8 +107,8 @@
             "seed": 22,
             "drawDistance": 0.0,
             "minScreenSize": 0.3,
-            "lod1ScreenSize": 10.0,
-            "lod2ScreenSize": 4.0,
+            "lod1ScreenSize": 4.0,
+            "lod2ScreenSize": 2.0,
             "castShadow": true,
             "collision": 1,
             "clearGrassRadius": 0.0
@@ -163,8 +163,8 @@
             "seed": 23,
             "drawDistance": 0.0,
             "minScreenSize": 0.3,
-            "lod1ScreenSize": 10.0,
-            "lod2ScreenSize": 4.0,
+            "lod1ScreenSize": 4.0,
+            "lod2ScreenSize": 2.0,
             "castShadow": true,
             "collision": 1,
             "clearGrassRadius": 0.0
@@ -219,8 +219,8 @@
             "seed": 24,
             "drawDistance": 0.0,
             "minScreenSize": 0.3,
-            "lod1ScreenSize": 10.0,
-            "lod2ScreenSize": 4.0,
+            "lod1ScreenSize": 4.0,
+            "lod2ScreenSize": 2.0,
             "castShadow": true,
             "collision": 3,
             "clearGrassRadius": 0.0

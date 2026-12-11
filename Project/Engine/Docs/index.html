@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.143.0">
+<meta name="engine-version" content="0.144.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3254,7 +3254,7 @@ kbd {
     <thead><tr><th><code>lod</code></th><th>作り方</th></tr></thead>
     <tbody>
       <tr><td>書かない・<code>"auto"</code></td><td>既定。1 万三角形以上のモデルだけ作る</td></tr>
-      <tr><td><code>"on"</code></td><td>小さいモデルにも作る。形を保てる所までしか減らさないので、細い枝などは残る（減らせない低ポリのモデルには作らない）。<a href="#api-Scatter">大量配置</a> で数多く置く木や岩に使う</td></tr>
+      <tr><td><code>"on"</code></td><td>小さいモデルにも作る。形のずれをモデルの大きさの 2.5%（LOD1）・5%（LOD2）までに抑えて減らすので、細い枝などは残る。面ごとに法線を持つローポリのモデルも、法線の継ぎ目をまたいで減らし、各角には面の向きにいちばん近い法線を選ぶ（ずれの範囲で減らせないモデルには作らない）。<a href="#api-Scatter">大量配置</a> で数多く置く木や岩に使う</td></tr>
       <tr><td><code>"off"</code></td><td>作らない</td></tr>
     </tbody>
   </table>
@@ -13549,6 +13549,16 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
 
   <h2 id="changelog-history">更新履歴</h2>
 
+  <h3 id="changelog-v0-144-0">v0.144.0 <span class="dim">（2026-12-11）</span></h3>
+  <p>大量配置で遠くの木や岩を簡単な形で描くようにして、見下ろしたときの GPU の時間をおよそ半分にした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>モデルの LOD</strong>：取り込み設定「作る」で、面ごとに法線を持つローポリのモデルにも LOD を作るようにしました。法線の継ぎ目をまたいで減らし、各角には面の向きにいちばん近い法線を選びます。形のずれはモデルの大きさの 2.5%（LOD1）・5%（LOD2）までに抑えます（<a href="#project-model-lod">モデルの取り込み設定（LOD）</a>）。</li>
+    <li><strong>大量配置の切り替え</strong>：種類の「LOD1 にする大きさ・LOD2 にする大きさ」の既定を 10 %・4 % から 4 %・2 % にしました。「作る」の LOD は、この大きさで切り替えると形のずれが 1 ピクセルほどです。ファイルに値を書いた種類は、その値のままです。</li>
+    <li><strong>GPU の時間</strong>：RTX 4060 Laptop の 1920 × 1080 で、試験の ScatterBasic を見下ろしたときの <code>GBuffer Scatter</code> がおよそ 3.0 ms から 1.3 ms になりました（個体を選ぶ <code>GBuffer Scatter Cull</code> と合わせて 1.5 ms）。</li>
+    <li><strong>meshoptimizer</strong>：外部ライブラリ meshoptimizer を 0.23 から 1.3 に上げました。継ぎ目をまたいで減らす処理は 1.3 の機能（Permissive）を使います。モデルは、次に読み込むときに一度だけ変換し直します。地形の区画と、大量配置の「形のまま」の当たりの三角形を減らす処理も 1.3 になります。</li>
+    <li><strong>見本</strong>：EngineTests の岩・松・広葉樹のモデルを「作る」にし、Battlefield と ScatterNear の切り替えの値を新しい既定にそろえました。</li>
+  </ul>
+
   <h3 id="changelog-v0-143-0">v0.143.0 <span class="dim">（2026-12-11）</span></h3>
   <p>地形の規則に合う場所へ岩や木のモデルを数万個ばらまき、筆で足したり消したりできる「大量配置」を足した版です（<a href="#api-Scatter">大量配置</a>）。シーンとプロジェクトの保存の形は前の版と同じです。</p>
   <ul>
@@ -20827,7 +20837,7 @@ void Start()
       "<tr><td><strong>沈める深さ</strong></td><td>0 m</td><td>根元を地面へ沈める深さ。斜面で根元が浮くときに使います。</td></tr>" +
       "<tr><td><strong>描く距離</strong></td><td>限り無し</td><td>これより遠い個体は描きません。個体ごとに少しずらして消すので、境目が線になりません。</td></tr>" +
       "<tr><td><strong>画面の大きさの下限</strong></td><td>0.3 %</td><td>外接球の直径が、画面の高さのこの割合より小さい個体は描きません。</td></tr>" +
-      "<tr><td><strong>LOD1 にする大きさ・LOD2 にする大きさ</strong></td><td>10 %・4 %</td><td>画面の大きさがこれより小さいと、LOD1・LOD2 で描きます（モデルに LOD があるときだけ。<a href=\"#project-model-lod\">モデルの取り込み設定（LOD）</a>）。</td></tr>" +
+      "<tr><td><strong>LOD1 にする大きさ・LOD2 にする大きさ</strong></td><td>4 %・2 %</td><td>画面の大きさがこれより小さいと、LOD1・LOD2 で描きます（モデルに LOD があるときだけ。<a href=\"#project-model-lod\">モデルの取り込み設定（LOD）</a>）。取り込み設定「作る」の LOD は、既定の大きさで切り替えると形のずれが 1 ピクセルほどです。</td></tr>" +
       "<tr><td><strong>影を落とす</strong></td><td>入り</td><td>カメラから <code>r.Scatter.RT.Distance</code>（150 m）までの個体を、レイトレーシングの影と映り込みに載せます。</td></tr>" +
       "<tr><td><strong>当たり</strong></td><td>なし</td><td>なし・カプセル（幹の太さに合わせて立てたカプセル）・箱（モデルの外接箱）・形のまま（いちばん簡単な LOD を 512 枚まで減らした三角形）。128 m の区画ごとに 1 つへ束ねて当てます。</td></tr>" +
       "<tr><td><strong>下の草を刈る半径</strong></td><td>0（刈らない）</td><td>大きさ 1 のときの半径。同じオブジェクトの地形の草を、この円の中だけ生やしません。岩の面から草が突き出るのを防ぎます。</td></tr>" +
