@@ -37,7 +37,10 @@ namespace CoreEngine
         float normalBias = 0.1f;             ///< 読む位置を法線へずらす量（点の間隔に対する割合）
         float viewBias = 0.2f;               ///< 読む位置を視点へずらす量（点の間隔に対する割合）
         float intensity = 1.0f;              ///< 照り返しの強さ
-        float backfaceRatio = 0.25f;         ///< 裏に当たったレイがこの割合を超えた点は照り返しを測り直さない
+        float backfaceRatio = 0.25f;         ///< 裏に当たったレイがこの割合を超えた点は物に埋まっているとみなす
+        bool relocation = true;              ///< 埋まった点と面に近すぎる点を外へずらす
+        bool classification = true;          ///< 埋まった点と、まわりに面が無い点を使わない
+        float minSurfaceRatio = 0.2f;        ///< 点を面から離す距離（点の間隔に対する割合）
         bool debugProbes = false;            ///< 点を球で描く
         float debugProbeRadius = 0.12f;      ///< 球の半径（点の間隔に対する割合）
         int debugView = 0;                   ///< 遅延ライティングの表示（0 = 通常 / 1 = 環境光の拡散の明るさだけ）
@@ -145,6 +148,7 @@ namespace CoreEngine
         DescriptorAllocator* descriptorAllocator_ = nullptr;
         AccelerationStructureManager* asMgr_ = nullptr;
 
+        ComputePipeline probeStatePipeline_;
         ComputePipeline tracePipeline_;
         ComputePipeline distanceWeightsPipeline_;
         ComputePipeline blendIrradiancePipeline_;

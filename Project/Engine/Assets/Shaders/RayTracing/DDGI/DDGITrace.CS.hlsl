@@ -4,6 +4,7 @@
 // 当たった面は DeferredLighting と同じ式で照らし、空の光の拡散の代わりに前のフレームの点の値を使う
 // （これで跳ね返りが 2 回目以降も重なる）。空へ抜けたレイは空の明るさを書く。
 // 出力 = (明るさ, 距離)。距離が負なら面の裏に当たった（点が物の中に埋まっている手がかり）。
+// 使わない点（DDGIProbeState.CS.hlsl が決める）は撃たない。
 // ============================================================
 
 #include "../../Include/RayTracing/RTHitShading.hlsli"
@@ -95,9 +96,13 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     uint3 storage;
     DDGIProbeFromIndex(gDDGIVolume, (gUpdateStart + slot) % gTotalProbeCount, cascade, storage);
     const uint2 atlasCoord = DDGIProbeAtlasCoord(gDDGIVolume, cascade, storage);
+    const float4 probeData = DDGILoadProbeData(gDDGIProbeData, atlasCoord);
+    if (!DDGIProbeIsActive(probeData))
+    {
+        return;
+    }
     const int3 grid = DDGIGridFromStorage(gDDGIVolume, cascade, storage);
-    const float3 probePosition = DDGIGridPosition(gDDGIVolume, cascade, grid)
-        + DDGILoadProbeData(gDDGIProbeData, atlasCoord).xyz;
+    const float3 probePosition = DDGIGridPosition(gDDGIVolume, cascade, grid) + probeData.xyz;
 
     RayDesc ray;
     ray.Origin = probePosition;

@@ -27,6 +27,14 @@ static const float kDDGIDistanceSharpness = 50.0f;
 static const float kDDGIDistanceWeightCutoff = 0.8f;
 /// @brief 距離の画像の 1 画素に効くレイの表の長さの上限
 static const uint kDDGIDistanceWeightEntries = 48;
+/// @brief 点の置き場所と使うかどうかを決めるレイの本数（向きは回さない）
+static const uint kDDGIStateRayCount = 32;
+/// @brief 点を格子からずらせる量の上限（点の間隔に対する割合）
+static const float kDDGIMaxProbeOffset = 0.45f;
+/// @brief 点の状態の w：まわりの格子の箱の中に面が無い点（使わない）
+static const float kDDGIProbeStateEmpty = -1.0f;
+/// @brief 点の状態の w：物に埋まった点（使わない）
+static const float kDDGIProbeStateBuried = -2.0f;
 
 /// @brief 点の入れ物（C++ の DDGIVolumeGpu と同じ並び）
 struct DDGIVolume
@@ -115,10 +123,22 @@ float3 DDGIHalfDecodeIrradiance(float3 encoded)
     return value * value * sqrt(value);
 }
 
-/// @brief 点の状態（xyz = 格子からずらした量 [m] / w = 測り直した回数）
+/// @brief 点の状態（xyz = 格子からずらした量 [m] / w = 測り直した回数。負なら使わない点）
 float4 DDGILoadProbeData(Texture2D<float4> probeData, uint2 atlasCoord)
 {
     return probeData.Load(int3(atlasCoord, 0));
+}
+
+/// @brief 点を使うか（測り直す・混ぜる）
+bool DDGIProbeIsActive(float4 data)
+{
+    return data.w >= 0.0f;
+}
+
+/// @brief 点の値を読めるか（使う点で、1 回以上測った）
+bool DDGIProbeIsReadable(float4 data)
+{
+    return data.w >= 1.0f;
 }
 
 /// @brief 距離を測る範囲 [m]（これより遠い当たりは同じ距離として数える）

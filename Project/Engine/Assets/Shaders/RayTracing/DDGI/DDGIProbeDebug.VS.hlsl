@@ -25,7 +25,9 @@ DDGIProbeDebugVertexOutput main(uint vertexId : SV_VertexID, uint instanceId : S
     const float4 data = gDDGIProbeData.Load(int3(atlasCoord, 0));
     const int3 grid = DDGIGridFromStorage(gDDGIVolume, cascade, storage);
     const float spacing = gDDGIVolume.cascadeOriginSpacing[cascade].w;
-    const float3 worldPosition = DDGIGridPosition(gDDGIVolume, cascade, grid) + data.xyz + normal * (gProbeRadius * spacing);
+    // まわりに面が無い点は小さく描く
+    const float radius = gProbeRadius * spacing * ((data.w == kDDGIProbeStateEmpty) ? 0.4f : 1.0f);
+    const float3 worldPosition = DDGIGridPosition(gDDGIVolume, cascade, grid) + data.xyz + normal * radius;
 
     DDGIProbeDebugVertexOutput output;
     output.currentClip = mul(float4(worldPosition, 1.0f), gViewProjection);

@@ -16,9 +16,19 @@ DDGIProbeDebugGBufferOutput main(DDGIProbeDebugVertexOutput input)
 {
     const float3 normal = normalize(input.normal);
     float3 color;
-    if (input.updateCount < 1.0f)
+    if (input.updateCount == kDDGIProbeStateBuried)
     {
-        // まだ一度も測っていない点（物に埋まった点もここに残る）
+        // 物に埋まって、外へずらしても出られない点
+        color = float3(0.3f, 0.02f, 0.02f);
+    }
+    else if (input.updateCount == kDDGIProbeStateEmpty)
+    {
+        // まわりの格子の箱の中に面が無い点
+        color = float3(0.06f, 0.06f, 0.06f);
+    }
+    else if (input.updateCount < 1.0f)
+    {
+        // まだ一度も測っていない点
         color = float3(0.25f, 0.0f, 0.25f);
     }
     else

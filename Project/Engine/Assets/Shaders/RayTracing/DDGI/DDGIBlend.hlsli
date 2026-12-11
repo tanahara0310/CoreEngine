@@ -4,6 +4,7 @@
 // 内側の画素はレイの結果を向きで重み付けして平均し、前の値と混ぜる。距離の画素に効くレイは、
 // フレームに 1 回作った表（DDGIDistanceWeights.CS.hlsl）で引く。縁の画素は内側の画素を写す
 // （読むときの補間が、八面体の折り返しの向こう側とつながるように）。
+// 使わない点（DDGIProbeState.CS.hlsl が決める）は混ぜない（測る段もレイを撃たない）。
 // DDGI_BLEND_DISTANCE が 0 なら照り返し、1 なら距離（平均と二乗の平均）を混ぜる。
 // ============================================================
 
@@ -80,6 +81,17 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
 {
     const uint slot = groupId.x;
     const uint rayCount = min(gDDGIVolume.raysPerProbe, kDDGIMaxRaysPerProbe);
+
+    uint cascade;
+    uint3 storage;
+    DDGIProbeFromIndex(gDDGIVolume, (gUpdateStart + slot) % gTotalProbeCount, cascade, storage);
+    const uint2 atlasCoord = DDGIProbeAtlasCoord(gDDGIVolume, cascade, storage);
+    const float4 probeData = gDDGIProbeData[atlasCoord];
+    if (!DDGIProbeIsActive(probeData))
+    {
+        return;
+    }
+
     if (groupIndex == 0)
     {
         sBackfaces = 0;
@@ -103,12 +115,6 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
     {
         InterlockedAdd(sBackfaces, backfaces);
     }
-
-    uint cascade;
-    uint3 storage;
-    DDGIProbeFromIndex(gDDGIVolume, (gUpdateStart + slot) % gTotalProbeCount, cascade, storage);
-    const uint2 atlasCoord = DDGIProbeAtlasCoord(gDDGIVolume, cascade, storage);
-    const float4 probeData = gDDGIProbeData[atlasCoord];
     GroupMemoryBarrierWithGroupSync();
 
     // 裏に当たったレイが多い点（物の中に埋まった点）は照り返しを測り直さない

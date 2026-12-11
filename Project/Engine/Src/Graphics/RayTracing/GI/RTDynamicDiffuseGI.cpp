@@ -82,12 +82,26 @@ namespace CoreEngine
 
         CVar<float> cvBackfaceRatio{
             "r.DDGI.BackfaceRatio", 0.25f,
-            "面の裏に当たったレイがこの割合を超えた点は、物に埋まっているとみなして照り返しを測り直さない",
+            "面の裏に当たったレイがこの割合を超えた点は、物に埋まっているとみなす（外へずらし、出られなければ使わない）",
             CVarRange{ 0.0f, 1.0f } };
+
+        CVar<bool> cvProbeRelocation{
+            "r.DDGI.Probe.Relocation", true,
+            "物に埋まった点と面に近すぎる点を、格子の位置から点の間隔の 45% まで外へずらす" };
+
+        CVar<bool> cvProbeClassification{
+            "r.DDGI.Probe.Classification", true,
+            "物に埋まった点と、まわりに面が無い点を使わない（測り直さず、読む側も数えない）" };
+
+        CVar<float> cvProbeMinSurfaceDistance{
+            "r.DDGI.Probe.MinSurfaceDistance", 0.2f,
+            "点をずらすとき、面からこの距離まで離す（点の間隔に対する割合）",
+            CVarRange{ 0.0f, 0.45f } };
 
         CVar<bool> cvDebugProbes{
             "r.DDGI.Debug.Probes", false,
-            "点を球で描く。球の色はその向きに面した白い面の明るさ。紫の球はまだ一度も測っていない点",
+            "点を球で描く。球の色はその向きに面した白い面の明るさ。紫はまだ一度も測っていない点、"
+            "暗い赤は物に埋まった点、小さな灰色はまわりに面が無い点",
             CVarRange{}, CVarFlags::NoSave };
 
         CVar<float> cvDebugProbeRadius{
@@ -152,6 +166,28 @@ namespace CoreEngine
         CB_VERIFY_LAYOUT(DDGIVolumeGpu, kDDGIVolumeFields);
         CB_BIND_HLSL(DDGIVolumeGpu, kDDGIVolumeFields, "gDDGIVolume");
 
+        /// @brief DDGIProbeState.CS.hlsl の DDGIProbeStateConstants
+        struct alignas(16) DDGIProbeStateConstants {
+            uint32_t updateStart;     // offset  0
+            uint32_t updateCount;     // offset  4
+            uint32_t totalProbeCount; // offset  8
+            float backfaceRatio;      // offset 12
+            float minSurfaceRatio;    // offset 16
+            uint32_t relocation;      // offset 20
+            uint32_t classification;  // offset 24
+            uint32_t pad0;            // offset 28
+        };
+        static_assert(sizeof(DDGIProbeStateConstants) == 32, "DDGIProbeStateConstants と HLSL の cbuffer の大きさが違う");
+
+        constexpr Cb::Field kDDGIProbeStateConstantsFields[] = {
+            CB_FIELD(DDGIProbeStateConstants, updateStart), CB_FIELD(DDGIProbeStateConstants, updateCount),
+            CB_FIELD(DDGIProbeStateConstants, totalProbeCount), CB_FIELD(DDGIProbeStateConstants, backfaceRatio),
+            CB_FIELD(DDGIProbeStateConstants, minSurfaceRatio), CB_FIELD(DDGIProbeStateConstants, relocation),
+            CB_FIELD(DDGIProbeStateConstants, classification), CB_FIELD(DDGIProbeStateConstants, pad0),
+        };
+        CB_VERIFY_LAYOUT(DDGIProbeStateConstants, kDDGIProbeStateConstantsFields);
+        CB_BIND_HLSL(DDGIProbeStateConstants, kDDGIProbeStateConstantsFields, "DDGIProbeStateConstants");
+
         /// @brief DDGIResetProbes.CS.hlsl の DDGIResetConstants
         struct alignas(16) DDGIResetConstants {
             uint32_t atlasWidth;  // offset  0
@@ -186,6 +222,18 @@ namespace CoreEngine
         };
         CB_VERIFY_LAYOUT(DDGIProbeDebugConstants, kDDGIProbeDebugConstantsFields);
         CB_BIND_HLSL(DDGIProbeDebugConstants, kDDGIProbeDebugConstantsFields, "DDGIProbeDebugConstants");
+
+        namespace ProbeStateBind {
+            enum Slot : size_t { DDGIProbeStateConstants, gDDGIVolume, RTHitShadingConstants, gScene, gDDGIProbeData, Count };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "DDGIProbeStateConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "gDDGIVolume",             ShaderBindingType::CBV, BindingUsage::Required },
+                { "RTHitShadingConstants",   ShaderBindingType::CBV, BindingUsage::Required },
+                { "gScene",                  ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDDGIProbeData",          ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
 
         namespace TraceBind {
             enum Slot : size_t {
@@ -400,7 +448,9 @@ namespace CoreEngine
         }
 
         initialized_ =
-            CreateComputePipeline(init, L"DDGITrace.CS.hlsl", "DDGITrace",
+            CreateComputePipeline(init, L"DDGIProbeState.CS.hlsl", "DDGIProbeState",
+                ProbeStateBind::kDecls, ProbeStateBind::Count, true, probeStatePipeline_)
+            && CreateComputePipeline(init, L"DDGITrace.CS.hlsl", "DDGITrace",
                 TraceBind::kDecls, TraceBind::Count, true, tracePipeline_)
             && CreateComputePipeline(init, L"DDGIDistanceWeights.CS.hlsl", "DDGIDistanceWeights",
                 DistanceWeightsBind::kDecls, DistanceWeightsBind::Count, false, distanceWeightsPipeline_)
@@ -444,6 +494,9 @@ namespace CoreEngine
         settings_.viewBias = cvViewBias.Get();
         settings_.intensity = cvIntensity.Get();
         settings_.backfaceRatio = cvBackfaceRatio.Get();
+        settings_.relocation = cvProbeRelocation.Get();
+        settings_.classification = cvProbeClassification.Get();
+        settings_.minSurfaceRatio = cvProbeMinSurfaceDistance.Get();
         settings_.debugProbes = cvDebugProbes.Get();
         settings_.debugProbeRadius = cvDebugProbeRadius.Get();
         settings_.debugView = cvDebugView.Get();
@@ -627,6 +680,35 @@ namespace CoreEngine
         GpuResource& probeData = textures_.Resource(kSlotProbeData);
         GpuResource& rayData = textures_.Resource(kSlotRayData);
         GpuResource& distanceWeights = textures_.Resource(kSlotDistanceWeights);
+
+        // 測る点の置き場所と、使うかどうかを決める
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(probeData, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        }
+        cmdList->SetComputeRootSignature(probeStatePipeline_.rootSignature.GetRootSignature());
+        cmdList->SetPipelineState(probeStatePipeline_.pipelineState.Get());
+        {
+            DDGIProbeStateConstants stateConstants{};
+            stateConstants.updateStart = constants.updateStart;
+            stateConstants.updateCount = constants.updateCount;
+            stateConstants.totalProbeCount = constants.totalProbeCount;
+            stateConstants.backfaceRatio = settings_.backfaceRatio;
+            stateConstants.minSurfaceRatio = settings_.minSurfaceRatio;
+            stateConstants.relocation = settings_.relocation ? 1u : 0u;
+            stateConstants.classification = settings_.classification ? 1u : 0u;
+
+            const BindingTable& bindings = probeStatePipeline_.bindings;
+            ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+            binder.Set(bindings[ProbeStateBind::DDGIProbeStateConstants], ring.AllocateConstants(stateConstants));
+            binder.Set(bindings[ProbeStateBind::gDDGIVolume], volumeAddress);
+            binder.Set(bindings[ProbeStateBind::RTHitShadingConstants], hitShadingAddress);
+            binder.Set(bindings[ProbeStateBind::gScene], asMgr_->GetTLASSRVHandle());
+            binder.Set(bindings[ProbeStateBind::gDDGIProbeData], textures_.GetUAVHandle(kSlotProbeData));
+            binder.ValidateBeforeDraw(bindings);
+            GpuStageScope stage(cmdList, profiler, "DDGI Probe State", GpuTimingCategory::PreLightingDetail);
+            cmdList->Dispatch(updateCount, 1, 1);
+        }
 
         // 点からレイを撃つ（点の画像は前のフレームの値として読む）。距離の画素に効くレイの表も作る
         {

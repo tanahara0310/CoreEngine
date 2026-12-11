@@ -83,10 +83,10 @@ float4 DDGISampleCascade(
         // 縮めた値を半分だけ戻して混ぜ、最後に残りを戻す（暗い所の混ざり方を見た目に近づける）
         const float3 encoded = irradiance.SampleLevel(linearClamp,
             DDGIAtlasUVFromTexel(atlasCoord, irradianceTexel, kDDGIIrradianceTexels, volume.irradianceTexelSize), 0.0f).rgb;
-        // まだ一度も測っていない点は数えない
-        const bool measured = data.w >= 1.0f;
-        sum += measured ? weight * DDGIHalfDecodeIrradiance(encoded) : float3(0.0f, 0.0f, 0.0f);
-        weightSum += measured ? weight : 0.0f;
+        // 使わない点と、まだ一度も測っていない点は数えない
+        const bool readable = DDGIProbeIsReadable(data);
+        sum += readable ? weight * DDGIHalfDecodeIrradiance(encoded) : float3(0.0f, 0.0f, 0.0f);
+        weightSum += readable ? weight : 0.0f;
     }
     if (weightSum <= 0.0f)
     {
