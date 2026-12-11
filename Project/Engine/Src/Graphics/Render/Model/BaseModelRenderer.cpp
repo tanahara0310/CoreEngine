@@ -127,6 +127,19 @@ namespace CoreEngine
         ID3D12GraphicsCommandList* cmdList, const ModelDrawPacket& packet,
         const BindingTable& table)
     {
+        BindModelDrawResources(cmdList, packet, table);
+        cmdList->DrawIndexedInstanced(packet.indexCount, packet.instanceCount, packet.startIndex, 0, 0);
+
+        // 統計情報を記録（インスタンシング判定 + 三角形数集計）
+        const bool isInstanced = packet.instanceCount > 1;
+        EngineStats::GetInstance().RecordDrawCall(
+            isInstanced, packet.instanceCount, packet.indexCount, /*vertexCountPerInstance=*/0);
+    }
+
+    void BaseModelRenderer::BindModelDrawResources(
+        ID3D12GraphicsCommandList* cmdList, const ModelDrawPacket& packet,
+        const BindingTable& table)
+    {
         cmdList->IASetVertexBuffers(0, packet.vertexBufferViewCount, packet.vertexBufferViews.data());
         cmdList->IASetIndexBuffer(&packet.indexBufferView);
 
@@ -164,12 +177,6 @@ namespace CoreEngine
         if (packet.vertexColorSRV.ptr != 0) {
             binder.Set(slotOf(ModelBind::gVertexColors), packet.vertexColorSRV);
         }
-        cmdList->DrawIndexedInstanced(packet.indexCount, packet.instanceCount, packet.startIndex, 0, 0);
-
-        // 統計情報を記録（インスタンシング判定 + 三角形数集計）
-        const bool isInstanced = packet.instanceCount > 1;
-        EngineStats::GetInstance().RecordDrawCall(
-            isInstanced, packet.instanceCount, packet.indexCount, /*vertexCountPerInstance=*/0);
     }
 
     void BaseModelRenderer::RestoreDefaultPSO(ID3D12GraphicsCommandList* cmdList)

@@ -386,6 +386,34 @@ namespace CoreEngine::InspectorLayout
         ImGui::PopTextWrapPos();
     }
 
+    void LabelRow(const char* label, const char* tooltip)
+    {
+        if (BeginRow(label, Editor::Theme::kTextDim) && tooltip) {
+            ImGui::SetTooltip("%s", tooltip);
+        }
+    }
+
+    bool DragFloatRow(const char* label, float& value, float speed, float min, float max, const char* format,
+                      const char* tooltip)
+    {
+        ImGui::PushID(label);
+        LabelRow(label, tooltip);
+        const bool changed = ImGui::DragFloat("##value", &value, speed, min, max, format, ImGuiSliderFlags_AlwaysClamp);
+        ImGui::PopID();
+        return changed;
+    }
+
+    bool DragIntRow(const char* label, int32_t& value, float speed, int32_t min, int32_t max, const char* tooltip)
+    {
+        ImGui::PushID(label);
+        LabelRow(label, tooltip);
+        int number = value;
+        const bool changed = ImGui::DragInt("##value", &number, speed, min, max, "%d", ImGuiSliderFlags_AlwaysClamp);
+        value = number;
+        ImGui::PopID();
+        return changed;
+    }
+
     void InfoRow(const char* label, const char* format, ...)
     {
         BeginRow(label, Editor::Theme::kTextDim);

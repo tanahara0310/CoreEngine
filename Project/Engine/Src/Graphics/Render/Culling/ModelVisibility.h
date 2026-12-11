@@ -30,6 +30,11 @@ namespace CoreEngine
         ModelVisibility(const ModelVisibility&) = delete;
         ModelVisibility& operator=(const ModelVisibility&) = delete;
 
+        /// @brief 画面の占める割合（外接球の半径が画面の半分の高さに対して占める割合）がこれ未満なら LOD1
+        static constexpr float kLod1CoverageThreshold = 0.75f;
+        /// @brief 画面の占める割合がこれ未満なら LOD2
+        static constexpr float kLod2CoverageThreshold = 0.35f;
+
         /// @brief LOD 段を決定する（デバッグトグル・強制LOD込み）
         /// @details 画面占有率ベース: 距離でなく「画面をどれだけ占めるか」で決めるため、
         ///          カメラを近づければ自然にフル詳細へ、遠ざかるほど低ポリへ切り替わる。

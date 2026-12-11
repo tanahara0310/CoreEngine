@@ -103,40 +103,15 @@ namespace CoreEngine::Editor::TerrainInspector
 
         // ===== 層の一覧 =====
 
-        /// @brief 左にラベル、右に欄の行を始める（ラベルに乗せると説明を出す）
-        void Row(const char* label, const char* tooltip = nullptr)
-        {
-            if (InspectorLayout::BeginRow(label, Theme::kTextDim) && tooltip) {
-                ImGui::SetTooltip("%s", tooltip);
-            }
-        }
-
-        bool DragFloatRow(const char* label, float& value, float speed, float min, float max, const char* format,
-                          const char* tooltip = nullptr)
-        {
-            ImGui::PushID(label);
-            Row(label, tooltip);
-            const bool changed = ImGui::DragFloat("##value", &value, speed, min, max, format, ImGuiSliderFlags_AlwaysClamp);
-            ImGui::PopID();
-            return changed;
-        }
-
-        bool DragIntRow(const char* label, int32_t& value, float speed, int32_t min, int32_t max, const char* tooltip = nullptr)
-        {
-            ImGui::PushID(label);
-            Row(label, tooltip);
-            int number = value;
-            const bool changed = ImGui::DragInt("##value", &number, speed, min, max, "%d", ImGuiSliderFlags_AlwaysClamp);
-            value = number;
-            ImGui::PopID();
-            return changed;
-        }
+        using InspectorLayout::DragFloatRow;
+        using InspectorLayout::DragIntRow;
+        using InspectorLayout::LabelRow;
 
         template <class E, size_t N>
         bool EnumRow(const char* label, E& value, const char* const (&names)[N], const char* tooltip = nullptr)
         {
             ImGui::PushID(label);
-            Row(label, tooltip);
+            LabelRow(label, tooltip);
             const bool changed = InspectorLayout::EnumCombo("##value", value, names);
             ImGui::PopID();
             return changed;
@@ -183,7 +158,7 @@ namespace CoreEngine::Editor::TerrainInspector
         {
             bool changed = false;
             ImGui::PushID("image");
-            Row("画像", "16bit の灰色の PNG（Project の画像を落としてもよい）。画像の上が +Z");
+            LabelRow("画像", "16bit の灰色の PNG（Project の画像を落としてもよい）。画像の上が +Z");
             std::string path = p.path;
             if (UI::InputStringWithHint("##path", "Application/Assets/…png", path, ImGuiInputTextFlags_EnterReturnsTrue)) {
                 p.path = path;
@@ -208,7 +183,7 @@ namespace CoreEngine::Editor::TerrainInspector
         {
             bool changed = false;
             ImGui::PushID("name");
-            Row("名前");
+            LabelRow("名前");
             changed |= UI::InputStringWithHint("##value", TerrainLayer::DefaultName(layer.type), layer.name);
             ImGui::PopID();
             if (layer.type != TerrainLayerType::Erosion) {
@@ -219,14 +194,14 @@ namespace CoreEngine::Editor::TerrainInspector
             changed |= EnumRow("範囲", layer.shape, TerrainComponent::kShapeNames, "層を効かせる範囲");
             if (layer.shape != TerrainLayerShape::Whole) {
                 ImGui::PushID("center");
-                Row("中心", "範囲の中心（地形の真ん中から XZ）[m]");
+                LabelRow("中心", "範囲の中心（地形の真ん中から XZ）[m]");
                 changed |= InspectorLayout::VectorField("##value", &layer.center.x, 2, 0.5f, 0.0f, 0.0f);
                 ImGui::PopID();
                 if (layer.shape == TerrainLayerShape::Circle) {
                     changed |= DragFloatRow("直径", layer.size.x, 0.5f, 0.1f, 100000.0f, "%.1f m");
                 } else {
                     ImGui::PushID("size");
-                    Row("大きさ", "範囲の XZ の大きさ [m]");
+                    LabelRow("大きさ", "範囲の XZ の大きさ [m]");
                     changed |= InspectorLayout::VectorField("##value", &layer.size.x, 2, 0.5f, 0.1f, 100000.0f);
                     ImGui::PopID();
                 }
@@ -492,7 +467,7 @@ namespace CoreEngine::Editor::TerrainInspector
             tool.EnsureRegistered();
             TerrainBrush& brush = tool.brush;
 
-            Row("ブラシ", "選んでシーンビューを左ドラッグすると塗る。もう一度押すと外す");
+            LabelRow("ブラシ", "選んでシーンビューを左ドラッグすると塗る。もう一度押すと外す");
             for (int i = 0; i < static_cast<int>(std::size(kBrushNames)); ++i) {
                 if (i > 0) {
                     ImGui::SameLine();
@@ -568,7 +543,7 @@ namespace CoreEngine::Editor::TerrainInspector
         bool TextureRow(const char* label, std::string& path, const char* tooltip)
         {
             ImGui::PushID(label);
-            Row(label, tooltip);
+            LabelRow(label, tooltip);
             const bool changed = InspectorRenderer::DrawAssetPathPicker(AssetType::Texture, path);
             ImGui::PopID();
             return changed;
@@ -600,9 +575,9 @@ namespace CoreEngine::Editor::TerrainInspector
                 changed |= DragFloatRow("風の効き", g.windStrength, 0.01f, 0.0f, 4.0f, "%.2f", "シーンの風で揺れる大きさの倍率");
                 changed |= DragFloatRow("地面の色を混ぜる", g.groundBlend, 0.01f, 0.0f, 1.0f, "%.2f",
                     "根元の色に、その場所の地面の色を混ぜる割合");
-                Row("根元の色");
+                LabelRow("根元の色");
                 changed |= ImGui::ColorEdit3("##baseColor", &g.baseColor.x);
-                Row("先端の色");
+                LabelRow("先端の色");
                 changed |= ImGui::ColorEdit3("##tipColor", &g.tipColor.x);
                 changed |= DragFloatRow("色の揺らぎ", g.colorVariation, 0.01f, 0.0f, 1.0f, "%.2f", "塊ごとに明るさを揺らす幅");
                 changed |= DragFloatRow("粗さ", g.roughness, 0.01f, 0.0f, 1.0f, "%.2f");
@@ -611,7 +586,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 changed |= DragFloatRow("穂の割合", g.plumeRatio, 0.005f, 0.0f, 1.0f, "%.3f",
                     "穂を付ける葉の割合。穂の葉は周りより高く伸び、先が太って穂の色になる（ススキ・花）");
                 if (g.plumeRatio > 0.0f) {
-                    Row("穂の色");
+                    LabelRow("穂の色");
                     changed |= ImGui::ColorEdit3("##plumeColor", &g.plumeColor.x);
                 }
             }
@@ -623,7 +598,7 @@ namespace CoreEngine::Editor::TerrainInspector
         {
             bool changed = false;
             ImGui::PushID("material");
-            Row("色", "画像に掛ける色（画像が無ければこの色で塗る）");
+            LabelRow("色", "画像に掛ける色（画像が無ければこの色で塗る）");
             changed |= ImGui::ColorEdit3("##color", &m.color.x);
             changed |= TextureRow("色の画像", m.albedo, "地表の色の写真（繰り返して貼る）");
             changed |= TextureRow("法線の画像", m.normal, "DirectX の向き（緑が画像の下向き）の法線の画像");
@@ -681,7 +656,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 }
                 if (open) {
                     ImGui::PushID("pick");
-                    Row("材質", "この枠で使う .terrainmat（Project から選ぶ）");
+                    LabelRow("材質", "この枠で使う .terrainmat（Project から選ぶ）");
                     slotsChanged |= InspectorRenderer::DrawAssetPathPicker(AssetType::TerrainMaterial, slots[static_cast<size_t>(i)]);
                     ImGui::PopID();
                     if (!slotsChanged && !slots[static_cast<size_t>(i)].empty() && static_cast<size_t>(i) < materials.size()) {
@@ -726,7 +701,7 @@ namespace CoreEngine::Editor::TerrainInspector
         {
             bool changed = false;
             ImGui::PushID(label);
-            Row(label, tooltip);
+            LabelRow(label, tooltip);
             changed |= ImGui::Checkbox("##enabled", &range.enabled);
             ImGui::SameLine();
             ImGui::BeginDisabled(!range.enabled);
@@ -749,11 +724,11 @@ namespace CoreEngine::Editor::TerrainInspector
         {
             bool changed = false;
             ImGui::PushID("name");
-            Row("名前");
+            LabelRow("名前");
             changed |= UI::InputStringWithHint("##value", "（名前なし）", rule.name);
             ImGui::PopID();
             ImGui::PushID("material");
-            Row("材質", "条件に合う所に重ねる材質の枠");
+            LabelRow("材質", "条件に合う所に重ねる材質の枠");
             changed |= SlotCombo("##value", slots, rule.material);
             ImGui::PopID();
             changed |= DragFloatRow("強さ", rule.strength, 0.01f, 0.0f, 1.0f, "%.2f", "条件に合う所へ重ねる割合");
@@ -762,7 +737,7 @@ namespace CoreEngine::Editor::TerrainInspector
             changed |= RangeRows("凹み", rule.concavity, 0.05f, -100.0f, 100.0f, "%.2f m",
                 "周りの平均より低い分 [m] がこの範囲の所（谷・くぼみは正、尾根は負）");
             ImGui::PushID("noise");
-            Row("まだら", "ノイズの模様で、ところどころだけに重ねる");
+            LabelRow("まだら", "ノイズの模様で、ところどころだけに重ねる");
             changed |= ImGui::Checkbox("##value", &rule.noise);
             ImGui::PopID();
             if (rule.noise) {
@@ -845,7 +820,7 @@ namespace CoreEngine::Editor::TerrainInspector
             BrushTool& tool = BrushTool::Get();
             tool.EnsureRegistered();
             const std::vector<std::string>& slots = terrain.EditSurfaceMaterials();
-            Row("ブラシ", "選んでシーンビューを左ドラッグすると、材質を塗る。もう一度押すと外す");
+            LabelRow("ブラシ", "選んでシーンビューを左ドラッグすると、材質を塗る。もう一度押すと外す");
             if (UI::Bar::Button(kPaintLabel, tool.paintSelected, "規則で決まった材質の上から、選んだ材質を塗る（Shift で塗った分を消す）")) {
                 tool.paintSelected = !tool.paintSelected;
                 if (tool.paintSelected) {
@@ -859,7 +834,7 @@ namespace CoreEngine::Editor::TerrainInspector
                 ImGui::SetTooltip("塗った分を消すブラシにする（規則で決まった材質に戻る）");
             }
             ImGui::PushID("paintMaterial");
-            Row("塗る材質");
+            LabelRow("塗る材質");
             SlotCombo("##value", slots, tool.paintMaterial);
             ImGui::PopID();
             ImGui::PushID("paint");
@@ -890,7 +865,7 @@ namespace CoreEngine::Editor::TerrainInspector
             BrushTool& tool = BrushTool::Get();
             tool.EnsureRegistered();
             ImGui::PushID("grassCut");
-            Row("草のブラシ", "選んでシーンビューを左ドラッグすると、草を刈る。もう一度押すと外す");
+            LabelRow("草のブラシ", "選んでシーンビューを左ドラッグすると、草を刈る。もう一度押すと外す");
             if (UI::Bar::Button(kGrassCutLabel, tool.grassSelected, "材質で決まった草を、塗った所だけ減らす（Shift で刈った分を戻す）")) {
                 tool.grassSelected = !tool.grassSelected;
                 if (tool.grassSelected) {

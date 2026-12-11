@@ -16,6 +16,21 @@
     <ClCompile Include="Engine\Src\Editor\Terrain\TerrainInspector.cpp">
       <Filter>Engine\Src\Editor\Terrain</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Scatter\ScatterInspector.cpp">
+      <Filter>Engine\Src\Editor\Scatter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterComponent.cpp">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterCVars.cpp">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterRenderPipeline.cpp">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Scatter\ScatterTypes.cpp">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Terrain\TerrainSurfaceBaker.cpp">
       <Filter>Engine\Src\Editor\Terrain</Filter>
     </ClCompile>
@@ -2549,6 +2564,24 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Terrain\TerrainInspector.h">
       <Filter>Engine\Src\Editor\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Scatter\ScatterInspector.h">
+      <Filter>Engine\Src\Editor\Scatter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterComponent.h">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterCVars.h">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterGpu.h">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterRenderPipeline.h">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Scatter\ScatterTypes.h">
+      <Filter>Engine\Src\Graphics\Scatter</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\GBuffer\GBufferDrawers.h">
       <Filter>Engine\Src\Graphics\Render\GBuffer</Filter>
@@ -5453,6 +5486,9 @@
     <Filter Include="Engine\Src\Editor\Remote">
       <UniqueIdentifier>{E690CB6F-5DBB-4F0F-8B1C-B2DFB48699AC}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\Src\Editor\Scatter">
+      <UniqueIdentifier>{B975E724-7BE3-41F8-A4A7-4685AAB644FB}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Engine\Src\Editor\Scene">
       <UniqueIdentifier>{8EEC7EC7-38CE-4B25-84B4-1C1FD0F26A22}</UniqueIdentifier>
     </Filter>
@@ -5764,6 +5800,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\RootSignature">
       <UniqueIdentifier>{E6FEBD95-8FE8-4434-801F-373301855EA9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Scatter">
+      <UniqueIdentifier>{ED1AD253-26CA-4712-9012-8F789482B875}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\Shader">
       <UniqueIdentifier>{249A8CEB-EC05-4796-9F5E-6D0441BFE8B1}</UniqueIdentifier>
