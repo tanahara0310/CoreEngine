@@ -5,11 +5,6 @@
     "r.Bloom.Enabled": false,
     "r.Cloud.Enabled": false,
     "r.DDGI.Enabled": true,
-    "r.DDGI.Volume.Center": [
-        0.0,
-        2.0,
-        0.0
-    ],
     "r.DDGI.Volume.Spacing": 0.5,
     "r.Fog.Enabled": false,
     "r.LensFlare.Enabled": false,

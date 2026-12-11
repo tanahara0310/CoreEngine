@@ -105,24 +105,54 @@ float DDGICascadeEdgeWeight(DDGIVolume volume, uint cascade, float3 worldPositio
     return saturate(min(inside.x, min(inside.y, inside.z)));
 }
 
-/// @brief 面の点の照り返しを読む（点を含むいちばん細かい段から）
-/// @return rgb = 照り返し（強さを掛ける前）/ a = 点の値を使う割合（入れ物の端ほど小さい。0 = 入れ物の外か、読める点が無い）
+/// @brief 面の点の照り返しを読む（細かい段から順に読み、段の端では次の段と混ぜる）
+/// @param cascadeWeights 段ごとに使った割合（x = 段 0・y = 段 1・z = 段 2）
+/// @return rgb = 照り返し（強さを掛ける前）/ a = 点の値を使う割合（いちばん外の段の端ほど小さい。0 = どの段の外か、読める点が無い）
 /// @details 呼ぶ側は a で空の光の拡散と混ぜる
+float4 DDGISampleIrradianceCascades(
+    DDGIVolume volume,
+    Texture2D<float4> irradiance, Texture2D<float2> distance, Texture2D<float4> probeData, SamplerState linearClamp,
+    float3 worldPosition, float3 normal, float3 toViewer, out float3 cascadeWeights)
+{
+    float3 sum = float3(0.0f, 0.0f, 0.0f);
+    float remaining = 1.0f;
+    cascadeWeights = float3(0.0f, 0.0f, 0.0f);
+    [loop]
+    for (uint cascade = 0; cascade < min(volume.cascadeCount, kDDGIMaxCascades); ++cascade)
+    {
+        const float edge = DDGICascadeEdgeWeight(volume, cascade, worldPosition);
+        if (edge <= 0.0f)
+        {
+            continue;
+        }
+        const float4 result = DDGISampleCascade(
+            volume, cascade, irradiance, distance, probeData, linearClamp, worldPosition, normal, toViewer);
+        if (result.a <= 0.0f)
+        {
+            continue;
+        }
+        const float weight = remaining * edge;
+        sum += weight * result.rgb;
+        cascadeWeights += weight * float3(cascade == 0u, cascade == 1u, cascade == 2u);
+        remaining -= weight;
+        if (remaining <= 1.0e-3f)
+        {
+            break;
+        }
+    }
+    const float used = 1.0f - remaining;
+    return (used > 0.0f) ? float4(sum / used, used) : float4(0.0f, 0.0f, 0.0f, 0.0f);
+}
+
+/// @brief 面の点の照り返しを読む（DDGISampleIrradianceCascades の段ごとの割合を使わない形）
 float4 DDGISampleIrradiance(
     DDGIVolume volume,
     Texture2D<float4> irradiance, Texture2D<float2> distance, Texture2D<float4> probeData, SamplerState linearClamp,
     float3 worldPosition, float3 normal, float3 toViewer)
 {
-    for (uint cascade = 0; cascade < min(volume.cascadeCount, kDDGIMaxCascades); ++cascade)
-    {
-        const float4 result = DDGISampleCascade(
-            volume, cascade, irradiance, distance, probeData, linearClamp, worldPosition, normal, toViewer);
-        if (result.a > 0.0f)
-        {
-            return float4(result.rgb, DDGICascadeEdgeWeight(volume, cascade, worldPosition));
-        }
-    }
-    return float4(0.0f, 0.0f, 0.0f, 0.0f);
+    float3 cascadeWeights;
+    return DDGISampleIrradianceCascades(volume, irradiance, distance, probeData, linearClamp,
+        worldPosition, normal, toViewer, cascadeWeights);
 }
 
 #endif // DDGI_SAMPLING_HLSLI

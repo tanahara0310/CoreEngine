@@ -9,19 +9,7 @@
 
 #include "../../Include/RayTracing/RTHitShading.hlsli"
 #include "../../Include/RayTracing/RTTrace.hlsli"
-#include "../../Include/Lighting/DDGICommon.hlsli"
-
-cbuffer DDGIProbeStateConstants : register(b0)
-{
-    uint gUpdateStart;      // このフレームに測る最初の点の通し番号
-    uint gUpdateCount;      // このフレームに測る点の数
-    uint gTotalProbeCount;  // 全段の点の数
-    float gBackfaceRatio;   // 裏に当たったレイがこの割合を超えた点は埋まっているとみなす
-    float gMinSurfaceRatio; // 点を面から離す距離（点の間隔に対する割合）
-    uint gRelocation;       // 1 = 点をずらす / 0 = 格子の位置に置く
-    uint gClassification;   // 1 = 使わない点を決める / 0 = 全部の点を使う
-    uint gPad0_;
-};
+#include "DDGIUpdate.hlsli"
 
 ConstantBuffer<DDGIVolume> gDDGIVolume : register(b1);
 
@@ -42,7 +30,7 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 
     uint cascade;
     uint3 storage;
-    DDGIProbeFromIndex(gDDGIVolume, (gUpdateStart + slot) % gTotalProbeCount, cascade, storage);
+    DDGIUpdateProbe(gDDGIVolume, slot, cascade, storage);
     const uint2 atlasCoord = DDGIProbeAtlasCoord(gDDGIVolume, cascade, storage);
     const float4 probeData = gDDGIProbeData[atlasCoord];
     const float spacing = gDDGIVolume.cascadeOriginSpacing[cascade].w;

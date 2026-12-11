@@ -144,7 +144,7 @@ Texture2D<float4> gDDGIProbeData : register(t29);
 // C++ 側 DeferredLightingTechnique::DDGILightingParams と一致させること
 struct DDGILightingParams
 {
-    uint debugView; // 1 = 白い面が環境光の拡散で受ける明るさだけを出す
+    uint debugView; // 1 = 白い面が環境光の拡散で受ける明るさだけを出す / 2 = 読んでいる段を色で出す
     uint padding0;
     uint padding1;
     uint padding2;
@@ -607,6 +607,7 @@ PixelShaderOutput main(PixelShaderInput input)
     // 大気が有効なら空アンビエント、無効ならハーフランバートアンビエント
     float3 ambient = float3(0.0f, 0.0f, 0.0f);
     float3 diffuseIrradiance = float3(0.0f, 0.0f, 0.0f);
+    float3 ddgiCascadeWeights = float3(0.0f, 0.0f, 0.0f);
     {
         if (gSkyAmbient.enabled != 0)
         {
@@ -619,8 +620,8 @@ PixelShaderOutput main(PixelShaderInput input)
             float irradianceScale = gSkyAmbient.scale;
             if (gDDGIVolume.cascadeCount != 0)
             {
-                const float4 ddgi = DDGISampleIrradiance(gDDGIVolume, gDDGIIrradiance, gDDGIDistance, gDDGIProbeData,
-                    gSampler, worldPos, N, V);
+                const float4 ddgi = DDGISampleIrradianceCascades(gDDGIVolume, gDDGIIrradiance, gDDGIDistance,
+                    gDDGIProbeData, gSampler, worldPos, N, V, ddgiCascadeWeights);
                 if (ddgi.a > 0.0f)
                 {
                     irradiance = lerp(irradiance * gSkyAmbient.scale, ddgi.rgb * gDDGIVolume.intensity, ddgi.a);
@@ -715,6 +716,18 @@ PixelShaderOutput main(PixelShaderInput input)
     if (gDDGILighting.debugView == 1)
     {
         output.color = float4(diffuseIrradiance, 1.0f);
+        return output;
+    }
+    // 読んでいる段を色で出す（段 0 = 赤・段 1 = 緑・段 2 = 青・どの段の外 = 灰色。明るさは環境光の拡散）
+    if (gDDGILighting.debugView == 2)
+    {
+        const float outside = saturate(1.0f - dot(ddgiCascadeWeights, float3(1.0f, 1.0f, 1.0f)));
+        const float3 tint = ddgiCascadeWeights.x * float3(1.0f, 0.25f, 0.25f)
+            + ddgiCascadeWeights.y * float3(0.25f, 1.0f, 0.25f)
+            + ddgiCascadeWeights.z * float3(0.25f, 0.25f, 1.0f)
+            + outside * float3(0.5f, 0.5f, 0.5f);
+        const float luminance = dot(diffuseIrradiance, float3(0.2126f, 0.7152f, 0.0722f));
+        output.color = float4(tint * (0.05f + luminance), 1.0f);
         return output;
     }
 

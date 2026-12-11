@@ -36,14 +36,26 @@ namespace CoreEngine
             "動く光の照り返し（DDGI）。格子に並べた点から全方向へレイを撃ち、当たった面の明るさを点に覚えさせる。"
             "入れたときに点の画像を作る" };
 
-        CVar<Vector3> cvVolumeCenter{
-            "r.DDGI.Volume.Center", Vector3{ 0.0f, 4.0f, 0.0f },
-            "点を並べる入れ物の中心 [m]。入れ物の大きさは点の間隔 × 点の数（24 × 12 × 24）" };
-
         CVar<float> cvProbeSpacing{
             "r.DDGI.Volume.Spacing", 1.5f,
-            "点の間隔 [m]。小さいほど細かい照り返しを拾えるが、覆う広さが狭くなる",
+            "いちばん細かい段（段 0）の点の間隔 [m]。小さいほど細かい照り返しを拾えるが、覆う広さが狭くなる。"
+            "入れ物はカメラを中心に置き、1 段の大きさは点の間隔 × 点の数（24 × 12 × 24）",
             CVarRange{ 0.25f, 16.0f } };
+
+        CVar<int> cvCascadeCount{
+            "r.DDGI.Volume.Cascades", 3,
+            "カメラに付いて動く入れ物の段の数。外の段ほど点の間隔が広く、遠くまで覆う",
+            CVarRange{ 1.0f, 3.0f } };
+
+        CVar<float> cvCascadeRatio{
+            "r.DDGI.Volume.CascadeRatio", 3.0f,
+            "1 つ外の段の点の間隔が、内の段の何倍か",
+            CVarRange{ 1.5f, 4.0f } };
+
+        CVar<Vector3> cvUpdateFrames{
+            "r.DDGI.Volume.UpdateFrames", Vector3{ 3.0f, 8.0f, 8.0f },
+            "段ごとに、全部の点を測り直すのにかけるフレームの数（x = 段 0・y = 段 1・z = 段 2。1〜64）。"
+            "全段で r.DDGI.ProbesPerFrame を超えるときは、割合を保って減らす" };
 
         CVar<int> cvRaysPerProbe{
             "r.DDGI.RaysPerProbe", 128,
@@ -52,7 +64,7 @@ namespace CoreEngine
 
         CVar<int> cvProbesPerFrame{
             "r.DDGI.ProbesPerFrame", 4096,
-            "1 フレームに測る点の数の上限。全部の点を測り終えるまで、残りは次のフレームへ回す",
+            "1 フレームに測る点の数の上限（全段の合計）。測り終えていない点は次のフレームへ回す",
             CVarRange{ 64.0f, 8192.0f } };
 
         CVar<float> cvHysteresis{
@@ -109,10 +121,16 @@ namespace CoreEngine
             "点の球の半径（点の間隔に対する割合）",
             CVarRange{ 0.02f, 0.5f }, CVarFlags::NoSave };
 
+        CVar<int> cvDebugProbeCascade{
+            "r.DDGI.Debug.ProbeCascade", 0,
+            "点の球を描く段（0 = いちばん細かい段）",
+            CVarRange{ 0.0f, 2.0f }, CVarFlags::NoSave };
+
         CVar<int> cvDebugView{
             "r.DDGI.Debug.View", 0,
-            "画面の表示。0 = 通常 / 1 = 白い面が環境光の拡散で受ける明るさだけ（入れ物の中は点の値、外は空の光）",
-            CVarRange{ 0.0f, 1.0f }, CVarFlags::NoSave };
+            "画面の表示。0 = 通常 / 1 = 白い面が環境光の拡散で受ける明るさだけ（入れ物の中は点の値、外は空の光）"
+            " / 2 = 読んでいる段（赤 = 段 0・緑 = 段 1・青 = 段 2・灰色 = どの段の外。明るさは 1 と同じ）",
+            CVarRange{ 0.0f, 2.0f }, CVarFlags::NoSave };
 
         /// @brief 点の照り返しの画像の形式
         constexpr DXGI_FORMAT kIrradianceFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -131,26 +149,30 @@ namespace CoreEngine
         /// @brief 点の球の頂点の数（DDGIProbeDebug.hlsli の kDDGIProbeSphereVertexCount と同じ）
         constexpr UINT kProbeSphereVertexCount = 16 * 8 * 6;
 
-        /// @brief DDGITrace.CS.hlsl・DDGIBlend.hlsli の DDGIUpdateConstants
+        /// @brief DDGIUpdate.hlsli の DDGIUpdateConstants
         struct alignas(16) DDGIUpdateConstants {
-            Matrix4x4 rayRotation;    // offset  0
-            uint32_t updateStart;     // offset 64
-            uint32_t updateCount;     // offset 68
-            uint32_t totalProbeCount; // offset 72
-            float hysteresis;         // offset 76
-            float maxRayDistance;     // offset 80
-            float backfaceRatio;      // offset 84
-            float skyMip;             // offset 88
-            uint32_t pad0;            // offset 92
+            Matrix4x4 rayRotation;           // offset   0
+            uint32_t cascadeUpdateStart[4];  // offset  64
+            uint32_t cascadeUpdateEnd[4];    // offset  80
+            uint32_t updateCount;            // offset  96
+            float hysteresis;                // offset 100
+            float maxRayDistance;            // offset 104
+            float backfaceRatio;             // offset 108
+            float skyMip;                    // offset 112
+            float minSurfaceRatio;           // offset 116
+            uint32_t relocation;             // offset 120
+            uint32_t classification;         // offset 124
         };
-        static_assert(sizeof(DDGIUpdateConstants) == 96, "DDGIUpdateConstants と HLSL の cbuffer の大きさが違う");
+        static_assert(sizeof(DDGIUpdateConstants) == 128, "DDGIUpdateConstants と HLSL の cbuffer の大きさが違う");
 
         constexpr Cb::Field kDDGIUpdateConstantsFields[] = {
             CB_FIELD(DDGIUpdateConstants, rayRotation),
-            CB_FIELD(DDGIUpdateConstants, updateStart), CB_FIELD(DDGIUpdateConstants, updateCount),
-            CB_FIELD(DDGIUpdateConstants, totalProbeCount), CB_FIELD(DDGIUpdateConstants, hysteresis),
+            CB_FIELD_AS(DDGIUpdateConstants, cascadeUpdateStart, Cb::Uint4),
+            CB_FIELD_AS(DDGIUpdateConstants, cascadeUpdateEnd, Cb::Uint4),
+            CB_FIELD(DDGIUpdateConstants, updateCount), CB_FIELD(DDGIUpdateConstants, hysteresis),
             CB_FIELD(DDGIUpdateConstants, maxRayDistance), CB_FIELD(DDGIUpdateConstants, backfaceRatio),
-            CB_FIELD(DDGIUpdateConstants, skyMip), CB_FIELD(DDGIUpdateConstants, pad0),
+            CB_FIELD(DDGIUpdateConstants, skyMip), CB_FIELD(DDGIUpdateConstants, minSurfaceRatio),
+            CB_FIELD(DDGIUpdateConstants, relocation), CB_FIELD(DDGIUpdateConstants, classification),
         };
         CB_VERIFY_LAYOUT(DDGIUpdateConstants, kDDGIUpdateConstantsFields);
         CB_BIND_HLSL(DDGIUpdateConstants, kDDGIUpdateConstantsFields, "DDGIUpdateConstants");
@@ -166,38 +188,19 @@ namespace CoreEngine
         CB_VERIFY_LAYOUT(DDGIVolumeGpu, kDDGIVolumeFields);
         CB_BIND_HLSL(DDGIVolumeGpu, kDDGIVolumeFields, "gDDGIVolume");
 
-        /// @brief DDGIProbeState.CS.hlsl の DDGIProbeStateConstants
-        struct alignas(16) DDGIProbeStateConstants {
-            uint32_t updateStart;     // offset  0
-            uint32_t updateCount;     // offset  4
-            uint32_t totalProbeCount; // offset  8
-            float backfaceRatio;      // offset 12
-            float minSurfaceRatio;    // offset 16
-            uint32_t relocation;      // offset 20
-            uint32_t classification;  // offset 24
-            uint32_t pad0;            // offset 28
-        };
-        static_assert(sizeof(DDGIProbeStateConstants) == 32, "DDGIProbeStateConstants と HLSL の cbuffer の大きさが違う");
-
-        constexpr Cb::Field kDDGIProbeStateConstantsFields[] = {
-            CB_FIELD(DDGIProbeStateConstants, updateStart), CB_FIELD(DDGIProbeStateConstants, updateCount),
-            CB_FIELD(DDGIProbeStateConstants, totalProbeCount), CB_FIELD(DDGIProbeStateConstants, backfaceRatio),
-            CB_FIELD(DDGIProbeStateConstants, minSurfaceRatio), CB_FIELD(DDGIProbeStateConstants, relocation),
-            CB_FIELD(DDGIProbeStateConstants, classification), CB_FIELD(DDGIProbeStateConstants, pad0),
-        };
-        CB_VERIFY_LAYOUT(DDGIProbeStateConstants, kDDGIProbeStateConstantsFields);
-        CB_BIND_HLSL(DDGIProbeStateConstants, kDDGIProbeStateConstantsFields, "DDGIProbeStateConstants");
-
         /// @brief DDGIResetProbes.CS.hlsl の DDGIResetConstants
         struct alignas(16) DDGIResetConstants {
-            uint32_t atlasWidth;  // offset  0
-            uint32_t atlasHeight; // offset  4
-            uint32_t pad0;        // offset  8
-            uint32_t pad1;        // offset 12
+            Vector4 keepMin[DDGIVolumeGpu::kMaxCascades]; // offset  0
+            Vector4 keepMax[DDGIVolumeGpu::kMaxCascades]; // offset 48
+            uint32_t atlasWidth;                          // offset 96
+            uint32_t atlasHeight;                         // offset 100
+            uint32_t pad0;                                // offset 104
+            uint32_t pad1;                                // offset 108
         };
-        static_assert(sizeof(DDGIResetConstants) == 16, "DDGIResetConstants と HLSL の cbuffer の大きさが違う");
+        static_assert(sizeof(DDGIResetConstants) == 112, "DDGIResetConstants と HLSL の cbuffer の大きさが違う");
 
         constexpr Cb::Field kDDGIResetConstantsFields[] = {
+            CB_FIELD(DDGIResetConstants, keepMin), CB_FIELD(DDGIResetConstants, keepMax),
             CB_FIELD(DDGIResetConstants, atlasWidth), CB_FIELD(DDGIResetConstants, atlasHeight),
             CB_FIELD(DDGIResetConstants, pad0), CB_FIELD(DDGIResetConstants, pad1),
         };
@@ -210,7 +213,7 @@ namespace CoreEngine
             Matrix4x4 prevViewProjection; // offset  64
             float probeRadius;            // offset 128
             uint32_t probeCount;          // offset 132
-            uint32_t pad0;                // offset 136
+            uint32_t firstProbe;          // offset 136
             uint32_t pad1;                // offset 140
         };
         static_assert(sizeof(DDGIProbeDebugConstants) == 144, "DDGIProbeDebugConstants と HLSL の cbuffer の大きさが違う");
@@ -218,15 +221,15 @@ namespace CoreEngine
         constexpr Cb::Field kDDGIProbeDebugConstantsFields[] = {
             CB_FIELD(DDGIProbeDebugConstants, viewProjection), CB_FIELD(DDGIProbeDebugConstants, prevViewProjection),
             CB_FIELD(DDGIProbeDebugConstants, probeRadius), CB_FIELD(DDGIProbeDebugConstants, probeCount),
-            CB_FIELD(DDGIProbeDebugConstants, pad0), CB_FIELD(DDGIProbeDebugConstants, pad1),
+            CB_FIELD(DDGIProbeDebugConstants, firstProbe), CB_FIELD(DDGIProbeDebugConstants, pad1),
         };
         CB_VERIFY_LAYOUT(DDGIProbeDebugConstants, kDDGIProbeDebugConstantsFields);
         CB_BIND_HLSL(DDGIProbeDebugConstants, kDDGIProbeDebugConstantsFields, "DDGIProbeDebugConstants");
 
         namespace ProbeStateBind {
-            enum Slot : size_t { DDGIProbeStateConstants, gDDGIVolume, RTHitShadingConstants, gScene, gDDGIProbeData, Count };
+            enum Slot : size_t { DDGIUpdateConstants, gDDGIVolume, RTHitShadingConstants, gScene, gDDGIProbeData, Count };
             inline constexpr ShaderBindingDecl kDecls[] = {
-                { "DDGIProbeStateConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "DDGIUpdateConstants",     ShaderBindingType::CBV, BindingUsage::Required },
                 { "gDDGIVolume",             ShaderBindingType::CBV, BindingUsage::Required },
                 { "RTHitShadingConstants",   ShaderBindingType::CBV, BindingUsage::Required },
                 { "gScene",                  ShaderBindingType::SRV, BindingUsage::Required },
@@ -291,9 +294,10 @@ namespace CoreEngine
         }
 
         namespace ResetBind {
-            enum Slot : size_t { DDGIResetConstants, gDDGIProbeData, Count };
+            enum Slot : size_t { DDGIResetConstants, gDDGIVolume, gDDGIProbeData, Count };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "DDGIResetConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "gDDGIVolume",        ShaderBindingType::CBV, BindingUsage::Required },
                 { "gDDGIProbeData",     ShaderBindingType::UAV, BindingUsage::Required },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
@@ -322,6 +326,12 @@ namespace CoreEngine
         float HashToUnit(uint32_t value)
         {
             return static_cast<float>(HashPcg(value) >> 8) * (1.0f / 16777216.0f);
+        }
+
+        /// @brief 正の剰余（負の数も 0 〜 n-1 へ）
+        int32_t PositiveMod(int32_t value, int32_t n)
+        {
+            return ((value % n) + n) % n;
         }
 
         /// @brief seed 番目の、向きのそろわない回転
@@ -484,8 +494,10 @@ namespace CoreEngine
     void RTDynamicDiffuseGI::SyncSettingsFromCVars()
     {
         settings_.enabled = cvEnabled.Get();
-        settings_.volumeCenter = cvVolumeCenter.Get();
         settings_.probeSpacing = cvProbeSpacing.Get();
+        settings_.cascadeCount = cvCascadeCount.Get();
+        settings_.cascadeRatio = cvCascadeRatio.Get();
+        settings_.updateFrames = cvUpdateFrames.Get();
         settings_.raysPerProbe = cvRaysPerProbe.Get();
         settings_.probesPerFrame = cvProbesPerFrame.Get();
         settings_.hysteresis = cvHysteresis.Get();
@@ -499,18 +511,22 @@ namespace CoreEngine
         settings_.minSurfaceRatio = cvProbeMinSurfaceDistance.Get();
         settings_.debugProbes = cvDebugProbes.Get();
         settings_.debugProbeRadius = cvDebugProbeRadius.Get();
+        settings_.debugProbeCascade = cvDebugProbeCascade.Get();
         settings_.debugView = cvDebugView.Get();
     }
 
-    void RTDynamicDiffuseGI::BuildVolume()
+    void RTDynamicDiffuseGI::BuildVolume(const Vector3* viewPosition)
     {
         const float spacing = (std::max)(settings_.probeSpacing, 0.01f);
-        const Vector3& center = settings_.volumeCenter;
-        // 入れ物を動かしたら、点の値を持ち越さずに測り直す
-        if (center.x != appliedCenter_.x || center.y != appliedCenter_.y || center.z != appliedCenter_.z
-            || spacing != appliedSpacing_) {
-            appliedCenter_ = center;
+        const float cascadeRatio = (std::max)(settings_.cascadeRatio, 1.0f);
+        const uint32_t cascadeCount = static_cast<uint32_t>(
+            std::clamp(settings_.cascadeCount, 1, static_cast<int>(DDGIVolumeGpu::kMaxCascades)));
+        // 点の間隔か段の数を変えたら、点の値を持ち越さずに測り直す
+        if (spacing != appliedSpacing_ || cascadeRatio != appliedCascadeRatio_ || cascadeCount != appliedCascadeCount_) {
             appliedSpacing_ = spacing;
+            appliedCascadeRatio_ = cascadeRatio;
+            appliedCascadeCount_ = cascadeCount;
+            cascadesPlaced_ = false;
             needsReset_ = true;
         }
 
@@ -518,13 +534,48 @@ namespace CoreEngine
         volume_.probeCountX = kProbeCountX;
         volume_.probeCountY = kProbeCountY;
         volume_.probeCountZ = kProbeCountZ;
-        volume_.cascadeCount = 1;
-        const Vector3 halfExtent{
-            static_cast<float>(kProbeCountX - 1) * spacing * 0.5f,
-            static_cast<float>(kProbeCountY - 1) * spacing * 0.5f,
-            static_cast<float>(kProbeCountZ - 1) * spacing * 0.5f };
-        volume_.cascadeOriginSpacing[0] = Vector4{
-            center.x - halfExtent.x, center.y - halfExtent.y, center.z - halfExtent.z, spacing };
+        volume_.cascadeCount = cascadeCount;
+
+        // 段ごとに、カメラを含む格子のマスが入れ物の中心になるよう格子を置く。
+        // カメラが中心から 1 マスを超えて離れた軸だけ置き直し、残す範囲は前の格子と重なる所にする
+        const int32_t counts[3] = {
+            static_cast<int32_t>(kProbeCountX), static_cast<int32_t>(kProbeCountY), static_cast<int32_t>(kProbeCountZ) };
+        const Vector3 view = viewPosition ? *viewPosition : Vector3{ 0.0f, 0.0f, 0.0f };
+        const float viewAxes[3] = { view.x, view.y, view.z };
+        const bool place = !cascadesPlaced_ || viewPosition != nullptr;
+        float cascadeSpacing = spacing;
+        for (uint32_t c = 0; c < cascadeCount; ++c) {
+            CascadeState& cascade = cascades_[c];
+            int32_t shift[3] = { 0, 0, 0 };
+            for (int axis = 0; axis < 3 && place; ++axis) {
+                const float cell = viewAxes[axis] / cascadeSpacing;
+                const int32_t centered = static_cast<int32_t>(std::floor(cell)) - (counts[axis] - 1) / 2;
+                const float fromCenter = cell - (static_cast<float>(cascade.base[axis]) + static_cast<float>(counts[axis] - 1) * 0.5f);
+                if (!cascadesPlaced_ || std::fabs(fromCenter) > 1.0f) {
+                    shift[axis] = centered - cascade.base[axis];
+                    cascade.base[axis] = centered;
+                }
+            }
+            if (shift[0] != 0 || shift[1] != 0 || shift[2] != 0) {
+                needsScrollReset_ = true;
+            }
+            const auto keepMin = [&](int axis) { return static_cast<float>((std::max)(0, -shift[axis])); };
+            const auto keepMax = [&](int axis) { return static_cast<float>((std::min)(counts[axis], counts[axis] - shift[axis])); };
+            cascade.keepMin = Vector4{ keepMin(0), keepMin(1), keepMin(2), 0.0f };
+            cascade.keepMax = Vector4{ keepMax(0), keepMax(1), keepMax(2), 0.0f };
+
+            volume_.cascadeOriginSpacing[c] = Vector4{
+                static_cast<float>(cascade.base[0]) * cascadeSpacing,
+                static_cast<float>(cascade.base[1]) * cascadeSpacing,
+                static_cast<float>(cascade.base[2]) * cascadeSpacing, cascadeSpacing };
+            volume_.cascadeScroll[c] = Vector4{
+                static_cast<float>(PositiveMod(cascade.base[0], counts[0])),
+                static_cast<float>(PositiveMod(cascade.base[1], counts[1])),
+                static_cast<float>(PositiveMod(cascade.base[2], counts[2])), 0.0f };
+            cascadeSpacing *= cascadeRatio;
+        }
+        cascadesPlaced_ = true;
+
         const UINT irradianceWidth = kProbeCountX * kProbeCountY * kIrradianceTexels;
         const UINT irradianceHeight = kProbeCountZ * volume_.cascadeCount * kIrradianceTexels;
         const UINT distanceWidth = kProbeCountX * kProbeCountY * kDistanceTexels;
@@ -575,7 +626,7 @@ namespace CoreEngine
         return texturesReady_;
     }
 
-    void RTDynamicDiffuseGI::ResetProbes(ID3D12GraphicsCommandList* cmdList)
+    void RTDynamicDiffuseGI::ResetProbes(ID3D12GraphicsCommandList* cmdList, bool all)
     {
         GpuResource& probeData = textures_.Resource(kSlotProbeData);
         {
@@ -583,14 +634,21 @@ namespace CoreEngine
             batch.Transition(probeData, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         }
 
+        // 全部を戻すときは残す範囲を空にする
         DDGIResetConstants constants{};
+        for (uint32_t c = 0; c < DDGIVolumeGpu::kMaxCascades; ++c) {
+            constants.keepMin[c] = all ? Vector4{} : cascades_[c].keepMin;
+            constants.keepMax[c] = all ? Vector4{} : cascades_[c].keepMax;
+        }
         constants.atlasWidth = textures_.GetWidth(kSlotProbeData);
         constants.atlasHeight = textures_.GetHeight(kSlotProbeData);
 
+        UploadRing& ring = dxCommon_->GetUploadRing();
         cmdList->SetComputeRootSignature(resetPipeline_.rootSignature.GetRootSignature());
         cmdList->SetPipelineState(resetPipeline_.pipelineState.Get());
         ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
-        binder.Set(resetPipeline_.bindings[ResetBind::DDGIResetConstants], dxCommon_->GetUploadRing().AllocateConstants(constants));
+        binder.Set(resetPipeline_.bindings[ResetBind::DDGIResetConstants], ring.AllocateConstants(constants));
+        binder.Set(resetPipeline_.bindings[ResetBind::gDDGIVolume], ring.AllocateConstants(volume_));
         binder.Set(resetPipeline_.bindings[ResetBind::gDDGIProbeData], textures_.GetUAVHandle(kSlotProbeData));
         binder.ValidateBeforeDraw(resetPipeline_.bindings);
         cmdList->Dispatch(DivRoundUp(constants.atlasWidth, 8u), DivRoundUp(constants.atlasHeight, 8u), 1);
@@ -598,12 +656,17 @@ namespace CoreEngine
         BarrierBatch batch(cmdList);
         batch.UAV(probeData);
 
-        needsReset_ = false;
-        hasUpdated_ = false;
-        nextProbe_ = 0;
+        needsScrollReset_ = false;
+        if (all) {
+            needsReset_ = false;
+            hasUpdated_ = false;
+            for (CascadeState& cascade : cascades_) {
+                cascade.nextProbe = 0;
+            }
+        }
     }
 
-    void RTDynamicDiffuseGI::Update(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber,
+    void RTDynamicDiffuseGI::Update(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber, const Vector3* viewPosition,
         const RTHitShadingInput& hitShading, GpuTimestampProfiler* profiler)
     {
         if (lastUpdateFrame_ == frameNumber) {
@@ -646,29 +709,57 @@ namespace CoreEngine
             return;
         }
 
-        BuildVolume();
+        BuildVolume(viewPosition);
         if (!EnsureTextures()) {
             dispatchInfo_.status = RayTracingDispatchStatus::OutputAllocationFailed;
             return;
         }
         if (needsReset_) {
-            ResetProbes(cmdList);
+            ResetProbes(cmdList, true);
+        }
+        else if (needsScrollReset_) {
+            ResetProbes(cmdList, false);
         }
 
-        const uint32_t totalProbes = volume_.probeCountX * volume_.probeCountY * volume_.probeCountZ * volume_.cascadeCount;
-        const uint32_t updateCount = (std::min)(static_cast<uint32_t>(textures_.GetHeight(kSlotRayData)), totalProbes);
-        const uint32_t rayCount = volume_.raysPerProbe;
+        // 段ごとに、決めたフレームの数で全部の点を回る数を測る。合計が上限を超えるときは割合を保って減らす
+        const uint32_t perCascade = volume_.probeCountX * volume_.probeCountY * volume_.probeCountZ;
+        const uint32_t totalProbes = perCascade * volume_.cascadeCount;
+        const uint32_t updateLimit = (std::max)(static_cast<uint32_t>(textures_.GetHeight(kSlotRayData)), volume_.cascadeCount);
+        const float updateFrames[3] = { settings_.updateFrames.x, settings_.updateFrames.y, settings_.updateFrames.z };
+        uint32_t cascadeUpdateCounts[DDGIVolumeGpu::kMaxCascades] = {};
+        uint32_t desiredTotal = 0;
+        for (uint32_t c = 0; c < volume_.cascadeCount; ++c) {
+            const uint32_t frames = static_cast<uint32_t>(std::clamp(std::lround(updateFrames[c]), 1L, 64L));
+            cascadeUpdateCounts[c] = DivRoundUp(perCascade, frames);
+            desiredTotal += cascadeUpdateCounts[c];
+        }
+        if (desiredTotal > updateLimit) {
+            const uint64_t budget = updateLimit - volume_.cascadeCount;
+            for (uint32_t c = 0; c < volume_.cascadeCount; ++c) {
+                cascadeUpdateCounts[c] = (std::max)(1u,
+                    static_cast<uint32_t>(static_cast<uint64_t>(cascadeUpdateCounts[c]) * budget / desiredTotal));
+            }
+        }
 
         DDGIUpdateConstants constants{};
         constants.rayRotation = MakeRandomRotation(rotationSeed_++);
-        constants.updateStart = nextProbe_;
+        uint32_t updateCount = 0;
+        for (uint32_t c = 0; c < DDGIVolumeGpu::kMaxCascades; ++c) {
+            CascadeState& cascade = cascades_[c];
+            constants.cascadeUpdateStart[c] = cascade.nextProbe;
+            updateCount += cascadeUpdateCounts[c];
+            constants.cascadeUpdateEnd[c] = updateCount;
+            cascade.nextProbe = (cascade.nextProbe + cascadeUpdateCounts[c]) % perCascade;
+        }
         constants.updateCount = updateCount;
-        constants.totalProbeCount = totalProbes;
         constants.hysteresis = settings_.hysteresis;
         constants.maxRayDistance = settings_.maxRayDistance;
         constants.backfaceRatio = settings_.backfaceRatio;
         constants.skyMip = kSkyMip;
-        nextProbe_ = (nextProbe_ + updateCount) % totalProbes;
+        constants.minSurfaceRatio = settings_.minSurfaceRatio;
+        constants.relocation = settings_.relocation ? 1u : 0u;
+        constants.classification = settings_.classification ? 1u : 0u;
+        const uint32_t rayCount = volume_.raysPerProbe;
 
         UploadRing& ring = dxCommon_->GetUploadRing();
         const D3D12_GPU_VIRTUAL_ADDRESS constantsAddress = ring.AllocateConstants(constants);
@@ -689,18 +780,9 @@ namespace CoreEngine
         cmdList->SetComputeRootSignature(probeStatePipeline_.rootSignature.GetRootSignature());
         cmdList->SetPipelineState(probeStatePipeline_.pipelineState.Get());
         {
-            DDGIProbeStateConstants stateConstants{};
-            stateConstants.updateStart = constants.updateStart;
-            stateConstants.updateCount = constants.updateCount;
-            stateConstants.totalProbeCount = constants.totalProbeCount;
-            stateConstants.backfaceRatio = settings_.backfaceRatio;
-            stateConstants.minSurfaceRatio = settings_.minSurfaceRatio;
-            stateConstants.relocation = settings_.relocation ? 1u : 0u;
-            stateConstants.classification = settings_.classification ? 1u : 0u;
-
             const BindingTable& bindings = probeStatePipeline_.bindings;
             ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
-            binder.Set(bindings[ProbeStateBind::DDGIProbeStateConstants], ring.AllocateConstants(stateConstants));
+            binder.Set(bindings[ProbeStateBind::DDGIUpdateConstants], constantsAddress);
             binder.Set(bindings[ProbeStateBind::gDDGIVolume], volumeAddress);
             binder.Set(bindings[ProbeStateBind::RTHitShadingConstants], hitShadingAddress);
             binder.Set(bindings[ProbeStateBind::gScene], asMgr_->GetTLASSRVHandle());
@@ -808,6 +890,7 @@ namespace CoreEngine
         dispatchInfo_.AddExtra("probes", static_cast<float>(totalProbes));
         dispatchInfo_.AddExtra("probes/frame", static_cast<float>(updateCount));
         dispatchInfo_.AddExtra("rays/probe", static_cast<float>(rayCount));
+        dispatchInfo_.AddExtra("cascades", static_cast<float>(volume_.cascadeCount));
         dispatchInfo_.AddExtra("spacing[m]", appliedSpacing_);
     }
 
@@ -829,7 +912,10 @@ namespace CoreEngine
         constants.viewProjection = view.viewProjection;
         constants.prevViewProjection = hasPrevious ? probeDebugPrevViewProjection_ : view.viewProjection;
         constants.probeRadius = cvDebugProbeRadius.Get();
-        constants.probeCount = volume_.probeCountX * volume_.probeCountY * volume_.probeCountZ * volume_.cascadeCount;
+        constants.probeCount = volume_.probeCountX * volume_.probeCountY * volume_.probeCountZ;
+        const uint32_t cascade = (std::min)(
+            static_cast<uint32_t>((std::max)(cvDebugProbeCascade.Get(), 0)), volume_.cascadeCount - 1);
+        constants.firstProbe = cascade * constants.probeCount;
         if (isGameView) {
             probeDebugPrevViewProjection_ = view.viewProjection;
             probeDebugPrevFrame_ = frame;

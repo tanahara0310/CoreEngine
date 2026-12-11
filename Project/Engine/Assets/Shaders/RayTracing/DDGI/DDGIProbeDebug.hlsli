@@ -13,7 +13,7 @@ cbuffer DDGIProbeDebugConstants : register(b0)
     float4x4 gPrevViewProjection; // 前のフレームのビュー × 投影
     float gProbeRadius;           // 球の半径（点の間隔に対する割合）
     uint gProbeCount;             // 描く点の数
-    uint gPad0_;
+    uint gFirstProbe;             // 描く最初の点の通し番号
     uint gPad1_;
 };
 

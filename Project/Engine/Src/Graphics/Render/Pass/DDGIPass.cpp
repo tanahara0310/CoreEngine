@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "DDGIPass.h"
+#include "Camera/View/ViewInfo.h"
 
 #include "Graphics/RayTracing/Effect/RTEffectRegistry.h"
 #include "Graphics/RayTracing/Effect/RTEffectSet.h"
@@ -30,6 +31,9 @@ namespace CoreEngine
         if (!gi || !gi->IsInitialized()) {
             return;
         }
-        gi->Update(context.cmdList, context.frameNumber, BuildRTHitShadingInput(context), context.gpuProfiler);
+        const ViewInfo* view = context.frameViews ? &context.frameViews->Get(context.viewSettings.viewType) : nullptr;
+        const Vector3* viewPosition = (view && view->isValid) ? &view->position : nullptr;
+        gi->Update(context.cmdList, context.frameNumber, viewPosition, BuildRTHitShadingInput(context),
+            context.gpuProfiler);
     }
 }

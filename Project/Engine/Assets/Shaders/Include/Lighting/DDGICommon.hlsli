@@ -97,16 +97,23 @@ uint2 DDGIProbeAtlasCoord(DDGIVolume volume, uint cascade, uint3 storage)
     return uint2(storage.x + storage.y * volume.probeCountX, storage.z + cascade * volume.probeCountZ);
 }
 
+/// @brief 段の中の点の番号 → 置き場の座標
+uint3 DDGIStorageFromLocalIndex(DDGIVolume volume, uint local)
+{
+    uint3 storage;
+    storage.x = local % volume.probeCountX;
+    local /= volume.probeCountX;
+    storage.y = local % volume.probeCountY;
+    storage.z = local / volume.probeCountY;
+    return storage;
+}
+
 /// @brief 点の通し番号 → 段と置き場の座標
 void DDGIProbeFromIndex(DDGIVolume volume, uint probeIndex, out uint cascade, out uint3 storage)
 {
     const uint perCascade = DDGIProbesPerCascade(volume);
     cascade = probeIndex / perCascade;
-    uint local = probeIndex - cascade * perCascade;
-    storage.x = local % volume.probeCountX;
-    local /= volume.probeCountX;
-    storage.y = local % volume.probeCountY;
-    storage.z = local / volume.probeCountY;
+    storage = DDGIStorageFromLocalIndex(volume, probeIndex - cascade * perCascade);
 }
 
 /// @brief 格子の点の位置（ずらす前）

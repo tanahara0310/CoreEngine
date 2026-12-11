@@ -20,7 +20,7 @@ DDGIProbeDebugVertexOutput main(uint vertexId : SV_VertexID, uint instanceId : S
 
     uint cascade;
     uint3 storage;
-    DDGIProbeFromIndex(gDDGIVolume, instanceId, cascade, storage);
+    DDGIProbeFromIndex(gDDGIVolume, gFirstProbe + instanceId, cascade, storage);
     const uint2 atlasCoord = DDGIProbeAtlasCoord(gDDGIVolume, cascade, storage);
     const float4 data = gDDGIProbeData.Load(int3(atlasCoord, 0));
     const int3 grid = DDGIGridFromStorage(gDDGIVolume, cascade, storage);

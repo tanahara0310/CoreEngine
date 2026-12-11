@@ -2,6 +2,7 @@
 
 #include <d3d12.h>
 #include <wrl.h>
+#include <array>
 #include <cstdint>
 #include <memory>
 
@@ -28,8 +29,10 @@ namespace CoreEngine
     /// @brief 動く光の照り返し（DDGI）の調整値（実体は CVar "r.DDGI.*"）
     struct DDGISettings {
         bool enabled = false;                ///< 点を測る（入れたときに画像を作る）
-        Vector3 volumeCenter{ 0.0f, 4.0f, 0.0f }; ///< 入れ物の中心 [m]
-        float probeSpacing = 1.5f;           ///< 点の間隔 [m]
+        float probeSpacing = 1.5f;           ///< 段 0 の点の間隔 [m]
+        int cascadeCount = 3;                ///< カメラに付いて動く入れ物の段の数
+        float cascadeRatio = 3.0f;           ///< 1 つ外の段の点の間隔の倍率
+        Vector3 updateFrames{ 3.0f, 8.0f, 8.0f }; ///< 段ごとに全部の点を測り直すのにかけるフレームの数
         int raysPerProbe = 128;              ///< 1 点のレイの本数
         int probesPerFrame = 4096;           ///< 1 フレームに測る点の数の上限
         float hysteresis = 0.97f;            ///< 前の値を残す割合
@@ -43,13 +46,16 @@ namespace CoreEngine
         float minSurfaceRatio = 0.2f;        ///< 点を面から離す距離（点の間隔に対する割合）
         bool debugProbes = false;            ///< 点を球で描く
         float debugProbeRadius = 0.12f;      ///< 球の半径（点の間隔に対する割合）
-        int debugView = 0;                   ///< 遅延ライティングの表示（0 = 通常 / 1 = 環境光の拡散の明るさだけ）
+        int debugProbeCascade = 0;           ///< 点の球を描く段
+        int debugView = 0;                   ///< 遅延ライティングの表示（0 = 通常 / 1 = 環境光の拡散の明るさだけ / 2 = 読んでいる段）
     };
 
     /// @brief 動く光の照り返し（DDGI）
     /// @details 格子に並べた点から全方向へレイを撃ち、当たった面の明るさと距離を
     ///          点ごとの小さな画像（八面体に畳んだ照り返しと距離）へ少しずつ混ぜる。
     ///          当たった面の環境光には前のフレームの点の値を使い、跳ね返りを重ねる。
+    ///          点の入れ物はカメラを中心に段を重ね（外の段ほど粗い）、カメラが点の間隔より動くと
+    ///          段ごとに格子を 1 列ずつずらし、新しく入った端の点だけを測り直す。
     ///          毎フレーム Update を 1 回呼ぶ（ビューが複数あっても 1 回）。
     class RTDynamicDiffuseGI : public RTEffect, private IGBufferDrawer {
     public:
@@ -79,10 +85,11 @@ namespace CoreEngine
         static bool IsEnabledByCVar();
 
         /// @brief このフレームの点を測って混ぜる（同じフレームに 2 回呼んでも 1 回だけ撃つ）
-        /// @param frameNumber フレームの通し番号
-        /// @param hitShading  当たった面を照らす入力（enabled = false なら撃たない）
-        /// @param profiler    段ごとの GPU 時間を測る先（nullptr なら測らない）
-        void Update(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber,
+        /// @param frameNumber  フレームの通し番号
+        /// @param viewPosition 入れ物の中心にするカメラの位置（nullptr なら入れ物を動かさない）
+        /// @param hitShading   当たった面を照らす入力（enabled = false なら撃たない）
+        /// @param profiler     段ごとの GPU 時間を測る先（nullptr なら測らない）
+        void Update(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber, const Vector3* viewPosition,
             const RTHitShadingInput& hitShading, GpuTimestampProfiler* profiler);
 
         /// @brief 点の画像がそろっていて、1 回以上測ったか
@@ -125,8 +132,8 @@ namespace CoreEngine
         /// @brief CVar（"r.DDGI.*"）の値を settings_ へ取り込む
         void SyncSettingsFromCVars();
 
-        /// @brief settings_ から点の入れ物の定数を作る
-        void BuildVolume();
+        /// @brief settings_ とカメラの位置から点の入れ物の定数を作る（格子を動かした段は残す範囲を決める）
+        void BuildVolume(const Vector3* viewPosition);
 
         /// @brief 画像を作る（大きさが同じなら何もしない）
         bool EnsureTextures();
@@ -139,7 +146,8 @@ namespace CoreEngine
         bool CreateProbeDebugPipeline(const RTEffectInitContext& init);
 
         /// @brief 点の状態を「まだ測っていない」に戻す
-        void ResetProbes(ID3D12GraphicsCommandList* cmdList);
+        /// @param all true = 全部の点 / false = 格子を動かした段の、新しく入った点だけ
+        void ResetProbes(ID3D12GraphicsCommandList* cmdList, bool all);
 
         /// @brief 点を球で G バッファへ描く
         void DrawGBuffer(const RenderContext& context) override;
@@ -169,11 +177,22 @@ namespace CoreEngine
         bool hasUpdated_ = false;
         bool initialized_ = false;
 
+        /// @brief 1 段の格子の置き場所と測る順番
+        struct CascadeState {
+            int32_t base[3] = { 0, 0, 0 }; ///< 格子 (0,0,0) の位置（点の間隔の何個分か）
+            uint32_t nextProbe = 0;        ///< 次のフレームに測る最初の点（段の中の番号）
+            Vector4 keepMin{};             ///< 戻すときに値を残す格子の範囲の下端
+            Vector4 keepMax{};             ///< 戻すときに値を残す格子の範囲の上端（含まない）
+        };
+
         DDGISettings settings_;
         DDGIVolumeGpu volume_{};
-        Vector3 appliedCenter_{};
+        std::array<CascadeState, DDGIVolumeGpu::kMaxCascades> cascades_{};
+        bool cascadesPlaced_ = false;     ///< 格子の置き場所を一度決めたか
+        bool needsScrollReset_ = false;   ///< 格子を動かした段があり、新しく入った点を戻す
         float appliedSpacing_ = 0.0f;
-        uint32_t nextProbe_ = 0;          ///< 次のフレームに測る最初の点の通し番号
+        float appliedCascadeRatio_ = 0.0f;
+        uint32_t appliedCascadeCount_ = 0;
         uint64_t lastUpdateFrame_ = UINT64_MAX;
         uint32_t rotationSeed_ = 0;       ///< レイの向きを回す乱数の列の番号
         RayTracingDispatchInfo dispatchInfo_{};

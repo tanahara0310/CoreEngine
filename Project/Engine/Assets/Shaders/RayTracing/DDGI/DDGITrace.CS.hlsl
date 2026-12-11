@@ -10,19 +10,7 @@
 #include "../../Include/RayTracing/RTHitShading.hlsli"
 #include "../../Include/RayTracing/RTTrace.hlsli"
 #include "../../Include/Lighting/DDGISampling.hlsli"
-
-cbuffer DDGIUpdateConstants : register(b0)
-{
-    float4x4 gRayRotation;   // このフレームのレイの向きの回し方
-    uint gUpdateStart;       // このフレームに測る最初の点の通し番号
-    uint gUpdateCount;       // このフレームに測る点の数
-    uint gTotalProbeCount;   // 全段の点の数
-    float gHysteresis;       // 前の値を残す割合
-    float gMaxRayDistance;   // レイの長さ [m]
-    float gBackfaceRatio;    // 裏に当たったレイがこの割合を超えた点は照り返しを測り直さない
-    float gSkyMip;           // 空へ抜けたレイが読む空のキューブマップのミップ
-    uint gPad0_;
-};
+#include "DDGIUpdate.hlsli"
 
 ConstantBuffer<DDGIVolume> gDDGIVolume : register(b1);
 
@@ -94,7 +82,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 
     uint cascade;
     uint3 storage;
-    DDGIProbeFromIndex(gDDGIVolume, (gUpdateStart + slot) % gTotalProbeCount, cascade, storage);
+    DDGIUpdateProbe(gDDGIVolume, slot, cascade, storage);
     const uint2 atlasCoord = DDGIProbeAtlasCoord(gDDGIVolume, cascade, storage);
     const float4 probeData = DDGILoadProbeData(gDDGIProbeData, atlasCoord);
     if (!DDGIProbeIsActive(probeData))
