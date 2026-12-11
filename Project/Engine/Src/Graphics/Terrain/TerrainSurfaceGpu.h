@@ -38,7 +38,7 @@ namespace CoreEngine
         float density = 0.0f;
         float heightMin = 0.25f;
         float heightMax = 0.55f;
-        float width = 0.035f;
+        float width = 0.0175f;
         float bend = 0.35f;
         float inverseClumpSize = 1.0f / 1.5f;  ///< 1 / 塊の大きさ [1/m]
         float windStrength = 1.0f;

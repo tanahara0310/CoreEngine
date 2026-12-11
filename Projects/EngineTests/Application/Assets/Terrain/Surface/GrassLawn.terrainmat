@@ -9,7 +9,7 @@
         "density": 1.0,
         "heightMin": 0.1,
         "heightMax": 0.22,
-        "width": 0.03,
+        "width": 0.015,
         "bend": 0.25,
         "clumpSize": 0.8,
         "windStrength": 0.6,

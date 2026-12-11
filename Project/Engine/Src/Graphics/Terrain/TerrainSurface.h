@@ -15,7 +15,7 @@ namespace CoreEngine
         float density = 0.0f;                       ///< 生える割合（0 で生えない。1 で 12.5cm の格子の点ごとに 1 枚）
         float heightMin = 0.25f;                    ///< 葉の高さの下限 [m]
         float heightMax = 0.55f;                    ///< 葉の高さの上限 [m]
-        float width = 0.035f;                       ///< 葉の根元の幅 [m]
+        float width = 0.0175f;                      ///< 葉の根元の幅 [m]
         float bend = 0.35f;                         ///< 葉先の垂れ具合（0 でまっすぐ、1 で横へ寝る）
         float clumpSize = 1.5f;                     ///< 高さと向きを揃える塊の大きさ [m]
         float windStrength = 1.0f;                  ///< 風の効き
