@@ -160,7 +160,7 @@ namespace CoreEngine
                 &out.positions[0].x, out.positions.size(), sizeof(Vector3), target, kMeshSimplifyError, 0, nullptr);
             if (count > target) {
                 count = meshopt_simplifySloppy(reduced.data(), out.indices.data(), out.indices.size(),
-                    &out.positions[0].x, out.positions.size(), sizeof(Vector3), target, 1.0f, nullptr);
+                    &out.positions[0].x, out.positions.size(), sizeof(Vector3), nullptr, target, 1.0f, nullptr);
             }
             reduced.resize(count);
 

@@ -57,9 +57,9 @@ namespace CoreEngine
 
     std::string MeshImporter::Settings(MeshLodMode lodMode)
     {
-        std::string settings = std::format("lod={},{};err={};min={};sub={};overdraw={};stride={};cmesh={};vcol=1",
+        std::string settings = std::format("lod={},{};err={};min={};sub={};overdraw={};stride={};cmesh={};vcol=1;meshopt={}",
             kLodRatios[0], kLodRatios[1], kLodTargetError, kMinTriangleCountForLod, kMinSubMeshIndexCount,
-            kOverdrawThreshold, sizeof(VertexData), CmeshFile::kVersion);
+            kOverdrawThreshold, sizeof(VertexData), CmeshFile::kVersion, MESHOPTIMIZER_VERSION);
         if (lodMode == MeshLodMode::On) {
             settings += std::format(";lodmode=on,{},keepshape,{}", kMinSubMeshIndexCountOn, kLodKeepShapeError);
         } else if (lodMode == MeshLodMode::Off) {
@@ -173,6 +173,7 @@ namespace CoreEngine
                         vertexPositions,
                         vertexCount,
                         sizeof(VertexData),
+                        nullptr,
                         targetIndexCount,
                         kLodSloppyTargetError,
                         &resultError);
