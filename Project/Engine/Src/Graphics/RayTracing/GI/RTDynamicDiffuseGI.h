@@ -9,6 +9,7 @@
 #include "Graphics/RayTracing/Effect/RTEffect.h"
 #include "Graphics/RayTracing/GI/DDGIVolumeGpu.h"
 #include "Graphics/RayTracing/RayTracingDispatchInfo.h"
+#include "Graphics/RayTracing/RayTracingHitData.h"
 #include "Graphics/RayTracing/RayTracingOutputViewSet.h"
 #include "Graphics/Render/GBuffer/GBufferDrawers.h"
 #include "Graphics/RootSignature/RootSignatureManager.h"
@@ -43,6 +44,7 @@ namespace CoreEngine
         float normalBias = 0.1f;             ///< 読む位置を法線へずらす量（点の間隔に対する割合）
         float viewBias = 0.2f;               ///< 読む位置を視点へずらす量（点の間隔に対する割合）
         float intensity = 1.0f;              ///< 照り返しの強さ
+        bool visibilityRays = true;          ///< 壁の向こうか言い切れない点だけ、読む位置から点へレイを撃って見えるかを決める
         float backfaceRatio = 0.25f;         ///< 裏に当たったレイがこの割合を超えた点は物に埋まっているとみなす
         bool relocation = true;              ///< 埋まった点と面に近すぎる点を外へずらす
         bool classification = true;          ///< 埋まった点と、まわりに面が無い点を使わない
@@ -64,6 +66,7 @@ namespace CoreEngine
     ///          点の画像へ書く値は確率で丸め、何度も混ぜても半精度の丸めで値が偏らないようにする。
     ///          シーンを組み直したら全部の点を戻し、そのフレームのうちに全部の点を決まった回数だけ測る。
     ///          毎フレーム Update を 1 回呼ぶ（ビューが複数あっても 1 回）。
+    ///          照らす側はビューごとに SampleScreen で画素ごとの照り返しを画面の画像へ書き、その画像を読む。
     class RTDynamicDiffuseGI : public RTEffect, private IGBufferDrawer {
     public:
         /// @brief 1 段の点の数（横・高さ・奥行き）
@@ -110,13 +113,23 @@ namespace CoreEngine
                 && dispatchInfo_.status == RayTracingDispatchStatus::Dispatched;
         }
 
-        /// @brief 点の入れ物の定数（読む側のシェーダへ渡す）
-        const DDGIVolumeGpu& GetVolume() const { return volume_; }
+        /// @brief 画面の画素ごとに点の照り返しを読み、画面の画像へ書く（IsReadyForLighting のフレームだけ書く）
+        /// @details 画像は rgb = 照り返し（強さを掛ける前）/ a = 使った割合（0 = 入れ物の外か背景）。
+        ///          r.DDGI.Debug.View が 2 のときは rgb に段ごとの割合を書く。書いた画像はピクセルシェーダが読める状態で終わる。
+        /// @param sceneDepthSRV      画面の深度
+        /// @param normalRoughnessSRV G バッファの法線
+        /// @param invViewProjection  View * Projection の逆行列
+        /// @param viewPosition       カメラの位置
+        /// @param hitTables          材質の表（レイがアルファで抜ける所を通り抜ける）
+        /// @return 書いたら true
+        bool SampleScreen(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber,
+            D3D12_GPU_DESCRIPTOR_HANDLE sceneDepthSRV, D3D12_GPU_DESCRIPTOR_HANDLE normalRoughnessSRV,
+            const Matrix4x4& invViewProjection, const Vector3& viewPosition, uint32_t width, uint32_t height,
+            const RTHitTableIndices& hitTables);
 
-        /// @brief 照り返し・距離・点の状態の SRV（HasProbes() のときだけ有効）
-        D3D12_GPU_DESCRIPTOR_HANDLE GetIrradianceSRV() const { return textures_.GetSRVHandle(kSlotIrradiance); }
-        D3D12_GPU_DESCRIPTOR_HANDLE GetDistanceSRV() const { return textures_.GetSRVHandle(kSlotDistance); }
-        D3D12_GPU_DESCRIPTOR_HANDLE GetProbeDataSRV() const { return textures_.GetSRVHandle(kSlotProbeData); }
+        /// @brief 画面の画像の SRV と本体（SampleScreen が true を返したフレームだけ有効）
+        D3D12_GPU_DESCRIPTOR_HANDLE GetScreenSRV() const { return textures_.GetSRVHandle(kSlotScreen); }
+        GpuResource& GetScreen() { return textures_.Resource(kSlotScreen); }
 
         /// @brief 直近の更新の診断情報
         const RayTracingDispatchInfo& GetDispatchInfo() const { return dispatchInfo_; }
@@ -127,7 +140,7 @@ namespace CoreEngine
     private:
         /// @brief 画像のスロット
         enum Slot : uint32_t {
-            kSlotIrradiance, kSlotDistance, kSlotProbeData, kSlotRayData, kSlotDistanceWeights, kSlotCount
+            kSlotIrradiance, kSlotDistance, kSlotProbeData, kSlotRayData, kSlotDistanceWeights, kSlotScreen, kSlotCount
         };
 
         /// @brief 1 本のコンピュートシェーダのパイプライン
@@ -178,6 +191,7 @@ namespace CoreEngine
         ComputePipeline blendIrradiancePipeline_;
         ComputePipeline blendDistancePipeline_;
         ComputePipeline resetPipeline_;
+        ComputePipeline screenPipeline_;
 
         RootSignatureManager probeDebugRootSignature_;
         std::unique_ptr<PipelineStateManager> probeDebugPipelines_;

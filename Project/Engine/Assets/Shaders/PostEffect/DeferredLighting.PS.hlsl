@@ -11,7 +11,6 @@
 #include "../Cloud/Common/CloudShadowCommon.hlsli"
 // RT コースティクスの結果の 1 画素が受け持つ画面の画素と、画面の画素への引き伸ばしの重み
 #include "../Water/Common/WaterRTResolution.hlsli"
-#include "../Include/Lighting/DDGISampling.hlsli"
 
 // ============================================================
 // G-Buffer テクスチャ
@@ -133,21 +132,19 @@ ConstantBuffer<SkyAmbientParams> gSkyAmbient : register(b6);
 TextureCube<float4> gSkySpecularMap : register(t19);
 
 // ============================================================
-// 動く光の照り返し（DDGI。DDGISampling.hlsli）
+// 動く光の照り返し（DDGI）
 // ============================================================
-// 入れ物の中では空の光の拡散を点の値に置き換える。cascadeCount が 0 のフレームは読まない
-ConstantBuffer<DDGIVolume> gDDGIVolume : register(b11);
-Texture2D<float4> gDDGIIrradiance : register(t27);
-Texture2D<float2> gDDGIDistance : register(t28);
-Texture2D<float4> gDDGIProbeData : register(t29);
+// DDGIScreenIrradiance.CS.hlsl が画素ごとに書いた照り返し（rgb = 強さを掛ける前 / a = 使った割合）。
+// 入れ物の中では空の光の拡散をこの値に置き換える。enabled が 0 のフレームは読まない
+Texture2D<float4> gDDGIScreen : register(t27);
 
 // C++ 側 DeferredLightingTechnique::DDGILightingParams と一致させること
 struct DDGILightingParams
 {
-    uint debugView; // 1 = 白い面が環境光の拡散で受ける明るさだけを出す / 2 = 読んでいる段を色で出す
+    uint enabled;    // 1 = gDDGIScreen を読む
+    uint debugView;  // 1 = 白い面が環境光の拡散で受ける明るさだけを出す / 2 = 読んでいる段を色で出す（gDDGIScreen の rgb が段ごとの割合）
+    float intensity; // 照り返しの強さ
     uint padding0;
-    uint padding1;
-    uint padding2;
 };
 ConstantBuffer<DDGILightingParams> gDDGILighting : register(b12);
 
@@ -618,13 +615,16 @@ PixelShaderOutput main(PixelShaderInput input)
             // DDGI の入れ物の中では拡散を点の値に置き換え、入れ物の端では空の光と混ぜる
             float3 irradiance = EvaluateSkyIrradianceSH9(gSkyIrradianceSH, N);
             float irradianceScale = gSkyAmbient.scale;
-            if (gDDGIVolume.cascadeCount != 0)
+            if (gDDGILighting.enabled != 0)
             {
-                const float4 ddgi = DDGISampleIrradianceCascades(gDDGIVolume, gDDGIIrradiance, gDDGIDistance,
-                    gDDGIProbeData, gSampler, worldPos, N, V, ddgiCascadeWeights);
-                if (ddgi.a > 0.0f)
+                const float4 ddgi = gDDGIScreen.Load(loadCoord);
+                if (gDDGILighting.debugView == 2)
                 {
-                    irradiance = lerp(irradiance * gSkyAmbient.scale, ddgi.rgb * gDDGIVolume.intensity, ddgi.a);
+                    ddgiCascadeWeights = ddgi.rgb;
+                }
+                else if (ddgi.a > 0.0f)
+                {
+                    irradiance = lerp(irradiance * gSkyAmbient.scale, ddgi.rgb * gDDGILighting.intensity, ddgi.a);
                     irradianceScale = 1.0f;
                 }
             }
@@ -718,7 +718,7 @@ PixelShaderOutput main(PixelShaderInput input)
         output.color = float4(diffuseIrradiance, 1.0f);
         return output;
     }
-    // 読んでいる段を色で出す（段 0 = 赤・段 1 = 緑・段 2 = 青・どの段の外 = 灰色。明るさは環境光の拡散）
+    // 読んでいる段を色で出す（段 0 = 赤・段 1 = 緑・段 2 = 青・どの段の外 = 灰色。明るさは空の光の拡散）
     if (gDDGILighting.debugView == 2)
     {
         const float outside = saturate(1.0f - dot(ddgiCascadeWeights, float3(1.0f, 1.0f, 1.0f)));

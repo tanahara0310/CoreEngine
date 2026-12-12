@@ -109,6 +109,11 @@ namespace CoreEngine
             "照り返しの強さ",
             CVarRange{ 0.0f, 4.0f } };
 
+        CVar<bool> cvVisibilityRays{
+            "r.DDGI.VisibilityRays", true,
+            "読む位置から見て壁の向こうか言い切れない点だけ、点へレイを撃って見えるかを決める。"
+            "外すと点の距離の画像だけで決め、部屋の角や壁と床の継ぎ目に外の光が漏れることがある" };
+
         CVar<float> cvBackfaceRatio{
             "r.DDGI.BackfaceRatio", 0.25f,
             "面の裏に当たったレイがこの割合を超えた点は、物に埋まっているとみなす（外へずらし、出られなければ使わない）",
@@ -151,7 +156,7 @@ namespace CoreEngine
         CVar<int> cvDebugView{
             "r.DDGI.Debug.View", 0,
             "画面の表示。0 = 通常 / 1 = 白い面が環境光の拡散で受ける明るさだけ（入れ物の中は点の値、外は空の光）"
-            " / 2 = 読んでいる段（赤 = 段 0・緑 = 段 1・青 = 段 2・灰色 = どの段の外。明るさは 1 と同じ）",
+            " / 2 = 読んでいる段（赤 = 段 0・緑 = 段 1・青 = 段 2・灰色 = どの段の外。明るさは空の光の拡散）",
             CVarRange{ 0.0f, 2.0f }, CVarFlags::NoSave };
 
         /// @brief 点の照り返しの画像の形式
@@ -164,6 +169,8 @@ namespace CoreEngine
         constexpr DXGI_FORMAT kRayDataFormat = DXGI_FORMAT_R32G32B32A32_FLOAT;
         /// @brief 距離の画素に効くレイの表の形式（レイの番号と重み）
         constexpr DXGI_FORMAT kDistanceWeightsFormat = DXGI_FORMAT_R32G32_FLOAT;
+        /// @brief 画面の画素ごとの照り返しの画像の形式（照り返しと使った割合）
+        constexpr DXGI_FORMAT kScreenFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
         /// @brief 点の画像を読み書きしない間の状態（描く段もライティングも読める）
         constexpr D3D12_RESOURCE_STATES kProbeReadState = D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE;
         /// @brief 空へ抜けたレイが読む空のキューブマップのミップ（ぼかした空）
@@ -254,6 +261,32 @@ namespace CoreEngine
         CB_VERIFY_LAYOUT(DDGIProbeDebugConstants, kDDGIProbeDebugConstantsFields);
         CB_BIND_HLSL(DDGIProbeDebugConstants, kDDGIProbeDebugConstantsFields, "DDGIProbeDebugConstants");
 
+        /// @brief DDGIScreenIrradiance.CS.hlsl の DDGIScreenConstants
+        struct alignas(16) DDGIScreenConstants {
+            Matrix4x4 invViewProjection;    // offset   0
+            Vector3 viewPosition;           // offset  64
+            uint32_t width;                 // offset  76
+            uint32_t height;                // offset  80
+            uint32_t visibilityRays;        // offset  84
+            uint32_t debugView;             // offset  88
+            uint32_t hitInstanceTableIndex; // offset  92
+            uint32_t hitSubMeshTableIndex;  // offset  96
+            uint32_t pad0;                  // offset 100
+            uint32_t pad1;                  // offset 104
+            uint32_t pad2;                  // offset 108
+        };
+        static_assert(sizeof(DDGIScreenConstants) == 112, "DDGIScreenConstants と HLSL の cbuffer の大きさが違う");
+
+        constexpr Cb::Field kDDGIScreenConstantsFields[] = {
+            CB_FIELD(DDGIScreenConstants, invViewProjection), CB_FIELD(DDGIScreenConstants, viewPosition),
+            CB_FIELD(DDGIScreenConstants, width), CB_FIELD(DDGIScreenConstants, height),
+            CB_FIELD(DDGIScreenConstants, visibilityRays), CB_FIELD(DDGIScreenConstants, debugView),
+            CB_FIELD(DDGIScreenConstants, hitInstanceTableIndex), CB_FIELD(DDGIScreenConstants, hitSubMeshTableIndex),
+            CB_FIELD(DDGIScreenConstants, pad0), CB_FIELD(DDGIScreenConstants, pad1), CB_FIELD(DDGIScreenConstants, pad2),
+        };
+        CB_VERIFY_LAYOUT(DDGIScreenConstants, kDDGIScreenConstantsFields);
+        CB_BIND_HLSL(DDGIScreenConstants, kDDGIScreenConstantsFields, "DDGIScreenConstants");
+
         namespace ProbeStateBind {
             enum Slot : size_t { DDGIUpdateConstants, gDDGIVolume, RTHitShadingConstants, gScene, gDDGIProbeData, Count };
             inline constexpr ShaderBindingDecl kDecls[] = {
@@ -327,6 +360,25 @@ namespace CoreEngine
                 { "DDGIResetConstants", ShaderBindingType::CBV, BindingUsage::Required },
                 { "gDDGIVolume",        ShaderBindingType::CBV, BindingUsage::Required },
                 { "gDDGIProbeData",     ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
+
+        namespace ScreenBind {
+            enum Slot : size_t {
+                DDGIScreenConstants, gDDGIVolume, gScene, gSceneDepth, gNormalRoughness,
+                gDDGIIrradiance, gDDGIDistance, gDDGIProbeData, gDDGIScreen, Count
+            };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "DDGIScreenConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "gDDGIVolume",         ShaderBindingType::CBV, BindingUsage::Required },
+                { "gScene",              ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSceneDepth",         ShaderBindingType::SRV, BindingUsage::Required },
+                { "gNormalRoughness",    ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDDGIIrradiance",     ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDDGIDistance",       ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDDGIProbeData",      ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDDGIScreen",         ShaderBindingType::UAV, BindingUsage::Required },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
         }
@@ -497,7 +549,9 @@ namespace CoreEngine
             && CreateComputePipeline(init, L"DDGIBlendDistance.CS.hlsl", "DDGIBlendDistance",
                 BlendDistanceBind::kDecls, BlendDistanceBind::Count, false, blendDistancePipeline_)
             && CreateComputePipeline(init, L"DDGIResetProbes.CS.hlsl", "DDGIResetProbes",
-                ResetBind::kDecls, ResetBind::Count, false, resetPipeline_);
+                ResetBind::kDecls, ResetBind::Count, false, resetPipeline_)
+            && CreateComputePipeline(init, L"DDGIScreenIrradiance.CS.hlsl", "DDGIScreenIrradiance",
+                ScreenBind::kDecls, ScreenBind::Count, true, screenPipeline_);
         if (initialized_ && !CreateProbeDebugPipeline(init)) {
             // 点の球が描けなくても照り返しは測る
             probeDebugPipelineState_ = nullptr;
@@ -536,6 +590,7 @@ namespace CoreEngine
         settings_.normalBias = cvNormalBias.Get();
         settings_.viewBias = cvViewBias.Get();
         settings_.intensity = cvIntensity.Get();
+        settings_.visibilityRays = cvVisibilityRays.Get();
         settings_.backfaceRatio = cvBackfaceRatio.Get();
         settings_.relocation = cvProbeRelocation.Get();
         settings_.classification = cvProbeClassification.Get();
@@ -978,6 +1033,63 @@ namespace CoreEngine
             batch.Transition(distance, kProbeReadState);
             batch.Transition(probeData, kProbeReadState);
         }
+    }
+
+    bool RTDynamicDiffuseGI::SampleScreen(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber,
+        D3D12_GPU_DESCRIPTOR_HANDLE sceneDepthSRV, D3D12_GPU_DESCRIPTOR_HANDLE normalRoughnessSRV,
+        const Matrix4x4& invViewProjection, const Vector3& viewPosition, uint32_t width, uint32_t height,
+        const RTHitTableIndices& hitTables)
+    {
+        if (!cmdList || !IsReadyForLighting(frameNumber) || !screenPipeline_.pipelineState
+            || sceneDepthSRV.ptr == 0 || normalRoughnessSRV.ptr == 0 || width == 0 || height == 0
+            || !asMgr_ || !asMgr_->IsTLASReady()) {
+            return false;
+        }
+        RayTracingOutputViewSet::TextureOptions options{};
+        options.format = kScreenFormat;
+        if (!textures_.EnsureTexture(dxCommon_, descriptorAllocator_, width, height, kSlotScreen,
+                "DDGI", "DDGI_Screen", options)) {
+            return false;
+        }
+
+        DDGIScreenConstants constants{};
+        constants.invViewProjection = invViewProjection;
+        constants.viewPosition = viewPosition;
+        constants.width = width;
+        constants.height = height;
+        constants.visibilityRays = settings_.visibilityRays ? 1u : 0u;
+        constants.debugView = static_cast<uint32_t>((std::max)(settings_.debugView, 0));
+        constants.hitInstanceTableIndex = hitTables.IsValid() ? hitTables.instanceTable : kRTHitNoTexture;
+        constants.hitSubMeshTableIndex = hitTables.IsValid() ? hitTables.subMeshTable : kRTHitNoTexture;
+
+        GpuResource& screen = textures_.Resource(kSlotScreen);
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(screen, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        }
+        UploadRing& ring = dxCommon_->GetUploadRing();
+        cmdList->SetComputeRootSignature(screenPipeline_.rootSignature.GetRootSignature());
+        cmdList->SetPipelineState(screenPipeline_.pipelineState.Get());
+        {
+            const BindingTable& bindings = screenPipeline_.bindings;
+            ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+            binder.Set(bindings[ScreenBind::DDGIScreenConstants], ring.AllocateConstants(constants));
+            binder.Set(bindings[ScreenBind::gDDGIVolume], ring.AllocateConstants(volume_));
+            binder.Set(bindings[ScreenBind::gScene], asMgr_->GetTLASSRVHandle());
+            binder.Set(bindings[ScreenBind::gSceneDepth], sceneDepthSRV);
+            binder.Set(bindings[ScreenBind::gNormalRoughness], normalRoughnessSRV);
+            binder.Set(bindings[ScreenBind::gDDGIIrradiance], textures_.GetSRVHandle(kSlotIrradiance));
+            binder.Set(bindings[ScreenBind::gDDGIDistance], textures_.GetSRVHandle(kSlotDistance));
+            binder.Set(bindings[ScreenBind::gDDGIProbeData], textures_.GetSRVHandle(kSlotProbeData));
+            binder.Set(bindings[ScreenBind::gDDGIScreen], textures_.GetUAVHandle(kSlotScreen));
+            binder.ValidateBeforeDraw(bindings);
+            cmdList->Dispatch(DivRoundUp(width, 8u), DivRoundUp(height, 8u), 1);
+        }
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(screen, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        }
+        return true;
     }
 
     void RTDynamicDiffuseGI::DrawGBuffer(const RenderContext& context)

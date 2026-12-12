@@ -6,7 +6,6 @@
 #include "Graphics/Shader/ShaderBindingContract.h"
 #include "Graphics/Render/Pass/RenderPass.h"
 #include "Graphics/RHI/Resource/PerFrameConstants.h"
-#include "Graphics/RayTracing/GI/DDGIVolumeGpu.h"
 #include "Camera/CameraStructs.h"
 #include "Math/Matrix/Matrix4x4.h"
 #include "Math/Vector/Vector3.h"
@@ -87,13 +86,11 @@ namespace CoreEngine
         static SkyAmbientBinding ResolveSkyAmbient(AtmosphereManager* atmosphere);
 
         /// @brief 動く光の照り返し（DDGI）を差すための値
-        /// @details volume.cascadeCount が 0 なら点の画像を読まない（画像は 1×1 の白を差す）
+        /// @details screen が 0 なら読まない（画像は 1×1 の白を差す）
         struct DDGIBinding {
-            DDGIVolumeGpu volume{};
-            D3D12_GPU_DESCRIPTOR_HANDLE irradiance{};
-            D3D12_GPU_DESCRIPTOR_HANDLE distance{};
-            D3D12_GPU_DESCRIPTOR_HANDLE probeData{};
-            uint32_t debugView = 0; ///< 1 = 白い面が環境光の拡散で受ける明るさだけを出す
+            D3D12_GPU_DESCRIPTOR_HANDLE screen{}; ///< 画素ごとの照り返し（DDGIScreenPass が書く）
+            float intensity = 1.0f;               ///< 照り返しの強さ
+            uint32_t debugView = 0;               ///< 1 = 白い面が環境光の拡散で受ける明るさだけを出す / 2 = 読んでいる段を色で出す
         };
 
         DeferredLightingTechnique() = default;
@@ -261,14 +258,14 @@ namespace CoreEngine
         // ===== 動く光の照り返し（DDGI） =====
         /// @brief 照り返しの表示の定数（HLSL 側 DDGILightingParams と一致させること）
         struct DDGILightingParams {
+            uint32_t enabled = 0;
             uint32_t debugView = 0;
+            float intensity = 1.0f;
             uint32_t padding0 = 0;
-            uint32_t padding1 = 0;
-            uint32_t padding2 = 0;
         };
         static constexpr Cb::Field kDDGILightingParamsFields[] = {
-            CB_FIELD(DDGILightingParams, debugView), CB_FIELD(DDGILightingParams, padding0),
-            CB_FIELD(DDGILightingParams, padding1), CB_FIELD(DDGILightingParams, padding2),
+            CB_FIELD(DDGILightingParams, enabled), CB_FIELD(DDGILightingParams, debugView),
+            CB_FIELD(DDGILightingParams, intensity), CB_FIELD(DDGILightingParams, padding0),
         };
         CB_VERIFY_LAYOUT(DDGILightingParams, kDDGILightingParamsFields);
         CB_BIND_HLSL(DDGILightingParams, kDDGILightingParamsFields, "gDDGILighting");

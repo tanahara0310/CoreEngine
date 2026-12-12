@@ -5,12 +5,128 @@
 // 動く光の照り返し（DDGI）を読む
 // 面の点のまわりの 8 つの点の照り返しを、距離・向き・壁の向こうかどうかで重みを付けて混ぜる。
 // 値は「放射照度 / π」（空の光の SH9 と同じ単位。アルベドを掛ければ拡散の明るさ）。
+// 呼ぶ側が DDGI_VISIBILITY_RAYS を定義し、float DDGIProbeVisibility(float3 from, float3 to, float radius)
+// （to を中心とする半径 radius の円のうち from から見える割合 0〜1 / 負 = 確かめない）を先に宣言すると、
+// 点から見た距離の揺れが大きく壁の向こうか言い切れない点のうち、見えないとしたときに結果が目に見えて
+// 変わる点だけ、レイで見える割合を確かめる。
 // ============================================================
 
 #include "DDGICommon.hlsli"
 
 /// @brief 重みがこれより小さい点を、さらに小さくする境目（暗い所へ明るい点が漏れるのを抑える）
 static const float kDDGIWeightCrushThreshold = 0.2f;
+/// @brief 距離の揺れ（標準偏差）÷ 点までの距離がこの値を超えると、レイの結果を混ぜ始める
+static const float kDDGIVisibilityRayBlendStart = 0.25f;
+/// @brief 距離の揺れ ÷ 点までの距離がこの値以上なら、レイの結果だけを使う
+static const float kDDGIVisibilityRayBlendFull = 0.5f;
+/// @brief 点までの距離と距離の平均の差が、揺れのこの倍より小さいときだけレイで確かめる
+static const float kDDGIVisibilityRayBand = 3.0f;
+/// @brief レイで見える割合を測るとき、点を囲む円の半径（点の間隔に対する割合）
+static const float kDDGIVisibilityRayProbeRadius = 0.2f;
+/// @brief 見えないとしたときに結果の明るさがこの割合より変わる見込みの点だけ、レイで確かめる
+static const float kDDGIVisibilityRayMinChange = 0.01f;
+/// @brief 明るさを求める重み（Rec.709）
+static const float3 kDDGILuminanceWeights = float3(0.2126f, 0.7152f, 0.0722f);
+
+/// @brief 1 段の読む位置と、まわりの 8 点の格子の手がかり
+struct DDGICascadeCell
+{
+    uint cascade;
+    float spacing;
+    int3 counts;
+    int3 baseGrid;
+    int3 baseStorage;
+    float3 alpha;           // 格子の中の位置（0〜1）
+    float2 irradianceTexel; // 1 点の照り返しの画像の中で読む位置
+    float3 biasedPosition;  // 法線と視線の向きへずらした読む位置
+};
+
+/// @brief まわりの 8 点の 1 つの、重みの材料と値
+struct DDGICorner
+{
+    bool readable;          // 使わない点と、まだ一度も測っていない点は false
+    float3 probePosition;   // ずらした後の点の位置
+    float facing;           // 面の向きの重み（点が面の裏側にあるほど小さく、ただし 0 にはしない）
+    float chebyshev;        // 壁の向こうの重み（点がその向きに見た距離の平均より遠ければ、見えていない見込みが高い）
+    float variance;         // 点がその向きに見た距離の分散
+    float meanDistance;     // 点がその向きに見た距離の平均
+    float biasedDistance;   // 点から読む位置までの距離
+    float trilinear;        // 格子の中の位置の重み
+    float3 value;           // 照り返し（縮めた値を半分だけ戻した値）
+};
+
+/// @brief まわりの 8 点の 1 つを読む
+/// @param corner 0〜7（ビット 0・1・2 が x・y・z の向きの隣）
+DDGICorner DDGILoadCorner(
+    DDGIVolume volume, DDGICascadeCell cell,
+    Texture2D<float4> irradiance, Texture2D<float2> distance, Texture2D<float4> probeData, SamplerState linearClamp,
+    float3 worldPosition, float3 normal, uint corner)
+{
+    const int3 offset = int3(corner & 1u, (corner >> 1) & 1u, (corner >> 2) & 1u);
+    const int3 grid = cell.baseGrid + offset;
+    int3 storage = cell.baseStorage + offset;
+    storage -= cell.counts * int3(storage >= cell.counts);
+    const uint2 atlasCoord = DDGIProbeAtlasCoord(volume, cell.cascade, uint3(storage));
+    const float4 data = DDGILoadProbeData(probeData, atlasCoord);
+
+    DDGICorner result;
+    result.readable = DDGIProbeIsReadable(data);
+    result.probePosition = DDGIGridPosition(volume, cell.cascade, grid) + data.xyz;
+
+    const float3 toProbe = normalize(result.probePosition - worldPosition);
+    const float wrap = (dot(toProbe, normal) + 1.0f) * 0.5f;
+    result.facing = wrap * wrap + 0.2f;
+
+    const float3 probeToBiased = cell.biasedPosition - result.probePosition;
+    result.biasedDistance = length(probeToBiased);
+    const float3 probeToBiasedDir = probeToBiased / max(result.biasedDistance, 1.0e-4f);
+    const float2 moments = distance.SampleLevel(
+        linearClamp, DDGIAtlasUV(atlasCoord, probeToBiasedDir, kDDGIDistanceTexels, volume.distanceTexelSize), 0.0f);
+    result.meanDistance = moments.x;
+    result.variance = abs(moments.x * moments.x - moments.y);
+    result.chebyshev = 1.0f;
+    if (result.biasedDistance > moments.x)
+    {
+        const float excess = result.biasedDistance - moments.x;
+        result.chebyshev = result.variance / max(result.variance + excess * excess, 1.0e-8f);
+        result.chebyshev = result.chebyshev * result.chebyshev * result.chebyshev;
+    }
+
+    const float3 trilinear = lerp(1.0f - cell.alpha, cell.alpha, float3(offset));
+    result.trilinear = max(trilinear.x * trilinear.y * trilinear.z, 0.001f);
+
+    const float3 encoded = irradiance.SampleLevel(linearClamp,
+        DDGIAtlasUVFromTexel(atlasCoord, cell.irradianceTexel, kDDGIIrradianceTexels, volume.irradianceTexelSize), 0.0f).rgb;
+    result.value = DDGIHalfDecodeIrradiance(encoded);
+    return result;
+}
+
+/// @brief 点の重み（壁の向こうの重みを与えて求める）
+float DDGICornerWeight(DDGICorner corner, float chebyshev)
+{
+    float weight = corner.facing * max(chebyshev, 0.05f);
+    weight = max(weight, 1.0e-6f);
+    if (weight < kDDGIWeightCrushThreshold)
+    {
+        weight *= weight * weight / (kDDGIWeightCrushThreshold * kDDGIWeightCrushThreshold);
+    }
+    return weight * corner.trilinear;
+}
+
+#ifdef DDGI_VISIBILITY_RAYS
+/// @brief レイで見える割合を確かめるとき、その結果を壁の向こうの重みへ混ぜる割合（0 = 確かめない）
+/// @details 距離の揺れが大きく、点までの距離がその揺れの幅の中にある向きほど大きい
+float DDGIVisibilityRayBlend(DDGICorner corner)
+{
+    const float deviation = sqrt(corner.variance);
+    if (!corner.readable || abs(corner.biasedDistance - corner.meanDistance) >= kDDGIVisibilityRayBand * deviation)
+    {
+        return 0.0f;
+    }
+    return saturate((deviation / max(corner.biasedDistance, 1.0e-4f) - kDDGIVisibilityRayBlendStart)
+        / (kDDGIVisibilityRayBlendFull - kDDGIVisibilityRayBlendStart));
+}
+#endif
 
 /// @brief 1 段の点から照り返しを読む
 /// @param toViewer 面から視点への向き（読む位置を視点の側へずらす）
@@ -20,74 +136,74 @@ float4 DDGISampleCascade(
     Texture2D<float4> irradiance, Texture2D<float2> distance, Texture2D<float4> probeData, SamplerState linearClamp,
     float3 worldPosition, float3 normal, float3 toViewer)
 {
-    const float spacing = volume.cascadeOriginSpacing[cascade].w;
-    const float3 origin = volume.cascadeOriginSpacing[cascade].xyz;
-    const int3 counts = int3(DDGIProbeCounts(volume));
-
-    const float3 biasedPosition = worldPosition + (normal * volume.normalBias + toViewer * volume.viewBias) * spacing;
-    const float3 local = (biasedPosition - origin) / spacing;
-    if (any(local < 0.0f) || any(local > float3(counts - 1)))
+    DDGICascadeCell cell;
+    cell.cascade = cascade;
+    cell.spacing = volume.cascadeOriginSpacing[cascade].w;
+    cell.counts = int3(DDGIProbeCounts(volume));
+    cell.biasedPosition = worldPosition + (normal * volume.normalBias + toViewer * volume.viewBias) * cell.spacing;
+    const float3 local = (cell.biasedPosition - volume.cascadeOriginSpacing[cascade].xyz) / cell.spacing;
+    if (any(local < 0.0f) || any(local > float3(cell.counts - 1)))
     {
         return float4(0.0f, 0.0f, 0.0f, 0.0f);
     }
-    const int3 baseGrid = clamp(int3(floor(local)), int3(0, 0, 0), counts - 2);
-    const float3 alpha = saturate(local - float3(baseGrid));
+    cell.baseGrid = clamp(int3(floor(local)), int3(0, 0, 0), cell.counts - 2);
+    cell.alpha = saturate(local - float3(cell.baseGrid));
     // 置き場は基準の点だけ巡回で求め、隣の点は 1 足して端で折り返す
-    const int3 baseStorage = int3(DDGIStorageFromGrid(volume, cascade, baseGrid));
+    cell.baseStorage = int3(DDGIStorageFromGrid(volume, cascade, cell.baseGrid));
     // 照り返しは面の向きで読むので、1 点の画像の中の位置は 8 点で同じ
-    const float2 irradianceTexel = DDGIOctahedralTexel(normal, kDDGIIrradianceTexels);
+    cell.irradianceTexel = DDGIOctahedralTexel(normal, kDDGIIrradianceTexels);
 
+    // 縮めた値を半分だけ戻して混ぜ、最後に残りを戻す（暗い所の混ざり方を見た目に近づける）
     float3 sum = float3(0.0f, 0.0f, 0.0f);
     float weightSum = 0.0f;
+#ifdef DDGI_VISIBILITY_RAYS
+    uint rayCorners = 0u;
+#endif
     [unroll]
     for (uint corner = 0; corner < 8; ++corner)
     {
-        const int3 offset = int3(corner & 1u, (corner >> 1) & 1u, (corner >> 2) & 1u);
-        const int3 grid = baseGrid + offset;
-        int3 storage = baseStorage + offset;
-        storage -= counts * int3(storage >= counts);
-        const uint2 atlasCoord = DDGIProbeAtlasCoord(volume, cascade, uint3(storage));
-        const float4 data = DDGILoadProbeData(probeData, atlasCoord);
-        const float3 probePosition = DDGIGridPosition(volume, cascade, grid) + data.xyz;
-
-        // 面の向きの重み（点が面の裏側にあるほど小さく、ただし 0 にはしない）
-        const float3 toProbe = normalize(probePosition - worldPosition);
-        const float wrap = (dot(toProbe, normal) + 1.0f) * 0.5f;
-        float weight = wrap * wrap + 0.2f;
-
-        // 壁の向こうの重み：点がその向きに見た距離の平均より遠ければ、見えていない見込みが高い
-        const float3 probeToBiased = biasedPosition - probePosition;
-        const float biasedDistance = length(probeToBiased);
-        const float3 probeToBiasedDir = probeToBiased / max(biasedDistance, 1.0e-4f);
-        const float2 moments = distance.SampleLevel(
-            linearClamp, DDGIAtlasUV(atlasCoord, probeToBiasedDir, kDDGIDistanceTexels, volume.distanceTexelSize), 0.0f);
-        float chebyshev = 1.0f;
-        if (biasedDistance > moments.x)
-        {
-            const float variance = abs(moments.x * moments.x - moments.y);
-            const float excess = biasedDistance - moments.x;
-            chebyshev = variance / max(variance + excess * excess, 1.0e-8f);
-            chebyshev = chebyshev * chebyshev * chebyshev;
-        }
-        weight *= max(chebyshev, 0.05f);
-        weight = max(weight, 1.0e-6f);
-        if (weight < kDDGIWeightCrushThreshold)
-        {
-            weight *= weight * weight / (kDDGIWeightCrushThreshold * kDDGIWeightCrushThreshold);
-        }
-
-        // 格子の中の位置の重み
-        const float3 trilinear = lerp(1.0f - alpha, alpha, float3(offset));
-        weight *= max(trilinear.x * trilinear.y * trilinear.z, 0.001f);
-
-        // 縮めた値を半分だけ戻して混ぜ、最後に残りを戻す（暗い所の混ざり方を見た目に近づける）
-        const float3 encoded = irradiance.SampleLevel(linearClamp,
-            DDGIAtlasUVFromTexel(atlasCoord, irradianceTexel, kDDGIIrradianceTexels, volume.irradianceTexelSize), 0.0f).rgb;
-        // 使わない点と、まだ一度も測っていない点は数えない
-        const bool readable = DDGIProbeIsReadable(data);
-        sum += readable ? weight * DDGIHalfDecodeIrradiance(encoded) : float3(0.0f, 0.0f, 0.0f);
-        weightSum += readable ? weight : 0.0f;
+        const DDGICorner c = DDGILoadCorner(
+            volume, cell, irradiance, distance, probeData, linearClamp, worldPosition, normal, corner);
+        const float weight = DDGICornerWeight(c, c.chebyshev);
+        sum += c.readable ? weight * c.value : float3(0.0f, 0.0f, 0.0f);
+        weightSum += c.readable ? weight : 0.0f;
+#ifdef DDGI_VISIBILITY_RAYS
+        rayCorners |= (DDGIVisibilityRayBlend(c) > 0.0f) ? (1u << corner) : 0u;
+#endif
     }
+
+#ifdef DDGI_VISIBILITY_RAYS
+    // 距離の揺れが大きい点は、見えないとしたときに結果の明るさが目に見えて変わる見込みのときだけ、
+    // レイで見える割合を確かめて重みを直す
+    [loop]
+    while (rayCorners != 0u && weightSum > 0.0f)
+    {
+        const uint corner = firstbitlow(rayCorners);
+        rayCorners &= rayCorners - 1u;
+        const DDGICorner c = DDGILoadCorner(
+            volume, cell, irradiance, distance, probeData, linearClamp, worldPosition, normal, corner);
+        const float rayBlend = DDGIVisibilityRayBlend(c);
+        const float weight = DDGICornerWeight(c, c.chebyshev);
+        const float hiddenWeight = DDGICornerWeight(c, lerp(c.chebyshev, 0.0f, rayBlend));
+        const float currentLuminance = dot(sum, kDDGILuminanceWeights) / weightSum;
+        const float hiddenLuminance = dot(sum + (hiddenWeight - weight) * c.value, kDDGILuminanceWeights)
+            / max(weightSum + hiddenWeight - weight, 1.0e-8f);
+        if (abs(hiddenLuminance - currentLuminance) <= kDDGIVisibilityRayMinChange * max(currentLuminance, 1.0e-4f))
+        {
+            continue;
+        }
+        const float visibility = DDGIProbeVisibility(
+            cell.biasedPosition, c.probePosition, cell.spacing * kDDGIVisibilityRayProbeRadius);
+        if (visibility < 0.0f)
+        {
+            continue;
+        }
+        const float tracedWeight = DDGICornerWeight(c, lerp(c.chebyshev, visibility, rayBlend));
+        sum += (tracedWeight - weight) * c.value;
+        weightSum += tracedWeight - weight;
+    }
+#endif
+
     if (weightSum <= 0.0f)
     {
         return float4(0.0f, 0.0f, 0.0f, 0.0f);

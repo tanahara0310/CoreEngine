@@ -69,6 +69,8 @@ namespace CoreEngine
         }
         builder.Read(FrameBlackboard::WaterCaustics, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         builder.Read(FrameBlackboard::RTWaterCaustics, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        // 画素ごとの動く光の照り返し（DDGIScreenPass が書く。点を測っていないフレームは登録されない）
+        builder.Read(FrameBlackboard::DDGIScreen, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         if (context.viewSettings.enableRTShadow) {
             DeclareRTShadowMasks(builder, context, false);
         }
@@ -184,16 +186,14 @@ namespace CoreEngine
             }
         }
 
-        // ===== 動く光の照り返し（DDGI）。このフレームに点を測り終えたときだけ読む =====
+        // ===== 動く光の照り返し（DDGI）。DDGIScreenPass が画面の画像を書いたときだけ読む =====
         {
             DeferredLightingTechnique::DDGIBinding ddgi{};
             if (const RTDynamicDiffuseGI* gi = FindRTEffect<RTDynamicDiffuseGI>(context)) {
                 ddgi.debugView = static_cast<uint32_t>(gi->GetSettings().debugView);
-                if (gi->IsReadyForLighting(context.frameNumber)) {
-                    ddgi.volume = gi->GetVolume();
-                    ddgi.irradiance = gi->GetIrradianceSRV();
-                    ddgi.distance = gi->GetDistanceSRV();
-                    ddgi.probeData = gi->GetProbeDataSRV();
+                ddgi.intensity = gi->GetSettings().intensity;
+                if (context.frameBlackboard) {
+                    context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::DDGIScreen, ddgi.screen);
                 }
             }
             deferredLighting->SetDDGI(ddgi);

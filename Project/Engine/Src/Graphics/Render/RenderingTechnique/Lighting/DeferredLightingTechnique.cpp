@@ -247,20 +247,15 @@ namespace CoreEngine
         }
 
         // ===== 動く光の照り返し（DDGI） =====
-        // 使わないフレームは段の数 0 の入れ物と 1×1 の白を差す（シェーダは段の数 0 なら読まない）
+        // 使わないフレームは 1×1 の白を差し、enabled を 0 にする（シェーダは読まない）
         {
-            UploadRing& uploadRing = context.dxCommon->GetUploadRing();
-            const bool useDDGI = ddgi_.volume.cascadeCount != 0;
             DDGILightingParams lighting{};
+            lighting.enabled = (ddgi_.screen.ptr != 0) ? 1u : 0u;
             lighting.debugView = ddgi_.debugView;
-            binder.Set(bindings_[DeferredLightingBind::gDDGIVolume], uploadRing.AllocateConstants(ddgi_.volume));
-            binder.Set(bindings_[DeferredLightingBind::gDDGILighting], uploadRing.AllocateConstants(lighting));
-            binder.Set(bindings_[DeferredLightingBind::gDDGIIrradiance],
-                orFallback(useDDGI ? ddgi_.irradiance : D3D12_GPU_DESCRIPTOR_HANDLE{}));
-            binder.Set(bindings_[DeferredLightingBind::gDDGIDistance],
-                orFallback(useDDGI ? ddgi_.distance : D3D12_GPU_DESCRIPTOR_HANDLE{}));
-            binder.Set(bindings_[DeferredLightingBind::gDDGIProbeData],
-                orFallback(useDDGI ? ddgi_.probeData : D3D12_GPU_DESCRIPTOR_HANDLE{}));
+            lighting.intensity = ddgi_.intensity;
+            binder.Set(bindings_[DeferredLightingBind::gDDGILighting],
+                context.dxCommon->GetUploadRing().AllocateConstants(lighting));
+            binder.Set(bindings_[DeferredLightingBind::gDDGIScreen], orFallback(ddgi_.screen));
         }
 
         // 必須リソースの差し忘れをここで捕まえる（Dev のみ）。
