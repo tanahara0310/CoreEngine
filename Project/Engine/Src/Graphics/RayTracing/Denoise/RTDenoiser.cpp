@@ -253,6 +253,8 @@ namespace CoreEngine
             { Texture::FilterB,  "FilterB",  kSignalFormat, false },
             { Texture::HistoryA, "HistoryA", kSignalFormat, false },
             { Texture::HistoryB, "HistoryB", kSignalFormat, false },
+            { Texture::AccumA,   "AccumA",   kAccumFormat,  false },
+            { Texture::AccumB,   "AccumB",   kAccumFormat,  false },
         };
 
         RayTracingOutputViewSet::TextureOptions options{};
@@ -359,11 +361,16 @@ namespace CoreEngine
         Channel& state = channels_[channel];
         const Texture currentHistory = state.CurrentHistory();
         const Texture previousHistory = state.PreviousHistory();
+        const Texture currentAccum = state.CurrentAccum();
+        const Texture previousAccum = state.PreviousAccum();
 
         GpuResource& inputRes = TextureResource(channel, Texture::Input);
         GpuResource& prevRes = TextureResource(channel, previousHistory);
         GpuResource& curRes = TextureResource(channel, currentHistory);
-        if (!inputRes.IsValid() || !prevRes.IsValid() || !curRes.IsValid()) {
+        GpuResource& prevAccumRes = TextureResource(channel, previousAccum);
+        GpuResource& curAccumRes = TextureResource(channel, currentAccum);
+        if (!inputRes.IsValid() || !prevRes.IsValid() || !curRes.IsValid()
+            || !prevAccumRes.IsValid() || !curAccumRes.IsValid()) {
             return;
         }
 
@@ -372,6 +379,8 @@ namespace CoreEngine
             batch.Transition(inputRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             batch.Transition(prevRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             batch.Transition(curRes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            batch.Transition(prevAccumRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            batch.Transition(curAccumRes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         }
 
         cmdList->SetComputeRootSignature(temporalPass_.GetRootSignature());
@@ -385,7 +394,9 @@ namespace CoreEngine
         binder.Set(table[Bind::gGBufferDepth], guides.sceneDepthSRV);
         binder.Set(table[Bind::gHistorySignal], TextureSRV(channel, previousHistory));
         binder.Set(table[Bind::gMotionVector], guides.motionVectorSRV);
+        binder.Set(table[Bind::gHistoryAccum], TextureSRV(channel, previousAccum));
         binder.Set(table[Bind::gOutputSignal], TextureUAV(channel, currentHistory));
+        binder.Set(table[Bind::gOutputAccum], TextureUAV(channel, currentAccum));
 
         RTDenoiseTemporalConstants tc{};
         tc.traceWidth = static_cast<int>(state.traceWidth);
@@ -405,10 +416,12 @@ namespace CoreEngine
         binder.ValidateBeforeDraw(table);
         cmdList->Dispatch(DivRoundUp(state.traceWidth, 8), DivRoundUp(state.traceHeight, 8), 1);
 
-        // A-Trous が読むので書き込みの完了を待ってから読み取りへ
+        // A-Trous と次のフレームが読むので書き込みの完了を待ってから読み取りへ
         BarrierBatch curToSrv(cmdList);
         curToSrv.UAV(curRes);
+        curToSrv.UAV(curAccumRes);
         curToSrv.Transition(curRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        curToSrv.Transition(curAccumRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         curToSrv.Flush();
 
         state.historyValid = true;

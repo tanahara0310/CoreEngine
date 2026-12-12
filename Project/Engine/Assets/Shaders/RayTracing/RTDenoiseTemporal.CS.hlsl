@@ -1,4 +1,5 @@
 // RT デノイザの時間方向の蓄積（トレース解像度で動き、出力が次のフレームの履歴になる）
+// 混ぜ続けた平均と、静止化の後に出す値を別々に持つ。
 
 #include "../Include/Common/DepthReconstruction.hlsli"
 
@@ -17,9 +18,15 @@ Texture2D<float4> gHistorySignal : register(t3);
 // モーションベクター（NDC の差分）※フル解像度
 Texture2D<float2> gMotionVector : register(t4);
 
-// 出力：x = 値、y = 値の推定分散、z = 蓄積フレーム数 N（0 は信号の無い画素）、w = 線形ビュー深度（背景は負）
+// 前フレームの混ぜ続けた平均 ※トレース解像度
+Texture2D<float> gHistoryAccum : register(t5);
+
+// 出力：x = 出す値、y = 値の推定分散、z = 蓄積フレーム数 N（0 は信号の無い画素）、w = 線形ビュー深度（背景は負）
 // ※トレース解像度
 RWTexture2D<float4> gOutputSignal : register(u0);
+
+// 出力：混ぜ続けた平均 ※トレース解像度
+RWTexture2D<float> gOutputAccum : register(u1);
 
 cbuffer RTDenoiseTemporalConstants : register(b0)
 {
@@ -37,7 +44,7 @@ cbuffer RTDenoiseTemporalConstants : register(b0)
     float gClampSigmaScale;  // クランプ帯の広さ = gClampSigmaScale × σ + gClampMargin
     float gClampMargin;
     float gDepthTolerance;   // 再投影した履歴を採用する相対深度しきい値
-    float gStillnessSigma;   // 現フレームと履歴の差がこの倍数 × σ 未満なら履歴をそのまま出す（0 で無効）
+    float gStillnessSigma;   // 平均が前に出した値からこの倍数 × 平均の揺れ（σ/√N）より動くまで、前に出した値を出す（0 で無効）
     int gPad2_;
 };
 
@@ -76,6 +83,7 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
     if (IsBackgroundDepth(cNdcDepth))
     {
         gOutputSignal[coord] = float4(1.0f, 0.0f, 0.0f, -1.0f);
+        gOutputAccum[coord] = 1.0f;
         return;
     }
 
@@ -85,6 +93,7 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
     if (gRawSignal.Load(int3(coord, 0)).y <= 0.0f)
     {
         gOutputSignal[coord] = float4(1.0f, 0.0f, 0.0f, cDepth);
+        gOutputAccum[coord] = 1.0f;
         return;
     }
 
@@ -179,6 +188,7 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
     int2 tapOffsets[4] = { int2(0, 0), int2(1, 0), int2(0, 1), int2(1, 1) };
 
     float historyValue = 0.0f;
+    float historyAccum = 0.0f;
     float historyN = 0.0f;
     float historyWeight = 0.0f;
 
@@ -196,48 +206,48 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
 
         float w = bilinearWeights[t];
         historyValue += h.x * w;
+        historyAccum += gHistoryAccum.Load(int3(tap, 0)) * w;
         historyN += h.z * w;
         historyWeight += w;
     }
 
     float output;
+    float accum;
     float outN;
     if (historyWeight > 1e-4f && gDisableHistory < 0.5f)
     {
         historyValue /= historyWeight;
+        historyAccum /= historyWeight;
         historyN /= historyWeight;
 
         // ===== 推定分散によるクランプ =====
         //   帯 = gClampSigmaScale × (現フレームと履歴の標準偏差の合成) + gClampMargin。
         float varianceHistory = varianceCurrent / max(historyN, 1.0f);
         float extent = gClampSigmaScale * sqrt(varianceCurrent + varianceHistory) + gClampMargin;
-        float clampedHistory = clamp(historyValue,
-                                     saturate(filteredCurrent - extent),
-                                     saturate(filteredCurrent + extent));
+        float clampedAccum = clamp(historyAccum,
+                                   saturate(filteredCurrent - extent),
+                                   saturate(filteredCurrent + extent));
 
         // ===== 蓄積数を削る =====
         //   帯からのはみ出しが帯の幅を超えたぶんに比例して N を減らす。
-        float excess = abs(historyValue - clampedHistory);
+        float excess = abs(historyAccum - clampedAccum);
         float rejection = saturate(excess / max(extent, 1e-4f) - 1.0f);
         historyN *= (1.0f - rejection);
 
         outN = min(historyN + 1.0f, gMaxHistoryFrames);
 
+        // 平均は毎フレーム α = 1/N で混ぜる
+        accum = lerp(clampedAccum, filteredCurrent, 1.0f / outN);
+
         // ===== 静止 =====
-        //   現フレームと履歴の差が gStillnessSigma × σ 未満なら履歴をそのまま出し、超えたら α = 1/N で混ぜる。
-        float stillnessBand = gStillnessSigma * sqrt(varianceCurrent + varianceHistory);
-        if (abs(filteredCurrent - clampedHistory) < stillnessBand)
-        {
-            output = clampedHistory;
-        }
-        else
-        {
-            output = lerp(clampedHistory, filteredCurrent, 1.0f / outN);
-        }
+        //   平均と前に出した値の差が gStillnessSigma × 平均の揺れ（σ/√N）未満なら前に出した値を出し、超えたら平均を出す。
+        float stillnessBand = gStillnessSigma * sqrt(varianceCurrent / outN);
+        output = (abs(accum - historyValue) < stillnessBand) ? historyValue : accum;
     }
     else
     {
         // 履歴が無い（初めてのフレーム・画面の外・隠れていた所）：空間の前処理の結果をそのまま
+        accum = filteredCurrent;
         output = filteredCurrent;
         outN = 1.0f;
     }
@@ -246,4 +256,5 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
     float outputVariance = varianceCurrent / outN;
 
     gOutputSignal[coord] = float4(output, outputVariance, outN, cDepth);
+    gOutputAccum[coord] = accum;
 }

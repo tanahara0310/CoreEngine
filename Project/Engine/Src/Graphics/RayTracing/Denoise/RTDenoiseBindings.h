@@ -14,7 +14,9 @@ namespace CoreEngine::RTDenoiseTemporalBind
         gGBufferDepth,
         gHistorySignal,
         gMotionVector,
+        gHistoryAccum,
         gOutputSignal,
+        gOutputAccum,
         RTDenoiseTemporalConstants,
         Count
     };
@@ -25,7 +27,9 @@ namespace CoreEngine::RTDenoiseTemporalBind
         { "gGBufferDepth",              ShaderBindingType::SRV, BindingUsage::Required },  // t2
         { "gHistorySignal",             ShaderBindingType::SRV, BindingUsage::Required },  // t3: 前フレームの履歴
         { "gMotionVector",              ShaderBindingType::SRV, BindingUsage::Required },  // t4
+        { "gHistoryAccum",              ShaderBindingType::SRV, BindingUsage::Required },  // t5: 前フレームの混ぜ続けた平均
         { "gOutputSignal",              ShaderBindingType::UAV, BindingUsage::Required },  // u0: 今フレームの履歴
+        { "gOutputAccum",               ShaderBindingType::UAV, BindingUsage::Required },  // u1: 今フレームの混ぜ続けた平均
         { "RTDenoiseTemporalConstants", ShaderBindingType::CBV, BindingUsage::Required },  // b0（ルート定数）
     };
 
