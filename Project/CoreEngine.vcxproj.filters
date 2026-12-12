@@ -493,6 +493,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTAOPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\DDGIPass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTVolumetricShadowPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -997,6 +1000,9 @@
     <ClCompile Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.cpp">
       <Filter>Engine\Src\Graphics\RayTracing\AO</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.cpp">
+      <Filter>Engine\Src\Graphics\RayTracing\GI</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RayTracing\VolumetricShadow\RTVolumetricShadow.cpp">
       <Filter>Engine\Src\Graphics\RayTracing\VolumetricShadow</Filter>
     </ClCompile>
@@ -1310,6 +1316,9 @@
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\HeightFogComponent.cpp">
+      <Filter>Engine\Src\GameObject\Component\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.cpp">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.cpp">
@@ -2482,6 +2491,9 @@
     <ClCompile Include="Engine\Src\Editor\Environment\FogEditor.cpp">
       <Filter>Engine\Src\Editor\Environment</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Environment\DDGIEditor.cpp">
+      <Filter>Engine\Src\Editor\Environment</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Fog\FogManager.cpp">
       <Filter>Engine\Src\Graphics\Fog</Filter>
     </ClCompile>
@@ -3474,6 +3486,12 @@
     <ClInclude Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.h">
       <Filter>Engine\Src\Graphics\RayTracing\AO</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\DDGIVolumeGpu.h">
+      <Filter>Engine\Src\Graphics\RayTracing\GI</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.h">
+      <Filter>Engine\Src\Graphics\RayTracing\GI</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RayTracing\VolumetricShadow\RTVolumetricShadow.h">
       <Filter>Engine\Src\Graphics\RayTracing\VolumetricShadow</Filter>
     </ClInclude>
@@ -3688,6 +3706,9 @@
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTAOPass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\DDGIPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTVolumetricShadowPass.h">
@@ -4153,6 +4174,9 @@
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\HeightFogComponent.h">
+      <Filter>Engine\Src\GameObject\Component\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.h">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.h">
@@ -5277,6 +5301,9 @@
     <ClInclude Include="Engine\Src\Editor\Environment\FogEditor.h">
       <Filter>Engine\Src\Editor\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Environment\DDGIEditor.h">
+      <Filter>Engine\Src\Editor\Environment</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Fog\FogManager.h">
       <Filter>Engine\Src\Graphics\Fog</Filter>
     </ClInclude>
@@ -5734,6 +5761,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\RayTracing\Effect">
       <UniqueIdentifier>{3FF02CB9-66E7-4A15-A7A0-DD257A44AA96}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\RayTracing\GI">
+      <UniqueIdentifier>{3B15CC70-062F-414A-9E84-38550959DCE8}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\RayTracing\VolumetricShadow">
       <UniqueIdentifier>{2C6B37E8-5425-4449-A86A-66782F7FD2EC}</UniqueIdentifier>

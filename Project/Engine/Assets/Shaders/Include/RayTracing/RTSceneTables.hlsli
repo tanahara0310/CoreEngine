@@ -225,6 +225,18 @@ float RTHitAlphaThreshold(RTHitSubMesh subMesh)
     return ((subMesh.flags & kRTHitSubMeshFlagDither) != 0) ? 0.5f : subMesh.alphaCutoff;
 }
 
+/// @brief 当たった三角形がアルファで抜く材質か（葉など、裏からも見える薄い物。表が無いときは false）
+bool IsRTHitAlphaTested(RTSceneTables tables, RTHitPrimitive hit)
+{
+    if (!tables.valid)
+    {
+        return false;
+    }
+    StructuredBuffer<RTHitInstance> instances = ResourceDescriptorHeap[tables.instanceTableIndex];
+    const RTHitSubMesh subMesh = LoadRTHitSubMesh(tables, instances[hit.instanceIndex], hit.geometryIndex);
+    return (subMesh.flags & kRTHitSubMeshFlagAlphaTest) != 0;
+}
+
 /// @brief 当たった所がアルファで抜けるか（表が無いときと、アルファを調べない材質は false）
 /// @param coneWidth 交点でのレイの広がりの幅（m。テクスチャのミップの選択に使う）
 bool IsRTHitCutout(RTSceneTables tables, RTHitPrimitive hit, float3 rayDirection, float coneWidth)

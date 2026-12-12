@@ -93,6 +93,34 @@ uint PcgHash(uint seed)
     return (word >> 22u) ^ word;
 }
 
+/// @brief 整数の乱数を [0,1) の一様な乱数にする
+float UintToUnitFloat(uint value)
+{
+    return float(value >> 8u) * (1.0f / 16777216.0f);
+}
+
+/// @brief 半精度（16 ビットの浮動小数点）で表せる上下 2 つの値のどちらかへ、近さに比べた確率で丸める
+/// @details 何度も書き直すと、丸めた値の平均が元の値に一致する（書く側の丸め方に左右されない）。
+///          random は [0,1) の一様な乱数。
+float StochasticRoundToHalf(float value, float random)
+{
+    const float magnitude = abs(value);
+    const float exponent = max(floor(log2(max(magnitude, 1.0e-30f))), -14.0f);
+    const float step = exp2(exponent - 10.0f);
+    return sign(value) * floor(magnitude / step + random) * step;
+}
+
+float2 StochasticRoundToHalf(float2 value, float random)
+{
+    return float2(StochasticRoundToHalf(value.x, random), StochasticRoundToHalf(value.y, random));
+}
+
+float3 StochasticRoundToHalf(float3 value, float random)
+{
+    return float3(StochasticRoundToHalf(value.x, random), StochasticRoundToHalf(value.y, random),
+        StochasticRoundToHalf(value.z, random));
+}
+
 /// @brief R2（Roberts）低食い違い列の第 n 項を 32bit 固定小数で返す
 /// @details 加算列 x_{n+1} = x_n + alpha (mod 1) を uint の桁あふれで求める。
 ///          alpha = round(2^32 / g), round(2^32 / g^2)（g = 塑性数 1.324717957…）。

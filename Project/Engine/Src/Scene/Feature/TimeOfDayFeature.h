@@ -119,7 +119,7 @@ namespace CoreEngine
     private:
         /// @brief 他機能が持つ float CVar を、サイクルの間だけ借りるための状態
         /// @details 公開 API の無いファイルスコープ CVar（r.AutoExposure.MaxEV など）を
-        ///          名前で引いて上書きし、Finalize で元の値へ必ず返す。
+        ///          名前で引いて一時の値として上書きし（保存には元の値が書かれる）、Finalize で元の値へ必ず返す。
         struct BorrowedCVar {
             ICVar* cvar = nullptr;
             float original = 0.0f;
@@ -138,7 +138,7 @@ namespace CoreEngine
         /// @brief 借りている CVar をすべて元の値へ返す
         void ReleaseBorrowedCVars();
 
-        /// @brief 名前で float CVar を引いて借りる（初回だけ元の値を控える）
+        /// @brief 名前で float CVar を引いて借りる（元の値を読み直す）
         static void BorrowFloatCVar(BorrowedCVar& slot, const char* name);
 
         /// @brief 借りている CVar へ書く（借りられていなければ何もしない）

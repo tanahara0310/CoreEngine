@@ -46,7 +46,8 @@ namespace CoreEngine
         // 高さの図のサンプルをそのまま頂点にした格子
         std::vector<VertexData> grid;
         grid.reserve(static_cast<size_t>(vertsX) * vertsZ);
-        const float invLast = 1.0f / static_cast<float>(last);
+        // UV は地表の色の図の画素の中心（高さの図と同じサンプル数）
+        const float invResolution = 1.0f / static_cast<float>(field.resolution);
         for (uint32_t z = z0; z <= z1; ++z) {
             for (uint32_t x = x0; x <= x1; ++x) {
                 const int32_t ix = static_cast<int32_t>(x);
@@ -56,7 +57,7 @@ namespace CoreEngine
                 const float length = std::sqrt(dx * dx + 4.0f * field.spacing * field.spacing + dz * dz);
                 grid.push_back(PrimitiveMeshUtil::MakeVertex(
                     { static_cast<float>(x) * field.spacing, field.HeightAt(ix, iz), static_cast<float>(z) * field.spacing, 1.0f },
-                    { static_cast<float>(x) * invLast, static_cast<float>(z) * invLast },
+                    { (static_cast<float>(x) + 0.5f) * invResolution, (static_cast<float>(z) + 0.5f) * invResolution },
                     { dx / length, 2.0f * field.spacing / length, dz / length },
                     { 1.0f, 0.0f, 0.0f }));
             }

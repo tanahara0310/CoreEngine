@@ -47,12 +47,14 @@ namespace CoreEngine
         /// @param materialIndex     形の材質のスロット
         /// @param material          そのスロットの材質（無ければ既定値）
         /// @param baseColorOverride 全サブメッシュのベースカラーを差し替えるテクスチャ（無ければ ptr = 0）
+        /// @param baseColorOverrideOpaque 差し替えのテクスチャのアルファを読まないか
         RTHitSubMesh MakeHitSubMesh(
             const AccelerationStructureManager::GeometryRange& range,
             uint32_t materialIndex,
             const MaterialInstance* material,
             const ModelResource& resource,
             D3D12_GPU_DESCRIPTOR_HANDLE baseColorOverride,
+            bool baseColorOverrideOpaque,
             const DescriptorAllocator& descriptors)
         {
             RTHitSubMesh row{};
@@ -66,8 +68,8 @@ namespace CoreEngine
             row.occlusionStrength = 0.0f;
 
             D3D12_GPU_DESCRIPTOR_HANDLE baseColorTexture = baseColorOverride;
-            // 差し替えのテクスチャは透明を持ちうるものとして扱う
-            bool baseColorMayHaveAlpha = (baseColorOverride.ptr != 0);
+            // 差し替えのテクスチャは、不透明の印が無ければ透明を持ちうるものとして扱う
+            bool baseColorMayHaveAlpha = (baseColorOverride.ptr != 0) && !baseColorOverrideOpaque;
             D3D12_GPU_DESCRIPTOR_HANDLE normalTexture{};
             if (materialIndex < resource.GetMaterials().size()) {
                 const ModelResource::PBRTextureHandles& textures = resource.GetMaterialTextures(materialIndex);
@@ -141,6 +143,7 @@ namespace CoreEngine
             const ModelResource& resource,
             const Model* model,
             D3D12_GPU_DESCRIPTOR_HANDLE baseColorOverride,
+            bool baseColorOverrideOpaque,
             const DescriptorAllocator& descriptors,
             std::vector<RTHitInstance>& outInstances,
             std::vector<RTHitSubMesh>& outSubMeshes)
@@ -165,7 +168,7 @@ namespace CoreEngine
                     ? model->GetMaterial(materialIndex)
                     : resource.GetDefaultMaterial(materialIndex);
                 RTHitSubMesh subMeshRow =
-                    MakeHitSubMesh(range, materialIndex, material, resource, baseColorOverride, descriptors);
+                    MakeHitSubMesh(range, materialIndex, material, resource, baseColorOverride, baseColorOverrideOpaque, descriptors);
                 subMeshRow.flags |= flagsToAdd;
                 alphaTested = alphaTested || (subMeshRow.flags & kRTHitSubMeshFlagAlphaTest) != 0;
                 outSubMeshes.push_back(subMeshRow);
@@ -202,7 +205,8 @@ namespace CoreEngine
         bool alphaTested = false;
         if (scene_.descriptorAllocator_) {
             alphaTested = AppendHitInstance(desc, *lastBLAS_, lastGeometries_, *instance.resource, instance.model,
-                instance.baseColorOverride, *scene_.descriptorAllocator_, scene_.hitInstances_, scene_.hitSubMeshes_);
+                instance.baseColorOverride, instance.baseColorOverrideOpaque, *scene_.descriptorAllocator_,
+                scene_.hitInstances_, scene_.hitSubMeshes_);
         }
         // 抜ける所の無い物は、どのレイにも不透明な物として当てる（シェーダーへ判定を返さない）
         if (!alphaTested) {

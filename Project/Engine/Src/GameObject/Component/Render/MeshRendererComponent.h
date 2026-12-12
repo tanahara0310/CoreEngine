@@ -100,6 +100,13 @@ public:
     /// @brief 全サブメッシュのベースカラーを差し替える上書きテクスチャの SRV（無ければ ptr = 0）
     D3D12_GPU_DESCRIPTOR_HANDLE GetTextureOverrideHandle() const { return texture_.gpuHandle; }
 
+    /// @brief レイトレーシングで当たった面のベースカラーを差し替えるテクスチャの SRV を設定する（保存しない。ptr = 0 で外す）
+    /// @details アルファは読まず不透明として当てる。上書きテクスチャより先に使う。UV はメッシュの UV をそのまま使う
+    void SetRayTracingBaseColorOverride(D3D12_GPU_DESCRIPTOR_HANDLE handle) { rayTracingBaseColor_ = handle; }
+
+    /// @brief レイトレーシングで当たった面のベースカラーを差し替えるテクスチャの SRV（無ければ ptr = 0）
+    D3D12_GPU_DESCRIPTOR_HANDLE GetRayTracingBaseColorOverride() const { return rayTracingBaseColor_; }
+
     // ===== マテリアル（`名前.Surface.hlsl` を指す .mat） =====
 
     /// @brief マテリアル（.mat）をパスかファイル名で指す（空ならモデルのテクスチャとマテリアルの値で描く）
@@ -233,6 +240,7 @@ private:
     float boundsPadding_ = 0.0f;
     bool drawOnScreen_ = true;
     RTObjectSettings rayTracing_;
+    D3D12_GPU_DESCRIPTOR_HANDLE rayTracingBaseColor_{};  ///< レイトレーシングだけのベースカラーの差し替え（保存しない）
 
     json pendingMaterials_;  ///< メッシュを読み込むまで控えるマテリアル（`materials` の配列）
 

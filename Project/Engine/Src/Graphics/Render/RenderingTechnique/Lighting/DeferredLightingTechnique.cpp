@@ -246,6 +246,18 @@ namespace CoreEngine
             binder.Set(bindings_[DeferredLightingBind::gCloudShadow], shadowCbv);
         }
 
+        // ===== 動く光の照り返し（DDGI） =====
+        // 使わないフレームは 1×1 の白を差し、enabled を 0 にする（シェーダは読まない）
+        {
+            DDGILightingParams lighting{};
+            lighting.enabled = (ddgi_.screen.ptr != 0) ? 1u : 0u;
+            lighting.debugView = ddgi_.debugView;
+            lighting.intensity = ddgi_.intensity;
+            binder.Set(bindings_[DeferredLightingBind::gDDGILighting],
+                context.dxCommon->GetUploadRing().AllocateConstants(lighting));
+            binder.Set(bindings_[DeferredLightingBind::gDDGIScreen], orFallback(ddgi_.screen));
+        }
+
         // 必須リソースの差し忘れをここで捕まえる（Dev のみ）。
         // 通り抜けると GPU が前フレームの descriptor を読んだ絵が出る。
         binder.ValidateBeforeDraw(bindings_);
