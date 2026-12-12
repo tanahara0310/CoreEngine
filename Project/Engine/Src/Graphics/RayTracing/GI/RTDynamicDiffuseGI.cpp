@@ -114,6 +114,11 @@ namespace CoreEngine
             "読む位置から見て壁の向こうか言い切れない点だけ、点へレイを撃って見えるかを決める。"
             "外すと点の距離の画像だけで決め、部屋の角や壁と床の継ぎ目に外の光が漏れることがある" };
 
+        CVar<bool> cvHalfResolution{
+            "r.DDGI.HalfResolution", true,
+            "画面の画素ごとに読む照り返しを、縦横半分の解像度で読む。"
+            "遅延ライティングは、画素に写っている面と同じ面の値だけを混ぜて広げる" };
+
         CVar<float> cvBackfaceRatio{
             "r.DDGI.BackfaceRatio", 0.25f,
             "面の裏に当たったレイがこの割合を超えた点は、物に埋まっているとみなす（外へずらし、出られなければ使わない）",
@@ -173,8 +178,6 @@ namespace CoreEngine
         constexpr DXGI_FORMAT kScreenFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
         /// @brief 点の画像を読み書きしない間の状態（描く段もライティングも読める）
         constexpr D3D12_RESOURCE_STATES kProbeReadState = D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE;
-        /// @brief 空へ抜けたレイが読む空のキューブマップのミップ（ぼかした空）
-        constexpr float kSkyMip = 3.0f;
         /// @brief 点の球の頂点の数（DDGIProbeDebug.hlsli の kDDGIProbeSphereVertexCount と同じ）
         constexpr UINT kProbeSphereVertexCount = 16 * 8 * 6;
 
@@ -187,14 +190,14 @@ namespace CoreEngine
             float hysteresis;                // offset 100
             float maxRayDistance;            // offset 104
             float backfaceRatio;             // offset 108
-            float skyMip;                    // offset 112
-            float minSurfaceRatio;           // offset 116
-            uint32_t relocation;             // offset 120
-            uint32_t classification;         // offset 124
-            float changeThreshold;           // offset 128
-            float changeHysteresis;          // offset 132
-            uint32_t randomSeed;             // offset 136
-            uint32_t pad1;                   // offset 140
+            float minSurfaceRatio;           // offset 112
+            uint32_t relocation;             // offset 116
+            uint32_t classification;         // offset 120
+            float changeThreshold;           // offset 124
+            float changeHysteresis;          // offset 128
+            uint32_t randomSeed;             // offset 132
+            uint32_t pad1;                   // offset 136
+            uint32_t pad2;                   // offset 140
         };
         static_assert(sizeof(DDGIUpdateConstants) == 144, "DDGIUpdateConstants と HLSL の cbuffer の大きさが違う");
 
@@ -204,10 +207,11 @@ namespace CoreEngine
             CB_FIELD_AS(DDGIUpdateConstants, cascadeUpdateEnd, Cb::Uint4),
             CB_FIELD(DDGIUpdateConstants, updateCount), CB_FIELD(DDGIUpdateConstants, hysteresis),
             CB_FIELD(DDGIUpdateConstants, maxRayDistance), CB_FIELD(DDGIUpdateConstants, backfaceRatio),
-            CB_FIELD(DDGIUpdateConstants, skyMip), CB_FIELD(DDGIUpdateConstants, minSurfaceRatio),
+            CB_FIELD(DDGIUpdateConstants, minSurfaceRatio),
             CB_FIELD(DDGIUpdateConstants, relocation), CB_FIELD(DDGIUpdateConstants, classification),
             CB_FIELD(DDGIUpdateConstants, changeThreshold), CB_FIELD(DDGIUpdateConstants, changeHysteresis),
             CB_FIELD(DDGIUpdateConstants, randomSeed), CB_FIELD(DDGIUpdateConstants, pad1),
+            CB_FIELD(DDGIUpdateConstants, pad2),
         };
         CB_VERIFY_LAYOUT(DDGIUpdateConstants, kDDGIUpdateConstantsFields);
         CB_BIND_HLSL(DDGIUpdateConstants, kDDGIUpdateConstantsFields, "DDGIUpdateConstants");
@@ -265,15 +269,15 @@ namespace CoreEngine
         struct alignas(16) DDGIScreenConstants {
             Matrix4x4 invViewProjection;    // offset   0
             Vector3 viewPosition;           // offset  64
-            uint32_t width;                 // offset  76
-            uint32_t height;                // offset  80
+            uint32_t width;                 // offset  76（画像の幅）
+            uint32_t height;                // offset  80（画像の高さ）
             uint32_t visibilityRays;        // offset  84
             uint32_t debugView;             // offset  88
             uint32_t hitInstanceTableIndex; // offset  92
             uint32_t hitSubMeshTableIndex;  // offset  96
-            uint32_t pad0;                  // offset 100
-            uint32_t pad1;                  // offset 104
-            uint32_t pad2;                  // offset 108
+            uint32_t fullWidth;             // offset 100（画面の幅）
+            uint32_t fullHeight;            // offset 104（画面の高さ）
+            uint32_t traceScale;            // offset 108（画像の 1 画素が受け持つ画面の画素の 1 辺の数）
         };
         static_assert(sizeof(DDGIScreenConstants) == 112, "DDGIScreenConstants と HLSL の cbuffer の大きさが違う");
 
@@ -282,7 +286,8 @@ namespace CoreEngine
             CB_FIELD(DDGIScreenConstants, width), CB_FIELD(DDGIScreenConstants, height),
             CB_FIELD(DDGIScreenConstants, visibilityRays), CB_FIELD(DDGIScreenConstants, debugView),
             CB_FIELD(DDGIScreenConstants, hitInstanceTableIndex), CB_FIELD(DDGIScreenConstants, hitSubMeshTableIndex),
-            CB_FIELD(DDGIScreenConstants, pad0), CB_FIELD(DDGIScreenConstants, pad1), CB_FIELD(DDGIScreenConstants, pad2),
+            CB_FIELD(DDGIScreenConstants, fullWidth), CB_FIELD(DDGIScreenConstants, fullHeight),
+            CB_FIELD(DDGIScreenConstants, traceScale),
         };
         CB_VERIFY_LAYOUT(DDGIScreenConstants, kDDGIScreenConstantsFields);
         CB_BIND_HLSL(DDGIScreenConstants, kDDGIScreenConstantsFields, "DDGIScreenConstants");
@@ -440,6 +445,11 @@ namespace CoreEngine
         return cvEnabled.Get();
     }
 
+    CVar<bool>& RTDynamicDiffuseGI::EnabledCVar()
+    {
+        return cvEnabled;
+    }
+
     bool RTDynamicDiffuseGI::CreateComputePipeline(const RTEffectInitContext& init, const wchar_t* file, const char* name,
         const ShaderBindingDecl* decls, size_t declCount, bool hitShading, ComputePipeline& out)
     {
@@ -591,6 +601,7 @@ namespace CoreEngine
         settings_.viewBias = cvViewBias.Get();
         settings_.intensity = cvIntensity.Get();
         settings_.visibilityRays = cvVisibilityRays.Get();
+        settings_.halfResolution = cvHalfResolution.Get();
         settings_.backfaceRatio = cvBackfaceRatio.Get();
         settings_.relocation = cvProbeRelocation.Get();
         settings_.classification = cvProbeClassification.Get();
@@ -849,7 +860,6 @@ namespace CoreEngine
         constants.hysteresis = settings_.hysteresis;
         constants.maxRayDistance = settings_.maxRayDistance;
         constants.backfaceRatio = settings_.backfaceRatio;
-        constants.skyMip = kSkyMip;
         constants.minSurfaceRatio = settings_.minSurfaceRatio;
         constants.relocation = settings_.relocation ? 1u : 0u;
         constants.classification = settings_.classification ? 1u : 0u;
@@ -1058,9 +1068,13 @@ namespace CoreEngine
             || !asMgr_ || !asMgr_->IsTLASReady()) {
             return false;
         }
+        // 半分の解像度では、画像の 1 画素が画面の 2 × 2 の画素を受け持つ
+        const uint32_t traceScale = cvHalfResolution.Get() ? 2u : 1u;
+        const uint32_t traceWidth = DivRoundUp(width, traceScale);
+        const uint32_t traceHeight = DivRoundUp(height, traceScale);
         RayTracingOutputViewSet::TextureOptions options{};
         options.format = kScreenFormat;
-        if (!textures_.EnsureTexture(dxCommon_, descriptorAllocator_, width, height, kSlotScreen,
+        if (!textures_.EnsureTexture(dxCommon_, descriptorAllocator_, traceWidth, traceHeight, kSlotScreen,
                 "DDGI", "DDGI_Screen", options)) {
             return false;
         }
@@ -1068,8 +1082,11 @@ namespace CoreEngine
         DDGIScreenConstants constants{};
         constants.invViewProjection = invViewProjection;
         constants.viewPosition = viewPosition;
-        constants.width = width;
-        constants.height = height;
+        constants.width = traceWidth;
+        constants.height = traceHeight;
+        constants.fullWidth = width;
+        constants.fullHeight = height;
+        constants.traceScale = traceScale;
         constants.visibilityRays = settings_.visibilityRays ? 1u : 0u;
         constants.debugView = static_cast<uint32_t>((std::max)(settings_.debugView, 0));
         constants.hitInstanceTableIndex = hitTables.IsValid() ? hitTables.instanceTable : kRTHitNoTexture;
@@ -1096,7 +1113,7 @@ namespace CoreEngine
             binder.Set(bindings[ScreenBind::gDDGIProbeData], textures_.GetSRVHandle(kSlotProbeData));
             binder.Set(bindings[ScreenBind::gDDGIScreen], textures_.GetUAVHandle(kSlotScreen));
             binder.ValidateBeforeDraw(bindings);
-            cmdList->Dispatch(DivRoundUp(width, 8u), DivRoundUp(height, 8u), 1);
+            cmdList->Dispatch(DivRoundUp(traceWidth, 8u), DivRoundUp(traceHeight, 8u), 1);
         }
         {
             BarrierBatch batch(cmdList);

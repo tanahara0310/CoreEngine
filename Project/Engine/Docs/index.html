@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.144.0">
+<meta name="engine-version" content="0.145.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10847,14 +10847,102 @@ kbd {
   </div>
   <p>どれもプロジェクト全体の設定で、<span class="ui">Edit<span class="arrow">▸</span>Project Settings…</span> の <span class="ui">Rendering Techniques</span>（SSAO の欄の下）にあります。葉などアルファで抜ける所は、RTAO のレイも通ります。RTAO と SSAO を見比べるときは、レイトレーシングの窓の <span class="ui">概要</span> で <span class="ui">環境光の遮り（RTAO）</span> の <span class="ui">ON</span> を外します（<a href="#g3d-shadow-debug">影や映り込みがおかしいとき</a>）。</p>
 
+  <h3 id="g3d-gi">壁や床の照り返し（GI）</h3>
+  <p>日の当たった壁や床は、光をまわりへ跳ね返します。照り返し（GI）を入れると、赤い壁のそばの床がほんのり赤くなり、窓から日が差す部屋の奥が床の照り返しで明るくなり、屋根の下や部屋の中が空の光で明るくなりすぎなくなります。太陽を動かしても、物を動かしても、照り返しは 1〜2 秒で追いつきます。</p>
+  <p>カメラのまわりに点を格子に並べ、点からいろいろな向きへレイを撃って、まわりの面の明るさと距離を点ごとに覚えておきます。画面の画素は、近くの点の値を混ぜて読みます。点はカメラについて動き、近くは細かく遠くは粗く、3 段に並べます。既定の間隔（近い段で 1.5 m・外の段ほど 3 倍）では、近い段が 36 × 18 × 36 m、いちばん遠い段が 324 × 162 × 324 m を覆います。段の外は、これまでどおり空の光で照らします。</p>
+  <ol class="steps">
+    <li><strong>入れる</strong>ヒエラルキーで空・雲・霧と同じオブジェクト（空を置いていないシーンでは <span class="ui">Environment</span>）を選び、インスペクタの <span class="ui">照り返し（GI）</span> で <span class="ui">照り返しを使う</span> を入れます。DXR 1.1 に対応した GPU だけで動きます（対応していない GPU では、入れても空の光で照らしたままです）。</li>
+    <li><strong>見る</strong><span class="ui">画面の表示</span> を <span class="ui">照り返しだけ</span> にすると、白い面が環境光の拡散で受ける明るさだけが出ます。<span class="ui">点を球で描く</span> で点の置き場所が見えます。</li>
+    <li><strong>合わせる</strong>部屋の中のシーンは <span class="ui">近い段の点の間隔</span> を 0.5 m ほどに狭め、広い屋外は既定のままにします。値はシーンの見た目の設定として <span class="path">_environment.json</span> に保存されます（<kbd>Ctrl</kbd>+<kbd>S</kbd>）。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>インスペクタ</th><th>CVar</th><th>既定</th><th>はたらき</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">照り返しを使う</span></td><td><code>r.DDGI.Enabled</code></td><td>オフ</td><td>点を測って、照り返しで照らします</td></tr>
+      <tr><td><span class="ui">強さ</span></td><td><code>r.DDGI.Intensity</code></td><td>1</td><td>0〜4。照り返しに掛ける倍率。0 で段の中の環境光の拡散が 0 になります</td></tr>
+      <tr><td><span class="ui">近い段の点の間隔</span></td><td><code>r.DDGI.Volume.Spacing</code></td><td>1.5 m</td><td>0.25〜16 m。狭いほど細かい照り返しになり、覆う広さは狭くなります</td></tr>
+      <tr><td><span class="ui">段の数</span></td><td><code>r.DDGI.Volume.Cascades</code></td><td>3</td><td>1〜3</td></tr>
+      <tr><td><span class="ui">外の段の間隔の倍率</span></td><td><code>r.DDGI.Volume.CascadeRatio</code></td><td>3</td><td>1.5〜4。1 つ外の段の点の間隔</td></tr>
+      <tr><td><span class="ui">1 点のレイの本数</span></td><td><code>r.DDGI.RaysPerProbe</code></td><td>128</td><td>32〜256。多いほどむらが減り、重くなります</td></tr>
+      <tr><td><span class="ui">半分の解像度で読む</span></td><td><code>r.DDGI.HalfResolution</code></td><td>オン</td><td>画素ごとに読む照り返しを縦横半分の解像度で読み、画素に写っている面と同じ面の値だけを混ぜて広げます</td></tr>
+      <tr><td>（詳細設定）</td><td><code>r.DDGI.ProbesPerFrame</code></td><td>4096</td><td>64〜8192。1 フレームに測る点の数の上限。減らすと軽くなり、照り返しが追いつくのは遅くなります。広い屋外で重いときは 512 ほどにします</td></tr>
+      <tr><td><span class="ui">点を球で描く</span></td><td><code>r.DDGI.Debug.Probes</code></td><td>オフ</td><td>点の置き場所を球で描きます。保存されません</td></tr>
+      <tr><td><span class="ui">画面の表示</span></td><td><code>r.DDGI.Debug.View</code></td><td>通常</td><td>照り返しだけ（1）・読んでいる段（2。近い段から赤・緑・青）。保存されません</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>変わるのは空の環境光の拡散です。段の中では空の光の代わりに点の値で照らし、段の端では空の光と混ぜます。空の映り込みは、拡散が空の光より暗くなった割合で暗くします（部屋の中で空ばかりが映り込まないように）。ライトの直接の光と影は変わりません。半透明の物と、水面の映り込みと屈折に映る面も、点の値で照らします。点から撃ったレイが空へ抜けたときは、遅延ライティングの空の光と同じ、雲の無い空の明るさで数えます。</p>
+  <p>重さ（RTX 4060 Laptop・1920 × 1080）：屋外の Battlefield で 0.47 ms（点を測る 0.26・画面の画素で読む 0.21）、部屋の GIBasic で 0.49 ms（0.16・0.32）、広いアラハの海の上で 0.98 ms（0.76・0.22）。ほかに、読んだ照り返しを遅延ライティングで画面の大きさへ広げる分が 0.1 ms ほどかかります。広い屋外で重いときは <code>r.DDGI.ProbesPerFrame</code> を 512 ほどに下げます。アラハでは 0.43 ms になり、見た目はほとんど変わりません（照り返しが追いつくのは遅くなります）。</p>
+  <div class="callout warn" data-title="苦手なこと"><ul>
+    <li><strong>薄い壁</strong>：点の間隔より薄い壁は、向こう側の光が少し漏れることがあります（外から遠くの部屋を見たとき、粗い段で読む角など）。壁を点の間隔の半分より厚くするか、間隔を狭めます。</li>
+    <li><strong>遅れ</strong>：点は 1 フレームに一部ずつ測るので、太陽や物が急に動くと、照り返しが 1〜2 秒かけて追いつきます。カメラが速く動いたときは、新しく入った端の点を測るまで、その辺りは空の光で照らします。</li>
+    <li><strong>小さな物</strong>：点の間隔より小さい物の照り返し（小さな箱のそばの色付きなど）は出ません。</li>
+    <li><strong>映り込み</strong>：映り込む絵は空のままで、暗さだけを合わせます。部屋の壁が映り込むわけではありません。</li>
+  </ul></div>
+  <p>スクリプトからは CVar で変えます。下の例は、洞窟や建物の入り口に置いたトリガーにプレイヤーが入っている間、照り返しの強さをなめらかに変えます（再生を止めると、シーンの値に戻ります）。</p>
+  <script type="text/x-code" data-lang="as" data-file="GIIntensityZone.as">
+    using namespace CoreEngine;
+
+    // トリガーにプレイヤーが入っている間、照り返しの強さを中の値へなめらかに寄せる
+    [DisplayName("照り返しの強さを変える場所")]
+    class GIIntensityZone : ScriptComponent
+    {
+        [Range(0.0f, 4.0f)]
+        [DisplayName("中の強さ")]
+        float insideIntensity = 1.5f;
+
+        [Range(0.1f, 10.0f)]
+        [DisplayName("かける秒数")]
+        [Tooltip("強さを 1 変えるのにかける秒数")]
+        float seconds = 1.0f;
+
+        private bool inside_ = false;
+        private float outsideIntensity_ = 1.0f;
+
+        void Start()
+        {
+            outsideIntensity_ = CVar::GetFloat("r.DDGI.Intensity", 1.0f);
+        }
+
+        void OnTriggerEnter(Collision@ other)
+        {
+            if (other.gameObject.CompareTag("Player")) {
+                inside_ = true;
+            }
+        }
+
+        void OnTriggerExit(Collision@ other)
+        {
+            if (other.gameObject.CompareTag("Player")) {
+                inside_ = false;
+            }
+        }
+
+        void Update()
+        {
+            const float target = inside_ ? insideIntensity : outsideIntensity_;
+            const float current = CVar::GetFloat("r.DDGI.Intensity", 1.0f);
+            const float maxStep = Time::DeltaTime() / seconds;
+            float step = target - current;
+            if (step > maxStep) {
+                step = maxStep;
+            } else if (step < -maxStep) {
+                step = -maxStep;
+            }
+            CVar::SetFloat("r.DDGI.Intensity", current + step);
+        }
+    }
+  </script>
+
   <h3 id="g3d-shadow-debug">影や映り込みがおかしいとき</h3>
   <p>エディタ（Debug・Development 版）の <span class="ui">Window ▸ Rendering ▸ Ray Tracing</span> の窓で、影と水面のレイがどう撃たれ、何に当たったかを調べられます。窓の上の帯には、DXR の Tier、TLAS に載った物の数と作り直しの様子、レイトレーシングにかかる GPU 時間の合計、チェックの誤りと警告の数が、どのタブでも出ます。誤りと警告の数を押すと <span class="ui">チェック</span> のタブへ移ります。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>タブ</th><th>見られるもの</th></tr></thead>
     <tbody>
-      <tr><td><span class="ui">概要</span></td><td>効果（影・環境光の遮り（RTAO）・水のコースティクス・屈折・反射・海底の高さ・海の範囲・霧の物の影）ごとの状態・解像度・レイの数・GPU 時間。行を開くと、段ごとの時間と、その効果の設定（CVar）が出ます。<span class="ui">ON</span> を外すと、その効果だけ撃ちません</td></tr>
-      <tr><td><span class="ui">中間結果</span></td><td>効果の途中の画像（影の生の値・履歴・マスク、RTAO の生の値・履歴・AO、水面の映り込みの色など）。色の付け方・成分・範囲を選び、この窓・ゲーム画面いっぱい・ゲーム画面の左半分のどこに出すかを選べます。画像の上にマウスを置くと、その画素の生の値が出ます。NaN は紫、+Inf は白、−Inf は水色で出ます</td></tr>
+      <tr><td><span class="ui">概要</span></td><td>効果（影・環境光の遮り（RTAO）・動く光の照り返し（DDGI）・水のコースティクス・屈折・反射・海底の高さ・海の範囲・霧の物の影）ごとの状態・解像度・レイの数・GPU 時間。行を開くと、段ごとの時間と、その効果の設定（CVar）が出ます。<span class="ui">ON</span> を外すと、その効果だけ撃ちません</td></tr>
+      <tr><td><span class="ui">中間結果</span></td><td>効果の途中の画像（影の生の値・履歴・マスク、RTAO の生の値・履歴・AO、DDGI の点の照り返し・点から見た距離・点の状態・画面の照り返し、水面の映り込みの色など）。色の付け方・成分・範囲を選び、この窓・ゲーム画面いっぱい・ゲーム画面の左半分のどこに出すかを選べます。画像の上にマウスを置くと、その画素の生の値が出ます。NaN は紫、+Inf は白、−Inf は水色で出ます</td></tr>
       <tr><td><span class="ui">見え方</span></td><td>カメラから撃ったレイが何に当たったか（物・サブメッシュ・三角形・距離・法線・ベースカラー・印・表か裏か・動くか・ラスタの深度との差・調べた三角形の候補の数・アルファを調べた数）。当てる印と、アルファで抜ける所を通すかを選べます。マウスの下の画素で当たった物の名前とモデルが出ます</td></tr>
       <tr><td><span class="ui">レイの追跡</span></td><td>選んだ 1 画素で、各効果（影・RTAO・水のコースティクス・屈折・反射）が実際に撃ったレイと、この窓が撃つカメラのレイの表。効果・撃ち方（いちばん近い所を探すか、遮られるかだけを見るか）・当たったか・距離・物・サブメッシュ・三角形・表か裏か・印・アルファを調べた数が出ます。<span class="ui">効果</span> で 1 つの効果に絞れます。<span class="ui">ゲーム画面で選ぶ</span> を押してゲーム画面をクリックするか、<span class="ui">マウスの下を追う</span> を入れて画素を決めます。レイはゲーム画面に線で描きます（白 = カメラ、ほかは表の左の印と同じ効果ごとの色。当たったレイは当たった所で止まり、十字が付きます）。効果のシェーダに書いた <code>RT_DEBUG_PRINT</code> の値もここに出ます</td></tr>
       <tr><td><span class="ui">加速構造</span></td><td>BLAS と TLAS の数と大きさ、TLAS の行の一覧（物・モデル・出どころ・印・形・三角形の数・BLAS の大きさ）。名前・出どころ・形・印で絞り込めます。選んだ行の物の箱をゲーム画面に描きます</td></tr>
@@ -12967,7 +13055,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <ul>
     <li>部品は名前（<code>label</code>）か座標（<code>x</code>・<code>y</code>）で指します。名前は見えている文字（<code>##</code> より前）で探し、無ければ ImGui に渡した名前そのまま（<code>##Play</code> など）で探します。同じ名前が見える所に 2 つ以上あるときは断って候補を返すので、<code>window</code>（窓の名前）で絞ります。</li>
     <li>座標は ImGui の座標です。エディタの窓を別のモニターへ出しているときも含めた、モニターの座標です。<code>ui.items</code> の <code>center</code> をそのまま <code>x</code>・<code>y</code> に渡せます。</li>
-    <li>ヒエラルキーの行はオブジェクトの名前で、ドッキングしたタブは窓の名前（<code>Console</code> など）で押せます。後ろに隠れたタブの中身は描いていないので、先にタブを押して前に出します。</li>
+    <li>ヒエラルキーの行はオブジェクトの名前で、インスペクタのまとまりの見出しは見出しの名前（<code>空と大気散乱</code> など）で、ドッキングしたタブは窓の名前（<code>Console</code> など）で押せます。後ろに隠れたタブの中身は描いていないので、先にタブを押して前に出します。</li>
     <li>名前の無い部品（プロジェクトビューの格子の札・窓の仕切りなど）は、<code>ui.items</code> の <code>all</code> で位置を見て、<code>x</code>・<code>y</code> で押します。</li>
     <li>ツールバーの再生ボタンは <span class="ui">一時停止</span> の印が入っていると、一時停止したまま始まります（手で押したときと同じ）。</li>
     <li>部品を集めるのは頼まれたフレームだけなので、ふだんの重さは変わりません。押す・打つは 1 フレームに 1 つずつ差し込み、終わるまで待ちます（1 回押すのに 4 フレームほど）。</li>
@@ -13548,6 +13636,20 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-145-0">v0.145.0 <span class="dim">（2026-12-13）</span></h3>
+  <p>日の当たった壁や床が跳ね返す光でまわりを照らす「照り返し（GI）」を足した版です（<a href="#g3d-gi">壁や床の照り返し（GI）</a>）。既定は切ってあり、入れないシーンの見た目は、水面に映る地形の色のほかは変わりません。シーンとプロジェクトの保存の形は前の版と同じです（環境のオブジェクトに、空・雲・霧と同じくコンポーネントが 1 つ増えます）。</p>
+  <ul>
+    <li><strong>照り返し</strong>：コンポーネント「照り返し（GI）」（DynamicDiffuseGI）を足しました。カメラのまわりに点を 3 段に並べ（1 段 24 × 12 × 24 点）、点から撃ったレイで面の明るさと距離を覚え、画素は近くの点の値を混ぜて空の環境光の拡散の代わりに使います。点から撃ったレイが空へ抜けたときは、遅延ライティングの空の光と同じ、雲の無い空の明るさで数えます（シェーダの関数 <code>EvaluateSkyRadianceSH9</code>）。DXR 1.1 に対応した GPU だけで動きます。</li>
+    <li><strong>点の置き場所</strong>：物に埋まった点と面に近すぎる点を外へずらし、埋まった点とまわりに面の無い点は使いません。</li>
+    <li><strong>追いつき</strong>：点は 1 フレームに 4,096 点まで測ります。明るさが大きく変わった点は速く混ぜ、太陽を動かしても 1〜2 秒で追いつきます。カメラが点の間隔より動くと、格子をずらして新しく入った端の点だけを測り直します。</li>
+    <li><strong>部屋の継ぎ目</strong>：点から見た距離だけでは壁の向こうか言い切れない点は、読む位置からレイを撃って見える割合を確かめ、部屋の角や壁と床の継ぎ目に外の光が漏れないようにしました。確かめのレイは壁・床・建物・地形のような形の決まった不透明な物だけに当て、揺れる植物と大量配置の個体は通り抜けます（葉の多い場所で重くならないように）。</li>
+    <li><strong>ほかの描き方</strong>：半透明の物と、水面の映り込みと屈折のレイが当たった面も、点の値で照らします。空の映り込みは、拡散が空の光より暗くなった割合で暗くします。</li>
+    <li><strong>地形の色</strong>：レイトレーシングのレイが当たった地形の色を、1 色から地表の材質の色（焼いた地表の図）にしました。水面に映る地形の色が変わります。</li>
+    <li><strong>エディタ</strong>：インスペクタに「照り返し（GI）」のまとまりを足しました。レイトレーシングの窓の <span class="ui">概要</span> に DDGI の行が、<span class="ui">中間結果</span> に点の照り返し・点から見た距離・点の状態・画面の照り返しが出ます。概要の表の状態の欄は、いちばん長い効果の名前より右に並べるようにしました。命令の口の <code>ui.click</code> で、インスペクタのまとまりの見出し（<span class="ui">空と大気散乱</span> など）を見出しの名前で押せるようにしました。</li>
+    <li><strong>GPU の時間</strong>：1920 × 1080・RTX 4060 Laptop で、屋外の Battlefield 0.47 ms・部屋の GIBasic 0.49 ms・アラハの海の上 0.98 ms（<code>r.DDGI.ProbesPerFrame</code> を 512 にすると 0.43 ms）。画面の画素で読む分は縦横半分の解像度で読み、遅延ライティングで画素に写っている面と同じ面の値だけを混ぜて広げます（<code>r.DDGI.HalfResolution</code>）。</li>
+    <li><strong>見本</strong>：EngineTests に、赤と緑の壁の部屋に窓から日が差す試験のシーン GIBasic を足しました（半透明の箱・金属の球・水のたまりも置いてあります）。</li>
+  </ul>
 
   <h3 id="changelog-v0-144-0">v0.144.0 <span class="dim">（2026-12-11）</span></h3>
   <p>大量配置で遠くの木や岩を簡単な形で描くようにして、見下ろしたときの GPU の時間をおよそ半分にした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
@@ -20476,6 +20578,16 @@ void LateUpdate()   // 追いかける相手が動いた後に動かす
     ],
     notes: "<ul><li><span class=\"ui\">GameObject</span> ▸ <span class=\"ui\">環境</span> ▸ <span class=\"ui\">局所の霧（FogVolume）</span> で、Game ビューの中央の地面に、底が着く高さで 10m の箱の霧を作れます。</li><li>カメラから <code>r.Fog.Volumetric.Distance</code>（既定 150m）までは、ボリュメトリックフォグの格子で描きます。霧は高さフォグと同じく、平行光源・空の光・点光源・スポット・エリアライトに照らされ、物の影と雲の影も落ちます。半透明の物・水面・パーティクルの手前の霧にもなります。</li><li>格子より奥の部分は、全画面の合成と半透明の物が、視線が形を通る区間を 16 か所で調べて足します。格子の端をまたぐ霧にも段は出ません。格子より奥の部分は太陽・空の光・雲の影・発光で光り、ノイズ・物の影・点光源・スポット・エリアライトは効きません。</li><li>高さフォグかボリュメトリックフォグ（<code>r.Fog.Enabled</code>・<code>r.Fog.Volumetric.Enabled</code>）を切ったシーンでは、格子に局所の霧だけを入れ、高さフォグは高さフォグの式のまま掛けます。両方入っているシーンでは、高さフォグと局所の霧を一緒に格子で描きます。両方入っていて <code>r.Fog.ApplyToSky</code> を切ったシーンでは、空の手前の局所の霧は描かれません。</li><li>1 フレームに格子へ入れるのは 32 個まで、格子より奥まで届くものは 16 個までです。超えたときは、カメラから遠いものから落とします。</li><li>格子より奥まで届く局所の霧があるフレームは、全画面の合成が重くなります（1920×1080 で、画面の広い範囲にかかる霧 3 個でおよそ 0.1ms）。</li><li>エディタの Game の窓には、形の輪郭が水色の線で重なります（選んだものは濃く。無効にしたものも選ぶと出ます。CVar <code>d.FogVolume.Visualize</code> で消せます）。</li><li>ノイズの模様は雲のノイズの画像（繰り返す 3D の模様）を使い回します。雲を使っていないシーンでも、ノイズが要るときだけ作ります。</li></ul>",
     see: [["api-HeightFog", "高さフォグ"], ["api-CVar", "CVar"]]
+  },
+
+  {
+    id: "DynamicDiffuseGI", kind: "component", cat: "環境", display: "照り返し（GI）", type: "DynamicDiffuseGI",
+    accessor: "", title: "照り返し（DynamicDiffuseGI）", brief: "壁や床が跳ね返す光",
+    keywords: "照り返し GI グローバルイルミネーション 間接光 跳ね返り バウンス DDGI プローブ 点 色のにじみ 環境光 部屋 屋内 洞窟",
+    summary: "日の当たった壁や床が跳ね返す光で、まわりを照らします。インスペクタの <span class=\"ui\">照り返しを使う</span> で入れ、強さと点の間隔を合わせます（<a href=\"#g3d-gi\">壁や床の照り返し（GI）</a>）。",
+    intro: "<p>値は CVar <code>r.DDGI.*</code> としてシーンの <span class=\"path\">_environment.json</span> に保存されます（<kbd>Ctrl</kbd>+<kbd>S</kbd>）。スクリプトからは <code>CVar::SetFloat(\"r.DDGI.Intensity\", 1.5f)</code> のように CVar で変えます。</p>",
+    notes: "<ul><li>空・雲・霧と同じく、シーンを開くとエンジンが空のオブジェクト（空を置いていないシーンでは保存されない Environment）に付けます。有効のチェックは <code>r.DDGI.Enabled</code> と同じ値です。</li><li>DXR 1.1 に対応した GPU だけで動きます。対応していない GPU では、インスペクタにその旨が出て、空の光で照らしたままです。</li><li>インスペクタのまとまり：入り切りと覆う広さ・強さと点の並べ方・見るための表示・<span class=\"ui\">詳細設定</span>（<code>r.DDGI.*</code> の全部）。</li><li>レイトレーシングの窓（<span class=\"ui\">Window ▸ Rendering ▸ Ray Tracing</span>）の <span class=\"ui\">概要</span> に <span class=\"ui\">動く光の照り返し（DDGI）</span> の行（1 フレームに測った点の数・GPU 時間）が、<span class=\"ui\">中間結果</span> に点の照り返し・点から見た距離・点の状態・画面の照り返しが出ます（<a href=\"#g3d-shadow-debug\">影や映り込みがおかしいとき</a>）。</li></ul>",
+    see: [["api-SkyBox", "空と大気散乱"], ["api-HeightFog", "高さフォグ"], ["api-CVar", "CVar"]]
   },
 
   {

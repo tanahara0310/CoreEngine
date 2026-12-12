@@ -32,19 +32,15 @@ float3 SkyDiffuseIrradiance(float3 normal)
     return EvaluateSkyIrradianceSH9(skyIrradianceSH, normal) * gSkyAmbientScale;
 }
 
-/// @brief 空へ抜けたレイの明るさ（サーフェス光単位。太陽の円盤は入らない）
+/// @brief 空へ抜けたレイの明るさ（サーフェス光単位。遅延ライティングの空の光と同じ、雲と太陽の円盤の無い空）
 float3 SkyRadiance(float3 direction)
 {
     if (gSkyAmbientEnabled == 0)
     {
         return float3(0.0f, 0.0f, 0.0f);
     }
-    if (gSkySpecularEnabled != 0)
-    {
-        TextureCube<float4> skyMap = ResourceDescriptorHeap[gSkySpecularMapIndex];
-        return skyMap.SampleLevel(gLinearWrap, direction, gSkyMip).rgb * gSkyAmbientScale;
-    }
-    return SkyDiffuseIrradiance(direction);
+    StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
+    return EvaluateSkyRadianceSH9(skyIrradianceSH, direction) * gSkyAmbientScale;
 }
 
 /// @brief 当たった面にメインライトが届くか（1 = 届く / 0 = 遮られる）

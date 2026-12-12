@@ -26,6 +26,7 @@ namespace CoreEngine
     class GpuTimestampProfiler;
     struct RenderContext;
     struct RTHitShadingInput;
+    template <class T> class CVar;
 
     /// @brief 動く光の照り返し（DDGI）の調整値（実体は CVar "r.DDGI.*"）
     struct DDGISettings {
@@ -45,6 +46,7 @@ namespace CoreEngine
         float viewBias = 0.2f;               ///< 読む位置を視点へずらす量（点の間隔に対する割合）
         float intensity = 1.0f;              ///< 照り返しの強さ
         bool visibilityRays = true;          ///< 壁の向こうか言い切れない点だけ、読む位置から点へレイを撃って見えるかを決める
+        bool halfResolution = true;          ///< 画面の画素ごとに読む照り返しを、縦横半分の解像度で読む
         float backfaceRatio = 0.25f;         ///< 裏に当たったレイがこの割合を超えた点は物に埋まっているとみなす
         bool relocation = true;              ///< 埋まった点と面に近すぎる点を外へずらす
         bool classification = true;          ///< 埋まった点と、まわりに面が無い点を使わない
@@ -54,6 +56,13 @@ namespace CoreEngine
         int debugProbeCascade = 0;           ///< 点の球を描く段
         bool debugProbeChange = false;       ///< 大きく変わって速く混ぜている点の球を黄色で描く
         int debugView = 0;                   ///< 遅延ライティングの表示（0 = 通常 / 1 = 環境光の拡散の明るさだけ / 2 = 読んでいる段）
+    };
+
+    /// @brief 点の画像の種類（デバッグ窓が中間結果として読む）
+    enum class DDGIProbeImage : uint32_t {
+        Irradiance, ///< 照り返し（八面体に畳んだ 8 × 8）
+        Distance,   ///< 点から見た距離（八面体に畳んだ 16 × 16）
+        ProbeData,  ///< 点の状態（ずらした量と測った回数）
     };
 
     /// @brief 照らす側が点の画像を直接読むための資源（入れ物の段の数が 0 なら読まない）
@@ -102,6 +111,9 @@ namespace CoreEngine
         /// @brief CVar r.DDGI.Enabled の値
         static bool IsEnabledByCVar();
 
+        /// @brief 有効の CVar r.DDGI.Enabled（環境のコンポーネントのチェックと結ぶ）
+        static CVar<bool>& EnabledCVar();
+
         /// @brief このフレームの点を測って混ぜる（同じフレームに 2 回呼んでも 1 回だけ撃つ）
         /// @param frameNumber  フレームの通し番号
         /// @param viewPosition 入れ物の中心にするカメラの位置（nullptr なら入れ物を動かさない）
@@ -123,11 +135,14 @@ namespace CoreEngine
 
         /// @brief 画面の画素ごとに点の照り返しを読み、画面の画像へ書く（IsReadyForLighting のフレームだけ書く）
         /// @details 画像は rgb = 照り返し（強さを掛ける前）/ a = 使った割合（0 = 入れ物の外か背景）。
+        ///          画像の大きさは画面と同じか、r.DDGI.HalfResolution のときは縦横半分。
         ///          r.DDGI.Debug.View が 2 のときは rgb に段ごとの割合を書く。書いた画像はピクセルシェーダが読める状態で終わる。
         /// @param sceneDepthSRV      画面の深度
         /// @param normalRoughnessSRV G バッファの法線
         /// @param invViewProjection  View * Projection の逆行列
         /// @param viewPosition       カメラの位置
+        /// @param width              画面の幅
+        /// @param height             画面の高さ
         /// @param hitTables          材質の表（レイがアルファで抜ける所を通り抜ける）
         /// @return 書いたら true
         bool SampleScreen(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber,
@@ -142,6 +157,10 @@ namespace CoreEngine
         /// @brief 画面の画像を使えない所（前方描画・レイが当たった面）が点の画像を直接読むための資源
         /// @details IsReadyForLighting のフレームだけ入れ物の段の数が 1 以上になる。点の画像はどのシェーダからも読める状態にある
         DDGILightingResources GetLightingResources(uint64_t frameNumber) const;
+
+        /// @brief 点の画像の本体と SRV（HasProbes のときだけ中身がある）
+        GpuResource& GetProbeImage(DDGIProbeImage image) { return textures_.Resource(ToSlot(image)); }
+        D3D12_GPU_DESCRIPTOR_HANDLE GetProbeImageSRV(DDGIProbeImage image) const { return textures_.GetSRVHandle(ToSlot(image)); }
 
         /// @brief 直近の更新の診断情報
         const RayTracingDispatchInfo& GetDispatchInfo() const { return dispatchInfo_; }
@@ -161,6 +180,16 @@ namespace CoreEngine
             Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState;
             BindingTable bindings;
         };
+
+        /// @brief 点の画像の種類からスロットを引く
+        static constexpr Slot ToSlot(DDGIProbeImage image)
+        {
+            switch (image) {
+            case DDGIProbeImage::Distance: return kSlotDistance;
+            case DDGIProbeImage::ProbeData: return kSlotProbeData;
+            default: return kSlotIrradiance;
+            }
+        }
 
         /// @brief CVar（"r.DDGI.*"）の値を settings_ へ取り込む
         void SyncSettingsFromCVars();

@@ -647,6 +647,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\GameObject\Component\Camera\CameraComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\FogVolumeComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\HeightFogComponent.cpp" />
+    <ClCompile Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\VolumetricCloudComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Light\LightComponent.cpp" />
@@ -1576,6 +1577,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Camera\Widget\CameraIconOverlay.cpp" />
     <ClCompile Include="Engine\Src\Editor\Camera\Widget\CameraTimelineWidget.cpp" />
     <ClCompile Include="Engine\Src\Editor\Environment\FogEditor.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Environment\DDGIEditor.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Fog\FogManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Fog\Settings\FogCVars.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Fog\Volumetric\VolumetricFog.cpp" />
@@ -2138,6 +2140,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\CVarToggleComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\FogVolumeComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\HeightFogComponent.h" />
+    <ClInclude Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\VolumetricCloudComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Light\LightComponent.h" />
@@ -2512,6 +2515,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Camera\Widget\CameraIconOverlay.h" />
     <ClInclude Include="Engine\Src\Editor\Camera\Widget\CameraTimelineWidget.h" />
     <ClInclude Include="Engine\Src\Editor\Environment\FogEditor.h" />
+    <ClInclude Include="Engine\Src\Editor\Environment\DDGIEditor.h" />
     <ClInclude Include="Engine\Src\Graphics\Fog\FogManager.h" />
     <ClInclude Include="Engine\Src\Graphics\Fog\FogVolumetricResources.h" />
     <ClInclude Include="Engine\Src\Graphics\Fog\Settings\FogCVars.h" />

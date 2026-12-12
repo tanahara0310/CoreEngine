@@ -17,7 +17,6 @@ cbuffer DDGIUpdateConstants : register(b0)
     float gHysteresis;         // 前の値を残す割合
     float gMaxRayDistance;     // レイの長さ [m]
     float gBackfaceRatio;      // 裏に当たったレイがこの割合を超えた点は物に埋まっているとみなす
-    float gSkyMip;             // 空へ抜けたレイが読む空のキューブマップのミップ
     float gMinSurfaceRatio;    // 点を面から離す距離（点の間隔に対する割合）
     uint gRelocation;          // 1 = 点をずらす / 0 = 格子の位置に置く
     uint gClassification;      // 1 = 使わない点を決める / 0 = 全部の点を使う
@@ -25,6 +24,7 @@ cbuffer DDGIUpdateConstants : register(b0)
     float gChangeHysteresis;   // 大きく変わった点と、最近の平均で前の値を残す割合
     uint gRandomSeed;          // 半精度へ書く値を確率で丸める乱数の種（回ごとに変わる）
     uint gPad1_;
+    uint gPad2_;
 };
 
 /// @brief このフレームに測る slot 番目の点の段と置き場

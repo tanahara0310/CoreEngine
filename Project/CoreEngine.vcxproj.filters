@@ -1318,6 +1318,9 @@
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\HeightFogComponent.cpp">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.cpp">
+      <Filter>Engine\Src\GameObject\Component\Environment</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.cpp">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClCompile>
@@ -2486,6 +2489,9 @@
       <Filter>Engine\Src\Editor\Camera\Widget</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Environment\FogEditor.cpp">
+      <Filter>Engine\Src\Editor\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Environment\DDGIEditor.cpp">
       <Filter>Engine\Src\Editor\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Fog\FogManager.cpp">
@@ -4170,6 +4176,9 @@
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\HeightFogComponent.h">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.h">
+      <Filter>Engine\Src\GameObject\Component\Environment</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.h">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClInclude>
@@ -5290,6 +5299,9 @@
       <Filter>Engine\Src\Editor\Camera\Widget</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Environment\FogEditor.h">
+      <Filter>Engine\Src\Editor\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Environment\DDGIEditor.h">
       <Filter>Engine\Src\Editor\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Fog\FogManager.h">

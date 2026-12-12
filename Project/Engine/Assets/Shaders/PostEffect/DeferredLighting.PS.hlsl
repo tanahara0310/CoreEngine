@@ -135,7 +135,7 @@ TextureCube<float4> gSkySpecularMap : register(t19);
 // ============================================================
 // 動く光の照り返し（DDGI）
 // ============================================================
-// DDGIScreenIrradiance.CS.hlsl が画素ごとに書いた照り返し（rgb = 強さを掛ける前 / a = 使った割合）。
+// DDGIScreenIrradiance.CS.hlsl が画面と同じか縦横半分の解像度で書いた照り返し（rgb = 強さを掛ける前 / a = 使った割合）。
 // 入れ物の中では空の光の拡散をこの値に置き換える。enabled が 0 のフレームは読まない
 Texture2D<float4> gDDGIScreen : register(t27);
 
@@ -214,42 +214,43 @@ float2 SampleSwashWetness(float3 worldPos)
     return saturate(wet.xy) * (1.0f - smoothstep(kSwashWetSurfaceMargin, 2.0f * kSwashWetSurfaceMargin, aboveSand));
 }
 
-/// @brief コースティクスの引き伸ばしで、面からの距離の比に掛ける鋭さ（比 1/鋭さ で重みが 1/e）
-static const float kCausticsUpsamplePlaneSharpness = 100.0f;
+/// @brief 画面より粗い結果の引き伸ばしで、面からの距離の比に掛ける鋭さ（比 1/鋭さ で重みが 1/e）
+static const float kTraceUpsamplePlaneSharpness = 100.0f;
 
-/// @brief コースティクスの引き伸ばしで、合わない画素に残す重みの下限（合う画素が無いときは双線形の重みだけで混ぜる）
-static const float kCausticsUpsampleMinGeometryWeight = 1.0e-3f;
+/// @brief 画面より粗い結果の引き伸ばしで、合わない画素に残す重みの下限（合う画素が無いときは双線形の重みだけで混ぜる）
+static const float kTraceUpsampleMinGeometryWeight = 1.0e-3f;
 
-/// @brief 画素の水のコースティクス（rgb = 水面を通って届く日光・a = 水に覆われている割合）
+/// @brief 画面と同じか半分の解像度で書いた結果を、画面の画素で読む
+/// @param image      結果の画像（画面の画素数か、縦横半分）
 /// @param pixelCoord 画面の画素
 /// @param worldPos   画素に写っている点
 /// @param normal     画素に写っている面の法線
 /// @details 画面より粗い結果は、画素に写っている面と同じ面（面からの距離と法線が近い）の画素だけを双線形の重みで混ぜる
-float4 SampleWaterCaustics(uint2 pixelCoord, float3 worldPos, float3 normal)
+float4 SampleTraceResolutionImage(Texture2D<float4> image, uint2 pixelCoord, float3 worldPos, float3 normal)
 {
     uint traceWidth = 1;
     uint traceHeight = 1;
-    gWaterCaustics.GetDimensions(traceWidth, traceHeight);
+    image.GetDimensions(traceWidth, traceHeight);
     uint fullWidth = 1;
     uint fullHeight = 1;
     gSceneDepth.GetDimensions(fullWidth, fullHeight);
     const uint traceScale = GetWaterRTTraceScale(fullWidth, traceWidth);
     if (traceScale == 1)
     {
-        return gWaterCaustics.Load(int3(pixelCoord, 0));
+        return image.Load(int3(pixelCoord, 0));
     }
 
     const uint2 fullSize = uint2(fullWidth, fullHeight);
     const WaterRTUpsampleTaps taps = BuildWaterRTUpsampleTaps(pixelCoord, traceScale, uint2(traceWidth, traceHeight));
     const float viewDistance = max(length(worldPos - gCamera.worldPosition), 1.0e-3f);
-    float4 causticsSum = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    float4 valueSum = float4(0.0f, 0.0f, 0.0f, 0.0f);
     float weightSum = 0.0f;
     [unroll]
     for (int i = 0; i < 4; ++i)
     {
         const uint2 sourcePixel = WaterRTTraceToFullPixel(uint2(taps.coord[i]), traceScale, fullSize);
         const float sourceNdcDepth = gSceneDepth.Load(int3(sourcePixel, 0));
-        float geometryWeight = kCausticsUpsampleMinGeometryWeight;
+        float geometryWeight = kTraceUpsampleMinGeometryWeight;
         if (!IsBackgroundDepth(sourceNdcDepth))
         {
             const float2 sourceUV = (float2(sourcePixel) + 0.5f) / float2(fullSize);
@@ -259,13 +260,19 @@ float4 SampleWaterCaustics(uint2 pixelCoord, float3 worldPos, float3 normal)
             const float planeDistance = abs(dot(sourceWorldPos - worldPos, normal)) / viewDistance;
             const float normalWeight = pow(saturate(dot(normal, sourceNormal)), 8.0f);
             geometryWeight = max(
-                exp(-planeDistance * kCausticsUpsamplePlaneSharpness) * normalWeight, kCausticsUpsampleMinGeometryWeight);
+                exp(-planeDistance * kTraceUpsamplePlaneSharpness) * normalWeight, kTraceUpsampleMinGeometryWeight);
         }
         const float weight = taps.weight[i] * geometryWeight;
-        causticsSum += gWaterCaustics.Load(int3(taps.coord[i], 0)) * weight;
+        valueSum += image.Load(int3(taps.coord[i], 0)) * weight;
         weightSum += weight;
     }
-    return (weightSum > 0.0f) ? causticsSum / weightSum : gWaterCaustics.Load(int3(taps.coord[0], 0));
+    return (weightSum > 0.0f) ? valueSum / weightSum : image.Load(int3(taps.coord[0], 0));
+}
+
+/// @brief 画素の水のコースティクス（rgb = 水面を通って届く日光・a = 水に覆われている割合）
+float4 SampleWaterCaustics(uint2 pixelCoord, float3 worldPos, float3 normal)
+{
+    return SampleTraceResolutionImage(gWaterCaustics, pixelCoord, worldPos, normal);
 }
 
 // ============================================================
@@ -620,7 +627,7 @@ PixelShaderOutput main(PixelShaderInput input)
             float specularScale = gSkyAmbient.scale;
             if (gDDGILighting.enabled != 0)
             {
-                const float4 ddgi = gDDGIScreen.Load(loadCoord);
+                const float4 ddgi = SampleTraceResolutionImage(gDDGIScreen, uint2(loadCoord.xy), worldPos, N);
                 if (gDDGILighting.debugView == 2)
                 {
                     ddgiCascadeWeights = ddgi.rgb;

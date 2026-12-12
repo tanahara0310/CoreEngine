@@ -423,11 +423,11 @@ float2 EnvBRDFApprox(float roughness, float NdotV)
     return float2(-1.04f, 1.04f) * a004 + r.zw;
 }
 
-/// @brief SH9 係数から法線方向の空の放射照度/π を評価する
-/// @param coefficients 放射照度畳み込み済みの SH9 係数（rgb）
-float3 EvaluateSkyIrradianceSH9(StructuredBuffer<float4> coefficients, float3 n)
+/// @brief 2 次の実数球面調和（9 係数）の基底を求める
+/// @param n     向き（長さ 1）
+/// @param basis 基底の値
+void EvaluateSH9Basis(float3 n, out float basis[9])
 {
-    float basis[9];
     basis[0] = 0.282095f;
     basis[1] = 0.488603f * n.y;
     basis[2] = 0.488603f * n.z;
@@ -437,6 +437,14 @@ float3 EvaluateSkyIrradianceSH9(StructuredBuffer<float4> coefficients, float3 n)
     basis[6] = 0.315392f * (3.0f * n.z * n.z - 1.0f);
     basis[7] = 1.092548f * n.x * n.z;
     basis[8] = 0.546274f * (n.x * n.x - n.y * n.y);
+}
+
+/// @brief SH9 係数から法線方向の空の放射照度/π を評価する
+/// @param coefficients 放射照度畳み込み済みの SH9 係数（rgb）
+float3 EvaluateSkyIrradianceSH9(StructuredBuffer<float4> coefficients, float3 n)
+{
+    float basis[9];
+    EvaluateSH9Basis(n, basis);
 
     float3 irradiance = float3(0.0f, 0.0f, 0.0f);
     [unroll]
@@ -446,6 +454,26 @@ float3 EvaluateSkyIrradianceSH9(StructuredBuffer<float4> coefficients, float3 n)
     }
     // SH の帯域打ち切りによる負のリンギングを防ぐ
     return max(irradiance, 0.0f);
+}
+
+/// @brief 放射照度畳み込み済みの SH9 係数から、その向きから届く空の放射輝度を評価する
+/// @param coefficients 放射照度畳み込み済みの SH9 係数（rgb）
+/// @param direction    空を見る向き（長さ 1）
+/// @details 畳み込みの帯係数（π・2π/3・π/4）を割り戻す。明るさの単位は EvaluateSkyIrradianceSH9 と同じで、
+///          どの向きも同じ明るさの空なら両方が同じ値を返す。雲は含まない
+float3 EvaluateSkyRadianceSH9(StructuredBuffer<float4> coefficients, float3 direction)
+{
+    static const float kBandScale[9] = { 1.0f, 1.5f, 1.5f, 1.5f, 4.0f, 4.0f, 4.0f, 4.0f, 4.0f };
+    float basis[9];
+    EvaluateSH9Basis(direction, basis);
+
+    float3 radiance = float3(0.0f, 0.0f, 0.0f);
+    [unroll]
+    for (int i = 0; i < 9; ++i)
+    {
+        radiance += coefficients[i].rgb * (basis[i] * kBandScale[i]);
+    }
+    return max(radiance, 0.0f);
 }
 
 /// @brief 空のスペキュラキューブマップのミップ数（mip = roughness × (ミップ数 - 1)）
