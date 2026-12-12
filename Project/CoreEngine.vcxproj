@@ -557,6 +557,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\GBuffer\GBufferManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Line\GridRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Light\LightBufferManager.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Light\LightChangeTracker.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Light\LightManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Line\LineManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\Animation\AnimationLoader.cpp" />
@@ -1941,6 +1942,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Line\GridRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\Light.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightBufferManager.h" />
+    <ClInclude Include="Engine\Src\Graphics\Light\LightChangeTracker.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightData.h" />
     <ClInclude Include="Engine\Src\Graphics\Line\Line.h" />
     <ClInclude Include="Engine\Src\Graphics\Line\LineManager.h" />

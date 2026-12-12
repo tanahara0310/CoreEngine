@@ -89,6 +89,37 @@ namespace CoreEngine
             "0 なら決まった順番で測り、測るまでの所は空の光で照らす",
             CVarRange{ 0.0f, 4.0f } };
 
+        CVar<int> cvCatchUpFrames{
+            "r.DDGI.CatchUp.Frames", 180,
+            "ライトの向き・位置・色×強さが r.DDGI.CatchUp.* の量より変わったら、このフレームの間だけ点を多く測り、"
+            "照り返しを早く追いつかせる。変わり続ける間は延び続ける（0 = 追いつかない）",
+            CVarRange{ 0.0f, 600.0f } };
+
+        CVar<Vector3> cvCatchUpUpdateFrames{
+            "r.DDGI.CatchUp.UpdateFrames", Vector3{ 1.0f, 2.0f, 2.0f },
+            "追いつく間に、段ごとに全部の点を測り直すのにかけるフレームの数（x = 段 0・y = 段 1・z = 段 2。1〜64）。"
+            "r.DDGI.Volume.UpdateFrames と比べて小さい方を使う" };
+
+        CVar<int> cvCatchUpProbesPerFrame{
+            "r.DDGI.CatchUp.ProbesPerFrame", 8192,
+            "追いつく間に、1 フレームに測る点の数の上限（全段の合計）。r.DDGI.ProbesPerFrame と比べて大きい方を使う",
+            CVarRange{ 64.0f, 8192.0f } };
+
+        CVar<float> cvCatchUpAngleDegrees{
+            "r.DDGI.CatchUp.AngleDegrees", 1.0f,
+            "平行光源・スポット・エリアの向きが、この角度 [度] より変わったら追いつく",
+            CVarRange{ 0.05f, 45.0f } };
+
+        CVar<float> cvCatchUpDistance{
+            "r.DDGI.CatchUp.Distance", 0.25f,
+            "点光源・スポット・エリアの位置か届く距離が、この長さ [m] より変わったら追いつく",
+            CVarRange{ 0.01f, 10.0f } };
+
+        CVar<float> cvCatchUpRadianceRatio{
+            "r.DDGI.CatchUp.RadianceRatio", 0.05f,
+            "ライトの色×強さが、この割合より変わったら追いつく。入り切りとライトの数が変わったときも追いつく",
+            CVarRange{ 0.005f, 1.0f } };
+
         CVar<float> cvMaxRayDistance{
             "r.DDGI.MaxRayDistance", 200.0f,
             "点から撃つレイの長さ [m]。これより遠い物は当たらず、空として数える",
@@ -596,6 +627,12 @@ namespace CoreEngine
         settings_.changeThreshold = cvChangeThreshold.Get();
         settings_.changeHysteresis = cvChangeHysteresis.Get();
         settings_.resetPasses = cvResetPasses.Get();
+        settings_.catchUpFrames = cvCatchUpFrames.Get();
+        settings_.catchUpUpdateFrames = cvCatchUpUpdateFrames.Get();
+        settings_.catchUpProbesPerFrame = cvCatchUpProbesPerFrame.Get();
+        settings_.catchUpAngleDegrees = cvCatchUpAngleDegrees.Get();
+        settings_.catchUpDistance = cvCatchUpDistance.Get();
+        settings_.catchUpRadianceRatio = cvCatchUpRadianceRatio.Get();
         settings_.maxRayDistance = cvMaxRayDistance.Get();
         settings_.normalBias = cvNormalBias.Get();
         settings_.viewBias = cvViewBias.Get();
@@ -690,7 +727,7 @@ namespace CoreEngine
     {
         const UINT probeColumns = volume_.probeCountX * volume_.probeCountY;
         const UINT probeRows = volume_.probeCountZ * volume_.cascadeCount;
-        const UINT updateRows = static_cast<UINT>((std::max)(settings_.probesPerFrame, 1));
+        const UINT updateRows = static_cast<UINT>((std::max)(MaxProbesPerFrame(), 1));
 
         ID3D12Resource* const previousIrradiance = textures_.GetResource(kSlotIrradiance);
         ID3D12Resource* const previousDistance = textures_.GetResource(kSlotDistance);
@@ -764,8 +801,38 @@ namespace CoreEngine
         }
     }
 
+    int RTDynamicDiffuseGI::MaxProbesPerFrame() const
+    {
+        return (settings_.catchUpFrames > 0)
+            ? (std::max)(settings_.probesPerFrame, settings_.catchUpProbesPerFrame)
+            : settings_.probesPerFrame;
+    }
+
+    bool RTDynamicDiffuseGI::AdvanceCatchUp(const LightManager* lights, bool fullReset)
+    {
+        if (!lights || settings_.catchUpFrames <= 0) {
+            lightTracker_.Reset();
+            catchUpFramesLeft_ = 0;
+            return false;
+        }
+        const LightChangeTracker::Thresholds thresholds{
+            settings_.catchUpAngleDegrees, settings_.catchUpDistance, settings_.catchUpRadianceRatio };
+        if (lightTracker_.Update(*lights, thresholds)) {
+            catchUpFramesLeft_ = static_cast<uint32_t>(settings_.catchUpFrames);
+        }
+        if (fullReset) {
+            catchUpFramesLeft_ = 0;
+        }
+        if (catchUpFramesLeft_ == 0) {
+            return false;
+        }
+        --catchUpFramesLeft_;
+        return true;
+    }
+
     void RTDynamicDiffuseGI::Update(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber, const Vector3* viewPosition,
-        uint64_t sceneLoadCount, const RTHitShadingInput& hitShading, GpuTimestampProfiler* profiler)
+        uint64_t sceneLoadCount, const LightManager* lights, const RTHitShadingInput& hitShading,
+        GpuTimestampProfiler* profiler)
     {
         if (lastUpdateFrame_ == frameNumber) {
             return;
@@ -825,11 +892,21 @@ namespace CoreEngine
             ResetProbes(cmdList, false);
         }
 
+        // ライトが基準から変わったら、決めたフレームの間は段ごとに点を多く測る
+        const bool catchingUp = AdvanceCatchUp(lights, fullReset);
+        const Vector3& catchUpFrames = settings_.catchUpUpdateFrames;
+        const float updateFrames[3] = {
+            catchingUp ? (std::min)(settings_.updateFrames.x, catchUpFrames.x) : settings_.updateFrames.x,
+            catchingUp ? (std::min)(settings_.updateFrames.y, catchUpFrames.y) : settings_.updateFrames.y,
+            catchingUp ? (std::min)(settings_.updateFrames.z, catchUpFrames.z) : settings_.updateFrames.z,
+        };
+        const int probeLimit = catchingUp ? MaxProbesPerFrame() : settings_.probesPerFrame;
+
         // 段ごとに、決めたフレームの数で全部の点を回る数を測る。合計が上限を超えるときは割合を保って減らす
         const uint32_t perCascade = volume_.probeCountX * volume_.probeCountY * volume_.probeCountZ;
         const uint32_t totalProbes = perCascade * volume_.cascadeCount;
-        const uint32_t updateLimit = (std::max)(static_cast<uint32_t>(textures_.GetHeight(kSlotRayData)), volume_.cascadeCount);
-        const float updateFrames[3] = { settings_.updateFrames.x, settings_.updateFrames.y, settings_.updateFrames.z };
+        const uint32_t updateLimit = (std::max)((std::min)(static_cast<uint32_t>(textures_.GetHeight(kSlotRayData)),
+            static_cast<uint32_t>((std::max)(probeLimit, 1))), volume_.cascadeCount);
         uint32_t cascadeUpdateCounts[DDGIVolumeGpu::kMaxCascades] = {};
         uint32_t desiredTotal = 0;
         for (uint32_t c = 0; c < volume_.cascadeCount; ++c) {
