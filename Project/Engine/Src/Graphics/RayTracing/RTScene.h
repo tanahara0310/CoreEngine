@@ -44,6 +44,7 @@ namespace CoreEngine
             Matrix4x4 world{};                                ///< ワールド行列
             UINT mask = 0;                                    ///< RTInstanceMask の OR（0 なら載せない）
             D3D12_GPU_DESCRIPTOR_HANDLE baseColorOverride{};  ///< 全サブメッシュのベースカラーを差し替えるテクスチャ（無ければ ptr = 0）
+            bool baseColorOverrideOpaque = false;             ///< 差し替えのテクスチャのアルファを読まず、不透明として当てる
             ObjectId owner{};                                 ///< 持ち主の物（デバッグ表示の名前に使う）
         };
 

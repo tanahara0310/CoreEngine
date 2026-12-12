@@ -12,16 +12,17 @@ namespace CoreEngine
     class SkyBoxComponent;
     class VolumetricCloudComponent;
     class HeightFogComponent;
+    class DynamicDiffuseGIComponent;
     class PostProcessComponent;
     class GameObject;
 
-    /// @brief 環境（空・大気散乱・雲・霧）をシーンのオブジェクトとして置く Feature
-    /// @details シーンのオブジェクトが出そろった後（PostSceneInitialize）に、空・雲・霧・
+    /// @brief 環境（空・大気散乱・雲・霧・照り返し）をシーンのオブジェクトとして置く Feature
+    /// @details シーンのオブジェクトが出そろった後（PostSceneInitialize）に、空・雲・霧・照り返し・
     ///          ポストエフェクトのコンポーネントを採用する
     ///          （足りなければ `Environment` オブジェクトを作って載せる）。
     ///          PostLogic で大気散乱 → 雲 → 霧の順に毎フレーム反映する。
-    /// @note パラメータと雲・霧の有効・無効の実体は CVar が持つ（保存はシーンの `_environment.json`）。
-    ///       コンポーネントは「シーンに置かれている」ことを表し、雲・霧のチェックは CVar と同じ値になる。
+    /// @note パラメータと雲・霧・照り返しの有効・無効の実体は CVar が持つ（保存はシーンの `_environment.json`）。
+    ///       コンポーネントは「シーンに置かれている」ことを表し、雲・霧・照り返しのチェックは CVar と同じ値になる。
     /// @note 地平線より下の地面は大気散乱そのものが描く（Sky-View LUT の地表反射項）。
     class EnvironmentFeature : public ISceneFeature {
     public:
@@ -38,10 +39,10 @@ namespace CoreEngine
         /// @brief 環境のコンポーネントを採用する（足りなければ `Environment` を作って載せる）
         void SetupEnvironmentObject(SceneContext& ctx);
 
-        /// @brief 雲・霧のチェックを CVar に合わせ、チェックの切り替えが CVar へ写るよう結ぶ
+        /// @brief 雲・霧・照り返しのチェックを CVar に合わせ、チェックの切り替えが CVar へ写るよう結ぶ
         void BindComponentToggles();
 
-        /// @brief 雲・霧の有効の CVar がパネル・コンソール・スクリプトで変わったら、チェックへ写す
+        /// @brief 雲・霧・照り返しの有効の CVar がパネル・コンソール・スクリプトで変わったら、チェックへ写す
         /// @note チェックの切り替えは、コンポーネントの OnEnable / OnDisable が CVar へ写す。
         void FollowToggleCVars();
 
@@ -69,11 +70,13 @@ namespace CoreEngine
         ObjectRef<SkyBoxComponent> skyBox_;
         ObjectRef<VolumetricCloudComponent> cloud_;
         ObjectRef<HeightFogComponent> fog_;
+        ObjectRef<DynamicDiffuseGIComponent> gi_;
         ObjectRef<PostProcessComponent> postProcess_;
 
-        // 雲・霧の有効の CVar を最後にチェックへ写したときの通番
+        // 雲・霧・照り返しの有効の CVar を最後にチェックへ写したときの通番
         uint32_t cloudEnabledRevision_ = 0;
         uint32_t fogEnabledRevision_ = 0;
+        uint32_t giEnabledRevision_ = 0;
 
 #ifdef CORE_EDITOR
         // シーンが持つ値の変更を見張るための控え

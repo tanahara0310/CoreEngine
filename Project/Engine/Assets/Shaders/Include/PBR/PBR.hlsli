@@ -423,11 +423,11 @@ float2 EnvBRDFApprox(float roughness, float NdotV)
     return float2(-1.04f, 1.04f) * a004 + r.zw;
 }
 
-/// @brief SH9 係数から法線方向の空の放射照度/π を評価する
-/// @param coefficients 放射照度畳み込み済みの SH9 係数（rgb）
-float3 EvaluateSkyIrradianceSH9(StructuredBuffer<float4> coefficients, float3 n)
+/// @brief 2 次の実数球面調和（9 係数）の基底を求める
+/// @param n     向き（長さ 1）
+/// @param basis 基底の値
+void EvaluateSH9Basis(float3 n, out float basis[9])
 {
-    float basis[9];
     basis[0] = 0.282095f;
     basis[1] = 0.488603f * n.y;
     basis[2] = 0.488603f * n.z;
@@ -437,6 +437,14 @@ float3 EvaluateSkyIrradianceSH9(StructuredBuffer<float4> coefficients, float3 n)
     basis[6] = 0.315392f * (3.0f * n.z * n.z - 1.0f);
     basis[7] = 1.092548f * n.x * n.z;
     basis[8] = 0.546274f * (n.x * n.x - n.y * n.y);
+}
+
+/// @brief SH9 係数から法線方向の空の放射照度/π を評価する
+/// @param coefficients 放射照度畳み込み済みの SH9 係数（rgb）
+float3 EvaluateSkyIrradianceSH9(StructuredBuffer<float4> coefficients, float3 n)
+{
+    float basis[9];
+    EvaluateSH9Basis(n, basis);
 
     float3 irradiance = float3(0.0f, 0.0f, 0.0f);
     [unroll]
@@ -448,8 +456,67 @@ float3 EvaluateSkyIrradianceSH9(StructuredBuffer<float4> coefficients, float3 n)
     return max(irradiance, 0.0f);
 }
 
+/// @brief 放射照度畳み込み済みの SH9 係数から、その向きから届く空の放射輝度を評価する
+/// @param coefficients 放射照度畳み込み済みの SH9 係数（rgb）
+/// @param direction    空を見る向き（長さ 1）
+/// @details 畳み込みの帯係数（π・2π/3・π/4）を割り戻す。明るさの単位は EvaluateSkyIrradianceSH9 と同じで、
+///          どの向きも同じ明るさの空なら両方が同じ値を返す。雲は含まない
+float3 EvaluateSkyRadianceSH9(StructuredBuffer<float4> coefficients, float3 direction)
+{
+    static const float kBandScale[9] = { 1.0f, 1.5f, 1.5f, 1.5f, 4.0f, 4.0f, 4.0f, 4.0f, 4.0f };
+    float basis[9];
+    EvaluateSH9Basis(direction, basis);
+
+    float3 radiance = float3(0.0f, 0.0f, 0.0f);
+    [unroll]
+    for (int i = 0; i < 9; ++i)
+    {
+        radiance += coefficients[i].rgb * (basis[i] * kBandScale[i]);
+    }
+    return max(radiance, 0.0f);
+}
+
 /// @brief 空のスペキュラキューブマップのミップ数（mip = roughness × (ミップ数 - 1)）
 static const float kSkySpecularMipCount = 5.0f;
+
+/// @brief 環境光（渡された拡散の放射照度＋空のキューブマップの映り込み）
+/// @param irradiance 拡散の放射照度 / π（irradianceScale を掛ける前）
+/// @param irradianceScale irradiance に掛ける係数
+/// @param specularMap プリフィルタ済みの空のキューブマップ（specularEnabled が 0 なら読まない）
+/// @param specularScale 空の輝度単位 → サーフェス光単位の変換係数（映り込みに掛ける）
+/// @param N 法線（正規化済み）
+/// @param V 表面からカメラへの向き（正規化済み）
+float3 EvaluateSkyAmbientWithIrradiance(
+    float3 irradiance,
+    float irradianceScale,
+    TextureCube<float4> specularMap,
+    SamplerState specularSampler,
+    float specularScale,
+    uint specularEnabled,
+    float3 N,
+    float3 V,
+    float3 albedo,
+    float metallic,
+    float roughness,
+    float ao,
+    float3 F0)
+{
+    // 拡散: 金属は拡散反射しない
+    float3 ambient = albedo * (1.0f - metallic) * irradiance * irradianceScale * ao;
+
+    // 映り込み: 空・雲・太陽まわりのグレアが roughness に応じたぼけで映る
+    if (specularEnabled != 0)
+    {
+        float3 R = reflect(-V, N);
+        float NdotV = saturate(dot(N, V));
+        float mipLevel = roughness * (kSkySpecularMipCount - 1.0f);
+        float3 prefiltered = specularMap.SampleLevel(specularSampler, R, mipLevel).rgb;
+        float2 envBRDF = EnvBRDFApprox(roughness, NdotV);
+        float3 specular = prefiltered * (F0 * envBRDF.x + envBRDF.y);
+        ambient += specular * specularScale * ao;
+    }
+    return ambient;
+}
 
 /// @brief 空の環境光（SH9 の拡散＋キューブマップの映り込み）
 /// @param irradianceSH 放射照度畳み込み済みの SH9 係数
@@ -471,22 +538,8 @@ float3 EvaluateSkyAmbient(
     float ao,
     float3 F0)
 {
-    // 拡散: 金属は拡散反射しない
-    float3 skyIrradiance = EvaluateSkyIrradianceSH9(irradianceSH, N);
-    float3 ambient = albedo * (1.0f - metallic) * skyIrradiance * scale * ao;
-
-    // 映り込み: 空・雲・太陽まわりのグレアが roughness に応じたぼけで映る
-    if (specularEnabled != 0)
-    {
-        float3 R = reflect(-V, N);
-        float NdotV = saturate(dot(N, V));
-        float mipLevel = roughness * (kSkySpecularMipCount - 1.0f);
-        float3 prefiltered = specularMap.SampleLevel(specularSampler, R, mipLevel).rgb;
-        float2 envBRDF = EnvBRDFApprox(roughness, NdotV);
-        float3 specular = prefiltered * (F0 * envBRDF.x + envBRDF.y);
-        ambient += specular * scale * ao;
-    }
-    return ambient;
+    return EvaluateSkyAmbientWithIrradiance(EvaluateSkyIrradianceSH9(irradianceSH, N), scale,
+        specularMap, specularSampler, scale, specularEnabled, N, V, albedo, metallic, roughness, ao, F0);
 }
 
 // ===================================================================

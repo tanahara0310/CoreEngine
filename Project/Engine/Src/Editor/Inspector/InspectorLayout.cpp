@@ -69,6 +69,7 @@ namespace CoreEngine::InspectorLayout
             open = !open;
             storage->SetBool(openId, open);
         }
+        UI::Bar::NameLastItem(header.name);
         const bool hovered = ImGui::IsItemHovered();
         const bool held = ImGui::IsItemActive();
         if (header.menuId) {

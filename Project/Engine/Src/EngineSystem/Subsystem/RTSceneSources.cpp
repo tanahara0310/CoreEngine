@@ -164,6 +164,11 @@ namespace CoreEngine
                     instance.model = model;
                     instance.world = world;
                     instance.baseColorOverride = renderer.GetTextureOverrideHandle();
+                    if (const D3D12_GPU_DESCRIPTOR_HANDLE rtBaseColor = renderer.GetRayTracingBaseColorOverride();
+                        rtBaseColor.ptr != 0) {
+                        instance.baseColorOverride = rtBaseColor;
+                        instance.baseColorOverrideOpaque = true;
+                    }
                     instance.owner = renderer.GetOwner() ? renderer.GetOwner()->GetObjectId() : ObjectId{};
                     instance.mask = settings.ResolvePurposeMask(opaque);
                     // 形の決まった不透明な物は、少し前まで動いていた物とスキニングの物を動く物の印にする

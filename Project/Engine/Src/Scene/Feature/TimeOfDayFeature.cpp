@@ -15,6 +15,7 @@
 #include "Scene/Feature/SceneFeatureRegistry.h"
 #include "Utility/CVar/CVar.h"
 #include "Utility/CVar/CVarRegistry.h"
+#include "Utility/CVar/CVarTemporaryValues.h"
 #include "Utility/FrameRate/Time.h"
 
 #ifdef CORE_EDITOR
@@ -477,31 +478,34 @@ namespace CoreEngine
 
     void TimeOfDayFeature::BorrowFloatCVar(BorrowedCVar& slot, const char* name)
     {
-        if (slot.held) {
-            return;  // 既に借りている（original は最初に見た値のまま保つ）
+        if (!slot.held) {
+            slot.cvar = CVarRegistry::Get().Find(name);
+            if (!slot.cvar || !slot.cvar->AsFloat()) {
+                slot.cvar = nullptr;  // 名前違い・型違い。黙って手を出さない
+                return;
+            }
+            slot.held = true;
         }
-        slot.cvar = CVarRegistry::Get().Find(name);
-        const float* current = slot.cvar ? slot.cvar->AsFloat() : nullptr;
-        if (!current) {
-            slot.cvar = nullptr;  // 名前違い・型違い。黙って手を出さない
-            return;
-        }
-        slot.original = *current;
-        slot.held = true;
+
+        // 元の値は一時の値として預けた値（預けていなければ今の値）
+        const CVarValue* const saved = CVarTemporaryValues::FindSaved(*slot.cvar);
+        const float* const savedValue = saved ? std::get_if<float>(saved) : nullptr;
+        slot.original = savedValue ? *savedValue : *slot.cvar->AsFloat();
     }
 
     void TimeOfDayFeature::WriteFloatCVar(BorrowedCVar& slot, float value)
     {
         if (slot.held && slot.cvar) {
-            // CVar 側が同値の書き込みを弾くので、毎フレーム呼んでも通知は走らない
-            slot.cvar->SetFromPointer(&value);
+            // 一時の値として書く（保存には元の値が書かれる）。同じ値の書き込みは CVar 側が弾き、
+            // 通知は走らない
+            CVarTemporaryValues::Assign(*slot.cvar, value);
         }
     }
 
     void TimeOfDayFeature::ReleaseFloatCVar(BorrowedCVar& slot)
     {
         if (slot.held && slot.cvar) {
-            slot.cvar->SetFromPointer(&slot.original);
+            CVarTemporaryValues::Restore(*slot.cvar);
         }
         slot = {};
     }

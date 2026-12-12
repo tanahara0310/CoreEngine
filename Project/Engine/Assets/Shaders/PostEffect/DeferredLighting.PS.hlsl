@@ -8,6 +8,7 @@
 #include "../Include/Lighting/UnderwaterLighting.hlsli"
 #include "../Include/Lighting/WetSurface.hlsli"
 #include "../Include/Lighting/Translucency.hlsli"
+#include "../Include/Lighting/DDGICommon.hlsli"
 #include "../Cloud/Common/CloudShadowCommon.hlsli"
 // RT コースティクスの結果の 1 画素が受け持つ画面の画素と、画面の画素への引き伸ばしの重み
 #include "../Water/Common/WaterRTResolution.hlsli"
@@ -132,6 +133,23 @@ ConstantBuffer<SkyAmbientParams> gSkyAmbient : register(b6);
 TextureCube<float4> gSkySpecularMap : register(t19);
 
 // ============================================================
+// 動く光の照り返し（DDGI）
+// ============================================================
+// DDGIScreenIrradiance.CS.hlsl が画面と同じか縦横半分の解像度で書いた照り返し（rgb = 強さを掛ける前 / a = 使った割合）。
+// 入れ物の中では空の光の拡散をこの値に置き換える。enabled が 0 のフレームは読まない
+Texture2D<float4> gDDGIScreen : register(t27);
+
+// C++ 側 DeferredLightingTechnique::DDGILightingParams と一致させること
+struct DDGILightingParams
+{
+    uint enabled;    // 1 = gDDGIScreen を読む
+    uint debugView;  // 1 = 白い面が環境光の拡散で受ける明るさだけを出す / 2 = 読んでいる段を色で出す（gDDGIScreen の rgb が段ごとの割合）
+    float intensity; // 照り返しの強さ
+    uint padding0;
+};
+ConstantBuffer<DDGILightingParams> gDDGILighting : register(b12);
+
+// ============================================================
 // 雲シャドウ（雲が地面へ落とす影）
 // ============================================================
 // CloudShadowMapPass が Deferred ライティングより前に生成する太陽方向の雲透過率。
@@ -196,42 +214,43 @@ float2 SampleSwashWetness(float3 worldPos)
     return saturate(wet.xy) * (1.0f - smoothstep(kSwashWetSurfaceMargin, 2.0f * kSwashWetSurfaceMargin, aboveSand));
 }
 
-/// @brief コースティクスの引き伸ばしで、面からの距離の比に掛ける鋭さ（比 1/鋭さ で重みが 1/e）
-static const float kCausticsUpsamplePlaneSharpness = 100.0f;
+/// @brief 画面より粗い結果の引き伸ばしで、面からの距離の比に掛ける鋭さ（比 1/鋭さ で重みが 1/e）
+static const float kTraceUpsamplePlaneSharpness = 100.0f;
 
-/// @brief コースティクスの引き伸ばしで、合わない画素に残す重みの下限（合う画素が無いときは双線形の重みだけで混ぜる）
-static const float kCausticsUpsampleMinGeometryWeight = 1.0e-3f;
+/// @brief 画面より粗い結果の引き伸ばしで、合わない画素に残す重みの下限（合う画素が無いときは双線形の重みだけで混ぜる）
+static const float kTraceUpsampleMinGeometryWeight = 1.0e-3f;
 
-/// @brief 画素の水のコースティクス（rgb = 水面を通って届く日光・a = 水に覆われている割合）
+/// @brief 画面と同じか半分の解像度で書いた結果を、画面の画素で読む
+/// @param image      結果の画像（画面の画素数か、縦横半分）
 /// @param pixelCoord 画面の画素
 /// @param worldPos   画素に写っている点
 /// @param normal     画素に写っている面の法線
 /// @details 画面より粗い結果は、画素に写っている面と同じ面（面からの距離と法線が近い）の画素だけを双線形の重みで混ぜる
-float4 SampleWaterCaustics(uint2 pixelCoord, float3 worldPos, float3 normal)
+float4 SampleTraceResolutionImage(Texture2D<float4> image, uint2 pixelCoord, float3 worldPos, float3 normal)
 {
     uint traceWidth = 1;
     uint traceHeight = 1;
-    gWaterCaustics.GetDimensions(traceWidth, traceHeight);
+    image.GetDimensions(traceWidth, traceHeight);
     uint fullWidth = 1;
     uint fullHeight = 1;
     gSceneDepth.GetDimensions(fullWidth, fullHeight);
     const uint traceScale = GetWaterRTTraceScale(fullWidth, traceWidth);
     if (traceScale == 1)
     {
-        return gWaterCaustics.Load(int3(pixelCoord, 0));
+        return image.Load(int3(pixelCoord, 0));
     }
 
     const uint2 fullSize = uint2(fullWidth, fullHeight);
     const WaterRTUpsampleTaps taps = BuildWaterRTUpsampleTaps(pixelCoord, traceScale, uint2(traceWidth, traceHeight));
     const float viewDistance = max(length(worldPos - gCamera.worldPosition), 1.0e-3f);
-    float4 causticsSum = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    float4 valueSum = float4(0.0f, 0.0f, 0.0f, 0.0f);
     float weightSum = 0.0f;
     [unroll]
     for (int i = 0; i < 4; ++i)
     {
         const uint2 sourcePixel = WaterRTTraceToFullPixel(uint2(taps.coord[i]), traceScale, fullSize);
         const float sourceNdcDepth = gSceneDepth.Load(int3(sourcePixel, 0));
-        float geometryWeight = kCausticsUpsampleMinGeometryWeight;
+        float geometryWeight = kTraceUpsampleMinGeometryWeight;
         if (!IsBackgroundDepth(sourceNdcDepth))
         {
             const float2 sourceUV = (float2(sourcePixel) + 0.5f) / float2(fullSize);
@@ -241,13 +260,19 @@ float4 SampleWaterCaustics(uint2 pixelCoord, float3 worldPos, float3 normal)
             const float planeDistance = abs(dot(sourceWorldPos - worldPos, normal)) / viewDistance;
             const float normalWeight = pow(saturate(dot(normal, sourceNormal)), 8.0f);
             geometryWeight = max(
-                exp(-planeDistance * kCausticsUpsamplePlaneSharpness) * normalWeight, kCausticsUpsampleMinGeometryWeight);
+                exp(-planeDistance * kTraceUpsamplePlaneSharpness) * normalWeight, kTraceUpsampleMinGeometryWeight);
         }
         const float weight = taps.weight[i] * geometryWeight;
-        causticsSum += gWaterCaustics.Load(int3(taps.coord[i], 0)) * weight;
+        valueSum += image.Load(int3(taps.coord[i], 0)) * weight;
         weightSum += weight;
     }
-    return (weightSum > 0.0f) ? causticsSum / weightSum : gWaterCaustics.Load(int3(taps.coord[0], 0));
+    return (weightSum > 0.0f) ? valueSum / weightSum : image.Load(int3(taps.coord[0], 0));
+}
+
+/// @brief 画素の水のコースティクス（rgb = 水面を通って届く日光・a = 水に覆われている割合）
+float4 SampleWaterCaustics(uint2 pixelCoord, float3 worldPos, float3 normal)
+{
+    return SampleTraceResolutionImage(gWaterCaustics, pixelCoord, worldPos, normal);
 }
 
 // ============================================================
@@ -586,6 +611,8 @@ PixelShaderOutput main(PixelShaderInput input)
     // アンビエント
     // 大気が有効なら空アンビエント、無効ならハーフランバートアンビエント
     float3 ambient = float3(0.0f, 0.0f, 0.0f);
+    float3 diffuseIrradiance = float3(0.0f, 0.0f, 0.0f);
+    float3 ddgiCascadeWeights = float3(0.0f, 0.0f, 0.0f);
     {
         if (gSkyAmbient.enabled != 0)
         {
@@ -593,8 +620,29 @@ PixelShaderOutput main(PixelShaderInput input)
             // 大気の Sky-View LUT を SH9 射影した放射照度と、空のキューブマップの映り込みで照らす。
             // 昼は青みがかった環境光・夕方はオレンジ・夜はほぼゼロと時刻に追従する。
             // 太陽の影は掛けない（空の光のさえぎりは AO が受け持つ）
-            ambient = EvaluateSkyAmbient(gSkyIrradianceSH, gSkySpecularMap, gSampler,
-                gSkyAmbient.scale, gSkyAmbient.specularEnabled, N, V, albedo, metallic, roughness, ao, F0);
+            // DDGI の入れ物の中では拡散を点の値に置き換え、入れ物の端では空の光と混ぜる。
+            // 空の映り込みは、拡散が空の光より暗くなった割合で暗くする
+            float3 irradiance = EvaluateSkyIrradianceSH9(gSkyIrradianceSH, N);
+            float irradianceScale = gSkyAmbient.scale;
+            float specularScale = gSkyAmbient.scale;
+            if (gDDGILighting.enabled != 0)
+            {
+                const float4 ddgi = SampleTraceResolutionImage(gDDGIScreen, uint2(loadCoord.xy), worldPos, N);
+                if (gDDGILighting.debugView == 2)
+                {
+                    ddgiCascadeWeights = ddgi.rgb;
+                }
+                else if (ddgi.a > 0.0f)
+                {
+                    const float3 skyIrradiance = irradiance * gSkyAmbient.scale;
+                    irradiance = DDGIBlendSkyIrradiance(skyIrradiance, ddgi, gDDGILighting.intensity);
+                    irradianceScale = 1.0f;
+                    specularScale *= DDGISkySpecularOcclusion(irradiance, skyIrradiance);
+                }
+            }
+            diffuseIrradiance = irradiance * irradianceScale;
+            ambient = EvaluateSkyAmbientWithIrradiance(irradiance, irradianceScale, gSkySpecularMap, gSampler,
+                specularScale, gSkyAmbient.specularEnabled, N, V, albedo, metallic, roughness, ao, F0);
         }
         else
         {
@@ -674,6 +722,25 @@ PixelShaderOutput main(PixelShaderInput input)
             output.color = debugColor;
             return output;
         }
+    }
+
+    // 白い面が環境光の拡散で受ける明るさだけを出す（DDGI の照り返しを確かめる表示）
+    if (gDDGILighting.debugView == 1)
+    {
+        output.color = float4(diffuseIrradiance, 1.0f);
+        return output;
+    }
+    // 読んでいる段を色で出す（段 0 = 赤・段 1 = 緑・段 2 = 青・どの段の外 = 灰色。明るさは空の光の拡散）
+    if (gDDGILighting.debugView == 2)
+    {
+        const float outside = saturate(1.0f - dot(ddgiCascadeWeights, float3(1.0f, 1.0f, 1.0f)));
+        const float3 tint = ddgiCascadeWeights.x * float3(1.0f, 0.25f, 0.25f)
+            + ddgiCascadeWeights.y * float3(0.25f, 1.0f, 0.25f)
+            + ddgiCascadeWeights.z * float3(0.25f, 0.25f, 1.0f)
+            + outside * float3(0.5f, 0.5f, 0.5f);
+        const float luminance = dot(diffuseIrradiance, float3(0.2126f, 0.7152f, 0.0722f));
+        output.color = float4(tint * (0.05f + luminance), 1.0f);
+        return output;
     }
 
     float3 color = Lo + ambient + emissive + waterCaustics;

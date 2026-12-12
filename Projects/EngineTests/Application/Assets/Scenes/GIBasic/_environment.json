@@ -1,0 +1,18 @@
+{
+    "r.Atmosphere.SkyAmbientEnabled": true,
+    "r.AutoExposure.Enabled": false,
+    "r.AutoExposure.ExposureEV": 0.0,
+    "r.Bloom.Enabled": false,
+    "r.Cloud.Enabled": false,
+    "r.DDGI.Enabled": true,
+    "r.DDGI.Volume.Spacing": 0.5,
+    "r.Fog.Enabled": false,
+    "r.LensFlare.Enabled": false,
+    "r.LocalExposure.Enabled": false,
+    "r.TimeOfDay.Advance": false,
+    "r.TimeOfDay.AutoExposure": false,
+    "r.TimeOfDay.Moon": false,
+    "r.TimeOfDay.StartHour": 11.13,
+    "r.TimeOfDay.SunAzimuthOffsetDeg": 177.6,
+    "version": "1.0"
+}

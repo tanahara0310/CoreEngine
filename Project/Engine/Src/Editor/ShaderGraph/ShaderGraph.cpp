@@ -54,6 +54,7 @@ namespace CoreEngine::Editor::ShaderGraph
             "gPrevSkinnedPositions", "LoadPrevSkinnedPosition",
             "gSourceVertices", "gIndices", "gOutputVertices", "gDeform",
             "gSkyAmbient", "gSkyIrradianceSH", "gSkySpecularMap",
+            "gDDGIVolume", "gDDGIIrradiance", "gDDGIDistance", "gDDGIProbeData",
             "gVolumetricFogIntegrated", "gVolumetricFogFarLight", "gVolumetricFogSampler", "gVolumetricFogFarMedia",
             "ApplyForwardFog",
         };

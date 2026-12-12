@@ -3,6 +3,7 @@
 #include <d3d12.h>
 #include <cstdint>
 
+#include "Graphics/RayTracing/GI/DDGIVolumeGpu.h"
 #include "Graphics/Water/WaterSurfaceData.h"
 
 namespace CoreEngine
@@ -33,6 +34,10 @@ namespace CoreEngine
         WaterWetnessBinding wetSurface{};             ///< 濡れ跡の表（enabled = 0 なら濡れ跡なし）
         float wetSurfaceRegionCenterXZ[2] = {};       ///< 濡れ跡を付ける範囲（水面の範囲）の中心
         float wetSurfaceRegionHalfExtentXZ[2] = {};   ///< 濡れ跡を付ける範囲の半分の幅
+        uint32_t ddgiIrradianceIndex = UINT32_MAX;    ///< 動く光の照り返し（DDGI）の点の照り返し
+        uint32_t ddgiDistanceIndex = UINT32_MAX;      ///< DDGI の点から見た距離
+        uint32_t ddgiProbeDataIndex = UINT32_MAX;     ///< DDGI の点の状態
+        DDGIVolumeGpu ddgiVolume{};                   ///< DDGI の点の入れ物（段の数が 0 なら読まない）
     };
 
     /// @brief このフレームの、レイが当たった点を照らすための入力を集める（材質の表が無いフレームは enabled = false）

@@ -64,7 +64,7 @@ namespace CoreEngine
         /// @brief 段 0 の 1 マスの幅 [m]
         constexpr float kBaseCellSize = 0.5f;
 
-        /// @brief 区画のモデルの材質の色（リニア）
+        /// @brief 区画のモデルの材質の色（リニア。地表の色の図が無いとき）
         constexpr Vector4 kChunkColor{ 0.11f, 0.13f, 0.05f, 1.0f };
 
         /// @brief 資産に入れない保存キー
@@ -607,6 +607,43 @@ namespace CoreEngine
             surfaceGpu_.UploadMaps(*graphics_, surface_, control);
         } else {
             surfaceGpu_.UploadMaps(*graphics_, surface_, rect.x0, rect.z0, rect.x1, rect.z1, control);
+        }
+        RefreshChunkColors();
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE TerrainComponent::GetChunkColorMap() const
+    {
+        return surfaceGpu_.HasMaps() ? surfaceGpu_.GetColorMap().GetSrvGpu() : D3D12_GPU_DESCRIPTOR_HANDLE{};
+    }
+
+    void TerrainComponent::ApplyChunkColor(GameObject& chunk) const
+    {
+        // 当たった面の色は地表の色の図（凹みの暗さは掛けない）。図が無ければ材質の 1 色
+        const D3D12_GPU_DESCRIPTOR_HANDLE colorMap = GetChunkColorMap();
+        if (auto* renderer = chunk.GetComponent<MeshRendererComponent>()) {
+            renderer->SetRayTracingBaseColorOverride(colorMap);
+        }
+        if (auto* material = chunk.GetComponent<MaterialComponent>()) {
+            material->SetColor(colorMap.ptr != 0 ? Vector4{ 1.0f, 1.0f, 1.0f, 1.0f } : kChunkColor);
+        }
+    }
+
+    void TerrainComponent::RefreshChunkColors()
+    {
+        const D3D12_GPU_DESCRIPTOR_HANDLE colorMap = GetChunkColorMap();
+        if (colorMap.ptr == chunkColorMap_.ptr) {
+            return;
+        }
+        chunkColorMap_ = colorMap;
+        const GameObject* const owner = GetOwner();
+        GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
+        if (!manager) {
+            return;
+        }
+        for (const Chunk& chunk : chunks_) {
+            if (GameObject* const object = manager->FindObject(chunk.object)) {
+                ApplyChunkColor(*object);
+            }
         }
     }
 
@@ -1350,8 +1387,8 @@ namespace CoreEngine
                 transform->SetParent(parent);
                 transform->SetTranslate({ -half, 0.0f, -half });
             }
-            material->SetColor(kChunkColor);
             material->SetPBR(0.0f, 0.92f, 1.0f);
+            ApplyChunkColor(*chunk);
             chunk->GetOrAddComponent<ColliderComponent>()->AddMesh(0);
             if (!active) {
                 chunk->SetActive(false);

@@ -15,6 +15,7 @@
 #include "Graphics/Render/Model/BaseModelRenderer.h"
 #include "Graphics/RayTracing/RayTracingShadowManager.h"
 #include "Graphics/RayTracing/Effect/RTEffectSet.h"
+#include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
 #include "Graphics/Render/Pass/RTAOPass.h"
 #include "Graphics/Render/Pass/RTShadowPass.h"
 #include "Graphics/Render/RenderingTechnique/Lighting/WaterCausticsTechnique.h"
@@ -68,6 +69,8 @@ namespace CoreEngine
         }
         builder.Read(FrameBlackboard::WaterCaustics, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         builder.Read(FrameBlackboard::RTWaterCaustics, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        // 画素ごとの動く光の照り返し（DDGIScreenPass が書く。点を測っていないフレームは登録されない）
+        builder.Read(FrameBlackboard::DDGIScreen, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         if (context.viewSettings.enableRTShadow) {
             DeclareRTShadowMasks(builder, context, false);
         }
@@ -165,7 +168,7 @@ namespace CoreEngine
         // ===== フォワード描画物（葉・草・水面等）の受影用にマスクを共有 =====
         // gRTShadowMask(t6) としてバインドされる。マスク未提供フレームは white1x1 に戻し、
         // シェーダ側の寸法ガード（1x1→影なし）へ倒す（t6 未バインドを防ぐ）。
-        // 空の環境光も DeferredLighting と同じ値を差す
+        // 空の環境光と動く光の照り返しも DeferredLighting と同じ値を差す
         if (context.renderManager) {
             if (mainLightMask.ptr == 0) {
                 mainLightMask = TextureManager::GetInstance().Load("white1x1.png").gpuHandle;
@@ -175,12 +178,33 @@ namespace CoreEngine
             const D3D12_GPU_VIRTUAL_ADDRESS skyAmbientCBV = context.dxCommon
                 ? context.dxCommon->GetUploadRing().AllocateConstants(sky.params)
                 : 0;
+            DDGILightingResources ddgi{};
+            if (const RTDynamicDiffuseGI* gi = FindRTEffect<RTDynamicDiffuseGI>(context)) {
+                ddgi = gi->GetLightingResources(context.frameNumber);
+            }
+            const D3D12_GPU_VIRTUAL_ADDRESS ddgiVolumeCBV = context.dxCommon
+                ? context.dxCommon->GetUploadRing().AllocateConstants(ddgi.volume)
+                : 0;
             for (auto passType : { RenderPassType::Model, RenderPassType::SkinnedModel }) {
                 if (auto* renderer = context.renderManager->GetRendererAs<BaseModelRenderer>(passType)) {
                     renderer->SetRTShadowMask(mainLightMask);
                     renderer->SetSkyAmbient(skyAmbientCBV, sky.irradianceSH, sky.specularMap);
+                    renderer->SetDDGI(ddgiVolumeCBV, ddgi.irradiance, ddgi.distance, ddgi.probeData);
                 }
             }
+        }
+
+        // ===== 動く光の照り返し（DDGI）。DDGIScreenPass が画面の画像を書いたときだけ読む =====
+        {
+            DeferredLightingTechnique::DDGIBinding ddgi{};
+            if (const RTDynamicDiffuseGI* gi = FindRTEffect<RTDynamicDiffuseGI>(context)) {
+                ddgi.debugView = static_cast<uint32_t>(gi->GetSettings().debugView);
+                ddgi.intensity = gi->GetSettings().intensity;
+                if (context.frameBlackboard) {
+                    context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::DDGIScreen, ddgi.screen);
+                }
+            }
+            deferredLighting->SetDDGI(ddgi);
         }
 
         // ===== 環境光の遮りの SRV を渡す（RTAO を選んだフレームは RTAO、ほかは SSAOPass の出力） =====

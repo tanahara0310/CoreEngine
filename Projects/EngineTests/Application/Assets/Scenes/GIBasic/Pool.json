@@ -1,0 +1,76 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "amplitudeScale": 0.05,
+                "fftEnabled": false,
+                "resolution": 256,
+                "size": 3.0,
+                "tideAmplitude": 0.0
+            },
+            "type": "WaterSurface"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    3.0,
+                    0.08,
+                    3.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 1,
+                "materials": [
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.04,
+                            0.18,
+                            0.28,
+                            0.85
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.03,
+                        "vertexAnimSpeed": 1.0,
+                        "vertexAnimStrength": 1.0,
+                        "vertexAnimation": 0
+                    }
+                ],
+                "model": null,
+                "texture": null
+            },
+            "type": "MeshRenderer"
+        }
+    ],
+    "id": "7ac3b1c0204026c3",
+    "name": "Pool",
+    "order": 15
+}

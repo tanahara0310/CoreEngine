@@ -632,11 +632,17 @@ namespace CoreEngine
             return;
         }
 
+        // 状態の欄は、いちばん長い効果の名前（チェックと開く印の後ろ）より右に置く
         const float em = ImGui::GetFontSize();
-        const float statusX = em * 13.0f;
-        const float sizeX = em * 19.0f;
-        const float raysX = em * 25.0f;
-        const float gpuX = em * 30.0f;
+        float labelWidth = 0.0f;
+        for (const auto& effect : effects) {
+            labelWidth = (std::max)(labelWidth, ImGui::CalcTextSize(effect.desc.label).x);
+        }
+        const float labelStart = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x + ImGui::GetTreeNodeToLabelSpacing();
+        const float statusX = (std::max)(em * 13.0f, labelStart + labelWidth + em);
+        const float sizeX = statusX + em * 6.0f;
+        const float raysX = statusX + em * 12.0f;
+        const float gpuX = statusX + em * 17.0f;
         ImGui::TextDisabled("ON  効果");
         ImGui::SameLine(statusX);
         ImGui::TextDisabled("状態");

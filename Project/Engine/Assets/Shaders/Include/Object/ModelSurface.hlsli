@@ -22,6 +22,7 @@
 #include "Object3dForward.hlsli"
 #include "VertexAnimation.hlsli"
 #include "../Lighting/Translucency.hlsli"
+#include "../Lighting/DDGISampling.hlsli"
 
 #if defined(SURFACE_VERTEX) || defined(SURFACE_OBJECT_SPACE) || defined(SURFACE_VERTEX_COLOR)
 #define SURFACE_OWN_VERTEX_SHADER
@@ -35,6 +36,12 @@ SamplerState gClampSampler : register(s2); ///< 線形・端で止める
 ConstantBuffer<SkyAmbientParams> gSkyAmbient : register(b0, space5);
 StructuredBuffer<float4> gSkyIrradianceSH : register(t0, space5); ///< 放射照度畳み込み済みの SH9 係数
 TextureCube<float4> gSkySpecularMap : register(t1, space5); ///< プリフィルタ済みの空のキューブマップ
+
+// ===== 前方描画の動く光の照り返し（DDGI。段の数が 0 なら読まない） =====
+ConstantBuffer<DDGIVolume> gDDGIVolume : register(b1, space5);
+Texture2D<float4> gDDGIIrradiance : register(t2, space5); ///< 点の照り返し
+Texture2D<float2> gDDGIDistance : register(t3, space5); ///< 点から見た距離
+Texture2D<float4> gDDGIProbeData : register(t4, space5); ///< 点の状態
 
 /// @brief Surface() に渡す画素ごとの値
 struct SurfaceInput
@@ -281,7 +288,8 @@ GBufferOutput SurfaceGBuffer(VertexShaderOutput input, float movingObject)
 }
 
 /// @brief 前方描画の環境光（空の環境光があれば DeferredLighting と同じ式、無ければ半球ランバート）
-/// @details 材質の値は GBuffer に書くときと同じ範囲に収めて使う
+/// @details 材質の値は GBuffer に書くときと同じ範囲に収めて使う。
+///          DDGI の点があれば、空の光の拡散を点の値と混ぜ、空の映り込みを拡散が暗くなった割合で暗くする
 float3 SurfaceForwardAmbient(VertexShaderOutput input, SurfaceOutput OUT, float3 toEye)
 {
     float3 albedo = saturate(OUT.baseColor);
@@ -291,8 +299,18 @@ float3 SurfaceForwardAmbient(VertexShaderOutput input, SurfaceOutput OUT, float3
     if (gSkyAmbient.enabled != 0)
     {
         float3 F0 = lerp(float3(DIELECTRIC_F0, DIELECTRIC_F0, DIELECTRIC_F0), albedo, metallic);
-        return EvaluateSkyAmbient(gSkyIrradianceSH, gSkySpecularMap, gClampSampler,
-            gSkyAmbient.scale, gSkyAmbient.specularEnabled, OUT.normalWS, toEye, albedo, metallic, roughness, ao, F0);
+        const float3 skyIrradiance = EvaluateSkyIrradianceSH9(gSkyIrradianceSH, OUT.normalWS) * gSkyAmbient.scale;
+        float3 irradiance = skyIrradiance;
+        float specularScale = gSkyAmbient.scale;
+        if (gDDGIVolume.cascadeCount != 0)
+        {
+            const float4 ddgi = DDGISampleIrradiance(gDDGIVolume, gDDGIIrradiance, gDDGIDistance, gDDGIProbeData,
+                gClampSampler, input.worldPosition, OUT.normalWS, toEye);
+            irradiance = DDGIBlendSkyIrradiance(skyIrradiance, ddgi, gDDGIVolume.intensity);
+            specularScale *= DDGISkySpecularOcclusion(irradiance, skyIrradiance);
+        }
+        return EvaluateSkyAmbientWithIrradiance(irradiance, 1.0f, gSkySpecularMap, gClampSampler,
+            specularScale, gSkyAmbient.specularEnabled, OUT.normalWS, toEye, albedo, metallic, roughness, ao, F0);
     }
     return CalculateFallbackAmbient(input, albedo, metallic, ao);
 }

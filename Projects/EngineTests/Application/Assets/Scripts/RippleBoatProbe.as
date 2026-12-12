@@ -41,4 +41,10 @@ class RippleBoatProbe : ScriptComponent
         rotation.y = returning_ ? yaw_ + 3.14159265f : yaw_;
         owner.transform.rotation = rotation;
     }
+
+    void SetSpeed(float value)
+    {
+        speed = value;
+        Log("RippleBoatProbe: 進む速さ " + formatFloat(value, "", 0, 2));
+    }
 }

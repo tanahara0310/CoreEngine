@@ -316,5 +316,6 @@ namespace CoreEngine
     void SceneManager::AttachPendingScene() {
         currentScene_ = std::move(pendingScene_);
         currentSceneName_ = pendingSceneName_;
+        ++sceneLoadCount_;
     }
 }

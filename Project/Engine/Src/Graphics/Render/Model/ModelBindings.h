@@ -33,6 +33,10 @@ namespace CoreEngine::ModelBind
         gSkyAmbient,
         gSkyIrradianceSH,
         gSkySpecularMap,
+        gDDGIVolume,
+        gDDGIIrradiance,
+        gDDGIDistance,
+        gDDGIProbeData,
         gVolumetricFogIntegrated,
         gVolumetricFogFarLight,
         gVolumetricFogFarMedia,
@@ -72,6 +76,10 @@ namespace CoreEngine::ModelBind
         { "gSkyAmbient",           kCBV, kReq  },  // 空の環境光の有効状態と強さ（DeferredLightingPass が毎フレーム差す）
         { "gSkyIrradianceSH",      kSRV, kCond },  // 空の環境光が有効なときだけ読む
         { "gSkySpecularMap",       kSRV, kCond },  // 空の映り込みが有効なときだけ読む
+        { "gDDGIVolume",           kCBV, kReq  },  // 動く光の照り返しの入れ物（DeferredLightingPass が毎フレーム差す。段の数 0 は読まない）
+        { "gDDGIIrradiance",       kSRV, kCond },  // 照り返しの点を測り終えたフレームだけ読む
+        { "gDDGIDistance",         kSRV, kCond },
+        { "gDDGIProbeData",        kSRV, kCond },
         { "gVolumetricFogIntegrated", kSRV, kCond },  // ボリュメトリックの格子を使うビューだけ読む
         { "gVolumetricFogFarLight",   kSRV, kCond },
         { "gVolumetricFogFarMedia",   kCBV, kCond },
@@ -104,6 +112,10 @@ namespace CoreEngine::ModelBind
         { "gSkyAmbient",           kCBV, kOpt  },
         { "gSkyIrradianceSH",      kSRV, kOpt  },
         { "gSkySpecularMap",       kSRV, kOpt  },
+        { "gDDGIVolume",           kCBV, kOpt  },
+        { "gDDGIIrradiance",       kSRV, kOpt  },
+        { "gDDGIDistance",         kSRV, kOpt  },
+        { "gDDGIProbeData",        kSRV, kOpt  },
         { "gVolumetricFogIntegrated", kSRV, kOpt },  // G-Buffer には無い（全画面パスが掛ける）
         { "gVolumetricFogFarLight",   kSRV, kOpt },
         { "gVolumetricFogFarMedia",   kCBV, kOpt },
@@ -135,6 +147,10 @@ namespace CoreEngine::ModelBind
         { "gSkyAmbient",           kCBV, kReq  },  // 空の環境光の有効状態と強さ（DeferredLightingPass が毎フレーム差す）
         { "gSkyIrradianceSH",      kSRV, kCond },  // 空の環境光が有効なときだけ読む
         { "gSkySpecularMap",       kSRV, kCond },  // 空の映り込みが有効なときだけ読む
+        { "gDDGIVolume",           kCBV, kReq  },  // 動く光の照り返しの入れ物（DeferredLightingPass が毎フレーム差す。段の数 0 は読まない）
+        { "gDDGIIrradiance",       kSRV, kCond },  // 照り返しの点を測り終えたフレームだけ読む
+        { "gDDGIDistance",         kSRV, kCond },
+        { "gDDGIProbeData",        kSRV, kCond },
         { "gVolumetricFogIntegrated", kSRV, kCond },  // ボリュメトリックの格子を使うビューだけ読む
         { "gVolumetricFogFarLight",   kSRV, kCond },
         { "gVolumetricFogFarMedia",   kCBV, kCond },
@@ -166,6 +182,10 @@ namespace CoreEngine::ModelBind
         { "gSkyAmbient",           kCBV, kOpt  },
         { "gSkyIrradianceSH",      kSRV, kOpt  },
         { "gSkySpecularMap",       kSRV, kOpt  },
+        { "gDDGIVolume",           kCBV, kOpt  },
+        { "gDDGIIrradiance",       kSRV, kOpt  },
+        { "gDDGIDistance",         kSRV, kOpt  },
+        { "gDDGIProbeData",        kSRV, kOpt  },
         { "gVolumetricFogIntegrated", kSRV, kOpt },
         { "gVolumetricFogFarLight",   kSRV, kOpt },
         { "gVolumetricFogFarMedia",   kCBV, kOpt },
@@ -197,6 +217,10 @@ namespace CoreEngine::ModelBind
         { "gSkyAmbient",           kCBV, kOpt  },
         { "gSkyIrradianceSH",      kSRV, kOpt  },
         { "gSkySpecularMap",       kSRV, kOpt  },
+        { "gDDGIVolume",           kCBV, kOpt  },
+        { "gDDGIIrradiance",       kSRV, kOpt  },
+        { "gDDGIDistance",         kSRV, kOpt  },
+        { "gDDGIProbeData",        kSRV, kOpt  },
         { "gVolumetricFogIntegrated", kSRV, kOpt },
         { "gVolumetricFogFarLight",   kSRV, kOpt },
         { "gVolumetricFogFarMedia",   kCBV, kOpt },
