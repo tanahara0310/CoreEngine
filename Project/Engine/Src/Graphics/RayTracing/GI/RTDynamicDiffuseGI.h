@@ -56,6 +56,14 @@ namespace CoreEngine
         int debugView = 0;                   ///< 遅延ライティングの表示（0 = 通常 / 1 = 環境光の拡散の明るさだけ / 2 = 読んでいる段）
     };
 
+    /// @brief 照らす側が点の画像を直接読むための資源（入れ物の段の数が 0 なら読まない）
+    struct DDGILightingResources {
+        DDGIVolumeGpu volume{};                   ///< 点の入れ物
+        D3D12_GPU_DESCRIPTOR_HANDLE irradiance{}; ///< 点の照り返しの SRV
+        D3D12_GPU_DESCRIPTOR_HANDLE distance{};   ///< 点から見た距離の SRV
+        D3D12_GPU_DESCRIPTOR_HANDLE probeData{};  ///< 点の状態の SRV
+    };
+
     /// @brief 動く光の照り返し（DDGI）
     /// @details 格子に並べた点から全方向へレイを撃ち、当たった面の明るさと距離を
     ///          点ごとの小さな画像（八面体に畳んだ照り返しと距離）へ少しずつ混ぜる。
@@ -130,6 +138,10 @@ namespace CoreEngine
         /// @brief 画面の画像の SRV と本体（SampleScreen が true を返したフレームだけ有効）
         D3D12_GPU_DESCRIPTOR_HANDLE GetScreenSRV() const { return textures_.GetSRVHandle(kSlotScreen); }
         GpuResource& GetScreen() { return textures_.Resource(kSlotScreen); }
+
+        /// @brief 画面の画像を使えない所（前方描画・レイが当たった面）が点の画像を直接読むための資源
+        /// @details IsReadyForLighting のフレームだけ入れ物の段の数が 1 以上になる。点の画像はどのシェーダからも読める状態にある
+        DDGILightingResources GetLightingResources(uint64_t frameNumber) const;
 
         /// @brief 直近の更新の診断情報
         const RayTracingDispatchInfo& GetDispatchInfo() const { return dispatchInfo_; }

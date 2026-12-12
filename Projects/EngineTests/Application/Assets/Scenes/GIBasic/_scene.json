@@ -9,6 +9,7 @@
     },
     "defaultGround": false,
     "features": [
-        "TimeOfDay"
+        "TimeOfDay",
+        "WaterRender"
     ]
 }

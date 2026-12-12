@@ -127,7 +127,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
             if (indirect.a > 0.0f)
             {
                 ambient.overrideDiffuse = true;
-                ambient.diffuse = lerp(SkyDiffuseIrradiance(surface.normal), indirect.rgb, indirect.a);
+                ambient.diffuse = DDGIBlendSkyIrradiance(SkyDiffuseIrradiance(surface.normal), indirect, 1.0f);
             }
             const float visibility = MainLightVisibility(surface, hit.hitT, coneWidth);
             const float3 radiance = ShadeHitSurfaceWithAmbient(

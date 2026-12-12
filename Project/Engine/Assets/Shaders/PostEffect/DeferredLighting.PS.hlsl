@@ -8,6 +8,7 @@
 #include "../Include/Lighting/UnderwaterLighting.hlsli"
 #include "../Include/Lighting/WetSurface.hlsli"
 #include "../Include/Lighting/Translucency.hlsli"
+#include "../Include/Lighting/DDGICommon.hlsli"
 #include "../Cloud/Common/CloudShadowCommon.hlsli"
 // RT コースティクスの結果の 1 画素が受け持つ画面の画素と、画面の画素への引き伸ばしの重み
 #include "../Water/Common/WaterRTResolution.hlsli"
@@ -612,9 +613,11 @@ PixelShaderOutput main(PixelShaderInput input)
             // 大気の Sky-View LUT を SH9 射影した放射照度と、空のキューブマップの映り込みで照らす。
             // 昼は青みがかった環境光・夕方はオレンジ・夜はほぼゼロと時刻に追従する。
             // 太陽の影は掛けない（空の光のさえぎりは AO が受け持つ）
-            // DDGI の入れ物の中では拡散を点の値に置き換え、入れ物の端では空の光と混ぜる
+            // DDGI の入れ物の中では拡散を点の値に置き換え、入れ物の端では空の光と混ぜる。
+            // 空の映り込みは、拡散が空の光より暗くなった割合で暗くする
             float3 irradiance = EvaluateSkyIrradianceSH9(gSkyIrradianceSH, N);
             float irradianceScale = gSkyAmbient.scale;
+            float specularScale = gSkyAmbient.scale;
             if (gDDGILighting.enabled != 0)
             {
                 const float4 ddgi = gDDGIScreen.Load(loadCoord);
@@ -624,13 +627,15 @@ PixelShaderOutput main(PixelShaderInput input)
                 }
                 else if (ddgi.a > 0.0f)
                 {
-                    irradiance = lerp(irradiance * gSkyAmbient.scale, ddgi.rgb * gDDGILighting.intensity, ddgi.a);
+                    const float3 skyIrradiance = irradiance * gSkyAmbient.scale;
+                    irradiance = DDGIBlendSkyIrradiance(skyIrradiance, ddgi, gDDGILighting.intensity);
                     irradianceScale = 1.0f;
+                    specularScale *= DDGISkySpecularOcclusion(irradiance, skyIrradiance);
                 }
             }
             diffuseIrradiance = irradiance * irradianceScale;
             ambient = EvaluateSkyAmbientWithIrradiance(irradiance, irradianceScale, gSkySpecularMap, gSampler,
-                gSkyAmbient.scale, gSkyAmbient.specularEnabled, N, V, albedo, metallic, roughness, ao, F0);
+                specularScale, gSkyAmbient.specularEnabled, N, V, albedo, metallic, roughness, ao, F0);
         }
         else
         {

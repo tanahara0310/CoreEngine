@@ -1035,6 +1035,19 @@ namespace CoreEngine
         }
     }
 
+    DDGILightingResources RTDynamicDiffuseGI::GetLightingResources(uint64_t frameNumber) const
+    {
+        DDGILightingResources resources{};
+        if (!IsReadyForLighting(frameNumber)) {
+            return resources;
+        }
+        resources.volume = volume_;
+        resources.irradiance = textures_.GetSRVHandle(kSlotIrradiance);
+        resources.distance = textures_.GetSRVHandle(kSlotDistance);
+        resources.probeData = textures_.GetSRVHandle(kSlotProbeData);
+        return resources;
+    }
+
     bool RTDynamicDiffuseGI::SampleScreen(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber,
         D3D12_GPU_DESCRIPTOR_HANDLE sceneDepthSRV, D3D12_GPU_DESCRIPTOR_HANDLE normalRoughnessSRV,
         const Matrix4x4& invViewProjection, const Vector3& viewPosition, uint32_t width, uint32_t height,

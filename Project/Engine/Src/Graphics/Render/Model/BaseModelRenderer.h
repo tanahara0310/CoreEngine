@@ -78,6 +78,19 @@ namespace CoreEngine
             skySpecularMapHandle_ = specularMap;
         }
 
+        /// @brief 前方描画の動く光の照り返しを設定（gDDGIVolume・gDDGIIrradiance・gDDGIDistance・gDDGIProbeData）
+        /// @details 毎フレーム DeferredLightingPass::Setup が供給する。入れ物の段の数が 0 のフレームは画像を渡さない（0 は差さない）
+        void SetDDGI(D3D12_GPU_VIRTUAL_ADDRESS volume,
+                     D3D12_GPU_DESCRIPTOR_HANDLE irradiance,
+                     D3D12_GPU_DESCRIPTOR_HANDLE distance,
+                     D3D12_GPU_DESCRIPTOR_HANDLE probeData)
+        {
+            ddgiVolumeCBV_ = volume;
+            ddgiIrradianceHandle_ = irradiance;
+            ddgiDistanceHandle_ = distance;
+            ddgiProbeDataHandle_ = probeData;
+        }
+
         /// @brief 今フレームのフォグ定数とボリュメトリックの格子を受け取る（gFog b7・space6）
         /// @details FogPass が毎フレーム供給する。どれを差すかはブレンドモードで決まる
         ///          （不透明は全画面パスが掛けるので恒等、加算・スクリーンは減衰のみ）。
@@ -164,6 +177,12 @@ namespace CoreEngine
         D3D12_GPU_VIRTUAL_ADDRESS skyAmbientCBV_ = 0;
         D3D12_GPU_DESCRIPTOR_HANDLE skyIrradianceSHHandle_ = {};
         D3D12_GPU_DESCRIPTOR_HANDLE skySpecularMapHandle_ = {};
+
+        // 今フレームの動く光の照り返し（DeferredLightingPass が供給。0 = 未供給で差さない）
+        D3D12_GPU_VIRTUAL_ADDRESS ddgiVolumeCBV_ = 0;
+        D3D12_GPU_DESCRIPTOR_HANDLE ddgiIrradianceHandle_ = {};
+        D3D12_GPU_DESCRIPTOR_HANDLE ddgiDistanceHandle_ = {};
+        D3D12_GPU_DESCRIPTOR_HANDLE ddgiProbeDataHandle_ = {};
 
         // 今フレームのフォグ定数（FogPass が供給。0 = 未供給で差さない）
         D3D12_GPU_VIRTUAL_ADDRESS fogFullCBV_ = 0;

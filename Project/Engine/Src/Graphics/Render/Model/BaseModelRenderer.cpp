@@ -237,6 +237,15 @@ namespace CoreEngine
         if (skySpecularMapHandle_.ptr != 0) {
             binder.Set(table[ModelBind::gSkySpecularMap], skySpecularMapHandle_);
         }
+        // 動く光の照り返し（画像は点を測り終えたフレームだけ。ほかのフレームは入れ物の段の数 0 で読まない）
+        if (ddgiVolumeCBV_ != 0) {
+            binder.Set(table[ModelBind::gDDGIVolume], ddgiVolumeCBV_);
+        }
+        if (ddgiIrradianceHandle_.ptr != 0 && ddgiDistanceHandle_.ptr != 0 && ddgiProbeDataHandle_.ptr != 0) {
+            binder.Set(table[ModelBind::gDDGIIrradiance], ddgiIrradianceHandle_);
+            binder.Set(table[ModelBind::gDDGIDistance], ddgiDistanceHandle_);
+            binder.Set(table[ModelBind::gDDGIProbeData], ddgiProbeDataHandle_);
+        }
         // フォグはブレンドモードで差すバリアントを選ぶ。
         // 不透明フォワードは全画面パス（FogPass）が深度から掛けるので、ここで掛けると二重になる。
         // 加算・スクリーンは内散乱を足すと、背後の不透明面に既に乗った分と二重に光る

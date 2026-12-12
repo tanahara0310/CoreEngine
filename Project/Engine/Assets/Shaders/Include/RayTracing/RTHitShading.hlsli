@@ -17,6 +17,8 @@
 #include "../../Cloud/Common/CloudShadowCommon.hlsli"
 // 材質の表・頂点・テクスチャの引き方
 #include "RTSceneTables.hlsli"
+// 動く光の照り返し（DDGI）の読み方
+#include "../Lighting/DDGISampling.hlsli"
 
 // 表・テクスチャ・ライトは ResourceDescriptorHeap からヒープ内インデックスで引く
 // （ルートシグネチャに CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED が要る）
@@ -45,6 +47,12 @@ cbuffer RTHitShadingConstants : register(b2)
     float gWetSurfaceSamplesPerMeter; // 1 m あたりの標本の数
     float4 gWetSurfaceRegion;         // xy = 水面の範囲の中心 / zw = 範囲の半分の幅
     float4 gWetSurfaceTable[kWetSurfaceTableVectorCount]; // 下端から上へ並べた濡れ具合（4 つずつ詰める）
+    // 動く光の照り返し（DDGI）。gHitDDGIVolume.cascadeCount が 0 なら読まない
+    uint gHitDDGIIrradianceIndex;     // 点の照り返し
+    uint gHitDDGIDistanceIndex;       // 点から見た距離
+    uint gHitDDGIProbeDataIndex;      // 点の状態
+    uint gHitDDGIPad;
+    DDGIVolume gHitDDGIVolume;        // 点の入れ物
 };
 
 float LoadWetSurfaceSample(uint n)
@@ -218,18 +226,47 @@ RTHitUnderwaterLighting AboveWaterLighting()
 /// @brief 当たった面の環境光の選び方
 struct RTHitAmbient
 {
-    bool overrideDiffuse; // true = 空の光の拡散の代わりに diffuse を使う
-    float3 diffuse;       // 面に届く拡散の環境光（放射照度 / π・サーフェス光単位）
-    bool skySpecular;     // 空の映り込みを足す
+    bool overrideDiffuse;   // true = 空の光の拡散の代わりに diffuse を使う
+    float3 diffuse;         // 面に届く拡散の環境光（放射照度 / π・サーフェス光単位）
+    bool skySpecular;       // 空の映り込みを足す
+    float skySpecularScale; // 空の映り込みに掛ける割合
 };
 
-/// @brief 空の光で照らす環境光（DeferredLighting と同じ）
+/// @brief 空の光で照らす環境光（DDGI を読まない）
 RTHitAmbient SkyRTHitAmbient()
 {
     RTHitAmbient ambient;
     ambient.overrideDiffuse = false;
     ambient.diffuse = float3(0.0f, 0.0f, 0.0f);
     ambient.skySpecular = true;
+    ambient.skySpecularScale = 1.0f;
+    return ambient;
+}
+
+/// @brief 当たった面の環境光（DeferredLighting と同じ。DDGI の点があれば空の光の拡散を点の値と混ぜ、
+///        空の映り込みを拡散が暗くなった割合で暗くする）
+/// @param toViewer 面から見る側への向き
+RTHitAmbient SceneRTHitAmbient(RTHitSurface surface, float3 toViewer)
+{
+    RTHitAmbient ambient = SkyRTHitAmbient();
+    if (gHitDDGIVolume.cascadeCount == 0 || gSkyAmbientEnabled == 0 || !surface.lit)
+    {
+        return ambient;
+    }
+    Texture2D<float4> irradiance = ResourceDescriptorHeap[gHitDDGIIrradianceIndex];
+    Texture2D<float2> distance = ResourceDescriptorHeap[gHitDDGIDistanceIndex];
+    Texture2D<float4> probeData = ResourceDescriptorHeap[gHitDDGIProbeDataIndex];
+    const float4 ddgi = DDGISampleIrradiance(gHitDDGIVolume, irradiance, distance, probeData, gLinearWrap,
+        surface.position, surface.normal, toViewer);
+    if (ddgi.a <= 0.0f)
+    {
+        return ambient;
+    }
+    StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
+    const float3 skyIrradiance = EvaluateSkyIrradianceSH9(skyIrradianceSH, surface.normal) * gSkyAmbientScale;
+    ambient.overrideDiffuse = true;
+    ambient.diffuse = DDGIBlendSkyIrradiance(skyIrradiance, ddgi, gHitDDGIVolume.intensity);
+    ambient.skySpecularScale = DDGISkySpecularOcclusion(ambient.diffuse, skyIrradiance);
     return ambient;
 }
 
@@ -325,21 +362,23 @@ float3 ShadeHitSurfaceWithAmbient(
             const float3 prefiltered = skySpecularMap.SampleLevel(
                 gLinearWrap, R, roughness * (kRTHitSkySpecularMipCount - 1.0f)).rgb;
             const float2 envBRDF = EnvBRDFApprox(roughness, NdotV);
-            color += prefiltered * (F0 * envBRDF.x + envBRDF.y) * gSkyAmbientScale * surface.ao
-                * underwater.ambientTransmittance;
+            color += prefiltered * (F0 * envBRDF.x + envBRDF.y) * gSkyAmbientScale * ambient.skySpecularScale
+                * surface.ao * underwater.ambientTransmittance;
         }
     }
     return color;
 }
 
-/// @brief 当たった面の放射輝度を返す（DeferredLighting と同じ式。影はメインライトだけ。環境光は空の光）
+/// @brief 当たった面の放射輝度を返す（DeferredLighting と同じ式。影はメインライトだけ。
+///        環境光は空の光と DDGI の点の値）
 /// @param toViewer            面から見る側への向き（レイの向きの逆）
 /// @param mainLightVisibility メインライトの日向率（1 = 日向 / 0 = 影）
 /// @param underwater          水中の点を照らす値（水上の点は AboveWaterLighting()）
 float3 ShadeHitSurface(
     RTHitSurface surface, float3 toViewer, float mainLightVisibility, RTHitUnderwaterLighting underwater)
 {
-    return ShadeHitSurfaceWithAmbient(surface, toViewer, mainLightVisibility, underwater, SkyRTHitAmbient());
+    return ShadeHitSurfaceWithAmbient(
+        surface, toViewer, mainLightVisibility, underwater, SceneRTHitAmbient(surface, toViewer));
 }
 
 #endif // RT_HIT_SHADING_HLSLI

@@ -8,6 +8,7 @@
 // ============================================================
 
 #include "../Common/Octahedral.hlsli"
+#include "../Common/ColorSpace.hlsli"
 
 /// @brief 段の数の上限
 static const uint kDDGIMaxCascades = 3;
@@ -227,6 +228,24 @@ uint2 DDGIBorderSource(uint2 texel, uint texels)
         return uint2(last - texel.x, top ? 1 : texels - 2);
     }
     return uint2(left ? 1 : texels - 2, last - texel.y);
+}
+
+/// @brief 空の光の拡散を、読んだ照り返しと混ぜる
+/// @param skyIrradiance 空の光の拡散（放射照度 / π・サーフェス光単位）
+/// @param ddgi          読んだ照り返し（rgb = 強さを掛ける前 / a = 使う割合）
+/// @param intensity     照り返しの強さ
+float3 DDGIBlendSkyIrradiance(float3 skyIrradiance, float4 ddgi, float intensity)
+{
+    return lerp(skyIrradiance, ddgi.rgb * intensity, ddgi.a);
+}
+
+/// @brief 空の映り込みに掛ける割合（混ぜた拡散が空の光の拡散より暗くなった割合。明るくはしない）
+/// @param blendedIrradiance DDGIBlendSkyIrradiance で混ぜた拡散
+/// @param skyIrradiance     空の光の拡散
+float DDGISkySpecularOcclusion(float3 blendedIrradiance, float3 skyIrradiance)
+{
+    const float sky = Luminance(skyIrradiance);
+    return (sky > 1.0e-6f) ? saturate(Luminance(blendedIrradiance) / sky) : 1.0f;
 }
 
 #endif // DDGI_COMMON_HLSLI

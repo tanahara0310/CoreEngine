@@ -25,8 +25,6 @@ static const float kDDGIVisibilityRayBand = 3.0f;
 static const float kDDGIVisibilityRayProbeRadius = 0.2f;
 /// @brief 見えないとしたときに結果の明るさがこの割合より変わる見込みの点だけ、レイで確かめる
 static const float kDDGIVisibilityRayMinChange = 0.01f;
-/// @brief 明るさを求める重み（Rec.709）
-static const float3 kDDGILuminanceWeights = float3(0.2126f, 0.7152f, 0.0722f);
 
 /// @brief 1 段の読む位置と、まわりの 8 点の格子の手がかり
 struct DDGICascadeCell
@@ -185,8 +183,8 @@ float4 DDGISampleCascade(
         const float rayBlend = DDGIVisibilityRayBlend(c);
         const float weight = DDGICornerWeight(c, c.chebyshev);
         const float hiddenWeight = DDGICornerWeight(c, lerp(c.chebyshev, 0.0f, rayBlend));
-        const float currentLuminance = dot(sum, kDDGILuminanceWeights) / weightSum;
-        const float hiddenLuminance = dot(sum + (hiddenWeight - weight) * c.value, kDDGILuminanceWeights)
+        const float currentLuminance = Luminance(sum) / weightSum;
+        const float hiddenLuminance = Luminance(sum + (hiddenWeight - weight) * c.value)
             / max(weightSum + hiddenWeight - weight, 1.0e-8f);
         if (abs(hiddenLuminance - currentLuminance) <= kDDGIVisibilityRayMinChange * max(currentLuminance, 1.0e-4f))
         {

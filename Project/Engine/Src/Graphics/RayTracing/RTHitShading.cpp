@@ -7,6 +7,8 @@
 #include "Graphics/Atmosphere/AtmosphereManager.h"
 #include "Graphics/Cloud/VolumetricCloudManager.h"
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/RayTracing/Effect/RTEffectSet.h"
+#include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
@@ -43,7 +45,17 @@ namespace CoreEngine
             float wetSurfaceSamplesPerMeter;
             float wetSurfaceRegion[4];
             Vector4 wetSurfaceTable[kWaterWetnessSampleCount / 4];
+            uint32_t ddgiIrradianceIndex;
+            uint32_t ddgiDistanceIndex;
+            uint32_t ddgiProbeDataIndex;
+            uint32_t ddgiPad;
+            DDGIVolumeGpu ddgiVolume;
         };
+        /// @brief 入れ物の中の値を、RTHitShadingConstants の中の位置で並べる
+#define RT_HIT_DDGI_FIELD(MEMBER)                                                                   \
+        ::CoreEngine::Cb::Field{ ::CoreEngine::Cb::HlslTypeOf<decltype(DDGIVolumeGpu::MEMBER)>::kType, \
+            offsetof(RTHitShadingConstants, ddgiVolume) + offsetof(DDGIVolumeGpu, MEMBER),          \
+            sizeof(DDGIVolumeGpu::MEMBER), #MEMBER }
         static constexpr Cb::Field kRTHitShadingConstantsFields[] = {
             CB_FIELD(RTHitShadingConstants, hitInstanceTableIndex),
             CB_FIELD(RTHitShadingConstants, hitSubMeshTableIndex),
@@ -66,7 +78,24 @@ namespace CoreEngine
             CB_FIELD(RTHitShadingConstants, wetSurfaceSamplesPerMeter),
             CB_FIELD(RTHitShadingConstants, wetSurfaceRegion),
             CB_FIELD(RTHitShadingConstants, wetSurfaceTable),
+            CB_FIELD(RTHitShadingConstants, ddgiIrradianceIndex),
+            CB_FIELD(RTHitShadingConstants, ddgiDistanceIndex),
+            CB_FIELD(RTHitShadingConstants, ddgiProbeDataIndex),
+            CB_FIELD(RTHitShadingConstants, ddgiPad),
+            RT_HIT_DDGI_FIELD(cascadeOriginSpacing),
+            RT_HIT_DDGI_FIELD(cascadeScroll),
+            RT_HIT_DDGI_FIELD(probeCountX),
+            RT_HIT_DDGI_FIELD(probeCountY),
+            RT_HIT_DDGI_FIELD(probeCountZ),
+            RT_HIT_DDGI_FIELD(cascadeCount),
+            RT_HIT_DDGI_FIELD(irradianceTexelSize),
+            RT_HIT_DDGI_FIELD(distanceTexelSize),
+            RT_HIT_DDGI_FIELD(normalBias),
+            RT_HIT_DDGI_FIELD(viewBias),
+            RT_HIT_DDGI_FIELD(intensity),
+            RT_HIT_DDGI_FIELD(raysPerProbe),
         };
+#undef RT_HIT_DDGI_FIELD
         CB_VERIFY_LAYOUT(RTHitShadingConstants, kRTHitShadingConstantsFields);
         CB_BIND_HLSL(RTHitShadingConstants, kRTHitShadingConstantsFields, "RTHitShadingConstants");
     }
@@ -139,6 +168,20 @@ namespace CoreEngine
             input.wetSurfaceRegionHalfExtentXZ[0] = surface->regionHalfExtentXZ[0];
             input.wetSurfaceRegionHalfExtentXZ[1] = surface->regionHalfExtentXZ[1];
         }
+
+        // 動く光の照り返し（DDGI。このフレームに点を測り終えたときだけ読む）
+        if (const RTDynamicDiffuseGI* gi = FindRTEffect<RTDynamicDiffuseGI>(context)) {
+            const DDGILightingResources ddgi = gi->GetLightingResources(context.frameNumber);
+            if (ddgi.volume.cascadeCount != 0) {
+                input.ddgiIrradianceIndex = descriptors->GetSRVHeapIndex(ddgi.irradiance);
+                input.ddgiDistanceIndex = descriptors->GetSRVHeapIndex(ddgi.distance);
+                input.ddgiProbeDataIndex = descriptors->GetSRVHeapIndex(ddgi.probeData);
+                if (input.ddgiIrradianceIndex != UINT32_MAX && input.ddgiDistanceIndex != UINT32_MAX
+                    && input.ddgiProbeDataIndex != UINT32_MAX) {
+                    input.ddgiVolume = ddgi.volume;
+                }
+            }
+        }
         return input;
     }
 
@@ -172,6 +215,10 @@ namespace CoreEngine
         static_assert(sizeof(constants.wetSurfaceTable) == sizeof(input.wetSurface.wetness),
             "濡れ跡の表の標本数を C++ と HLSL でそろえる");
         std::memcpy(constants.wetSurfaceTable, input.wetSurface.wetness, sizeof(constants.wetSurfaceTable));
+        constants.ddgiIrradianceIndex = input.ddgiIrradianceIndex;
+        constants.ddgiDistanceIndex = input.ddgiDistanceIndex;
+        constants.ddgiProbeDataIndex = input.ddgiProbeDataIndex;
+        constants.ddgiVolume = input.ddgiVolume;
         return dx.GetUploadRing().AllocateConstants(constants);
     }
 }
