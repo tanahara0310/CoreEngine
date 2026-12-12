@@ -87,8 +87,34 @@ AO は空の環境光だけを暗くするので、このシーンは空の環�
 11. `r.TimeOfDay.DayLengthSeconds` を 36 にして `r.TimeOfDay.Advance` を入れると、1 日が 36 秒で流れる。日なたが動いても、照り返しが目立って遅れたり、ちらついたりしない。
 12. 命令の口から `script.call`（object `Movable_Box`・function `SetSpeed`・args `[1]`）を送ると、箱が 1m/s で往復する。`r.DDGI.Debug.ProbeChange` を入れると、箱のまわりの点が黄色になって箱に付いていく。args `[0]` で止まる。
 13. `r.DDGI.Volume.Spacing` を変える（全部の点を測り直す）と、そのフレームに全部の点を `r.DDGI.ResetPasses`（既定 2）回測る。0 だと直後に画が白っぽく浮いて数秒かけて戻り、4 ならほとんど浮かない（そのフレームだけ重い）。再生を始めたとき・止めたとき・シーンを開き直したときも同じく測り直し、前の値は残らない。
-14. `r.DDGI.Debug.View` を 1 にして手前（部屋の外）から見ると、天井と壁・床と壁の継ぎ目に、明るい波が出ない（球の根元には薄い明るい縁が残る）。`r.DDGI.VisibilityRays` を切ると、継ぎ目に沿って点の間隔ごとの明るい波が出て、球の根元の縁も強くなる（部屋の外の点の光が漏れる）。`r.DDGI.Volume.Spacing` を 1.5・`r.DDGI.Volume.Cascades` を 1 にすると、`SetPose` の args `[2.5, 2, 1.2, 0.35, 0.5]` で見る近くの角にも出る。入れ直すと消え、箱のまわりの床に硬い境の影も出ない。
+14. `r.DDGI.Debug.View` を 1 にして手前（部屋の外）から見ると、天井と壁・床と壁の継ぎ目に、明るい波が出ない。球の根元にも明るい縁が出ない。`r.DDGI.VisibilityRays` を切ると、継ぎ目に沿って点の間隔ごとの明るい波が出る（部屋の外の点の光が漏れる）。`r.DDGI.Volume.Spacing` を 1.5・`r.DDGI.Volume.Cascades` を 1 にすると、`SetPose` の args `[2.5, 2, 1.2, 0.35, 0.5]` で見る近くの角にも出る。入れ直すと消え、箱のまわりの床に硬い境の影も出ない。
 15. 命令の口から `script.call`（object `MainCamera`・function `SetPose`）を送ると、args `[0, -1, 1.5, 0.12, 1.29]` で半透明の箱、`[-1, 1, 1.4, 0.22, -0.785]` で金属の球、`[1, 0.5, 2.5, 0.9, 0.67]` で水面を見る。`r.DDGI.Enabled` を切ると、半透明の箱は明るく、金属の球の下半分は白く光り、水面は青く明るくなる（空の光が壁と天井を抜けて入る）。入れると、どれも部屋の陰の暗さに揃い、水面に映る壁と天井も部屋の中の明るさで暗くなる。
+
+## GIEmissive
+
+光る物の照り返しと、天井の穴から差し込む日の照り返しを、動く光の照り返し（DDGI）で確かめます（DXR 1.1 に対応した GPU が要ります）。
+
+幅 20m・高さ 6m・奥行き 20m の閉じた部屋です。天井の真ん中に 6m 四方の穴があり、蓋（Ceiling_Lid）でふさげます。保存した形では蓋を消してあり、穴は開いています。壁・床・天井は 0.5m の格子の上に並べてあるので、点（光を測る点。いちばん細かい段は 0.5m 間隔）が床・壁・天井の面にちょうど乗ります。太陽は時刻の機能（TimeOfDay）が動かし、`_environment.json` で 10.62 時に止めて（`r.TimeOfDay.Advance` を切って）始めます。自動露出は切ってあります。
+
+| 物 | 見るところ |
+|---|---|
+| Glow_Warm | 橙の光る球（直径 2m）。スクリプト GlowProbe が、光る色をベースカラーの 2 倍にする。RippleBoatProbe で X の向きに 5m 往復できる（止めて置いてある） |
+| Glow_Blue | 青の光る球（GlowProbe で 2 倍） |
+| Pillar | 1m 角・高さ 5m の柱。日なたに影を落とす |
+| White_Ball | 床に置いた白い球。床に触れる所の照り返しを見る |
+| Ceiling_Lid | 天井の穴の蓋。Sun のスクリプト SkylightProbe の `SetOpen` で出し入れする |
+| Sun | 太陽。SkylightProbe を付けてある |
+| MainCamera | 手前の隅から奥の隅を見る。スクリプト GrassCameraProbe の SetPose で構図を変えられる |
+
+確かめ方:
+
+1. 再生すると、天井の穴から日が差し、床に日なたと柱の影ができる。照り返しで穴のまわりの天井・壁・球がうっすら照らされ、穴から入る空の光で部屋が少し青い。`r.DDGI.Enabled` を切ると、壁と天井を抜けた空の光で部屋が一様に明るくなり、床が青くなる。
+2. 命令の口から `script.call`（object `Sun`・component `SkylightProbe`・function `SetOpen`・args `[false]`）を送ると穴がふさがり、光る球だけで照らされる。球の色が近くの床・壁・天井に乗る。args `[true]` で開く。
+3. 命令の口から `script.call`（object `Glow_Warm`・component `GlowProbe`・function `SetIntensity`・args `[0]`）を送ると、橙の球が消える。Glow_Blue も同じ。穴をふさいで両方消すと、20 秒ほどで部屋が真っ暗になる。
+4. 命令の口から `script.call`（object `Glow_Warm`・component `RippleBoatProbe`・function `SetSpeed`・args `[1.5]`）を送ると、橙の球が往復し、照り返しが付いてくる。args `[0]` で止まる。
+5. `r.DDGI.Debug.Probes` を入れて `r.DDGI.Debug.ProbeCascade` を 1 にすると、床と天井の面に乗った点も暗い赤（埋まった点）にならず、部屋の側へ少し出て使われる。
+6. 穴をふさいで球を点けた画で、奥の壁の付け根に灰色の山が並ばない。`r.DDGI.Debug.View` を 1 にしても、球が床に触れる所に白い弧や点が出ない（床の面に乗った点が使えないと、床の下にある部屋の外の点の光が混ざって白く光る）。
+7. `r.TimeOfDay.DayLengthSeconds` を 120 にして `r.TimeOfDay.Advance` を入れると、日なたが柱の左から白い球の後ろへ動き、照り返しも付いてくる。
 
 ## 画素デバッガ（レイの追跡）
 
