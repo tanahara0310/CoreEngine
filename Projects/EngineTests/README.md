@@ -111,7 +111,7 @@ AO は空の環境光だけを暗くするので、このシーンは空の環�
 1. 再生すると、天井の穴から日が差し、床に日なたと柱の影ができる。照り返しで穴のまわりの天井・壁・球がうっすら照らされ、穴から入る空の光で部屋が少し青い。`r.DDGI.Enabled` を切ると、壁と天井を抜けた空の光で部屋が一様に明るくなり、床が青くなる。
 2. 命令の口から `script.call`（object `Sun`・component `SkylightProbe`・function `SetOpen`・args `[false]`）を送ると穴がふさがり、光る球だけで照らされる。球の色が近くの床・壁・天井に乗る。args `[true]` で開く。
 3. 命令の口から `script.call`（object `Glow_Warm`・component `GlowProbe`・function `SetIntensity`・args `[0]`）を送ると、橙の球が消える。Glow_Blue も同じ。穴をふさいで両方消すと、20 秒ほどで部屋が真っ暗になる。
-4. 命令の口から `script.call`（object `Glow_Warm`・component `RippleBoatProbe`・function `SetSpeed`・args `[1.5]`）を送ると、橙の球が往復し、照り返しが付いてくる。args `[0]` で止まる。
+4. 命令の口から `script.call`（object `Glow_Warm`・component `RippleBoatProbe`・function `SetSpeed`・args `[1.5]`）を送ると、橙の球が往復し、照り返しが付いてくる。args `[0]` で止まる。穴をふさいで止めると、1 秒ほどで照り返しが落ち着く（`r.DDGI.CatchUp.Frames` を 0 にすると 4 秒ほどかかる）。往復している間、球の足もとの暗がりのざらざらは、`r.RTAO.MovingMaxHistoryFrames` を 0 にしたときより少ない。
 5. `r.DDGI.Debug.Probes` を入れて `r.DDGI.Debug.ProbeCascade` を 1 にすると、床と天井の面に乗った点も暗い赤（埋まった点）にならず、部屋の側へ少し出て使われる。
 6. 穴をふさいで球を点けた画で、奥の壁の付け根に灰色の山が並ばない。`r.DDGI.Debug.View` を 1 にしても、球が床に触れる所に白い弧や点が出ない（床の面に乗った点が使えないと、床の下にある部屋の外の点の光が混ざって白く光る）。
 7. `r.TimeOfDay.DayLengthSeconds` を 120 にして `r.TimeOfDay.Advance` を入れると、日なたが柱の左から白い球の後ろへ動き、照り返しも付いてくる。

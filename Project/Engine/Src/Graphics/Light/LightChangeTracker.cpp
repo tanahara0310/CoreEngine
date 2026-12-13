@@ -29,7 +29,8 @@ namespace CoreEngine
         }
     }
 
-    bool LightChangeTracker::Update(const LightManager& lights, const Thresholds& thresholds)
+    bool LightChangeTracker::Update(const LightManager& lights, std::span<const EmissiveSource> emissives,
+        const Thresholds& thresholds)
     {
         current_.clear();
         const uint32_t directionalCount = lights.GetLightCount(LightType::Directional);
@@ -57,6 +58,21 @@ namespace CoreEngine
             current_.push_back(entry);
         });
 
+        // 光る物は id の順に並べて、出どころの並びが変わっても同じ物どうしを比べる
+        const size_t firstEmissive = current_.size();
+        for (const EmissiveSource& source : emissives) {
+            Entry entry;
+            entry.emissive = true;
+            entry.id = source.id;
+            entry.enabled = true;
+            entry.position = source.center;
+            entry.radiance = source.radiance;
+            entry.range = source.radius;
+            current_.push_back(entry);
+        }
+        std::stable_sort(current_.begin() + static_cast<std::ptrdiff_t>(firstEmissive), current_.end(),
+            [](const Entry& a, const Entry& b) { return a.id < b.id; });
+
         if (!hasReference_) {
             reference_.swap(current_);
             hasReference_ = true;
@@ -76,7 +92,8 @@ namespace CoreEngine
 
     bool LightChangeTracker::Differs(const Entry& a, const Entry& b, const Thresholds& thresholds, float cosAngle)
     {
-        if (a.type != b.type || a.handle != b.handle || a.enabled != b.enabled) {
+        if (a.type != b.type || a.handle != b.handle || a.emissive != b.emissive || a.id != b.id
+            || a.enabled != b.enabled) {
             return true;
         }
         if (!a.enabled) {

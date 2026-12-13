@@ -1,12 +1,14 @@
 // ============================================================
 // レイトレーシングの環境光の遮り（RTAO）
 // 画素の点から法線のまわりの半球へ短いレイを撃ち、遮られなかった割合を書く。
-// 出力はトレース解像度の (遮られなかった割合, 撃ったレイの本数)。ノイズ取りは RTDenoiser が受け持つ。
+// 出力はトレース解像度の (遮られなかった割合, 撃ったレイの本数)。動く物に当たったレイがあれば本数に印を重ねる。
+// ノイズ取りは RTDenoiser が受け持つ。
 // ============================================================
 
 #include "../Include/Common/DepthReconstruction.hlsli"
 #include "../Include/Common/Sampling.hlsli"
 #include "../Include/RayTracing/RTTrace.hlsli"
+#include "../Include/RayTracing/RTDenoiseSignal.hlsli"
 
 cbuffer RTAOConstants : register(b0)
 {
@@ -102,6 +104,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     // 時間方向は R2 列で層化し、空間方向は画素ごとの回転でずらす
     const uint2 rotation = SampleRotation(traceCoord);
     float visibility = 0.0f;
+    bool movingHit = false;
     [loop]
     for (uint s = 0; s < sampleCount; ++s)
     {
@@ -118,8 +121,9 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         // 葉などアルファで抜ける所は通す
         const RTTraceHit hit = TraceRTClosestHit(gScene, tables, ray, kRTInstanceMaskShadowCaster, pixelFootprint, 0.0f);
         const float occlusion = hit.hit ? OcclusionAtDistance(hit.hitT) : 0.0f;
+        movingHit = movingHit || (hit.hit && IsRTHitMoving(tables, hit.primitive));
         visibility += 1.0f - gIntensity * occlusion;
     }
 
-    gAOOutput[traceCoord] = float2(visibility / float(sampleCount), float(sampleCount));
+    gAOOutput[traceCoord] = float2(visibility / float(sampleCount), EncodeRTDenoiseRayCount(float(sampleCount), movingHit));
 }

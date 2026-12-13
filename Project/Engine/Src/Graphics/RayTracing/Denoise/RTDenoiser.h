@@ -20,6 +20,7 @@ namespace CoreEngine
     /// @brief RTDenoiser の調整値
     struct RTDenoiseSettings {
         int   maxHistoryFrames = 64;         ///< 蓄積フレーム数の上限（混ぜる割合 α = 1/N の下限を決める）
+        int   movingMaxHistoryFrames = 0;    ///< 5×5 の近くに動く物に当たった印がある画素の蓄積フレーム数の上限（0 で maxHistoryFrames）
         float historyClampSigma = 3.0f;      ///< 履歴のクランプ帯の広さ（推定標準偏差の倍数）
         float historyClampMargin = 0.02f;    ///< 履歴のクランプ帯に足す固定の幅
         float historyDepthTolerance = 0.05f; ///< 再投影した履歴を採用する相対深度しきい値

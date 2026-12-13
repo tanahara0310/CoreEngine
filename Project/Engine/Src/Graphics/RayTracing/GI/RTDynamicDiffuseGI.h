@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 #include "Graphics/Light/LightChangeTracker.h"
 #include "Graphics/RayTracing/Effect/RTEffect.h"
@@ -26,6 +27,7 @@ namespace CoreEngine
     class PipelineStateManager;
     class GpuTimestampProfiler;
     class LightManager;
+    class RTScene;
     struct RenderContext;
     struct RTHitShadingInput;
     template <class T> class CVar;
@@ -43,12 +45,13 @@ namespace CoreEngine
         float changeThreshold = 0.03f;       ///< 画素ごとの最近の平均と前の値の差の和が、明るさの和のこの割合を超えた点は大きく変わったとみなす
         float changeHysteresis = 0.75f;      ///< 大きく変わった点で前の値を残す割合
         int resetPasses = 2;                 ///< 点を全部戻したフレームに、全部の点を測る回数
-        int catchUpFrames = 180;             ///< ライトが変わったときに点を多く測るフレームの数（0 = 追いつかない）
+        int catchUpFrames = 180;             ///< ライトか光る物が変わったときに点を多く測るフレームの数（0 = 追いつかない）
         Vector3 catchUpUpdateFrames{ 1.0f, 2.0f, 2.0f }; ///< 追いつく間の、段ごとに全部の点を測り直すのにかけるフレームの数
         int catchUpProbesPerFrame = 8192;    ///< 追いつく間の、1 フレームに測る点の数の上限
+        float catchUpHysteresis = 0.75f;      ///< 追いつく間の、前の値を残す割合
         float catchUpAngleDegrees = 1.0f;    ///< 追いつくライトの向きの変化 [度]
-        float catchUpDistance = 0.25f;       ///< 追いつくライトの位置と届く距離の変化 [m]
-        float catchUpRadianceRatio = 0.05f;  ///< 追いつくライトの色×強さの変化の割合
+        float catchUpDistance = 0.25f;       ///< 追いつくライトの位置と届く距離・光る物の位置と大きさの変化 [m]
+        float catchUpRadianceRatio = 0.05f;  ///< 追いつくライトの色×強さ・光る物の光る色の変化の割合
         float maxRayDistance = 200.0f;       ///< レイの長さ [m]
         float normalBias = 0.1f;             ///< 読む位置を法線へずらす量（点の間隔に対する割合）
         float viewBias = 0.2f;               ///< 読む位置を視点へずらす量（点の間隔に対する割合）
@@ -127,10 +130,11 @@ namespace CoreEngine
         /// @param viewPosition 入れ物の中心にするカメラの位置（nullptr なら入れ物を動かさない）
         /// @param sceneLoadCount シーンを組み直した回数（変わったら点の値を持ち越さずに測り直す）
         /// @param lights       ライト（変わったら決めたフレームの間だけ点を多く測る。nullptr なら見ない）
+        /// @param scene        光る物を集めるレイトレーシングのシーン（光る物が変わったときもライトと同じく点を多く測る。nullptr なら見ない）
         /// @param hitShading   当たった面を照らす入力（enabled = false なら撃たない）
         /// @param profiler     段ごとの GPU 時間を測る先（nullptr なら測らない）
         void Update(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber, const Vector3* viewPosition,
-            uint64_t sceneLoadCount, const LightManager* lights, const RTHitShadingInput& hitShading,
+            uint64_t sceneLoadCount, const LightManager* lights, const RTScene* scene, const RTHitShadingInput& hitShading,
             GpuTimestampProfiler* profiler);
 
         /// @brief 点の画像がそろっていて、1 回以上測ったか
@@ -221,9 +225,10 @@ namespace CoreEngine
         /// @param all true = 全部の点 / false = 格子を動かした段の、新しく入った点だけ
         void ResetProbes(ID3D12GraphicsCommandList* cmdList, bool all);
 
-        /// @brief ライトが基準から変わったら追いつきを始め、このフレームが追いつく間かを返す
+        /// @brief ライトか光る物が基準から変わったら追いつきを始め、このフレームが追いつく間かを返す
+        /// @param scene     光る物を集めるシーン（nullptr なら光る物は無いものとして比べる）
         /// @param fullReset 全部の点を戻したフレームか（全部を測り直すので追いつきを止める）
-        bool AdvanceCatchUp(const LightManager* lights, bool fullReset);
+        bool AdvanceCatchUp(const LightManager* lights, const RTScene* scene, bool fullReset);
 
         /// @brief 1 フレームに測る点の数の、追いつく間を含めた上限
         int MaxProbesPerFrame() const;
@@ -284,7 +289,8 @@ namespace CoreEngine
         uint64_t lastUpdateFrame_ = UINT64_MAX;
         uint64_t appliedSceneLoadCount_ = 0; ///< 点の値を測ったシーンの、組み直した回数
         uint32_t rotationSeed_ = 0;       ///< レイの向きを回す乱数と、半精度へ書く値を丸める乱数の列の番号
-        LightChangeTracker lightTracker_; ///< 追いつきを始めるライトの変化を見る
+        LightChangeTracker lightTracker_; ///< 追いつきを始めるライトと光る物の変化を見る
+        std::vector<EmissiveSource> emissiveSources_; ///< このフレームの光る物（毎フレーム集め直す）
         uint32_t catchUpFramesLeft_ = 0;  ///< 点を多く測る残りのフレーム
         RayTracingDispatchInfo dispatchInfo_{};
     };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.145.1">
+<meta name="engine-version" content="0.145.2">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10842,13 +10842,15 @@ kbd {
       <tr><td><code>r.RTAO.Intensity</code></td><td>1</td><td>遮りの強さ（0 で遮らない）</td></tr>
       <tr><td><code>r.RTAO.SampleCount</code></td><td>1</td><td>1 画素に撃つレイの本数。ざらつきは前のフレームとの重ね合わせとノイズ取りで消します</td></tr>
       <tr><td><code>r.RTAO.HalfResolutionTrace</code></td><td>オン</td><td>1/2 解像度で撃ち、仕上げで画面の解像度へ戻します</td></tr>
+      <tr><td><code>r.RTAO.MaxHistoryFrames</code></td><td>32</td><td>1〜255。前のフレームと重ねるフレームの数の上限。多いほどなめらかになり、物が動いたときに暗がりが付いてくるのが遅れます</td></tr>
+      <tr><td><code>r.RTAO.MovingMaxHistoryFrames</code></td><td>8</td><td>0〜255。動いている物（形の決まった不透明な物）にレイが当たった画素の近くだけ、重ねるフレームの数の上限をこの数に下げます。動く物の足もとのざらざらが減り、暗がりが早く付いてきます。0 で下げません</td></tr>
     </tbody>
   </table>
   </div>
-  <p>どれもプロジェクト全体の設定で、<span class="ui">Edit<span class="arrow">▸</span>Project Settings…</span> の <span class="ui">Rendering Techniques</span>（SSAO の欄の下）にあります。葉などアルファで抜ける所は、RTAO のレイも通ります。RTAO と SSAO を見比べるときは、レイトレーシングの窓の <span class="ui">概要</span> で <span class="ui">環境光の遮り（RTAO）</span> の <span class="ui">ON</span> を外します（<a href="#g3d-shadow-debug">影や映り込みがおかしいとき</a>）。</p>
+  <p>どれもプロジェクト全体の設定で、<span class="ui">Edit<span class="arrow">▸</span>Project Settings…</span> の <span class="ui">Rendering Techniques</span>（SSAO の欄の下）にあります。止まった所は前のフレームと最大 32 フレーム重ねてなめらかにし、動く物のまわりは 8 フレームまでにして付いてこさせます。動く物のまわりは止まった所より少しぼけます。葉などアルファで抜ける所は、RTAO のレイも通ります。RTAO と SSAO を見比べるときは、レイトレーシングの窓の <span class="ui">概要</span> で <span class="ui">環境光の遮り（RTAO）</span> の <span class="ui">ON</span> を外します（<a href="#g3d-shadow-debug">影や映り込みがおかしいとき</a>）。</p>
 
   <h3 id="g3d-gi">壁や床の照り返し（GI）</h3>
-  <p>日の当たった壁や床は、光をまわりへ跳ね返します。照り返し（GI）を入れると、赤い壁のそばの床がほんのり赤くなり、窓から日が差す部屋の奥が床の照り返しで明るくなり、屋根の下や部屋の中が空の光で明るくなりすぎなくなります。太陽やライトを動かすと、照り返しは 1.5 秒ほどで 9 割追いつきます。</p>
+  <p>日の当たった壁や床は、光をまわりへ跳ね返します。照り返し（GI）を入れると、赤い壁のそばの床がほんのり赤くなり、窓から日が差す部屋の奥が床の照り返しで明るくなり、屋根の下や部屋の中が空の光で明るくなりすぎなくなります。太陽やライト、光る物を動かすと、照り返しは 1.5 秒ほどで 9 割追いつきます。</p>
   <p>カメラのまわりに点を格子に並べ、点からいろいろな向きへレイを撃って、まわりの面の明るさと距離を点ごとに覚えておきます。画面の画素は、近くの点の値を混ぜて読みます。点はカメラについて動き、近くは細かく遠くは粗く、3 段に並べます。既定の間隔（近い段で 1.5 m・外の段ほど 3 倍）では、近い段が 36 × 18 × 36 m、いちばん遠い段が 324 × 162 × 324 m を覆います。段の外は、これまでどおり空の光で照らします。</p>
   <ol class="steps">
     <li><strong>入れる</strong>ヒエラルキーで空・雲・霧と同じオブジェクト（空を置いていないシーンでは <span class="ui">Environment</span>）を選び、インスペクタの <span class="ui">照り返し（GI）</span> で <span class="ui">照り返しを使う</span> を入れます。DXR 1.1 に対応した GPU だけで動きます（対応していない GPU では、入れても空の光で照らしたままです）。</li>
@@ -10866,9 +10868,10 @@ kbd {
       <tr><td><span class="ui">外の段の間隔の倍率</span></td><td><code>r.DDGI.Volume.CascadeRatio</code></td><td>3</td><td>1.5〜4。1 つ外の段の点の間隔</td></tr>
       <tr><td><span class="ui">1 点のレイの本数</span></td><td><code>r.DDGI.RaysPerProbe</code></td><td>128</td><td>32〜256。多いほどむらが減り、重くなります</td></tr>
       <tr><td><span class="ui">半分の解像度で読む</span></td><td><code>r.DDGI.HalfResolution</code></td><td>オン</td><td>画素ごとに読む照り返しを縦横半分の解像度で読み、画素に写っている面と同じ面の値だけを混ぜて広げます</td></tr>
-      <tr><td><span class="ui">光が変わったら追いつくフレーム</span></td><td><code>r.DDGI.CatchUp.Frames</code></td><td>180</td><td>0〜600。ライトの向き・位置・色×強さが変わったら、このフレームの間だけ点を多く測り、照り返しを早く追いつかせます。変わり続ける間は延び続けます。0 で追いつきません</td></tr>
+      <tr><td><span class="ui">光が変わったら追いつくフレーム</span></td><td><code>r.DDGI.CatchUp.Frames</code></td><td>180</td><td>0〜600。ライトの向き・位置・色×強さか、光る物（材質の光る色が 0 でない物）の位置・大きさ・光る色が変わったら、このフレームの間だけ点を多く測り、照り返しを早く追いつかせます。変わり続ける間は延び続けます。0 で追いつきません</td></tr>
       <tr><td>（詳細設定）</td><td><code>r.DDGI.CatchUp.UpdateFrames</code>・<code>r.DDGI.CatchUp.ProbesPerFrame</code></td><td>1・2・2・8192</td><td>追いつく間に、段ごとに全部の点を測り直すのにかけるフレームの数と、1 フレームに測る点の数の上限。ふだんの値（<code>r.DDGI.Volume.UpdateFrames</code>・<code>r.DDGI.ProbesPerFrame</code>）と比べて、速い方を使います</td></tr>
-      <tr><td>（詳細設定）</td><td><code>r.DDGI.CatchUp.AngleDegrees</code>・<code>r.DDGI.CatchUp.Distance</code>・<code>r.DDGI.CatchUp.RadianceRatio</code></td><td>1°・0.25 m・0.05</td><td>追いつきを始めるライトの変化の量（向き・位置と届く距離・色×強さの割合）。ライトの入り切りと数が変わったときも追いつきます</td></tr>
+      <tr><td>（詳細設定）</td><td><code>r.DDGI.CatchUp.Hysteresis</code></td><td>0.75</td><td>0〜0.995。追いつく間に、点が前の値を残す割合。ふだんの値（<code>r.DDGI.Hysteresis</code>）と比べて小さい方を使います。小さいほど早く追いつき、追いつく間の照り返しが少しちらつきます</td></tr>
+      <tr><td>（詳細設定）</td><td><code>r.DDGI.CatchUp.AngleDegrees</code>・<code>r.DDGI.CatchUp.Distance</code>・<code>r.DDGI.CatchUp.RadianceRatio</code></td><td>1°・0.25 m・0.05</td><td>追いつきを始める変化の量（ライトの向き・ライトの位置と届く距離や光る物の位置と大きさ・ライトの色×強さや光る物の光る色の割合）。ライトの入り切りと、ライトと光る物の数が変わったときも追いつきます</td></tr>
       <tr><td>（詳細設定）</td><td><code>r.DDGI.ProbesPerFrame</code></td><td>4096</td><td>64〜8192。1 フレームに測る点の数の上限。減らすと軽くなり、照り返しが追いつくのは遅くなります。広い屋外で重いときは 512 ほどにします</td></tr>
       <tr><td><span class="ui">点を球で描く</span></td><td><code>r.DDGI.Debug.Probes</code></td><td>オフ</td><td>点の置き場所を球で描きます。保存されません</td></tr>
       <tr><td><span class="ui">画面の表示</span></td><td><code>r.DDGI.Debug.View</code></td><td>通常</td><td>照り返しだけ（1）・読んでいる段（2。近い段から赤・緑・青）。保存されません</td></tr>
@@ -10876,10 +10879,10 @@ kbd {
   </table>
   </div>
   <p>変わるのは空の環境光の拡散です。段の中では空の光の代わりに点の値で照らし、段の端では空の光と混ぜます。空の映り込みは、拡散が空の光より暗くなった割合で暗くします（部屋の中で空ばかりが映り込まないように）。ライトの直接の光と影は変わりません。半透明の物と、水面の映り込みと屈折に映る面も、点の値で照らします。点から撃ったレイが空へ抜けたときは、遅延ライティングの空の光と同じ、雲の無い空の明るさで数えます。</p>
-  <p>重さ（RTX 4060 Laptop・1920 × 1080）：屋外の Battlefield で 0.47 ms（点を測る 0.26・画面の画素で読む 0.21）、部屋の GIBasic で 0.49 ms（0.16・0.32）、広いアラハの海の上で 0.98 ms（0.76・0.22）。ほかに、読んだ照り返しを遅延ライティングで画面の大きさへ広げる分が 0.1 ms ほどかかります。広い屋外で重いときは <code>r.DDGI.ProbesPerFrame</code> を 512 ほどに下げます。アラハでは 0.43 ms になり、見た目はほとんど変わりません（照り返しが追いつくのは遅くなります）。ライトが変わった後の 180 フレームは点を多く測るので、点を測る分が増えます（光る物の部屋 GIEmissive で 0.37 ms から 0.61 ms）。時刻を流し続けるシーンでは、太陽が少しずつ動き続けるので、ずっとこの重さになります。</p>
+  <p>重さ（RTX 4060 Laptop・1920 × 1080）：屋外の Battlefield で 0.47 ms（点を測る 0.26・画面の画素で読む 0.21）、部屋の GIBasic で 0.49 ms（0.16・0.32）、広いアラハの海の上で 0.98 ms（0.76・0.22）。ほかに、読んだ照り返しを遅延ライティングで画面の大きさへ広げる分が 0.1 ms ほどかかります。広い屋外で重いときは <code>r.DDGI.ProbesPerFrame</code> を 512 ほどに下げます。アラハでは 0.43 ms になり、見た目はほとんど変わりません（照り返しが追いつくのは遅くなります）。ライトや光る物が変わった後の 180 フレームは点を多く測るので、点を測る分が増えます（光る物の部屋 GIEmissive で 0.37 ms から 0.61 ms）。時刻を流し続けるシーンや、光る物が動き続けるシーンでは、ずっとこの重さになります。</p>
   <div class="callout warn" data-title="苦手なこと"><ul>
     <li><strong>薄い壁</strong>：点の間隔より薄い壁は、向こう側の光が少し漏れることがあります（外から遠くの部屋を見たとき、粗い段で読む角など）。壁を点の間隔の半分より厚くするか、間隔を狭めます。</li>
-    <li><strong>遅れ</strong>：点は 1 フレームに一部ずつ測ります。ライトが変わった後は点を多く測り、照り返しは 0.3 秒ほどで半分、1.5 秒ほどで 9 割追いつきます。物を急に動かしたときは点をふだんの数だけ測るので、追いつくまで数秒かかります。カメラが速く動いたときは、新しく入った端の点を測るまで、その辺りは空の光で照らします。</li>
+    <li><strong>遅れ</strong>：点は 1 フレームに一部ずつ測ります。ライトや光る物が変わった後は点を多く測って前の値を残す割合も下げ、照り返しは 0.3 秒ほどで半分、1.5 秒ほどで 9 割追いつきます。光る物を動かしている間は照り返しが少し遅れて付いてきて、止めると 1 秒ほどで落ち着きます。光らない物を急に動かしたときは点をふだんの数だけ測るので、追いつくまで数秒かかります。カメラが速く動いたときは、新しく入った端の点を測るまで、その辺りは空の光で照らします。</li>
     <li><strong>小さな物</strong>：点の間隔より小さい物の照り返し（小さな箱のそばの色付きなど）は出ません。</li>
     <li><strong>映り込み</strong>：映り込む絵は空のままで、暗さだけを合わせます。部屋の壁が映り込むわけではありません。</li>
   </ul></div>
@@ -13639,6 +13642,14 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-145-2">v0.145.2 <span class="dim">（2026-12-13）</span></h3>
+  <p>光る物を動かしたときに照り返し（GI）が落ち着くまで遅いのと、動く物の足もとの暗がり（RTAO）にざらざらが残るのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>光る物の追いつき</strong>：照り返しの追いつき（<code>r.DDGI.CatchUp.*</code>）は、ライトの変化だけを見ていました。材質の光る色が 0 でない物も、位置・大きさ・光る色が決めた量より変わったら追いつくようにしました。追いつく間は、点が前の値を残す割合を 0.75 に下げます（<code>r.DDGI.CatchUp.Hysteresis</code>）。試験のシーン GIEmissive で光る球を動かして止めると、止めて 1 秒後の落ち着いた画との差が 1.7〜2.8 階調から 0.5 階調ほどに減りました。</li>
+    <li><strong>動く物の足もとの暗がり</strong>：RTAO は前のフレームと最大 32 フレーム重ねてざらつきを消すため、動く物の足もとでは重ねきれない粒が残っていました。動いている物にレイが当たった画素の近くだけ、重ねる数の上限を 8 フレームに下げます（<code>r.RTAO.MovingMaxHistoryFrames</code>）。止まった所は前と同じです。</li>
+    <li><strong>光る物を集める</strong>：レイトレーシングのシーンに、光る物の位置・大きさ・光る色を集める <code>RTScene::CollectEmissiveSources</code> を足し、<code>LightChangeTracker::Update</code> が光る物も受け取るようにしました。レイが当たった物の行（<code>RTHitInstance</code>）に、動いている物の印 <code>flags</code> を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-145-1">v0.145.1 <span class="dim">（2026-12-13）</span></h3>
   <p>太陽やライトを速く動かしたときに影の縁の跡が線になって残るのと、照り返し（GI）が新しい明るさに落ち着くまで遅いのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>

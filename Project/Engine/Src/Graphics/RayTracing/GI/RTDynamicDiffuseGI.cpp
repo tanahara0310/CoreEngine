@@ -17,6 +17,7 @@
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/RayTracing/AccelerationStructureManager.h"
 #include "Graphics/RayTracing/RTHitShading.h"
+#include "Graphics/RayTracing/RTScene.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Shader/CBufferLayout.h"
@@ -91,7 +92,8 @@ namespace CoreEngine
 
         CVar<int> cvCatchUpFrames{
             "r.DDGI.CatchUp.Frames", 180,
-            "ライトの向き・位置・色×強さが r.DDGI.CatchUp.* の量より変わったら、このフレームの間だけ点を多く測り、"
+            "ライトの向き・位置・色×強さか、光る物（材質の光る色が 0 でない物）の位置・大きさ・光る色が r.DDGI.CatchUp.* の量より"
+            "変わったら、このフレームの間だけ点を多く測り、"
             "照り返しを早く追いつかせる。変わり続ける間は延び続ける（0 = 追いつかない）",
             CVarRange{ 0.0f, 600.0f } };
 
@@ -105,6 +107,11 @@ namespace CoreEngine
             "追いつく間に、1 フレームに測る点の数の上限（全段の合計）。r.DDGI.ProbesPerFrame と比べて大きい方を使う",
             CVarRange{ 64.0f, 8192.0f } };
 
+        CVar<float> cvCatchUpHysteresis{
+            "r.DDGI.CatchUp.Hysteresis", 0.75f,
+            "追いつく間に、前の値を残す割合。r.DDGI.Hysteresis と比べて小さい方を使う",
+            CVarRange{ 0.0f, 0.995f } };
+
         CVar<float> cvCatchUpAngleDegrees{
             "r.DDGI.CatchUp.AngleDegrees", 1.0f,
             "平行光源・スポット・エリアの向きが、この角度 [度] より変わったら追いつく",
@@ -112,12 +119,12 @@ namespace CoreEngine
 
         CVar<float> cvCatchUpDistance{
             "r.DDGI.CatchUp.Distance", 0.25f,
-            "点光源・スポット・エリアの位置か届く距離が、この長さ [m] より変わったら追いつく",
+            "点光源・スポット・エリアの位置か届く距離、光る物の位置か大きさが、この長さ [m] より変わったら追いつく",
             CVarRange{ 0.01f, 10.0f } };
 
         CVar<float> cvCatchUpRadianceRatio{
             "r.DDGI.CatchUp.RadianceRatio", 0.05f,
-            "ライトの色×強さが、この割合より変わったら追いつく。入り切りとライトの数が変わったときも追いつく",
+            "ライトの色×強さか光る物の光る色が、この割合より変わったら追いつく。入り切りとライト・光る物の数が変わったときも追いつく",
             CVarRange{ 0.005f, 1.0f } };
 
         CVar<float> cvMaxRayDistance{
@@ -630,6 +637,7 @@ namespace CoreEngine
         settings_.catchUpFrames = cvCatchUpFrames.Get();
         settings_.catchUpUpdateFrames = cvCatchUpUpdateFrames.Get();
         settings_.catchUpProbesPerFrame = cvCatchUpProbesPerFrame.Get();
+        settings_.catchUpHysteresis = cvCatchUpHysteresis.Get();
         settings_.catchUpAngleDegrees = cvCatchUpAngleDegrees.Get();
         settings_.catchUpDistance = cvCatchUpDistance.Get();
         settings_.catchUpRadianceRatio = cvCatchUpRadianceRatio.Get();
@@ -808,7 +816,7 @@ namespace CoreEngine
             : settings_.probesPerFrame;
     }
 
-    bool RTDynamicDiffuseGI::AdvanceCatchUp(const LightManager* lights, bool fullReset)
+    bool RTDynamicDiffuseGI::AdvanceCatchUp(const LightManager* lights, const RTScene* scene, bool fullReset)
     {
         if (!lights || settings_.catchUpFrames <= 0) {
             lightTracker_.Reset();
@@ -817,7 +825,12 @@ namespace CoreEngine
         }
         const LightChangeTracker::Thresholds thresholds{
             settings_.catchUpAngleDegrees, settings_.catchUpDistance, settings_.catchUpRadianceRatio };
-        if (lightTracker_.Update(*lights, thresholds)) {
+        if (scene) {
+            scene->CollectEmissiveSources(emissiveSources_);
+        } else {
+            emissiveSources_.clear();
+        }
+        if (lightTracker_.Update(*lights, emissiveSources_, thresholds)) {
             catchUpFramesLeft_ = static_cast<uint32_t>(settings_.catchUpFrames);
         }
         if (fullReset) {
@@ -831,7 +844,7 @@ namespace CoreEngine
     }
 
     void RTDynamicDiffuseGI::Update(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber, const Vector3* viewPosition,
-        uint64_t sceneLoadCount, const LightManager* lights, const RTHitShadingInput& hitShading,
+        uint64_t sceneLoadCount, const LightManager* lights, const RTScene* scene, const RTHitShadingInput& hitShading,
         GpuTimestampProfiler* profiler)
     {
         if (lastUpdateFrame_ == frameNumber) {
@@ -893,7 +906,7 @@ namespace CoreEngine
         }
 
         // ライトが基準から変わったら、決めたフレームの間は段ごとに点を多く測る
-        const bool catchingUp = AdvanceCatchUp(lights, fullReset);
+        const bool catchingUp = AdvanceCatchUp(lights, scene, fullReset);
         const Vector3& catchUpFrames = settings_.catchUpUpdateFrames;
         const float updateFrames[3] = {
             catchingUp ? (std::min)(settings_.updateFrames.x, catchUpFrames.x) : settings_.updateFrames.x,
@@ -934,7 +947,8 @@ namespace CoreEngine
             cascade.nextProbe = (cascade.nextProbe + cascadeUpdateCounts[c]) % perCascade;
         }
         constants.updateCount = updateCount;
-        constants.hysteresis = settings_.hysteresis;
+        constants.hysteresis = catchingUp
+            ? (std::min)(settings_.hysteresis, settings_.catchUpHysteresis) : settings_.hysteresis;
         constants.maxRayDistance = settings_.maxRayDistance;
         constants.backfaceRatio = settings_.backfaceRatio;
         constants.minSurfaceRatio = settings_.minSurfaceRatio;

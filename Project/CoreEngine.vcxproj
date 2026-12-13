@@ -1940,6 +1940,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\GBuffer\GBufferManager.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\IGBufferRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Line\GridRenderer.h" />
+    <ClInclude Include="Engine\Src\Graphics\Light\EmissiveSource.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\Light.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightBufferManager.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightChangeTracker.h" />
