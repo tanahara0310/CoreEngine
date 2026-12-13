@@ -16,11 +16,12 @@ namespace CoreEngine
         uint32_t indexBufferIndex;     ///< 索引バッファ（ByteAddressBuffer）のヒープ内インデックス
         uint32_t firstSubMesh;         ///< サブメッシュ表の先頭（BLAS の形 GeometryIndex() の 0 番）
         uint32_t subMeshCount;         ///< サブメッシュ数（BLAS の形の数）
+        uint32_t flags;                ///< kRTHitInstanceFlag* の組み合わせ
     };
     static constexpr Cb::Field kRTHitInstanceFields[] = {
         CB_FIELD(RTHitInstance, objectToWorld), CB_FIELD(RTHitInstance, vertexBufferIndex),
         CB_FIELD(RTHitInstance, indexBufferIndex), CB_FIELD(RTHitInstance, firstSubMesh),
-        CB_FIELD(RTHitInstance, subMeshCount),
+        CB_FIELD(RTHitInstance, subMeshCount), CB_FIELD(RTHitInstance, flags),
     };
     CB_VERIFY_STRIDE(RTHitInstance, kRTHitInstanceFields);
 
@@ -68,6 +69,8 @@ namespace CoreEngine
     inline constexpr uint32_t kRTHitSubMeshFlagMoving = 1u << 2;
     /// @brief アルファで抜ける所がありうる（ベースカラーのテクスチャが透明を持ちうるか、色のアルファがしきい値以下）
     inline constexpr uint32_t kRTHitSubMeshFlagAlphaTest = 1u << 3;
+    /// @brief 動いている形の決まった不透明な物（TLAS の印 RTInstanceMask::kMovingSolid と同じ物）
+    inline constexpr uint32_t kRTHitInstanceFlagMoving = 1u << 0;
 
     /// @brief 材質の表 2 本のヒープ内インデックス（シェーダーの RTSceneTables へ渡す）
     struct RTHitTableIndices {

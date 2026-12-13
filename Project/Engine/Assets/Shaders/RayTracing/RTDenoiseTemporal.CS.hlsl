@@ -2,8 +2,9 @@
 // 混ぜ続けた平均と、静止化の後に出す値を別々に持つ。
 
 #include "../Include/Common/DepthReconstruction.hlsli"
+#include "../Include/RayTracing/RTDenoiseSignal.hlsli"
 
-// 入力：x = 値（0〜1 の割合）、y = サンプル数（0 は信号の無い画素）※トレース解像度
+// 入力：x = 値（0〜1 の割合）、y = サンプル数（0 は信号の無い画素。動く物に当たった印が重なりうる）※トレース解像度
 Texture2D<float2> gRawSignal : register(t0);
 
 // G-Buffer の法線 ※フル解像度
@@ -37,7 +38,7 @@ cbuffer RTDenoiseTemporalConstants : register(b0)
     float gProjM33;          // 深度の線形化に使う proj._33
     float gProjM43;          // 深度の線形化に使う proj._43
     int gTraceScale;         // 1 = フル解像度 / 2 = ハーフ解像度
-    int gPad0_;
+    float gMovingMaxHistoryFrames; // 5×5 の近くに動く物に当たった印がある画素の蓄積フレーム数の上限（0 で gMaxHistoryFrames）
     int gPad1_;
     int gFullWidth;
     int gFullHeight;
@@ -105,6 +106,7 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
     float sum = 0.0f;
     float weightSum = 0.0f;
     float weightSqSum = 0.0f;
+    bool nearMoving = false;
 
     [unroll]
     for (int dy = -2; dy <= 2; ++dy)
@@ -133,7 +135,8 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
             float2 raw = gRawSignal.Load(int3(nc, 0));
             if (raw.y <= 0.0f)
                 continue; // 信号の無い画素
-            float rayCount = max(raw.y, 1.0f);
+            nearMoving = nearMoving || IsRTDenoiseMovingHit(raw.y);
+            float rayCount = max(DecodeRTDenoiseRayCount(raw.y), 1.0f);
             float w = wNormal * wDepth * rayCount;
 
             sum += raw.x * w;
@@ -234,7 +237,9 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
         float rejection = saturate(excess / max(extent, 1e-4f) - 1.0f);
         historyN *= (1.0f - rejection);
 
-        outN = min(historyN + 1.0f, gMaxHistoryFrames);
+        const float maxHistoryFrames = (nearMoving && gMovingMaxHistoryFrames > 0.0f)
+            ? min(gMaxHistoryFrames, gMovingMaxHistoryFrames) : gMaxHistoryFrames;
+        outN = min(historyN + 1.0f, maxHistoryFrames);
 
         // 平均は毎フレーム α = 1/N で混ぜる
         accum = lerp(clampedAccum, filteredCurrent, 1.0f / outN);

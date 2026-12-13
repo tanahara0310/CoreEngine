@@ -17,6 +17,8 @@ static const uint kRTHitSubMeshFlagLit = 1u << 0;
 static const uint kRTHitSubMeshFlagDither = 1u << 1;
 static const uint kRTHitSubMeshFlagMoving = 1u << 2;
 static const uint kRTHitSubMeshFlagAlphaTest = 1u << 3;
+// 動いている形の決まった不透明な物（TLAS の印 kRTInstanceMaskMovingSolid と同じ物）
+static const uint kRTHitInstanceFlagMoving = 1u << 0;
 
 // 頂点の並び（C++ 側 VertexData: 位置 16 + UV 8 + 法線 12 + 接線 12 + 頂点アニメーションの値 16。
 // RayTracingSubsystem.cpp の static_assert と一致させる）
@@ -33,6 +35,7 @@ struct RTHitInstance
     uint indexBufferIndex;
     uint firstSubMesh;
     uint subMeshCount;
+    uint flags;  // kRTHitInstanceFlag* の組み合わせ
 };
 
 /// @brief サブメッシュ表の 1 行（C++ 側 RTHitSubMesh と 1:1）
@@ -223,6 +226,17 @@ float4 SampleRTHitBaseColor(RTHitTriangle tri, float footprintLog2)
 float RTHitAlphaThreshold(RTHitSubMesh subMesh)
 {
     return ((subMesh.flags & kRTHitSubMeshFlagDither) != 0) ? 0.5f : subMesh.alphaCutoff;
+}
+
+/// @brief 当たった物が動いている形の決まった不透明な物か（表が無いときは false）
+bool IsRTHitMoving(RTSceneTables tables, RTHitPrimitive hit)
+{
+    if (!tables.valid)
+    {
+        return false;
+    }
+    StructuredBuffer<RTHitInstance> instances = ResourceDescriptorHeap[tables.instanceTableIndex];
+    return (instances[hit.instanceIndex].flags & kRTHitInstanceFlagMoving) != 0;
 }
 
 /// @brief 当たった三角形がアルファで抜く材質か（葉など、裏からも見える薄い物。表が無いときは false）

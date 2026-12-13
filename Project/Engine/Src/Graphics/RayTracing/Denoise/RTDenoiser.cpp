@@ -37,7 +37,7 @@ namespace CoreEngine
         float projM33;          // offset 16
         float projM43;          // offset 20
         int   traceScale;       // offset 24
-        int   pad0;             // offset 28 → row2 終了(32)
+        float movingMaxHistoryFrames; // offset 28 → row2 終了(32)
         int   pad1;             // offset 32
         int   fullWidth;        // offset 36
         int   fullHeight;       // offset 40
@@ -53,7 +53,7 @@ namespace CoreEngine
         CB_FIELD(RTDenoiseTemporalConstants, traceWidth), CB_FIELD(RTDenoiseTemporalConstants, traceHeight),
         CB_FIELD(RTDenoiseTemporalConstants, maxHistoryFrames), CB_FIELD(RTDenoiseTemporalConstants, disableHistory),
         CB_FIELD(RTDenoiseTemporalConstants, projM33), CB_FIELD(RTDenoiseTemporalConstants, projM43),
-        CB_FIELD(RTDenoiseTemporalConstants, traceScale), CB_FIELD(RTDenoiseTemporalConstants, pad0),
+        CB_FIELD(RTDenoiseTemporalConstants, traceScale), CB_FIELD(RTDenoiseTemporalConstants, movingMaxHistoryFrames),
         CB_FIELD(RTDenoiseTemporalConstants, pad1), CB_FIELD(RTDenoiseTemporalConstants, fullWidth),
         CB_FIELD(RTDenoiseTemporalConstants, fullHeight), CB_FIELD(RTDenoiseTemporalConstants, clampSigmaScale),
         CB_FIELD(RTDenoiseTemporalConstants, clampMargin), CB_FIELD(RTDenoiseTemporalConstants, depthTolerance),
@@ -402,6 +402,7 @@ namespace CoreEngine
         tc.traceWidth = static_cast<int>(state.traceWidth);
         tc.traceHeight = static_cast<int>(state.traceHeight);
         tc.maxHistoryFrames = static_cast<float>(settings.maxHistoryFrames);
+        tc.movingMaxHistoryFrames = static_cast<float>((std::max)(settings.movingMaxHistoryFrames, 0));
         tc.disableHistory = (state.historyValid && settings.useHistory) ? 0.0f : 1.0f;
         ExtractProjectionZW(guides.projection, tc.projM33, tc.projM43);
         tc.traceScale = static_cast<int>(state.traceScale);

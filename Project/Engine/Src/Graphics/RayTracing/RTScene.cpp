@@ -175,6 +175,7 @@ namespace CoreEngine
                 outSubMeshes.push_back(subMeshRow);
             }
             row.subMeshCount = static_cast<uint32_t>(outSubMeshes.size()) - row.firstSubMesh;
+            row.flags = ((instance.instanceMask & RTInstanceMask::kMovingSolid) != 0) ? kRTHitInstanceFlagMoving : 0u;
             outInstances.push_back(row);
             return alphaTested;
         }

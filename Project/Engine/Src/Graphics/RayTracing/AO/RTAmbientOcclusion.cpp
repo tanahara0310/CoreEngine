@@ -63,6 +63,12 @@ namespace CoreEngine
             "時間方向に重ねるフレーム数の上限。大きいほどなめらかだが、物が動いたときの追従が遅れる",
             CVarRange{ 1.0f, 255.0f } };
 
+        CVar<int> cvMovingMaxHistoryFrames{
+            "r.RTAO.MovingMaxHistoryFrames", 8,
+            "動く物にレイが当たった画素の近く（5×5）で、時間方向に重ねるフレーム数の上限。"
+            "r.RTAO.MaxHistoryFrames と比べて小さい方を使う。小さいほど動く物のまわりがなめらかに追従するが、ざらつきやすい（0 = 使わない）",
+            CVarRange{ 0.0f, 255.0f } };
+
         CVar<int> cvAtrousPassCount{
             "r.RTAO.AtrousPassCount", 3,
             "A-Trous のパス数。0 で空間のフィルタを掛けない",
@@ -203,6 +209,7 @@ namespace CoreEngine
         settings_.newPixelSampleCount = cvNewPixelSampleCount.Get();
         settings_.halfResolutionTrace = cvHalfResolutionTrace.Get();
         settings_.maxHistoryFrames = cvMaxHistoryFrames.Get();
+        settings_.movingMaxHistoryFrames = cvMovingMaxHistoryFrames.Get();
         settings_.atrousPassCount = cvAtrousPassCount.Get();
         settings_.useHistory = cvHistoryEnabled.Get();
     }
@@ -211,6 +218,7 @@ namespace CoreEngine
     {
         RTDenoiseSettings denoise{};
         denoise.maxHistoryFrames = settings_.maxHistoryFrames;
+        denoise.movingMaxHistoryFrames = settings_.movingMaxHistoryFrames;
         denoise.atrousPassCount = settings_.atrousPassCount;
         denoise.useHistory = settings_.useHistory;
         return denoise;

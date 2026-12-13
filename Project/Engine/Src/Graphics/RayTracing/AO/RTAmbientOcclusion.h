@@ -27,6 +27,7 @@ namespace CoreEngine
         int   newPixelSampleCount = 4;      ///< 履歴の浅い画素（現れた直後）に撃つレイの本数
         bool  halfResolutionTrace = true;   ///< ハーフ解像度で撃ち、仕上げでフル解像度へ戻す
         int   maxHistoryFrames = 32;        ///< 時間方向に重ねるフレーム数の上限
+        int   movingMaxHistoryFrames = 8;   ///< 動く物にレイが当たった画素の近くで、時間方向に重ねるフレーム数の上限（0 = 使わない）
         int   atrousPassCount = 3;          ///< A-Trous のパス数（0 で空間のフィルタを掛けない）
         bool  useHistory = true;            ///< false で履歴を読まない
     };
