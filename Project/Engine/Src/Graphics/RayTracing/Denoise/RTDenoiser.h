@@ -23,7 +23,7 @@ namespace CoreEngine
         float historyClampSigma = 3.0f;      ///< 履歴のクランプ帯の広さ（推定標準偏差の倍数）
         float historyClampMargin = 0.02f;    ///< 履歴のクランプ帯に足す固定の幅
         float historyDepthTolerance = 0.05f; ///< 再投影した履歴を採用する相対深度しきい値
-        float stillnessSigma = 1.25f;        ///< 現フレームと履歴の差がこの倍数 × σ 未満なら履歴をそのまま出す（0 で無効）
+        float stillnessSigma = 1.25f;        ///< 混ぜ続けた平均が前に出した値からこの倍数 × 平均の揺れ（σ/√N）より動くまで、前に出した値を出す（0 で無効）
         int   atrousPassCount = 3;           ///< A-Trous のパス数（0〜RTDenoiser::kMaxAtrousPassCount。0 で空間のフィルタを掛けない）
         float atrousPhiValue = 6.0f;         ///< A-Trous のエッジ停止関数の σ 倍率（大きいほど広くぼける）
         float atrousPhiNormal = 16.0f;       ///< A-Trous の法線重みの指数
@@ -48,11 +48,12 @@ namespace CoreEngine
     /// @details 信号 1 つを「チャンネル」と呼び、チャンネルごとに入力・履歴・作業用・出力のテクスチャを持つ。
     ///          毎フレーム Prepare → BeginInputWrite → 入力へ書く → EndInputWrite → Accumulate → Filter の順に呼ぶ。
     ///          入力は x = 値・y = サンプル数（0 は信号の無い画素）。背景と信号の無い画素の出力は 1。
+    ///          時間方向は、混ぜ続けた平均（Accum）と、静止化の後に出す値（History）を別々に持つ。
     ///          Filter の後の出力（フル解像度・R16_FLOAT）はピクセルシェーダの読み取りの状態にある。
     class RTDenoiser {
     public:
         /// @brief チャンネル 1 つが持つテクスチャの数
-        static constexpr uint32_t kTexturesPerChannel = 6;
+        static constexpr uint32_t kTexturesPerChannel = 8;
         /// @brief チャンネルの数の上限
         static constexpr uint32_t kMaxChannels = RayTracingOutputViewSet::kMaxSlotCount / kTexturesPerChannel;
         /// @brief A-Trous のパス数の上限（ステップ幅は 1・2・4・8）
@@ -62,6 +63,8 @@ namespace CoreEngine
         static constexpr DXGI_FORMAT kInputFormat = DXGI_FORMAT_R16G16_FLOAT;
         /// @brief 履歴と A-Trous の作業用の形式（R = 値、G = 推定分散、B = 蓄積フレーム数、A = 線形ビュー深度）
         static constexpr DXGI_FORMAT kSignalFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
+        /// @brief 混ぜ続けた平均の形式
+        static constexpr DXGI_FORMAT kAccumFormat = DXGI_FORMAT_R32_FLOAT;
         /// @brief 出力の形式
         static constexpr DXGI_FORMAT kOutputFormat = DXGI_FORMAT_R16_FLOAT;
 
@@ -128,6 +131,8 @@ namespace CoreEngine
             FilterB,
             HistoryA,
             HistoryB,
+            AccumA,
+            AccumB,
             Count
         };
         static_assert(static_cast<uint32_t>(Texture::Count) == kTexturesPerChannel);
@@ -140,12 +145,14 @@ namespace CoreEngine
             UINT traceHeight = 0;
             UINT traceScale = 1;
             bool historyValid = false; ///< 前フレームの履歴を読めるか
-            uint32_t historyParity = 0; ///< 今フレームの履歴の書き込み先（0 = HistoryA / 1 = HistoryB）
+            uint32_t historyParity = 0; ///< 今フレームの履歴と平均の書き込み先（0 = HistoryA・AccumA / 1 = HistoryB・AccumB）
             uint64_t signalKey = 0;
             uint64_t lastPrepareFrame = 0;
 
             Texture CurrentHistory() const { return (historyParity == 0) ? Texture::HistoryA : Texture::HistoryB; }
             Texture PreviousHistory() const { return (historyParity == 0) ? Texture::HistoryB : Texture::HistoryA; }
+            Texture CurrentAccum() const { return (historyParity == 0) ? Texture::AccumA : Texture::AccumB; }
+            Texture PreviousAccum() const { return (historyParity == 0) ? Texture::AccumB : Texture::AccumA; }
         };
 
         /// @brief コンピュートのパス 1 本（ルートシグネチャとバインド表はシェーダのリフレクションから作る）

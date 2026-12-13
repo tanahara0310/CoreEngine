@@ -129,8 +129,8 @@ namespace CoreEngine
         const ViewInfo* view = context.frameViews ? &context.frameViews->Get(context.viewSettings.viewType) : nullptr;
         const Vector3* viewPosition = (view && view->isValid) ? &view->position : nullptr;
         const uint64_t sceneLoadCount = context.sceneManager ? context.sceneManager->GetSceneLoadCount() : 0;
-        gi->Update(context.cmdList, context.frameNumber, viewPosition, sceneLoadCount, BuildRTHitShadingInput(context),
-            context.gpuProfiler);
+        gi->Update(context.cmdList, context.frameNumber, viewPosition, sceneLoadCount, context.lightManager,
+            BuildRTHitShadingInput(context), context.gpuProfiler);
     }
 
     void DDGIScreenPass::DeclareResources(RenderGraphBuilder& builder, [[maybe_unused]] const RenderContext& context)

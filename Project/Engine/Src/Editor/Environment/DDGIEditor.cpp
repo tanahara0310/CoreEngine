@@ -88,6 +88,7 @@ namespace CoreEngine {
         CVarUI::DrawRow(FindCVar("r.DDGI.Volume.CascadeRatio"), "外の段の間隔の倍率", "%.1f");
         CVarUI::DrawRow(FindCVar("r.DDGI.RaysPerProbe"), "1 点のレイの本数");
         CVarUI::DrawRow(FindCVar("r.DDGI.HalfResolution"), "半分の解像度で読む");
+        CVarUI::DrawRow(FindCVar("r.DDGI.CatchUp.Frames"), "光が変わったら追いつくフレーム");
 
         UI::Separator();
         CVarUI::DrawRow(FindCVar("r.DDGI.Debug.Probes"), "点を球で描く");

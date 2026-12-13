@@ -1048,6 +1048,9 @@
     <ClCompile Include="Engine\Src\Graphics\Light\LightBufferManager.cpp">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Light\LightChangeTracker.cpp">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Light\LightManager.cpp">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClCompile>
@@ -3577,6 +3580,9 @@
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Light\LightBufferManager.h">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Light\LightChangeTracker.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Light\LightData.h">
