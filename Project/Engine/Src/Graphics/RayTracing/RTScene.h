@@ -12,6 +12,7 @@
 
 #include "Graphics/RHI/Command/FrameSync.h"
 #include "GameObject/ObjectId.h"
+#include "Graphics/Light/EmissiveSource.h"
 #include "Graphics/RHI/Descriptor/DescriptorHandle.h"
 #include "Graphics/RayTracing/AccelerationStructureManager.h"
 #include "Graphics/RayTracing/RTInstanceMask.h"
@@ -169,6 +170,9 @@ namespace CoreEngine
         const std::vector<RTHitInstance>& GetHitInstances() const { return hitInstances_; }
         /// @brief 直近の Build の材質のサブメッシュ表
         const std::vector<RTHitSubMesh>& GetHitSubMeshes() const { return hitSubMeshes_; }
+        /// @brief 直近の Build の物のうち、材質の光る色が 0 でない物を集める
+        /// @param out 光る物（行の並び。先に空にする）
+        void CollectEmissiveSources(std::vector<EmissiveSource>& out) const;
         /// @brief 直近の Build のフレーム
         uint64_t GetLastBuildFrame() const { return lastBuildFrame_; }
         /// @brief 直近の Build と同じシーン・同じ物の数か（作り直さずに前の TLAS を撃ってよいかの判定）

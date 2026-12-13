@@ -15,6 +15,7 @@
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
 #include "Graphics/RHI/Resource/ResourceProfileZone.h"
+#include "Math/MathCore.h"
 #include "Utility/CVar/CVar.h"
 #include "Utility/Hash/Fnv1a.h"
 #include "Utility/Logger/Logger.h"
@@ -323,6 +324,54 @@ namespace CoreEngine
     {
         const size_t objectCount = input.objects ? input.objects->GetObjectCount() : 0;
         return hasLastBuild_ && input.objects == lastBuildObjects_ && objectCount == lastBuildObjectCount_;
+    }
+
+    void RTScene::CollectEmissiveSources(std::vector<EmissiveSource>& out) const
+    {
+        out.clear();
+        const size_t rowCount = (std::min)({ hitInstances_.size(), rows_.size(), tlasInstances_.size() });
+        for (size_t row = 0; row < rowCount; ++row) {
+            const RTHitInstance& instance = hitInstances_[row];
+            Vector3 radiance{ 0.0f, 0.0f, 0.0f };
+            float brightest = 0.0f;
+            for (uint32_t i = 0; i < instance.subMeshCount; ++i) {
+                const size_t subMeshIndex = static_cast<size_t>(instance.firstSubMesh) + i;
+                if (subMeshIndex >= hitSubMeshes_.size()) {
+                    break;
+                }
+                const Vector3& emissive = hitSubMeshes_[subMeshIndex].emissive;
+                const float level = (std::max)({ emissive.x, emissive.y, emissive.z });
+                if (level > brightest) {
+                    brightest = level;
+                    radiance = emissive;
+                }
+            }
+            const ModelResource* resource = rows_[row].resource;
+            if (brightest <= 0.0f || !resource) {
+                continue;
+            }
+
+            // TLAS の 3x4 の行列（行列の転置）を行ベクトル規約の行列へ戻す
+            const AccelerationStructureManager::InstanceDesc& desc = tlasInstances_[row];
+            Matrix4x4 world = MathCore::Matrix::Identity();
+            for (int r = 0; r < 3; ++r) {
+                for (int c = 0; c < 4; ++c) {
+                    world.m[c][r] = desc.transform[r][c];
+                }
+            }
+            const BoundingBox bounds = resource->GetLocalBoundingBox().TransformBy(world);
+            if (!bounds.IsValid()) {
+                continue;
+            }
+
+            EmissiveSource source;
+            source.id = rows_[row].owner.value != 0
+                ? rows_[row].owner.value : static_cast<uint64_t>(reinterpret_cast<uintptr_t>(resource));
+            source.center = bounds.GetCenter();
+            source.radius = Length(bounds.GetSize()) * 0.5f;
+            source.radiance = radiance;
+            out.push_back(source);
+        }
     }
 
     void RTScene::BuildDynamicShapes(const FrameInput& input, const VertexAnimationParams& animParams,

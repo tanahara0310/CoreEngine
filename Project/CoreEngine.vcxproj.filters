@@ -3579,6 +3579,9 @@
     <ClInclude Include="Engine\Src\Graphics\Light\Light.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Light\EmissiveSource.h">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Light\LightBufferManager.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
