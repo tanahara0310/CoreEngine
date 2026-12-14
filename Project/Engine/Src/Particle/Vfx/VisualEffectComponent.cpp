@@ -1,0 +1,326 @@
+#include "pch.h"
+#include "Particle/Vfx/VisualEffectComponent.h"
+
+#include "GameObject/Component/Core/ComponentFactory.h"
+#include "GameObject/Component/Core/ComponentService.h"
+#include "GameObject/Component/Transform/ITransformSource.h"
+#include "GameObject/Component/Transform/TransformComponent.h"
+#include "GameObject/GameObject.h"
+#include "Graphics/Model/ModelManager.h"
+#include "Graphics/Render/RenderManager.h"
+#include "Graphics/RHI/GraphicsCore.h"
+#include "Utility/FrameRate/Time.h"
+#include "Utility/Logger/Logger.h"
+
+#include <algorithm>
+#include <cmath>
+
+REFLECT_DEFINE_BEGIN(CoreEngine::VisualEffectComponent, "エフェクト")
+    REFLECT_ASSET_REF(effect_, "エフェクト")
+    REFLECT_PROPERTY(playOnAwake_, "最初から再生", p.tooltip = "読み込んだら再生する")
+    REFLECT_ACCESSOR("playRate", "速さの倍率", GetPlayRate, SetPlayRate,
+        p.range = Range(0.0f, 4.0f, 0.01f), p.tooltip = "エフェクトの時間の進み方")
+    REFLECT_ACCESSOR("colorScale", "色の倍率", GetColorScale, SetColorScale,
+        p.type = ::CoreEngine::Reflection::PropertyType::Color, p.tooltip = "全部の粒の色に掛ける")
+    REFLECT_ACCESSOR("intensity", "明るさ", GetIntensity, SetIntensity,
+        p.range = Range(0.0f, 20.0f, 0.01f), p.tooltip = "色の倍率にさらに掛ける（1 より大きくすると光って見える）")
+    REFLECT_ACCESSOR("countScale", "数の倍率", GetCountScale, SetCountScale,
+        p.range = Range(0.0f, 4.0f, 0.01f), p.tooltip = "放出の数に掛ける")
+    REFLECT_METHOD("Play", "再生", Play)
+    REFLECT_METHOD("Stop", "停止", Stop, m.tooltip = "放出を止める。出た粒は寿命まで残す")
+    REFLECT_METHOD("Clear", "粒を消す", Clear)
+    REFLECT_METHOD("Restart", "最初から", Restart, m.tooltip = "粒を消して先頭から再生する")
+    REFLECT_METHOD("IsPlaying", "再生中か", IsPlaying)
+    REFLECT_METHOD("IsFinished", "終わったか", IsFinished, m.tooltip = "全部の放出元が止まり、粒が全部消えたか")
+    REFLECT_METHOD("Emit", "放出", Emit, m.tooltip = "名前の放出元から、指定した数の粒をすぐに出す")
+    REFLECT_METHOD("SetEffect", "エフェクトを指す", SetEffect)
+REFLECT_DEFINE_END()
+REFLECT_REGISTER(CoreEngine::VisualEffectComponent)
+COMPONENT_REGISTER(CoreEngine::VisualEffectComponent)
+
+namespace CoreEngine
+{
+    VisualEffectComponent::VisualEffectComponent() = default;
+
+    VisualEffectComponent::~VisualEffectComponent() = default;
+
+    bool VisualEffectComponent::RequiresComponent(const IComponent& other) const
+    {
+        return IsAnyOf<ITransformSource>(other);
+    }
+
+    void VisualEffectComponent::Awake()
+    {
+        GameObject* const owner = GetOwner();
+        if (!owner) {
+            return;
+        }
+        if (!owner->GetComponent<ITransformSource>()) {
+            owner->AddComponent<TransformComponent>();
+        }
+
+        services_.graphics = FindService<GraphicsCore>(*this);
+        services_.renderManager = FindService<RenderManager>(*this);
+        services_.models = FindService<ModelManager>(*this);
+        awake_ = services_.graphics && services_.renderManager;
+
+        LoadFromAsset();
+    }
+
+    void VisualEffectComponent::Start()
+    {
+        if (playOnAwake_) {
+            Play();
+        }
+    }
+
+    void VisualEffectComponent::Update()
+    {
+        const float deltaTime = Time::DeltaTime() * playRate_;
+
+        if (playing_) {
+            time_ += deltaTime;
+            const float duration = document_.duration;
+            if (duration > 0.0f && time_ >= duration) {
+                if (document_.loop) {
+                    // 周期の頭へ戻り、放出元を頭から再生し直す
+                    time_ = std::fmod(time_, duration);
+                    for (Slot& slot : slots_) {
+                        slot.started = false;
+                    }
+                } else {
+                    // 長さまで来たら放出を止める（出た粒は寿命まで残る）
+                    time_ = duration;
+                    StartDueEmitters();
+                    Stop();
+                }
+            }
+            if (playing_) {
+                StartDueEmitters();
+            }
+        }
+
+        SyncEmitters();
+        for (Slot& slot : slots_) {
+            slot.emitter->Tick(deltaTime);
+        }
+    }
+
+    void VisualEffectComponent::OnDestroy()
+    {
+        slots_.clear();
+    }
+
+    void VisualEffectComponent::OnPropertyChanged(const Reflection::PropertyDescriptor& property)
+    {
+        if (property.type == Reflection::PropertyType::AssetRef) {
+            LoadFromAsset();
+            if (playOnAwake_ && awake_) {
+                Play();
+            }
+        }
+    }
+
+    // ===== 描画 =====
+
+    void VisualEffectComponent::Render(const DrawViewInfo& view)
+    {
+        const GameObject* const owner = GetOwner();
+        if (!owner || !owner->IsActive()) {
+            return;
+        }
+        for (Slot& slot : slots_) {
+            slot.emitter->Draw(view);
+        }
+    }
+
+    uint32_t VisualEffectComponent::GetRenderItemCount() const
+    {
+        return static_cast<uint32_t>(slots_.size());
+    }
+
+    void VisualEffectComponent::DescribeRenderItem(uint32_t index, RenderItem& item) const
+    {
+        if (index >= slots_.size()) {
+            return;
+        }
+        const EmitterBase& emitter = *slots_[index].emitter;
+        item.passType = emitter.GetRenderPassType();
+        item.blendMode = emitter.GetBlendMode();
+        item.sortPosition = emitter.GetEmitterPosition();
+        // 板ポリの粒は CPU と GPU を同じ優先度にして、エフェクトの中でも奥行きで並べる
+        if (item.passType == RenderPassType::Particle || item.passType == RenderPassType::GpuParticle) {
+            item.sortPassType = RenderPassType::Particle;
+        }
+    }
+
+    void VisualEffectComponent::RenderItemAt(const DrawViewInfo& view, uint32_t index)
+    {
+        const GameObject* const owner = GetOwner();
+        if (!owner || !owner->IsActive() || index >= slots_.size()) {
+            return;
+        }
+        slots_[index].emitter->Draw(view);
+    }
+
+    // ===== エフェクト =====
+
+    void VisualEffectComponent::SetEffect(const std::string& path)
+    {
+        effect_.SetPath(path);
+        LoadFromAsset();
+        if (playOnAwake_ && awake_) {
+            Play();
+        }
+    }
+
+    void VisualEffectComponent::SetDocument(const VisualEffectDocument& document)
+    {
+        document_ = document;
+        RebuildEmitters();
+    }
+
+    void VisualEffectComponent::LoadFromAsset()
+    {
+        document_ = {};
+        if (effect_.IsSet()) {
+            const std::string path = effect_.GetPath();
+            if (!VisualEffectDocument::LoadFile(path, document_)) {
+                const GameObject* const owner = GetOwner();
+                Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::Graphics,
+                    "エフェクト: \"{}\" のファイルを読めません: {}", owner ? owner->GetName() : std::string(), path);
+                document_ = {};
+            }
+        }
+        RebuildEmitters();
+    }
+
+    void VisualEffectComponent::RebuildEmitters()
+    {
+        slots_.clear();
+        playing_ = false;
+        time_ = 0.0f;
+
+        for (const VisualEffectEmitterDesc& desc : document_.emitters) {
+            if (!desc.enabled) {
+                continue;
+            }
+            Slot slot;
+            slot.emitter = CreateEmitter(desc);
+            slot.name = desc.name;
+            slot.offset = desc.MakeOffsetMatrix();
+            slot.start = desc.start;
+            slots_.push_back(std::move(slot));
+        }
+
+        if (!awake_) {
+            return;
+        }
+        SyncEmitters();
+        for (Slot& slot : slots_) {
+            if (!slot.emitter->Initialize(services_)) {
+                const GameObject* const owner = GetOwner();
+                Logger::GetInstance().Logf(LogLevel::Error, LogCategory::Graphics,
+                    "エフェクト: \"{}\" の放出元 \"{}\" のバッファを作れませんでした",
+                    owner ? owner->GetName() : std::string(), slot.name);
+            }
+        }
+    }
+
+    Matrix4x4 VisualEffectComponent::GetOwnerWorldMatrix() const
+    {
+        const GameObject* const owner = GetOwner();
+        const Matrix4x4* const world = owner ? owner->FindWorldMatrix() : nullptr;
+        return world ? *world : MathCore::Matrix::Identity();
+    }
+
+    void VisualEffectComponent::SyncEmitters()
+    {
+        const Matrix4x4 world = GetOwnerWorldMatrix();
+        const Vector4 color = {
+            colorScale_.x * intensity_, colorScale_.y * intensity_, colorScale_.z * intensity_, colorScale_.w };
+        for (Slot& slot : slots_) {
+            slot.emitter->SetWorldMatrix(slot.offset * world);
+            slot.emitter->SetColorScale(color);
+            slot.emitter->SetCountScale(countScale_);
+        }
+    }
+
+    void VisualEffectComponent::StartDueEmitters()
+    {
+        for (Slot& slot : slots_) {
+            if (!slot.started && time_ >= slot.start) {
+                slot.emitter->Play();
+                slot.started = true;
+            }
+        }
+    }
+
+    // ===== 再生 =====
+
+    void VisualEffectComponent::Play()
+    {
+        playing_ = true;
+        time_ = 0.0f;
+        for (Slot& slot : slots_) {
+            slot.started = false;
+            slot.emitter->Stop();
+        }
+        SyncEmitters();
+        StartDueEmitters();
+    }
+
+    void VisualEffectComponent::Stop()
+    {
+        playing_ = false;
+        for (Slot& slot : slots_) {
+            slot.emitter->Stop();
+        }
+    }
+
+    void VisualEffectComponent::Clear()
+    {
+        for (Slot& slot : slots_) {
+            slot.emitter->Clear();
+        }
+    }
+
+    void VisualEffectComponent::Restart()
+    {
+        Clear();
+        Play();
+    }
+
+    bool VisualEffectComponent::IsFinished() const
+    {
+        if (playing_) {
+            return false;
+        }
+        return std::all_of(slots_.begin(), slots_.end(),
+            [](const Slot& slot) { return slot.emitter->IsFinished(); });
+    }
+
+    void VisualEffectComponent::Emit(const std::string& emitterName, int count)
+    {
+        if (count <= 0) {
+            return;
+        }
+        SyncEmitters();
+        for (Slot& slot : slots_) {
+            if (slot.name == emitterName) {
+                slot.emitter->Emit(static_cast<uint32_t>(count));
+            }
+        }
+    }
+
+    EmitterBase* VisualEffectComponent::GetEmitter(size_t index)
+    {
+        return index < slots_.size() ? slots_[index].emitter.get() : nullptr;
+    }
+
+    const std::string& VisualEffectComponent::GetEmitterName(size_t index) const
+    {
+        static const std::string kEmpty;
+        return index < slots_.size() ? slots_[index].name : kEmpty;
+    }
+}

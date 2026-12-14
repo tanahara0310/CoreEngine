@@ -15719,6 +15719,7 @@ class Rotator : ScriptComponent
           { n: "audioListener", s: "AudioListener@ audioListener", t: "ro", d: "<a href=\"#api-AudioListener\">AudioListener</a>（音を聞く位置）" },
           { n: "particleSystem", s: "ParticleSystem@ particleSystem", t: "ro", d: "<a href=\"#api-ParticleSystem\">ParticleSystem</a>" },
           { n: "gpuParticleSystem", s: "GpuParticleSystem@ gpuParticleSystem", t: "ro", d: "<a href=\"#api-GpuParticleSystem\">GpuParticleSystem</a>" },
+          { n: "visualEffect", s: "VisualEffect@ visualEffect", t: "ro", d: "<a href=\"#api-VisualEffect\">VisualEffect</a>（エフェクト）" },
           { n: "waterSurface", s: "WaterSurface@ waterSurface", t: "ro", d: "<a href=\"#api-WaterSurface\">WaterSurface</a>（水面）" },
           { n: "waterProbe", s: "WaterProbe@ waterProbe", t: "ro", d: "<a href=\"#api-WaterProbe\">WaterProbe</a>（水面の高さを調べる）" },
           { n: "waterRippleEmitter", s: "WaterRippleEmitter@ waterRippleEmitter", t: "ro", d: "<a href=\"#api-WaterRippleEmitter\">WaterRippleEmitter</a>（波紋を起こす）" },
@@ -21505,6 +21506,81 @@ void Explode(const Vector3 &in position, int count)
     see: [["api-ParticleSystem", "パーティクル"]]
   },
 
+  {
+    id: "VisualEffect", kind: "component", cat: "エフェクト", display: "エフェクト", type: "VisualEffect",
+    accessor: "owner.visualEffect", title: "エフェクト（VisualEffect）", brief: "放出元を束ねた演出",
+    keywords: "エフェクト vfx 爆発 火花 煙 閃光 放出元 emitter 一発",
+    summary: "エフェクトのファイル（<span class=\"path\">.vfx</span>）を再生します。1 つのエフェクトに放出元を 16 本まで持ち、放出元ごとに CPU か GPU か・開始の遅れ・置き場所・ブレンドを決められます。",
+    propsText: "<p>大きさと向きは、オブジェクトのトランスフォームで決まります（放出の形・初速の向き・粒の大きさが全部付いてくる）。放出元のモジュールの「シミュレーション空間」がローカルなら、粒が持ち主と一緒に動きます。ワールドなら、粒は出た場所に残ります。</p>",
+    props: [
+      ["エフェクト", "effect", "string（エフェクト）", "なし", "再生する <span class=\"path\">.vfx</span>。シーンには指す先だけを書く。"],
+      ["最初から再生", "playOnAwake", "bool", "true", "読み込んだら再生する。"],
+      ["速さの倍率", "playRate", "float", "1", "エフェクトの時間の進み方。"],
+      ["色の倍率", "colorScale", "Vector4", "(1, 1, 1, 1)", "全部の粒の色に掛ける。"],
+      ["明るさ", "intensity", "float", "1", "色の倍率にさらに掛ける（不透明度には掛けない）。"],
+      ["数の倍率", "countScale", "float", "1", "放出の数に掛ける（品質の設定で減らすときなど）。"]
+    ],
+    sections: [
+      {
+        title: "操作（スクリプト）", members: [
+          { n: "Play", s: "void Play()", t: "m", d: "先頭から再生します（出ている粒は残します）。" },
+          { n: "Stop", s: "void Stop()", t: "m", d: "放出を止めます。出た粒は寿命まで残ります。" },
+          { n: "Clear", s: "void Clear()", t: "m", d: "出ている粒を消します。" },
+          { n: "Restart", s: "void Restart()", t: "m", d: "粒を消して先頭から再生します。" },
+          { n: "IsPlaying", s: "bool IsPlaying()", t: "m", d: "エフェクトの時間が進んでいるか。" },
+          { n: "IsFinished", s: "bool IsFinished()", t: "m", d: "全部の放出元が止まり、粒が全部消えたか（GPU の粒の数は数フレーム遅れて読む）。" },
+          { n: "Emit", s: "void Emit(const string&in emitterName, int count)", t: "m", d: "名前の放出元から、指定した数の粒をすぐに出します。" },
+          { n: "SetEffect", s: "void SetEffect(const string&in path)", t: "m", d: "再生するエフェクトを指し直します。" }
+        ]
+      }
+    ],
+    notes: "<ul><li>エフェクトの長さまで来ると、ループするエフェクトは頭から再生し直し、ループしないエフェクトは放出を止めます。開始の遅れが長さより後の放出元は出ません。</li><li>放出元のバーストは何回でも置けます（時刻・数・回数・間隔）。前からのパーティクルの 1 回のバーストは、1 つ目のバーストとして読みます。</li><li>CPU と GPU の放出元は同じ順番で並べ、エフェクトの中でも奥の物から描きます。</li></ul>",
+    examples: [
+      {
+        title: "例：敵に当たったら強く光らせる",
+        code: `
+void OnHit()
+{
+    VisualEffect@ fx = owner.visualEffect;
+    if (fx.exists) {
+        fx.intensity = 3.0f;
+        fx.Restart();
+    }
+}`
+      }
+    ],
+    see: [["api-VisualEffects", "VisualEffects（一発のエフェクト）"], ["api-ParticleSystem", "パーティクル"]]
+  },
+
+  {
+    id: "VisualEffects", kind: "namespace", cat: "エフェクト", brief: "一発のエフェクト",
+    keywords: "エフェクト vfx 一発 爆発 ヒット 使い回し",
+    summary: "エフェクトを、オブジェクトを置かずにその場で出します。",
+    intro: "<p>保存しない・ヒエラルキーに出ないオブジェクトに <a href=\"#api-VisualEffect\">エフェクト</a> を付けて出し、終わったら同じエフェクトの次の一発に使い回します。同じエフェクトを同時に出せるのは 32 個までで、超えたらいちばん古いものを止めて使います。</p>",
+    sections: [
+      {
+        title: "関数", members: [
+          { n: "Play", s: "GameObject@ Play(const string&in path, const Vector3&in position)", t: "f", d: "位置を決めて出します。出したオブジェクトを返します（ファイルを読めなければ null）。" },
+          { n: "Play", s: "GameObject@ Play(const string&in path, const Vector3&in position, const Vector3&in rotation)", t: "f", d: "位置と向き（ラジアン）を決めて出します。" },
+          { n: "PlayAttached", s: "GameObject@ PlayAttached(const string&in path, GameObject@ target)", t: "f", d: "オブジェクトに付けて出します（トランスフォームの子になり、一緒に動く）。" },
+          { n: "ClearAll", s: "void ClearAll()", t: "f", d: "今のシーンの一発のエフェクトを全部止めて、粒を消します。" }
+        ]
+      }
+    ],
+    examples: [
+      {
+        title: "使用例",
+        code: `
+// 当たった所で火花を散らす
+VisualEffects::Play("Application/Assets/Effects/Hit.vfx", hit.point);
+
+// 剣の軌跡を剣に付けて出す
+VisualEffects::PlayAttached("Application/Assets/Effects/Slash.vfx", sword);`
+      }
+    ],
+    see: [["api-VisualEffect", "エフェクト"]]
+  },
+
   // =================================================================== UI
   {
     id: "RectTransform", kind: "component", cat: "UI", display: "UI トランスフォーム", type: "RectTransform",
@@ -22079,7 +22155,7 @@ class TitleMenu : ScriptComponent
     "string array dictionary Vector2 Vector3 Vector4 GameObject Transform Collider Collision RaycastHit " +
     "ScriptComponent TweenHandle TweenSequence UIText UIImage UIButton PlayParams Sound CameraShakeParams " +
     "GameCamera SaveFile RandomStream Animator AudioListener AudioSource Camera CharacterController " +
-    "GpuParticleSystem Light Material MeshRenderer ParticleSystem PhysicsMaterial RectTransform " +
+    "GpuParticleSystem Light Material MeshRenderer ParticleSystem PhysicsMaterial RectTransform VisualEffect " +
     "Rigidbody SkyBox SpriteRenderer SpriteAnimator Text3DRenderer UISlider UIToggle WaterSurface WaterProbe WaterRippleEmitter Buoyancy EaseType CollisionLayer " +
     "InputAction Key MouseButton TweenLoop TweenUpdate UIAnchor TextAlignH TextAlignV AudioBus ShakeWaveform " +
     "ShakeSpace ShakeTimeMode TweenCallback TweenProgressCallback TweenFloatSetter TweenVector2Setter " +

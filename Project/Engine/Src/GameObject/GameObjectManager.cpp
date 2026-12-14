@@ -237,11 +237,28 @@ namespace CoreEngine
             if (!IsShownInIsolation(*obj) && obj->GetRenderPassType() != RenderPassType::SkyBox) {
                 continue;
             }
-            if (const IRenderableComponent* renderable = obj->GetComponent<IRenderableComponent>();
-                renderable && !renderable->IsDrawnOnScreen()) {
+            IRenderableComponent* const renderable = obj->GetComponent<IRenderableComponent>();
+            if (renderable && !renderable->IsDrawnOnScreen()) {
                 continue;
             }
-            renderManager->AddRenderItem(obj->BuildRenderItem());
+            const uint32_t itemCount = renderable ? renderable->GetRenderItemCount() : 0;
+            if (itemCount == 0) {
+                renderManager->AddRenderItem(obj->BuildRenderItem());
+                continue;
+            }
+            // 部品が数える項目を 1 つずつ積む（パス・ブレンド・奥行きは項目ごと）
+            const RenderItem base = obj->BuildRenderItem();
+            for (uint32_t i = 0; i < itemCount; ++i) {
+                RenderItem item = base;
+                item.renderable = renderable;
+                item.renderIndex = i;
+                renderable->DescribeRenderItem(i, item);
+                if (item.kind == RenderItemKind::Default || item.kind == RenderItemKind::Transparent) {
+                    item.kind = (item.blendMode != BlendMode::kBlendModeNone)
+                        ? RenderItemKind::Transparent : RenderItemKind::Default;
+                }
+                renderManager->AddRenderItem(item);
+            }
         }
     }
 

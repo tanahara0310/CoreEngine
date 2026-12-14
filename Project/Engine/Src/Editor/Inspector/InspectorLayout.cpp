@@ -238,6 +238,7 @@ namespace CoreEngine::InspectorLayout
         case AssetType::Terrain:  return "▲";
         case AssetType::TerrainMaterial: return "◆";
         case AssetType::Scatter:  return "◇";
+        case AssetType::VisualEffect: return "▽";
         case AssetType::Json:
         case AssetType::Csv:      return "▤";
         default:                  return "▫";

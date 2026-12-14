@@ -22,8 +22,8 @@ class EmitterPlayback;
 
 /// @brief パーティクルシステムのバックエンド種別
 enum class ParticleBackend {
-    CPU,    ///< ParticleSystemComponent（CPU更新。少数・細かい制御向け）
-    GPU,    ///< GpuParticleSystemComponent（ComputeShader更新。大量粒子向け）
+    CPU,    ///< CpuEmitter（CPU更新。少数・細かい制御向け）
+    GPU,    ///< GpuEmitter（ComputeShader更新。大量粒子向け）
 };
 
 /// @brief CPU / GPU パーティクルシステムの共通インターフェース

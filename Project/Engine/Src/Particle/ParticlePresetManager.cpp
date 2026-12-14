@@ -29,7 +29,7 @@ namespace CoreEngine
 namespace
 {
     /// @brief 書き出すプリセットの版（放出位置は持たない）
-    constexpr const char* kPresetVersion = "2.2";
+    constexpr const char* kPresetVersion = "2.3";
 
     /// @brief モジュール 1 つの設定と有効を、プリセットの key の欄へ書く
     /// @param fields 設定の項目の並び（JsonFields の形）
@@ -78,12 +78,52 @@ namespace
         field("gravityModifier", data.gravityModifier);
     };
 
-    /// @brief EmissionModule の設定の項目
+    /// @brief EmissionModule の設定の項目（バーストの並びは WriteBursts・ReadBursts）
     constexpr auto kEmissionFields = [](auto& data, auto&& field) {
         field("rateOverTime", data.rateOverTime);
-        field("burstCount", data.burstCount);
-        field("burstTime", data.burstTime);
     };
+
+    /// @brief バーストの並びを放出の欄へ書く
+    void WriteBursts(json& presetData, const EmissionModule& emission)
+    {
+        json bursts = json::array();
+        for (const ParticleBurst& burst : emission.GetData().bursts) {
+            bursts.push_back({
+                { "time", burst.time },
+                { "count", burst.count },
+                { "cycles", burst.cycles },
+                { "interval", burst.interval },
+            });
+        }
+        presetData["emission"]["bursts"] = std::move(bursts);
+    }
+
+    /// @brief 放出の欄からバーストの並びを読む（並びが無ければ版 2.2 までの 1 つのバーストとして読む）
+    void ReadBursts(const json& presetData, EmissionModule& emission)
+    {
+        if (!presetData.contains("emission")) {
+            return;
+        }
+        const json& emissionJson = presetData["emission"];
+        std::vector<ParticleBurst> bursts;
+        if (const auto it = emissionJson.find("bursts"); it != emissionJson.end() && it->is_array()) {
+            for (const json& item : *it) {
+                ParticleBurst burst;
+                burst.time = JsonManager::SafeGet(item, "time", burst.time);
+                burst.count = JsonManager::SafeGet(item, "count", burst.count);
+                burst.cycles = (std::max)(JsonManager::SafeGet(item, "cycles", burst.cycles), 1u);
+                burst.interval = JsonManager::SafeGet(item, "interval", burst.interval);
+                bursts.push_back(burst);
+            }
+        } else if (const uint32_t count = JsonManager::SafeGet(emissionJson, "burstCount", 0u); count > 0) {
+            ParticleBurst burst;
+            burst.time = JsonManager::SafeGet(emissionJson, "burstTime", 0.0f);
+            burst.count = count;
+            burst.cycles = 1;
+            bursts.push_back(burst);
+        }
+        emission.GetData().bursts = std::move(bursts);
+    }
 
     /// @brief ShapeModule の設定の項目
     constexpr auto kShapeFields = [](auto& data, auto&& field) {
@@ -187,6 +227,7 @@ json ParticlePresetManager::ToJson(IParticleSystem& particleSystem)
     // 各モジュールの保存
     SaveModule(presetData, "main", particleSystem.GetMainModule(), kMainFields);
     SaveModule(presetData, "emission", particleSystem.GetEmissionModule(), kEmissionFields);
+    WriteBursts(presetData, particleSystem.GetEmissionModule());
     SaveModule(presetData, "shape", particleSystem.GetShapeModule(), kShapeFields);
     SaveModule(presetData, "velocity", particleSystem.GetVelocityModule(), kVelocityFields);
     SaveModule(presetData, "color", particleSystem.GetColorModule(), kColorFields);
@@ -243,6 +284,7 @@ void ParticlePresetManager::FromJson(IParticleSystem& particleSystem, const json
     // 各モジュールの読み込み
     LoadModule(presetData, "main", particleSystem.GetMainModule(), true, kMainFields);
     LoadModule(presetData, "emission", particleSystem.GetEmissionModule(), true, kEmissionFields);
+    ReadBursts(presetData, particleSystem.GetEmissionModule());
     LoadModule(presetData, "shape", particleSystem.GetShapeModule(), true, kShapeFields);
     LoadModule(presetData, "velocity", particleSystem.GetVelocityModule(), true, kVelocityFields);
     LoadModule(presetData, "color", particleSystem.GetColorModule(), true, kColorFields);

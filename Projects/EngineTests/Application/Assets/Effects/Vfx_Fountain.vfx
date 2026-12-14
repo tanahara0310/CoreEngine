@@ -1,0 +1,523 @@
+{
+    "version": 1,
+    "duration": 2.0,
+    "loop": true,
+    "track": [],
+    "emitters": [
+        {
+            "name": "煙",
+            "enabled": true,
+            "backend": "cpu",
+            "start": 0.0,
+            "offset": {
+                "position": [
+                    0,
+                    0.3,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.3",
+                "main": {
+                    "enabled": true,
+                    "duration": 1.0,
+                    "looping": true,
+                    "playOnAwake": true,
+                    "maxParticles": 200,
+                    "simulationSpace": 1,
+                    "gravityModifier": 0.0,
+                    "startLifetime": 2.6,
+                    "startLifetimeRandomness": 0.2,
+                    "startSpeed": 1.1,
+                    "startSpeedRandomness": 0.2,
+                    "startSize": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "startSizeRandomness": 0.3,
+                    "startRotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "startRotationRandomness": 0.0,
+                    "startColor": [
+                        0.03,
+                        0.03,
+                        0.035,
+                        0.9
+                    ],
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": 14,
+                    "bursts": []
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 2,
+                    "radius": 0.35,
+                    "innerRadius": 0.0,
+                    "angle": 25.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomSpeedRange": [
+                        0.25,
+                        0.1,
+                        0.25
+                    ],
+                    "useRandomDirection": false
+                },
+                "color": {
+                    "enabled": true,
+                    "useGradient": true,
+                    "startRatio": 0.0,
+                    "endColor": [
+                        0.1,
+                        0.1,
+                        0.11,
+                        0.0
+                    ]
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 0.3,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "sizeOverLifetime": true,
+                    "endSize": 2.6,
+                    "sizeCurve": 0,
+                    "use3DSize": false,
+                    "endSize3D": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "uniformScaling": true,
+                    "minSize": 0.0,
+                    "maxSize": 100.0
+                },
+                "rotation": {
+                    "enabled": false
+                },
+                "noise": {
+                    "enabled": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "966d559a-5938-4220-9470-3063b81f71bf",
+                    "path": "Application/Assets/Textures/Vfx_Smoke.png"
+                },
+                "model": {
+                    "guid": "",
+                    "path": ""
+                },
+                "blendMode": 1,
+                "billboard": 1
+            }
+        },
+        {
+            "name": "火花",
+            "enabled": true,
+            "backend": "cpu",
+            "start": 0.0,
+            "offset": {
+                "position": [
+                    0,
+                    0,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.3",
+                "main": {
+                    "enabled": true,
+                    "duration": 1.0,
+                    "looping": false,
+                    "playOnAwake": true,
+                    "maxParticles": 600,
+                    "simulationSpace": 1,
+                    "gravityModifier": 1.0,
+                    "startLifetime": 1.3,
+                    "startLifetimeRandomness": 0.2,
+                    "startSpeed": 6.5,
+                    "startSpeedRandomness": 0.35,
+                    "startSize": [
+                        0.14,
+                        0.14,
+                        0.14
+                    ],
+                    "startSizeRandomness": 0.2,
+                    "startRotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "startRotationRandomness": 0.0,
+                    "startColor": [
+                        4.0,
+                        2.0,
+                        0.6,
+                        1.0
+                    ],
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": 0,
+                    "bursts": [
+                        {
+                            "time": 0.0,
+                            "count": 60,
+                            "cycles": 3,
+                            "interval": 0.3
+                        }
+                    ]
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 4,
+                    "radius": 0.08,
+                    "innerRadius": 0.0,
+                    "angle": 22.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomSpeedRange": [
+                        0.35,
+                        0.1,
+                        0.35
+                    ],
+                    "useRandomDirection": false
+                },
+                "color": {
+                    "enabled": true,
+                    "useGradient": true,
+                    "startRatio": 0.0,
+                    "endColor": [
+                        2.0,
+                        0.4,
+                        0.1,
+                        0.0
+                    ]
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0.0,
+                        -9.8,
+                        0.0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 0.0,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "sizeOverLifetime": true,
+                    "endSize": 0.0,
+                    "sizeCurve": 0,
+                    "use3DSize": false,
+                    "endSize3D": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "uniformScaling": true,
+                    "minSize": 0.0,
+                    "maxSize": 100.0
+                },
+                "rotation": {
+                    "enabled": false
+                },
+                "noise": {
+                    "enabled": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "5436068f-1061-4bdb-bef0-3d64c32a0131",
+                    "path": "Application/Assets/Textures/Vfx_Soft.png"
+                },
+                "model": {
+                    "guid": "",
+                    "path": ""
+                },
+                "blendMode": 2,
+                "billboard": 1
+            }
+        },
+        {
+            "name": "閃光",
+            "enabled": true,
+            "backend": "gpu",
+            "start": 0.5,
+            "offset": {
+                "position": [
+                    0,
+                    1.8,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.3",
+                "main": {
+                    "enabled": true,
+                    "duration": 1.0,
+                    "looping": false,
+                    "playOnAwake": true,
+                    "maxParticles": 1000,
+                    "simulationSpace": 1,
+                    "gravityModifier": 0.0,
+                    "startLifetime": 0.7,
+                    "startLifetimeRandomness": 0.4,
+                    "startSpeed": 7.0,
+                    "startSpeedRandomness": 0.5,
+                    "startSize": [
+                        0.07,
+                        0.07,
+                        0.07
+                    ],
+                    "startSizeRandomness": 0.2,
+                    "startRotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "startRotationRandomness": 0.0,
+                    "startColor": [
+                        6.0,
+                        5.0,
+                        3.0,
+                        1.0
+                    ],
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": 0,
+                    "bursts": [
+                        {
+                            "time": 0.0,
+                            "count": 800,
+                            "cycles": 1,
+                            "interval": 0.1
+                        }
+                    ]
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 2,
+                    "radius": 0.05,
+                    "innerRadius": 0.0,
+                    "angle": 25.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "randomSpeedRange": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useRandomDirection": true
+                },
+                "color": {
+                    "enabled": true,
+                    "useGradient": true,
+                    "startRatio": 0.0,
+                    "endColor": [
+                        2.0,
+                        0.8,
+                        0.2,
+                        0.0
+                    ]
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0.0,
+                        -2.0,
+                        0.0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 1.5,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "sizeOverLifetime": true,
+                    "endSize": 0.0,
+                    "sizeCurve": 0,
+                    "use3DSize": false,
+                    "endSize3D": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "uniformScaling": true,
+                    "minSize": 0.0,
+                    "maxSize": 100.0
+                },
+                "rotation": {
+                    "enabled": false
+                },
+                "noise": {
+                    "enabled": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "5436068f-1061-4bdb-bef0-3d64c32a0131",
+                    "path": "Application/Assets/Textures/Vfx_Soft.png"
+                },
+                "model": {
+                    "guid": "",
+                    "path": ""
+                },
+                "blendMode": 2,
+                "billboard": 1
+            }
+        }
+    ]
+}

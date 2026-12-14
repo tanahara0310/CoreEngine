@@ -65,7 +65,7 @@ static const uint32_t kCounterFreeTop = 0;  // フリーリストのスタック
 static const uint32_t kCounterAlive = 1;    // 生存数（永続。Emit+1 / 死亡-1）
 static const uint32_t kCounterDraw = 2;     // 今フレームの描画インスタンス数（毎フレーム0クリア）
 
-// C++側 GpuParticleParams と一致させること（576バイト）
+// C++側 GpuParticleParams と一致させること（720バイト）
 cbuffer GpuParticleParams : register(b0)
 {
     float32_t4x4 gBillboardMatrix;      // ビルボード回転（平行移動なし）
@@ -80,8 +80,8 @@ cbuffer GpuParticleParams : register(b0)
     uint32_t gFrameSeed;
     uint32_t gReset;                    // 1=全スロット初期化フレーム
     float32_t gGravityModifier;         // MainModule.gravityModifier
-    uint32_t gPad0;
-    uint32_t gPad1;
+    uint32_t gApplyLocalDelta;          // 1 なら生きている粒を gLocalDelta で動かす
+    float32_t gEmitterScale;            // 放出元の大きさ（新しい粒の大きさに掛ける）
 
     // ===== Main（初期値と各ランダム性） =====
     float32_t4 gStartColor;
@@ -162,6 +162,11 @@ cbuffer GpuParticleParams : register(b0)
     float32_t gNoiseFrequency;
     float32_t gNoiseScrollSpeed;
     uint32_t gNoiseDamping;
+
+    // ===== 放出元 =====
+    float32_t4x4 gEmitterWorld;         // 新しい粒を置く放出元のワールド行列
+    float32_t4x4 gLocalDelta;           // 前のフレームから放出元が動いた分
+    float32_t4 gColorScale;             // 全部の粒の色に掛ける倍率
 };
 
 static const uint32_t kGpuParticleGroupSize = 64;

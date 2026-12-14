@@ -3,13 +3,22 @@
 #include "ParticleModule.h"
 #include "Math/MathCore.h"
 
+#include <vector>
+
 namespace CoreEngine
 {
+/// @brief 一度にまとめて出すバースト 1 つ
+struct ParticleBurst {
+    float time = 0.0f;       // 周期の中で最初に出す時刻（秒）
+    uint32_t count = 10;     // 一度に出す数
+    uint32_t cycles = 1;     // 出す回数（1 なら 1 回だけ）
+    float interval = 0.1f;   // 2 回目からの間隔（秒）
+};
+
 /// @brief 放出データ（EmissionModule）
 struct ParticleEmissionData {
-    uint32_t rateOverTime = 10;     // 時間当たりの放出数
-    uint32_t burstCount = 0;        // バースト放出数
-    float burstTime = 0.0f;      // バースト発生時間
+    uint32_t rateOverTime = 10;          // 1 秒に出す数
+    std::vector<ParticleBurst> bursts;   // 周期ごとに出すバースト
 };
 
 /// @brief パーティクル放出モジュール（Unity Emission Module相当）
@@ -17,6 +26,7 @@ struct ParticleEmissionData {
 class EmissionModule : public ParticleModuleT<ParticleEmissionData> {
 public:
     using EmissionData = ParticleEmissionData;
+    using Burst = ParticleBurst;
 
     EmissionModule();
     ~EmissionModule() = default;

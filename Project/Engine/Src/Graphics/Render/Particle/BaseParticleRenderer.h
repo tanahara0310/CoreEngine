@@ -10,7 +10,7 @@
 
 // 前方宣言
 namespace CoreEngine {
-    class ParticleSystemComponent;
+    class CpuEmitter;
     class Camera;
     class ShaderReflectionData;
     class ShaderBinder;
@@ -55,9 +55,9 @@ public:
     }
 
     /// @brief パーティクルを描画（派生クラスで実装）
-    /// @param particle パーティクルのコンポーネント
-    /// @note コンポーネントの Render から呼ぶ。パスの開始はキューを流す側が済ませている
-    virtual void Draw(CoreEngine::ParticleSystemComponent* particle) = 0;
+    /// @param particle CPU の放出元
+    /// @note 放出元の Draw から呼ぶ。パスの開始はキューを流す側が済ませている
+    virtual void Draw(CoreEngine::CpuEmitter* particle) = 0;
 
 protected:
     /// @brief 今フレームのフォグ定数（0 = 未供給で差さない）
@@ -92,14 +92,14 @@ protected:
     void CreateRootSignature();
 
     /// @brief 基本的な検証を行う
-    /// @param particle パーティクルのコンポーネント
+    /// @param particle CPU の放出元
     /// @return 描画可能な場合true
-    bool ValidateDrawCall(CoreEngine::ParticleSystemComponent* particle) const;
+    bool ValidateDrawCall(CoreEngine::CpuEmitter* particle) const;
 
     /// @brief 共通のリソース設定を行う
-    /// @param particle パーティクルのコンポーネント
+    /// @param particle CPU の放出元
     /// @param textureHandle テクスチャハンドル
-    void SetupCommonResources(CoreEngine::ParticleSystemComponent* particle, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle);
+    void SetupCommonResources(CoreEngine::CpuEmitter* particle, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle);
 
     /// @brief インスタンシングとテクスチャとフォグを差す（描画の直前に呼ぶ）
     /// @param instancingSrv インスタンシングバッファの SRV

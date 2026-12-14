@@ -23,8 +23,8 @@ public:
     RenderPassType GetRenderPassType() const override { return RenderPassType::ModelParticle; }
 
     /// @brief モデルの粒を描画
-    /// @param particle パーティクルのコンポーネント
-    void Draw(ParticleSystemComponent* particle) override;
+    /// @param particle CPU の放出元
+    void Draw(CpuEmitter* particle) override;
 
     /// @brief ライトマネージャーを設定
     /// @param lightManager ライトマネージャー（未設定ならアンリットのまま描画される）

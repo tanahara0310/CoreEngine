@@ -4,13 +4,14 @@
 #include "Particle/Modules/MainModule.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace CoreEngine
 {
-    /// @brief 粒を出す時間軸（再生の状態・周期の中の経過時間・バースト済みの印・放出数の端数）
-    /// @details CPU 版と GPU 版のパーティクルが 1 つずつ持ち、1 フレームに出す数をこれで決める。
+    /// @brief 粒を出す時間軸（再生の状態・周期の中の経過時間・バーストを出した回数・放出数の端数）
+    /// @details 放出元が 1 つずつ持ち、1 フレームに出す数をこれで決める。
     ///          周期の長さはメインモジュールの長さ。ループなら越えた分を次の周期へ持ち越し、ループなしなら長さで終わる。
-    ///          バーストは周期ごとに 1 回、周期の中の時刻がバーストの時刻（長さより後なら長さ）に達したフレームで出す。
+    ///          バーストは、周期の中の時刻（長さより後なら長さ）に達したフレームで出し、回数の分だけ間隔を空けて繰り返す。
     class EmitterPlayback
     {
     public:
@@ -36,13 +37,18 @@ namespace CoreEngine
         /// @brief 今の周期の中の経過時間（秒）
         float GetElapsedTime() const { return elapsed_; }
 
-        /// @brief 今の周期のバーストを出したか
-        bool IsBurstDone() const { return burstDone_; }
+        /// @brief 今の周期でまだ出していないバーストのうち、いちばん早い時刻
+        /// @return 残っていなければ負の値
+        float GetNextBurstTime(const MainModule::MainData& main, const EmissionModule::EmissionData& emission) const;
 
     private:
+        /// @brief 今の周期で、時刻が limit 以下のまだ出していないバーストを出した数にする
+        /// @return 出す粒の数
+        uint32_t FireBurstsUpTo(float limit, float duration, const EmissionModule::EmissionData& emission);
+
         State state_ = State::Stopped;
         float elapsed_ = 0.0f;
-        bool burstDone_ = false;
         float emitRemainder_ = 0.0f;
+        std::vector<uint32_t> burstFired_;  ///< 今の周期で各バーストを出した回数
     };
 }

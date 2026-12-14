@@ -3,43 +3,28 @@
 #include "Graphics/Asset/AssetRef.h"
 #include "Graphics/RayTracing/RTObjectSettings.h"
 #include "Math/MathCore.h"
-#include "Particle/Core/Particle.h"
-#include "Particle/Modules/CollisionModule.h"
+#include "Particle/Emitter/CpuEmitter.h"
 #include "Particle/ParticleSystemComponentBase.h"
 #include "Reflection/Reflect.h"
 
 #include <cstdint>
-#include <memory>
 #include <string>
-#include <vector>
 
 namespace CoreEngine
 {
-    class BaseParticleRenderer;
-    class Model;
     class ModelResource;
-    class ParticleEmitter;
-    class ParticleRenderDataBuilder;
-    class ParticleResourceManager;
-    class ParticleUpdater;
 
     /// @brief CPU で粒を更新して描くパーティクルのコンポーネント（大量の粒は GpuParticleSystemComponent）
-    /// @details 放出位置は兄弟のトランスフォームのワールド位置（無ければ Awake でトランスフォームを足す）。
+    /// @details CPU の放出元を 1 本持つ。放出位置は兄弟のトランスフォームのワールド位置。
     ///          モジュールの値はプリセットと同じ形で保存する。
     ///          モデルを指すと、板ポリの代わりにそのモデルを粒として描く。
     class ParticleSystemComponent : public ParticleSystemComponentBase
     {
     public:
-        /// @brief インスタンスバッファの容量（生存数の上限はメインモジュールの最大数でさらに絞る）
-        static constexpr uint32_t kNumMaxInstance = 1028;
+        /// @brief インスタンスバッファの容量
+        static constexpr uint32_t kNumMaxInstance = CpuEmitter::kNumMaxInstance;
 
-        /// @brief 稼働統計（インスペクタに出す）
-        struct Statistics {
-            uint32_t totalParticlesCreated = 0;
-            uint32_t totalParticlesDestroyed = 0;
-            uint32_t peakParticleCount = 0;
-            float systemRuntime = 0.0f;
-        };
+        using Statistics = CpuEmitter::Statistics;
 
         ParticleSystemComponent();
         ~ParticleSystemComponent() override;
@@ -48,44 +33,34 @@ namespace CoreEngine
 
         REFLECT_DECLARE(ParticleSystemComponent)
 
-        /// @brief トランスフォームを確保し、インスタンスバッファ・レンダラー・テクスチャ・モデルを用意する
-        void Awake() override;
-
-        /// @brief 放出と粒の更新
-        void Update() override;
-
-        // ===== IRenderableComponent =====
-
-        /// @brief モデルを指していればモデルの粒のパス、でなければ板ポリの粒のパス
-        RenderPassType GetRenderPassType() const override;
-
-        /// @brief 描画データを組み、今のパスのレンダラーで描く
-        void Render(const DrawViewInfo& view) override;
+        /// @brief CPU の放出元
+        CpuEmitter& GetCpuEmitter() { return static_cast<CpuEmitter&>(*emitter_); }
+        const CpuEmitter& GetCpuEmitter() const { return static_cast<const CpuEmitter&>(*emitter_); }
 
         // ===== 再生 =====
 
         /// @brief 生きている粒を全部消す
-        void Clear();
+        void Clear() { emitter_->Clear(); }
 
-        /// @brief 放出した数を統計へ足しながら粒を放出する
+        /// @brief 指定した数の粒をすぐに出す
         void Emit(uint32_t count);
 
         /// @brief 放出が止まり、粒が全部消えたか
-        bool IsFinished() const;
+        bool IsFinished() const { return emitter_->IsFinished(); }
 
         // ===== モデル =====
 
         /// @brief 粒として描くモデルをパスかファイル名で指す（空なら板ポリに戻す）
-        void SetModel(const std::string& modelPath);
+        void SetModel(const std::string& modelPath) { GetCpuEmitter().SetModel(modelPath); }
 
-        Reflection::AssetRefValue GetModelAsset() const { return modelAsset_.GetValue(); }
-        void SetModelAsset(const Reflection::AssetRefValue& value);
+        Reflection::AssetRefValue GetModelAsset() const { return GetCpuEmitter().GetModelAsset(); }
+        void SetModelAsset(const Reflection::AssetRefValue& value) { GetCpuEmitter().SetModelAsset(value); }
 
         /// @brief 粒として描くモデル（板ポリなら nullptr）
-        ModelResource* GetModelResource() const;
+        ModelResource* GetModelResource() const { return GetCpuEmitter().GetModelResource(); }
 
         /// @brief モデルを粒として描くか
-        bool IsModelParticle() const { return GetModelResource() != nullptr; }
+        bool IsModelParticle() const { return GetCpuEmitter().IsModelParticle(); }
 
         // ===== レイトレーシング（モデルの粒だけ） =====
 
@@ -98,52 +73,24 @@ namespace CoreEngine
         RTVisibility GetVisibleInReflections() const { return rayTracing_.reflected; }
         void SetVisibleInReflections(RTVisibility value) { rayTracing_.reflected = value; }
 
-        // ===== レンダラーが読む値 =====
-
-        uint32_t GetInstanceCount() const { return instanceCount_; }
-        D3D12_GPU_DESCRIPTOR_HANDLE GetInstancingSrvHandleGPU() const;
-
         /// @brief 生存中の粒のワールド行列を書き出す（モデルの粒だけ。レイトレーシングに使う）
         /// @return 書き出した数
-        uint32_t CollectWorldMatrices(Matrix4x4* outMatrices, uint32_t maxCount) const;
-
-        // ===== モジュール =====
-
-        CollisionModule* GetCollisionModule() override { return collisionModule_.get(); }
+        uint32_t CollectWorldMatrices(Matrix4x4* outMatrices, uint32_t maxCount) const
+        {
+            return GetCpuEmitter().CollectWorldMatrices(outMatrices, maxCount);
+        }
 
         // ===== 統計 =====
 
-        uint32_t GetParticleCount() const { return static_cast<uint32_t>(particles_.size()); }
+        uint32_t GetParticleCount() const { return emitter_->GetAliveCount(); }
 
         /// @brief 生存数の上限（メインモジュールの最大数とバッファ容量の小さい方）
-        uint32_t GetMaxParticleCount() const;
+        uint32_t GetMaxParticleCount() const { return GetCpuEmitter().GetMaxParticleCount(); }
 
-        const Statistics& GetStatistics() const { return statistics_; }
-        void ResetStatistics() { statistics_ = Statistics{}; }
+        const Statistics& GetStatistics() const { return GetCpuEmitter().GetStatistics(); }
+        void ResetStatistics() { GetCpuEmitter().ResetStatistics(); }
 
     private:
-        /// @brief 指しているモデルを読み込む（無ければ外す）
-        void LoadModel();
-
-        std::unique_ptr<CollisionModule> collisionModule_;
-
-        std::unique_ptr<ParticleEmitter> particleEmitter_;
-        std::unique_ptr<ParticleUpdater> particleUpdater_;
-        std::unique_ptr<ParticleRenderDataBuilder> renderDataBuilder_;
-        std::unique_ptr<ParticleResourceManager> resourceManager_;
-
-        /// 板ポリの粒とモデルの粒のレンダラー（Awake で引く）
-        BaseParticleRenderer* billboardRenderer_ = nullptr;
-        BaseParticleRenderer* modelRenderer_ = nullptr;
-
-        std::vector<Particle> particles_;
-        uint32_t instanceCount_ = 0;
-
         RTObjectSettings rayTracing_;
-
-        AssetRef<ModelAsset> modelAsset_;
-        std::unique_ptr<Model> model_;
-
-        Statistics statistics_;
     };
 }

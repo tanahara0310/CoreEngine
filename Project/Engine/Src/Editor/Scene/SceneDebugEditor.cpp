@@ -689,7 +689,7 @@ namespace CoreEngine
         }
 
         for (const auto& object : gameObjectManager_->GetAllObjects()) {
-            if (!object || !gameObjectManager_->IsShownInIsolation(*object)) {
+            if (!object || object->IsHiddenInHierarchy() || !gameObjectManager_->IsShownInIsolation(*object)) {
                 continue;
             }
             GameObject* const parentObject = FindHierarchyParent(*object);

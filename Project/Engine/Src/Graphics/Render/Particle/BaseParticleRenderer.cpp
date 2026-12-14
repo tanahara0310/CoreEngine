@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "BaseParticleRenderer.h"
-#include "Particle/ParticleSystemComponent.h"
+#include "Particle/Emitter/CpuEmitter.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
 #include "Graphics/Shader/ShaderReflectionData.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
@@ -54,7 +54,7 @@ namespace CoreEngine
         bindings_ = BindingTable::Resolve(*reflectionData_, ParticleBind::kDecls, name);
     }
 
-    bool BaseParticleRenderer::ValidateDrawCall(ParticleSystemComponent* particle) const {
+    bool BaseParticleRenderer::ValidateDrawCall(CpuEmitter* particle) const {
         if (!cmdList_ || !particle) {
             return false;
         }
@@ -67,7 +67,7 @@ namespace CoreEngine
         return true;
     }
 
-    void BaseParticleRenderer::SetupCommonResources(ParticleSystemComponent* particle, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle) {
+    void BaseParticleRenderer::SetupCommonResources(CpuEmitter* particle, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle) {
         BindDrawResources(particle->GetInstancingSrvHandleGPU(), textureHandle);
     }
 

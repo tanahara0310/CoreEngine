@@ -6,10 +6,9 @@ Texture2D<float32_t4> gTexture : register(t0);
 //Samplerのregisterはs0
 SamplerState gSampler : register(s0);
 
-// フォグ。C++ 側は「減衰のみ」バリアントを差す（BaseParticleRenderer::SelectFogConstants）。
-// 出力がアルファ事前乗算の加算合成なので、内散乱を足すと背後の不透明面に
-// 既に乗った分と二重に光る。ここは透過率での減衰だけが正しい。
-// 合成なしのパーティクルは全画面の合成の前に描かれるので、C++ 側が「何もしない」バリアントを差す
+// フォグ。C++ 側は「減衰のみ」バリアントを差す（BaseParticleRenderer::BindFogResources）。
+// 粒の色は透過率で減らすだけにする（内散乱は足さない）。
+// 合成なしの粒には、C++ 側が「何もしない」バリアントを差す
 ConstantBuffer<FogParameters> gFog : register(b0);
 
 struct PixelShaderOutput
@@ -17,27 +16,46 @@ struct PixelShaderOutput
     float32_t4 color : SV_TARGET0;
 };
 
-PixelShaderOutput main(VertexShaderOutput input)
+/// @brief テクスチャと粒の色を掛けた色（透明なら捨てる）
+float32_t4 SampleParticleColor(VertexShaderOutput input)
 {
-    PixelShaderOutput output;
-    
-    //テクスチャをサンプリング
-    float32_t4 textureColor = gTexture.Sample(gSampler, input.texcoord);
-    
-    // パーティクルの色とテクスチャ色を乗算
-    float32_t4 finalColor = textureColor * input.color;
-    
-    // 加算ブレンド用：RGB値にアルファを事前乗算
-    output.color.rgb = finalColor.rgb * finalColor.a;
-    output.color.a = 1.0f;
-
-    // フォグ（不透明・半透明と同じ数式。減衰のみ効く）
-    output.color.rgb = ApplyForwardFog(gFog, input.worldPosition, output.color.rgb);
-
+    float32_t4 finalColor = gTexture.Sample(gSampler, input.texcoord) * input.color;
     if (finalColor.a == 0.0f)
     {
-        discard; // ピクセルを破棄
+        discard;
     }
-    
+    return finalColor;
+}
+
+/// @brief 合成なし・加算・減算・スクリーン：アルファを掛けた色とアルファ 1 を出す
+PixelShaderOutput main(VertexShaderOutput input)
+{
+    float32_t4 finalColor = SampleParticleColor(input);
+
+    PixelShaderOutput output;
+    output.color.rgb = ApplyForwardFog(gFog, input.worldPosition, finalColor.rgb * finalColor.a);
+    output.color.a = 1.0f;
+    return output;
+}
+
+/// @brief アルファ：色とアルファをそのまま出す（下の色をアルファの割合で残す）
+PixelShaderOutput mainAlpha(VertexShaderOutput input)
+{
+    float32_t4 finalColor = SampleParticleColor(input);
+
+    PixelShaderOutput output;
+    output.color.rgb = ApplyForwardFog(gFog, input.worldPosition, finalColor.rgb);
+    output.color.a = finalColor.a;
+    return output;
+}
+
+/// @brief 乗算：透明な所ほど白に寄せる（下の色を変えない）
+PixelShaderOutput mainMultiply(VertexShaderOutput input)
+{
+    float32_t4 finalColor = SampleParticleColor(input);
+
+    PixelShaderOutput output;
+    output.color.rgb = lerp(float32_t3(1.0f, 1.0f, 1.0f), finalColor.rgb, finalColor.a);
+    output.color.a = 1.0f;
     return output;
 }

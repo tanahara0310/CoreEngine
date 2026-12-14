@@ -1,0 +1,193 @@
+#include "pch.h"
+#include "Particle/Vfx/VisualEffectDocument.h"
+
+#include "Particle/Emitter/CpuEmitter.h"
+#include "Particle/Emitter/GpuEmitter.h"
+#include "Reflection/PropertySerializer.h"
+
+#include <algorithm>
+
+namespace CoreEngine
+{
+    namespace
+    {
+        constexpr float kDegToRad = MathCore::Constants::kDegToRad;
+
+        /// @brief 計算する所の名前
+        const char* BackendName(ParticleBackend backend)
+        {
+            return backend == ParticleBackend::GPU ? "gpu" : "cpu";
+        }
+
+        ParticleBackend ParseBackend(const std::string& name)
+        {
+            return name == "gpu" ? ParticleBackend::GPU : ParticleBackend::CPU;
+        }
+
+        json Vector3ToJson(const Vector3& v)
+        {
+            return json::array({ v.x, v.y, v.z });
+        }
+
+        Vector3 JsonToVector3(const json& node, const Vector3& fallback)
+        {
+            if (!node.is_array() || node.size() != 3) {
+                return fallback;
+            }
+            return { node[0].get<float>(), node[1].get<float>(), node[2].get<float>() };
+        }
+
+        void ReadAssetRef(const json& parent, const char* key, Reflection::AssetRefValue& out)
+        {
+            if (const auto it = parent.find(key); it != parent.end()) {
+                Reflection::PropertySerializer::JsonToAssetRef(*it, out);
+            }
+        }
+
+        json WriteAssetRef(const Reflection::AssetRefValue& value)
+        {
+            if (value.guid.empty() && value.path.empty()) {
+                return json{ { "guid", "" }, { "path", "" } };
+            }
+            return Reflection::PropertySerializer::AssetRefToJson(value);
+        }
+    }
+
+    Matrix4x4 VisualEffectEmitterDesc::MakeOffsetMatrix() const
+    {
+        return MathCore::Matrix::MakeAffine(
+            Vector3{ 1.0f, 1.0f, 1.0f },
+            Vector3{ offsetRotation.x * kDegToRad, offsetRotation.y * kDegToRad, offsetRotation.z * kDegToRad },
+            offsetPosition);
+    }
+
+    bool VisualEffectDocument::FromJson(const json& data, VisualEffectDocument& out)
+    {
+        if (!data.is_object()) {
+            return false;
+        }
+
+        VisualEffectDocument document;
+        document.duration = (std::max)(JsonManager::SafeGet(data, "duration", document.duration), 0.0f);
+        document.loop = JsonManager::SafeGet(data, "loop", document.loop);
+
+        if (const auto it = data.find("emitters"); it != data.end() && it->is_array()) {
+            for (const json& item : *it) {
+                if (document.emitters.size() >= kMaxEmitters) {
+                    break;
+                }
+                if (!item.is_object()) {
+                    continue;
+                }
+                VisualEffectEmitterDesc desc;
+                desc.name = JsonManager::SafeGet(item, "name", std::string());
+                desc.enabled = JsonManager::SafeGet(item, "enabled", true);
+                desc.backend = ParseBackend(JsonManager::SafeGet(item, "backend", std::string("cpu")));
+                desc.start = (std::max)(JsonManager::SafeGet(item, "start", 0.0f), 0.0f);
+                if (const auto offset = item.find("offset"); offset != item.end() && offset->is_object()) {
+                    desc.offsetPosition = JsonToVector3(offset->value("position", json()), desc.offsetPosition);
+                    desc.offsetRotation = JsonToVector3(offset->value("rotation", json()), desc.offsetRotation);
+                }
+                if (const auto modules = item.find("modules"); modules != item.end() && modules->is_object()) {
+                    desc.modules = *modules;
+                }
+                if (const auto render = item.find("render"); render != item.end() && render->is_object()) {
+                    ReadAssetRef(*render, "texture", desc.texture);
+                    ReadAssetRef(*render, "model", desc.model);
+                    const int blend = JsonManager::SafeGet(*render, "blendMode", static_cast<int>(desc.blendMode));
+                    if (blend >= 0 && blend < static_cast<int>(kBlendModeCount)) {
+                        desc.blendMode = static_cast<BlendMode>(blend);
+                    }
+                    const int billboard = JsonManager::SafeGet(*render, "billboard", static_cast<int>(desc.billboard));
+                    if (billboard >= 0 && billboard <= static_cast<int>(BillboardType::ScreenAligned)) {
+                        desc.billboard = static_cast<BillboardType>(billboard);
+                    }
+                }
+                document.emitters.push_back(std::move(desc));
+            }
+        }
+
+        if (const auto it = data.find("track"); it != data.end() && it->is_array()) {
+            document.track = *it;
+        }
+
+        out = std::move(document);
+        return true;
+    }
+
+    json VisualEffectDocument::ToJson() const
+    {
+        json emitterArray = json::array();
+        for (const VisualEffectEmitterDesc& desc : emitters) {
+            emitterArray.push_back({
+                { "name", desc.name },
+                { "enabled", desc.enabled },
+                { "backend", BackendName(desc.backend) },
+                { "start", desc.start },
+                { "offset", {
+                    { "position", Vector3ToJson(desc.offsetPosition) },
+                    { "rotation", Vector3ToJson(desc.offsetRotation) },
+                } },
+                { "modules", desc.modules },
+                { "render", {
+                    { "texture", WriteAssetRef(desc.texture) },
+                    { "model", WriteAssetRef(desc.model) },
+                    { "blendMode", static_cast<int>(desc.blendMode) },
+                    { "billboard", static_cast<int>(desc.billboard) },
+                } },
+            });
+        }
+
+        return json{
+            { "version", kVersion },
+            { "duration", duration },
+            { "loop", loop },
+            { "emitters", std::move(emitterArray) },
+            { "track", track },
+        };
+    }
+
+    bool VisualEffectDocument::LoadFile(const std::string& path, VisualEffectDocument& out)
+    {
+        if (path.empty()) {
+            return false;
+        }
+        const json data = JsonManager::GetInstance().LoadJson(path);
+        return FromJson(data, out);
+    }
+
+    bool VisualEffectDocument::SaveFile(const std::string& path) const
+    {
+        return !path.empty() && JsonManager::GetInstance().SaveJson(path, ToJson());
+    }
+
+    std::unique_ptr<EmitterBase> CreateEmitter(const VisualEffectEmitterDesc& desc)
+    {
+        std::unique_ptr<EmitterBase> emitter;
+        if (desc.backend == ParticleBackend::GPU) {
+            emitter = std::make_unique<GpuEmitter>();
+        } else {
+            auto cpu = std::make_unique<CpuEmitter>();
+            cpu->SetModelAsset(desc.model);
+            emitter = std::move(cpu);
+        }
+        emitter->LoadModulesFromJson(desc.modules);
+        emitter->SetTextureAsset(desc.texture);
+        emitter->SetBlendMode(desc.blendMode);
+        emitter->SetBillboardType(desc.billboard);
+        return emitter;
+    }
+
+    void CaptureEmitter(EmitterBase& emitter, VisualEffectEmitterDesc& desc)
+    {
+        desc.modules = json::object();
+        emitter.SaveModulesToJson(desc.modules);
+        desc.backend = emitter.GetBackend();
+        desc.texture = emitter.GetTextureAsset();
+        if (emitter.GetBackend() == ParticleBackend::CPU) {
+            desc.model = static_cast<CpuEmitter&>(emitter).GetModelAsset();
+        }
+        desc.blendMode = emitter.GetBlendMode();
+        desc.billboard = emitter.GetBillboardType();
+    }
+}

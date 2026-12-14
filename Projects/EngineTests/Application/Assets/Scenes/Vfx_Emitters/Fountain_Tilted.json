@@ -1,0 +1,50 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    1.0,
+                    0,
+                    3
+                ],
+                "rotate": [
+                    0,
+                    0,
+                    -0.7
+                ],
+                "scale": [
+                    1.4,
+                    1.4,
+                    1.4
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "fda75261-3926-4850-a49f-d5a26dcf7b9e",
+                    "path": "Application/Assets/Effects/Vfx_Fountain.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        }
+    ],
+    "id": "7f3a5c0000000005",
+    "name": "Fountain_Tilted",
+    "order": 4
+}

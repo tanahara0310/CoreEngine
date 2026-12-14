@@ -10,8 +10,7 @@ namespace CoreEngine
 {
 EmissionModule::EmissionModule() {
     data_.rateOverTime = 10;
-    data_.burstCount = 0;
-    data_.burstTime = 0.0f;
+    data_.bursts.clear();
 }
 
 #ifdef CORE_EDITOR
@@ -29,18 +28,49 @@ bool EmissionModule::ShowImGui() {
 
     // バースト（一度に大量放出）
     UI::SectionHeader("バースト");
+    UI::SameLine();
+    UI::HelpMarker("周期の中の時刻にまとめて出します。ループ時は周期ごとに出します。\n"
+                   "継続時間より後の時刻は、周期の終わりに出します。");
 
-    int burstCount = static_cast<int>(data_.burstCount);
-    if (UI::DragInt("放出数", burstCount, 1, 0, 1000)) {
-        data_.burstCount = static_cast<uint32_t>(burstCount);
+    int removeIndex = -1;
+    for (size_t i = 0; i < data_.bursts.size(); ++i) {
+        Burst& burst = data_.bursts[i];
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::TextDisabled("%zu", i + 1);
+        UI::SameLine();
+        if (ImGui::SmallButton("消す")) {
+            removeIndex = static_cast<int>(i);
+        }
+
+        changed |= UI::DragFloat("時刻（秒）", burst.time, 0.01f, 0.0f, 60.0f, "%.2f");
+        int count = static_cast<int>(burst.count);
+        if (UI::DragInt("数", count, 1, 0, 10000)) {
+            burst.count = static_cast<uint32_t>((std::max)(count, 0));
+            changed = true;
+        }
+        int cycles = static_cast<int>(burst.cycles);
+        if (UI::DragInt("回数", cycles, 1, 1, 100)) {
+            burst.cycles = static_cast<uint32_t>((std::max)(cycles, 1));
+            changed = true;
+        }
+        UI::Tooltip("同じバーストを何回出すか");
+        if (burst.cycles > 1) {
+            changed |= UI::DragFloat("間隔（秒）", burst.interval, 0.01f, 0.0f, 10.0f, "%.2f");
+        }
+        ImGui::PopID();
+    }
+    if (removeIndex >= 0) {
+        data_.bursts.erase(data_.bursts.begin() + removeIndex);
         changed = true;
     }
-    UI::SameLine();
-    UI::HelpMarker("指定した時刻に一度だけまとめて放出します。0 でバースト無効。");
-
-    changed |= UI::DragFloat("発生時刻（秒）", data_.burstTime, 0.1f, 0.0f, 60.0f, "%.1f");
-    UI::SameLine();
-    UI::HelpMarker("サイクル開始からこの時間が経過した時にバーストします。\nループ時はサイクルごとに1回発生します。\n継続時間より後の時刻は、サイクルの終わりに発生します。");
+    if (ImGui::Button("バーストを足す")) {
+        Burst burst;
+        if (!data_.bursts.empty()) {
+            burst.time = data_.bursts.back().time + 0.5f;
+        }
+        data_.bursts.push_back(burst);
+        changed = true;
+    }
 
     return changed;
 }

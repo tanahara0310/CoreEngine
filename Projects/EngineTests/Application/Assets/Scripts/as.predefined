@@ -472,6 +472,7 @@ class GameObject {
 	CoreEngine::UIScrollView@ get_uiScrollView() property;
 	CoreEngine::UISlider@ get_uiSlider() property;
 	CoreEngine::UIToggle@ get_uiToggle() property;
+	CoreEngine::VisualEffect@ get_visualEffect() property;
 	CoreEngine::WaterProbe@ get_waterProbe() property;
 	CoreEngine::WaterRippleEmitter@ get_waterRippleEmitter() property;
 	CoreEngine::WaterSurface@ get_waterSurface() property;
@@ -1557,6 +1558,32 @@ class UIToggle {
 	CoreEngine::Vector4 get_disabledColor() const property;
 	void set_disabledColor(const CoreEngine::Vector4&in) property;
 }
+class VisualEffect {
+	bool get_exists() const property;
+	bool get_enabled() const property;
+	void set_enabled(bool) property;
+	CoreEngine::GameObject@ get_gameObject() const property;
+	string get_effect() const property;
+	void set_effect(const string&in) property;
+	bool get_playOnAwake() const property;
+	void set_playOnAwake(bool) property;
+	float get_playRate() const property;
+	void set_playRate(float) property;
+	CoreEngine::Vector4 get_colorScale() const property;
+	void set_colorScale(const CoreEngine::Vector4&in) property;
+	float get_intensity() const property;
+	void set_intensity(float) property;
+	float get_countScale() const property;
+	void set_countScale(float) property;
+	void Play();
+	void Stop();
+	void Clear();
+	void Restart();
+	bool IsPlaying();
+	bool IsFinished();
+	void Emit(const string&in, int);
+	void SetEffect(const string&in);
+}
 class WaterProbe {
 	bool get_exists() const property;
 	bool get_enabled() const property;
@@ -1832,6 +1859,12 @@ CoreEngine::CameraShakeParams Recoil();
 CoreEngine::CameraShakeParams Earthquake();
 CoreEngine::CameraShakeParams Handheld();
 CoreEngine::CameraShakeParams Rumble();
+}
+namespace CoreEngine::VisualEffects {
+CoreEngine::GameObject@ Play(const string&in path, const CoreEngine::Vector3&in position);
+CoreEngine::GameObject@ Play(const string&in path, const CoreEngine::Vector3&in position, const CoreEngine::Vector3&in rotation);
+CoreEngine::GameObject@ PlayAttached(const string&in path, CoreEngine::GameObject@ target);
+void ClearAll();
 }
 namespace CoreEngine::CameraRig {
 bool Activate(const string&in name, float blendSeconds = 0.0f, bool unscaledTime = false);

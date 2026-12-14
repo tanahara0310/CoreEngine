@@ -1,31 +1,8 @@
 #include "pch.h"
 #include "Particle/ParticleSystemComponent.h"
 
-#include "Camera/Camera.h"
-#include "EngineSystem/EngineSystem.h"
 #include "GameObject/Component/Core/ComponentFactory.h"
-#include "GameObject/Component/Core/ComponentService.h"
-#include "GameObject/GameObject.h"
-#include "Graphics/Model/Model.h"
-#include "Graphics/Model/ModelManager.h"
-#include "Graphics/Model/ModelResource.h"
-#include "Graphics/Render/DrawViewInfo.h"
-#include "Graphics/Render/Particle/BaseParticleRenderer.h"
-#include "Graphics/Render/RenderManager.h"
-#include "Graphics/RHI/GraphicsCore.h"
-#include "Particle/Core/ParticleEmitter.h"
-#include "Particle/Core/ParticleRenderDataBuilder.h"
-#include "Particle/Core/ParticleResourceManager.h"
-#include "Particle/Core/ParticleUpdater.h"
 #include "Particle/ParticleBillboardNames.h"
-#include "Utility/FrameRate/Time.h"
-
-#include <algorithm>
-#include <iterator>
-
-#ifdef _DEBUG
-#include "Graphics/Render/Line/LineRendererPipeline.h"
-#endif
 
 REFLECT_DEFINE_BEGIN(CoreEngine::ParticleSystemComponent, "パーティクル")
     REFLECT_PARTIAL()
@@ -58,181 +35,16 @@ COMPONENT_REGISTER(CoreEngine::ParticleSystemComponent)
 namespace CoreEngine
 {
     ParticleSystemComponent::ParticleSystemComponent()
-        : collisionModule_(std::make_unique<CollisionModule>())
-        , particleEmitter_(std::make_unique<ParticleEmitter>())
-        , particleUpdater_(std::make_unique<ParticleUpdater>())
-        , renderDataBuilder_(std::make_unique<ParticleRenderDataBuilder>())
+        : ParticleSystemComponentBase(std::make_unique<CpuEmitter>())
     {
-        // インスペクタの最大数の欄をバッファの容量までにする
-        mainModule_->SetCapacityLimit(kNumMaxInstance);
-
-        particleEmitter_->Initialize(mainModule_.get(), emissionModule_.get(), shapeModule_.get(),
-            velocityModule_.get(), rotationModule_.get());
-        particleUpdater_->Initialize(forceModule_.get(), colorModule_.get(), sizeModule_.get(),
-            rotationModule_.get(), noiseModule_.get(), collisionModule_.get());
     }
 
     ParticleSystemComponent::~ParticleSystemComponent() = default;
 
-    void ParticleSystemComponent::Awake()
-    {
-        if (!EnsureEmitterTransform()) { return; }
-
-        GraphicsCore* const graphics = FindService<GraphicsCore>(*this);
-        RenderManager* const renderManager = FindService<RenderManager>(*this);
-        if (!graphics || !renderManager) { return; }
-
-        // 最大数ぶんを先に確保して、粒が増えるたびの確保をなくす
-        particles_.reserve(kNumMaxInstance);
-
-        resourceManager_ = std::make_unique<ParticleResourceManager>();
-        resourceManager_->Initialize(graphics, kNumMaxInstance);
-
-        billboardRenderer_ = renderManager->GetRendererAs<BaseParticleRenderer>(RenderPassType::Particle);
-        modelRenderer_ = renderManager->GetRendererAs<BaseParticleRenderer>(RenderPassType::ModelParticle);
-
-        FinishAwake();
-        LoadModel();
-    }
-
-    void ParticleSystemComponent::Update()
-    {
-        const float deltaTime = Time::DeltaTime();
-
-        // メインモジュールが無効ならシステム全体を止める
-        if (!mainModule_->IsEnabled()) {
-            return;
-        }
-
-        statistics_.systemRuntime += deltaTime;
-
-        const auto& mainData = mainModule_->GetData();
-        const uint32_t emitCount = playback_.Advance(deltaTime, mainData, emissionModule_->GetData());
-        if (emissionModule_->IsEnabled()) {
-            Emit(emitCount);
-        }
-
-        const uint32_t destroyed = particleUpdater_->UpdateParticles(particles_, deltaTime, mainData.gravityModifier);
-        statistics_.totalParticlesDestroyed += destroyed;
-        statistics_.peakParticleCount = (std::max)(statistics_.peakParticleCount, GetParticleCount());
-    }
-
     void ParticleSystemComponent::Emit(uint32_t count)
     {
-        if (count == 0) { return; }
-        statistics_.totalParticlesCreated +=
-            particleEmitter_->EmitParticles(count, GetEmitterPosition(), GetMaxParticleCount(), particles_);
-    }
-
-    RenderPassType ParticleSystemComponent::GetRenderPassType() const
-    {
-        return IsModelParticle() ? RenderPassType::ModelParticle : RenderPassType::Particle;
-    }
-
-    void ParticleSystemComponent::Render(const DrawViewInfo& view)
-    {
-        const GameObject* const owner = GetOwner();
-        const Camera* const camera = view.GetCamera();
-        if (!owner || !owner->IsActive() || !camera || !resourceManager_) { return; }
-
-        // モデルの粒は、影（CollectWorldMatrices）と同じくビルボードを使わない
-        const bool modelParticle = IsModelParticle();
-        instanceCount_ = renderDataBuilder_->BuildRenderData(
-            particles_,
-            camera,
-            modelParticle ? BillboardType::None : billboardType_,
-            modelParticle ? ParticleRenderMode::Model : ParticleRenderMode::Billboard,
-            resourceManager_->GetInstancingData(),
-            kNumMaxInstance);
-        resourceManager_->SetInstanceCount(instanceCount_);
-
-#ifdef _DEBUG
-        // 放出形状の線を足す
-        if (shapeModule_->IsDebugDrawEnabled()) {
-            RenderManager* const renderManager = FindService<RenderManager>(*this);
-            auto* const pipeline = renderManager
-                ? static_cast<LineRendererPipeline*>(renderManager->GetRenderer(RenderPassType::Line)) : nullptr;
-            if (pipeline) {
-                shapeModule_->DrawEmitterShape(pipeline, camera, GetEmitterPosition());
-            }
-        }
-#endif
-
-        // パスの開始はキューを流す側が済ませているので、今のパスのレンダラーで描くだけ
-        if (BaseParticleRenderer* const renderer = modelParticle ? modelRenderer_ : billboardRenderer_) {
-            renderer->Draw(this);
-        }
-    }
-
-    void ParticleSystemComponent::Clear()
-    {
-        particles_.clear();
-        instanceCount_ = 0;
-    }
-
-    bool ParticleSystemComponent::IsFinished() const
-    {
-        return !playback_.IsPlaying() && particles_.empty();
-    }
-
-    void ParticleSystemComponent::SetModel(const std::string& modelPath)
-    {
-        modelAsset_.SetPath(modelPath);
-        LoadModel();
-    }
-
-    void ParticleSystemComponent::SetModelAsset(const Reflection::AssetRefValue& value)
-    {
-        if (value == modelAsset_.GetValue()) { return; }
-        modelAsset_.SetValue(value);
-        LoadModel();
-    }
-
-    void ParticleSystemComponent::LoadModel()
-    {
-        if (!IsAwoken()) { return; }
-
-        model_.reset();
-        if (modelAsset_.IsSet()) {
-            if (ModelManager* const models = FindService<ModelManager>(*this)) {
-                model_ = models->CreateStaticModel(modelAsset_.GetPath());
-            }
-        }
-    }
-
-    ModelResource* ParticleSystemComponent::GetModelResource() const
-    {
-        return model_ ? model_->GetModelResource() : nullptr;
-    }
-
-    D3D12_GPU_DESCRIPTOR_HANDLE ParticleSystemComponent::GetInstancingSrvHandleGPU() const
-    {
-        return resourceManager_ ? resourceManager_->GetSrvHandleGPU() : D3D12_GPU_DESCRIPTOR_HANDLE{};
-    }
-
-    uint32_t ParticleSystemComponent::GetMaxParticleCount() const
-    {
-        return (std::min)(mainModule_->GetData().maxParticles, kNumMaxInstance);
-    }
-
-    uint32_t ParticleSystemComponent::CollectWorldMatrices(Matrix4x4* outMatrices, uint32_t maxCount) const
-    {
-        if (!outMatrices || maxCount == 0 || !IsModelParticle()) {
-            return 0;
-        }
-
-        // 描画側（ParticleRenderDataBuilder::BuildRenderData）と同じ打ち切り方をする。
-        // ここがずれると、影だけ出る粒／影だけ消える粒が生まれる。
-        const uint32_t limit = (std::min)(maxCount, kNumMaxInstance);
-
-        uint32_t count = 0;
-        for (const auto& particle : particles_) {
-            if (count >= limit) {
-                break;
-            }
-            outMatrices[count] = ParticleRenderDataBuilder::MakeModelParticleWorldMatrix(particle);
-            ++count;
-        }
-        return count;
+        // 呼んだ時点のオブジェクトの位置から出す
+        emitter_->SetWorldMatrix(MathCore::Matrix::Translation(GetEmitterPosition()));
+        emitter_->Emit(count);
     }
 }

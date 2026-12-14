@@ -8,7 +8,7 @@
 
 // 前方宣言
 namespace CoreEngine {
-    class GpuParticleSystemComponent;
+    class GpuEmitter;
 }
 
 namespace CoreEngine
@@ -29,9 +29,9 @@ public:
     RenderPassType GetRenderPassType() const override { return RenderPassType::GpuParticle; }
 
     /// @brief GPU パーティクルを描画（CSディスパッチ + 間接描画）
-    /// @param system GPU パーティクルのコンポーネント
-    /// @note コンポーネントの Render から呼ぶ。パスの開始はキューを流す側が済ませている
-    void DrawGpu(GpuParticleSystemComponent* system);
+    /// @param system GPU の放出元
+    /// @note 放出元の Draw から呼ぶ。パスの開始はキューを流す側が済ませている
+    void DrawGpu(GpuEmitter* system);
 
 private:
     /// @brief CS 1本分のパイプライン（RootSignature + PSO + ルートパラメータ）
@@ -48,7 +48,7 @@ private:
     void CreateComputePass(ID3D12Device* device, ComputePass& pass, const wchar_t* shaderPath, const char* debugName);
 
     /// @brief Emit / Update CS のディスパッチとカウンタコピー
-    void DispatchCompute(GpuParticleSystemComponent* system);
+    void DispatchCompute(GpuEmitter* system);
 
     ComputePass emitPass_;
     ComputePass updatePass_;

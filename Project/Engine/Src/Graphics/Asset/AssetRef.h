@@ -42,6 +42,8 @@ namespace CoreEngine
     struct TerrainMaterialAsset { static constexpr AssetType kType = AssetType::TerrainMaterial; };
     /// @brief 大量配置（.scatter）を指す参照の種類
     struct ScatterAsset { static constexpr AssetType kType = AssetType::Scatter; };
+    /// @brief エフェクト（.vfx）
+    struct VisualEffectAsset { static constexpr AssetType kType = AssetType::VisualEffect; };
 
     /// @brief アセットの、プロジェクトの根からの相対パス（区切りは `/`）
     std::string ToAssetPath(const AssetInfo& info);

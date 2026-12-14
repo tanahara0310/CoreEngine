@@ -78,6 +78,13 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
         return;
     }
 
+    // ローカルの空間なら、放出元が動いた分だけ粒も動かす
+    if (gApplyLocalDelta != 0u)
+    {
+        particle.position = mul(float32_t4(particle.position, 1.0f), gLocalDelta).xyz;
+        particle.velocity = mul(particle.velocity, (float32_t3x3) gLocalDelta);
+    }
+
     bool alive = wasAlive;
     float32_t3 scale = particle.initialScale;
     float32_t4 color = particle.initialColor;
@@ -212,7 +219,7 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
 
         instance.World = world;
         instance.WVP = mul(world, gViewProjection);
-        instance.Color = color;
+        instance.Color = color * gColorScale;
     }
 
     uint32_t writeIndex;

@@ -272,9 +272,10 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
         ApplyMainRandomness(state, gStartColor.w, gStartColorRandomness));
     particle.lifeTime = ApplyMainRandomness(state, gStartLifetime, gStartLifetimeRandomness);
     particle.currentTime = 0.0f;
+    particle.initialScale *= gEmitterScale;
 
-    // ===== Shape: 放出位置 =====
-    float32_t3 position = gEmitterPosition;
+    // ===== Shape: 放出元から見た位置 =====
+    float32_t3 position = float32_t3(0.0f, 0.0f, 0.0f);
     if (gShapeEnabled != 0u)
     {
         position += GenerateShapeOffset(state);
@@ -286,12 +287,12 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
                 RandRange(state, -gShapeRandomPositionRange, gShapeRandomPositionRange));
         }
     }
-    particle.position = position;
+    particle.position = mul(float32_t4(position, 1.0f), gEmitterWorld).xyz;
 
     // ===== Velocity: 方向 × Main: 速さ =====
     float32_t3 direction = GenerateVelocityDirection(state);
     float32_t speed = ApplyMainRandomness(state, gStartSpeed, gStartSpeedRandomness);
-    particle.velocity = direction * speed;
+    particle.velocity = mul(direction * speed, (float32_t3x3) gEmitterWorld);
 
     // ===== Rotation: 回転速度 =====
     particle.rotationSpeed = GenerateRotationSpeed(state);

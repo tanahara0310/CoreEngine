@@ -1384,6 +1384,27 @@
     <ClCompile Include="Engine\Src\Particle\ParticleSystemComponentBase.cpp">
       <Filter>Engine\Src\Particle</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Emitter\EmitterBase.cpp">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Emitter\CpuEmitter.cpp">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Emitter\GpuEmitter.cpp">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Vfx\VisualEffectDocument.cpp">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Vfx\VisualEffectComponent.cpp">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Vfx\VisualEffects.cpp">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Script\Binding\VisualEffectBinding.cpp">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Particle\Gpu\GpuParticleSystemComponent.cpp">
       <Filter>Engine\Src\Particle\Gpu</Filter>
     </ClCompile>
@@ -3576,10 +3597,10 @@
     <ClInclude Include="Engine\Src\Graphics\Render\Line\GridRenderer.h">
       <Filter>Engine\Src\Graphics\Render\Line</Filter>
     </ClInclude>
-    <ClInclude Include="Engine\Src\Graphics\Light\Light.h">
+    <ClInclude Include="Engine\Src\Graphics\Light\EmissiveSource.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
-    <ClInclude Include="Engine\Src\Graphics\Light\EmissiveSource.h">
+    <ClInclude Include="Engine\Src\Graphics\Light\Light.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Light\LightBufferManager.h">
@@ -4283,6 +4304,27 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Particle\ParticleSystemComponentBase.h">
       <Filter>Engine\Src\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Emitter\EmitterBase.h">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Emitter\CpuEmitter.h">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Emitter\GpuEmitter.h">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Vfx\VisualEffectDocument.h">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Vfx\VisualEffectComponent.h">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Vfx\VisualEffects.h">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Script\Binding\VisualEffectBinding.h">
+      <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Particle\ParticleBillboardNames.h">
       <Filter>Engine\Src\Particle</Filter>
@@ -5966,11 +6008,17 @@
     <Filter Include="Engine\Src\Particle\Core">
       <UniqueIdentifier>{0B5330CA-5D07-40BA-A04C-5B83D8196A96}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\Src\Particle\Emitter">
+      <UniqueIdentifier>{B6BD6E74-B283-4AED-9CF1-FAC1EBAC8F07}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Engine\Src\Particle\Gpu">
       <UniqueIdentifier>{771131E5-303E-432F-8D22-A5F52B5121E6}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Particle\Modules">
       <UniqueIdentifier>{E550DB62-CBDA-4DBB-933B-B205EE3B0311}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Particle\Vfx">
+      <UniqueIdentifier>{31663F03-A94B-4B36-8D93-13F930B0F69D}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Physics">
       <UniqueIdentifier>{28E028D4-0822-4468-90B5-F749BAA150B8}</UniqueIdentifier>

@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "ParticleRenderer.h"
-#include "Particle/ParticleSystemComponent.h"
+#include "Particle/Emitter/CpuEmitter.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
 #include "Camera/Camera.h"
 #include <cassert>
@@ -21,7 +21,7 @@ namespace CoreEngine
         cmdList_->IASetVertexBuffers(0, 1, &vertexBufferView_);
     }
 
-    void ParticleRenderer::Draw(ParticleSystemComponent* particle) {
+    void ParticleRenderer::Draw(CpuEmitter* particle) {
         // 基本的な検証
         if (!ValidateDrawCall(particle)) {
             return;
@@ -47,17 +47,27 @@ namespace CoreEngine
         auto vertexShaderBlob = shaderCompiler_->CompileShader(L"Engine/Assets/Shaders/Particle/Particle.VS.hlsl", L"vs_6_0");
         assert(vertexShaderBlob != nullptr);
 
-        auto pixelShaderBlob = shaderCompiler_->CompileShader(L"Engine/Assets/Shaders/Particle/Particle.PS.hlsl", L"ps_6_0");
-        assert(pixelShaderBlob != nullptr);
+        // ブレンドごとにピクセルシェーダの入口を分ける
+        const wchar_t* const psPath = L"Engine/Assets/Shaders/Particle/Particle.PS.hlsl";
+        auto pixelShaderBlob = shaderCompiler_->CompileShader(psPath, L"ps_6_0");
+        auto alphaPixelShaderBlob = shaderCompiler_->CompileShader(psPath, L"ps_6_0", L"mainAlpha", nullptr);
+        auto multiplyPixelShaderBlob = shaderCompiler_->CompileShader(psPath, L"ps_6_0", L"mainMultiply", nullptr);
+        assert(pixelShaderBlob != nullptr && alphaPixelShaderBlob != nullptr && multiplyPixelShaderBlob != nullptr);
 
-        // ビルダーパターンでPSOを構築
-        bool result = psoMg_->CreateBuilder()
-            .SetDebugName("Particle")
-            .SetInputLayoutFromReflection(*reflectionData_)
-            .SetRasterizer(D3D12_CULL_MODE_BACK, D3D12_FILL_MODE_SOLID)
-            .SetDepthStencil(true, false)
-            .SetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE)
-            .BuildAllBlendModes(device_, vertexShaderBlob.Get(), pixelShaderBlob.Get(), rootSignatureMg_->GetRootSignature());
+        const auto build = [&](IDxcBlob* ps, const std::vector<BlendMode>& modes) {
+            return psoMg_->CreateBuilder()
+                .SetDebugName("Particle")
+                .SetInputLayoutFromReflection(*reflectionData_)
+                .SetRasterizer(D3D12_CULL_MODE_BACK, D3D12_FILL_MODE_SOLID)
+                .SetDepthStencil(true, false)
+                .SetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE)
+                .Build(device_, vertexShaderBlob.Get(), ps, rootSignatureMg_->GetRootSignature(), modes);
+        };
+        const bool result =
+            build(pixelShaderBlob.Get(), { BlendMode::kBlendModeNone, BlendMode::kBlendModeAdd,
+                BlendMode::kBlendModeSubtract, BlendMode::kBlendModeScreen }) &&
+            build(alphaPixelShaderBlob.Get(), { BlendMode::kBlendModeNormal }) &&
+            build(multiplyPixelShaderBlob.Get(), { BlendMode::kBlendModeMultiply });
 
         if (!result) {
             throw std::runtime_error("Failed to create PSO in ParticleRenderer");
