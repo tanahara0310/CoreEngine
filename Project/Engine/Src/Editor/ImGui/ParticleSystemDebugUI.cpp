@@ -90,15 +90,20 @@ bool ParticleSystemDebugUI::ShowEmitter(EmitterBase& emitter, ParticlePresetMana
     }
     UI::Separator();
 
-    changed |= ShowModules(emitter);
-    // 床との衝突は CPU 版だけが持つので、共通の ShowModules ではなくここで出す
-    if (CollisionModule* const collision = emitter.GetCollisionModule()) {
-        changed |= DrawModuleSection("床との衝突", *collision);
-    }
+    changed |= ShowEmitterModules(emitter);
     if (cpu) {
         ShowStatistics(*cpu);
     }
 
+    return changed;
+}
+
+bool ParticleSystemDebugUI::ShowEmitterModules(EmitterBase& emitter) {
+    bool changed = ShowModules(emitter);
+    // 床との衝突（CPU 版だけが持つ）
+    if (CollisionModule* const collision = emitter.GetCollisionModule()) {
+        changed |= DrawModuleSection("床との衝突", *collision);
+    }
     return changed;
 }
 

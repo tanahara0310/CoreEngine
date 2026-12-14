@@ -346,6 +346,9 @@ namespace CoreEngine
             if (ImGui::MenuItem("GPU パーティクル")) {
                 sceneDebugEditor_->CreateParticleObject(ObjectEditing::ParticleKind::Gpu);
             }
+            if (ImGui::MenuItem("エフェクト（VisualEffect）")) {
+                sceneDebugEditor_->CreateEffectObject();
+            }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("環境", sceneDebugEditor_ != nullptr)) {

@@ -133,6 +133,7 @@ namespace CoreEngine::Editor::ScriptBinding
             case AssetType::Audio:   return "AUDIO_FILE";
             case AssetType::Prefab:  return "PREFAB_FILE";
             case AssetType::AnimatorController: return "ANIMATOR_FILE";
+            case AssetType::VisualEffect: return "VFX_FILE";
             default:                 return nullptr;
             }
         }

@@ -85,6 +85,15 @@
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorWidgets.cpp">
       <Filter>Engine\Src\Editor\Animation</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxEditor.cpp">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxEditorDocument.cpp">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxPreview.cpp">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorInspectorPanel.cpp">
       <Filter>Engine\Src\Editor\Animation</Filter>
     </ClCompile>
@@ -2687,6 +2696,15 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorWidgets.h">
       <Filter>Engine\Src\Editor\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxEditor.h">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxEditorDocument.h">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxPreview.h">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorInspectorPanel.h">
       <Filter>Engine\Src\Editor\Animation</Filter>
@@ -5596,6 +5614,9 @@
     </Filter>
     <Filter Include="Engine\Src\Editor\Terrain">
       <UniqueIdentifier>{131BE307-C40B-41FF-90C0-D86032AD3511}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Editor\Vfx">
+      <UniqueIdentifier>{D01ACEB5-131B-492E-8BD1-147EF0EC7B34}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Editor\Water">
       <UniqueIdentifier>{32FE3850-C2E5-459D-A623-BB1E995134B0}</UniqueIdentifier>

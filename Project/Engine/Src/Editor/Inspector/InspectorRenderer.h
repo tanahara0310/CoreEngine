@@ -11,6 +11,7 @@ namespace CoreEngine::Reflection
 {
     struct TypeDescriptor;
     struct PropertyDescriptor;
+    struct AssetRefValue;
 }
 
 namespace CoreEngine
@@ -100,5 +101,9 @@ namespace CoreEngine
         /// @param path 選んでいるアセットの `Application/Assets/…` の綴り（空なら選んでいない）
         /// @return 選び直したら true（履歴は呼び出し側で積む）
         bool DrawAssetPathPicker(AssetType type, std::string& path);
+
+        /// @brief 種類 type のアセットを guid とパスで選ぶ欄（種類で絞った一覧と、ProjectView からのドロップ）
+        /// @return 選び直したら true（履歴は呼び出し側で積む）
+        bool DrawAssetRefPicker(AssetType type, Reflection::AssetRefValue& ref);
     }
 }

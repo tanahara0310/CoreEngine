@@ -54,8 +54,18 @@ namespace CoreEngine
         /// @brief 指しているエフェクトのパス（指していなければ空）
         std::string GetEffectPath() const { return effect_.GetPath(); }
 
-        /// @brief ファイルを通さずに中身を渡す（エディタの試し再生）
+        /// @brief 指しているエフェクト（guid と パス）
+        Reflection::AssetRefValue GetEffectRef() const { return effect_.GetValue(); }
+
+        /// @brief 指しているファイルを読み直す（再生していたか、最初から再生なら頭から再生する）
+        void ReloadEffect();
+
+        /// @brief ファイルを通さずに中身を渡す（放出元を作り直す）
         void SetDocument(const VisualEffectDocument& document);
+
+        /// @brief 中身を差し替える。放出元の並び・計算の所・テクスチャ・モデルが同じなら、放出元を残して値だけ移す
+        /// @return 放出元を残せたら true（作り直したら false）
+        bool UpdateDocument(const VisualEffectDocument& document);
 
         const VisualEffectDocument& GetDocument() const { return document_; }
 
@@ -85,6 +95,13 @@ namespace CoreEngine
         /// @brief エフェクトの経過時間（秒）
         float GetTime() const { return time_; }
 
+        /// @brief 渡した秒数だけエフェクトを進める（速さの倍率を掛ける）
+        void Advance(float deltaTime);
+
+        /// @brief 外から Advance で進めるか（true の間は Update で進めない）
+        void SetExternalDrive(bool external) { externalDrive_ = external; }
+        bool IsExternalDrive() const { return externalDrive_; }
+
         // ===== 倍率 =====
 
         float GetPlayRate() const { return playRate_; }
@@ -113,6 +130,12 @@ namespace CoreEngine
         /// @brief 番号の放出元の名前
         const std::string& GetEmitterName(size_t index) const;
 
+        /// @brief 中身の放出元の番号（無効にした放出元も数える）から、作った放出元を引く（無ければ nullptr）
+        EmitterBase* FindEmitterOfDesc(size_t descIndex);
+
+        /// @brief 放出元の今のモジュールの値を、作ったときの値として控える（中身を差し替えたときに読み直さない）
+        void MarkModulesApplied(size_t descIndex, const json& modules);
+
     private:
         /// @brief 放出元 1 本と、エフェクトの中での置き場所・開始の時刻
         struct Slot {
@@ -121,6 +144,8 @@ namespace CoreEngine
             Matrix4x4 offset = MathCore::Matrix::Identity();
             float start = 0.0f;
             bool started = false;
+            size_t descIndex = 0;  ///< 中身の放出元の番号
+            json modules;          ///< 放出元へ読み込んだモジュールの値
         };
 
         /// @brief 指しているファイルを読み直して放出元を作り直す
@@ -150,6 +175,7 @@ namespace CoreEngine
         EmitterServices services_;
         bool awake_ = false;
         bool playing_ = false;
+        bool externalDrive_ = false;
         float time_ = 0.0f;
     };
 }

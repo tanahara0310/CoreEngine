@@ -132,6 +132,14 @@ namespace CoreEngine
         /// @brief 局所の霧のオブジェクトを Game ビューの中央の地面に作って選ぶ（Undo に積む）
         void CreateFogVolumeObject();
 
+        /// @brief エフェクトを指さない VisualEffect のオブジェクトを Game ビューの中央の地面に作って選ぶ（Undo に積む）
+        void CreateEffectObject();
+
+        /// @brief エフェクトを再生するオブジェクトを作って選ぶ（Undo に積む）
+        /// @param effectFileName エフェクトのファイル名かアセットのパス（例: "Explosion.vfx"）
+        /// @param normalizedDropPos Gameビュー内の位置（0〜1）。nullptr なら中央
+        void SpawnEffectFromFile(const std::string& effectFileName, const Vector2* normalizedDropPos = nullptr);
+
         /// @brief 白い四角のスプライトを Game ビューの中央の z = 0 に作って選ぶ（Undo に積む）
         void CreateSpriteObject();
 

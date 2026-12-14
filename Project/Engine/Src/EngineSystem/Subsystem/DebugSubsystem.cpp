@@ -49,6 +49,7 @@
 #include "Editor/Launcher/ProjectThumbnails.h"
 #include "Editor/ShaderGraph/ShaderGraphEditor.h"
 #include "Editor/Animation/AnimatorEditor.h"
+#include "Editor/Vfx/VfxEditor.h"
 #include "Editor/ImGui/Wrappers/ImGuiInput.h"
 #include "EngineSystem/Startup/SplashScreen.h"
 #include "Utility/Path/ProjectPaths.h"
@@ -815,6 +816,18 @@ namespace CoreEngine
             .draw = []() { Editor::AnimatorEditor::Get().Draw(); },
             });
 
+        // VFX エディタの窓（Project で .vfx を開くと出る）
+        Editor::VfxEditor::Get().Initialize(engine_);
+        AddPanel({
+            .id = Editor::VfxEditor::kPanelId,
+            .placement = Editor::PanelPlacement::Window,
+            .group = Editor::PanelGroup::Rendering,
+            .defaultDock = Editor::DockArea::Bottom,
+            .defaultWidth = 1320.0f,
+            .defaultHeight = 640.0f,
+            .draw = []() { Editor::VfxEditor::Get().Draw(); },
+            });
+
         // レイトレーシングのデバッグ窓（Debug メニュー > Ray Tracing）
         // 概要・中間結果・見え方・レイの追跡・加速構造・チェックの 6 つのタブ
         rayTracingDebugPanel_.Initialize(engine_, &gpuProfiler_);
@@ -933,6 +946,7 @@ namespace CoreEngine
 
         // アニメーター設定の窓の終了処理（開いている設定の Undo の履歴を外す）
         Editor::AnimatorEditor::Get().Finalize();
+        Editor::VfxEditor::Get().Finalize();
 
         // レイトレーシングのデバッグ窓の線とゲーム画面へ重ねる口を外し、切り分けのスイッチを戻す
         rayTracingDebugPanel_.Finalize();
@@ -1015,6 +1029,9 @@ namespace CoreEngine
             CORE_PROFILE_ZONE("UpdateDebugPanels");
             gameDebugUI_->UpdateDebugPanels();
         }
+
+        // VFX エディタのプレビューの片付けと、選んでいるエフェクトの停止中の再生
+        Editor::VfxEditor::Get().Tick();
     }
 
     void DebugSubsystem::EndFrame()

@@ -6,6 +6,7 @@
 #include "GameObject/Component/Transform/ITransformSource.h"
 #include "GameObject/Component/Transform/TransformComponent.h"
 #include "GameObject/GameObject.h"
+#include "Particle/Emitter/CpuEmitter.h"
 #include "Graphics/Model/ModelManager.h"
 #include "Graphics/Render/RenderManager.h"
 #include "Graphics/RHI/GraphicsCore.h"
@@ -76,7 +77,14 @@ namespace CoreEngine
 
     void VisualEffectComponent::Update()
     {
-        const float deltaTime = Time::DeltaTime() * playRate_;
+        if (!externalDrive_) {
+            Advance(Time::DeltaTime());
+        }
+    }
+
+    void VisualEffectComponent::Advance(float rawDeltaTime)
+    {
+        const float deltaTime = rawDeltaTime * playRate_;
 
         if (playing_) {
             time_ += deltaTime;
@@ -174,10 +182,66 @@ namespace CoreEngine
         }
     }
 
+    void VisualEffectComponent::ReloadEffect()
+    {
+        const bool wasPlaying = playing_;
+        LoadFromAsset();
+        if ((wasPlaying || playOnAwake_) && awake_) {
+            Play();
+        }
+    }
+
     void VisualEffectComponent::SetDocument(const VisualEffectDocument& document)
     {
         document_ = document;
         RebuildEmitters();
+    }
+
+    bool VisualEffectComponent::UpdateDocument(const VisualEffectDocument& next)
+    {
+        std::vector<size_t> enabled;
+        for (size_t index = 0; index < next.emitters.size(); ++index) {
+            if (next.emitters[index].enabled) {
+                enabled.push_back(index);
+            }
+        }
+
+        // 放出元の並び・計算の所・テクスチャ・モデルが違えば作り直す
+        bool sameShape = enabled.size() == slots_.size();
+        for (size_t k = 0; sameShape && k < enabled.size(); ++k) {
+            const VisualEffectEmitterDesc& desc = next.emitters[enabled[k]];
+            const EmitterBase& emitter = *slots_[k].emitter;
+            sameShape = desc.backend == emitter.GetBackend() && desc.texture == emitter.GetTextureAsset();
+            if (sameShape && desc.backend == ParticleBackend::CPU) {
+                sameShape = desc.model == static_cast<const CpuEmitter&>(emitter).GetModelAsset();
+            }
+        }
+        if (!sameShape) {
+            SetDocument(next);
+            return false;
+        }
+
+        for (size_t k = 0; k < enabled.size(); ++k) {
+            const VisualEffectEmitterDesc& desc = next.emitters[enabled[k]];
+            Slot& slot = slots_[k];
+            if (desc.modules != slot.modules) {
+                slot.emitter->LoadModulesFromJson(desc.modules);
+                slot.modules = desc.modules;
+            }
+            slot.emitter->SetBlendMode(desc.blendMode);
+            slot.emitter->SetBillboardType(desc.billboard);
+            slot.name = desc.name;
+            slot.offset = desc.MakeOffsetMatrix();
+            slot.descIndex = enabled[k];
+            if (slot.started && time_ < desc.start) {
+                slot.emitter->Stop();
+                slot.started = false;
+            }
+            slot.start = desc.start;
+        }
+        document_ = next;
+        SyncEmitters();
+        return true;
     }
 
     void VisualEffectComponent::LoadFromAsset()
@@ -210,6 +274,8 @@ namespace CoreEngine
             slot.name = desc.name;
             slot.offset = desc.MakeOffsetMatrix();
             slot.start = desc.start;
+            slot.descIndex = static_cast<size_t>(&desc - document_.emitters.data());
+            slot.modules = desc.modules;
             slots_.push_back(std::move(slot));
         }
 
@@ -322,5 +388,24 @@ namespace CoreEngine
     {
         static const std::string kEmpty;
         return index < slots_.size() ? slots_[index].name : kEmpty;
+    }
+
+    EmitterBase* VisualEffectComponent::FindEmitterOfDesc(size_t descIndex)
+    {
+        for (Slot& slot : slots_) {
+            if (slot.descIndex == descIndex) {
+                return slot.emitter.get();
+            }
+        }
+        return nullptr;
+    }
+
+    void VisualEffectComponent::MarkModulesApplied(size_t descIndex, const json& modules)
+    {
+        for (Slot& slot : slots_) {
+            if (slot.descIndex == descIndex) {
+                slot.modules = modules;
+            }
+        }
     }
 }

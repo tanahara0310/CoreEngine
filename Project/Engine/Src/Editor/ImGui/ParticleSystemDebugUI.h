@@ -37,6 +37,10 @@ namespace CoreEngine
         /// @return モジュールの値を変えたら true
         static bool ShowEmitter(EmitterBase& emitter, ParticlePresetManager* presets);
 
+        /// @brief 放出元 1 本のモジュールの欄（CPU 版なら床との衝突も）
+        /// @return モジュールの値を変えたら true
+        static bool ShowEmitterModules(EmitterBase& emitter);
+
     private:
         /// @brief ステータスヘッダー（バックエンド・再生状態・粒子数バー）
         static void ShowStatusHeader(IParticleSystem& system, bool isGpu,

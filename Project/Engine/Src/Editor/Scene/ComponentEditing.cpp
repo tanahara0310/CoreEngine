@@ -157,7 +157,7 @@ namespace CoreEngine::ComponentEditing
                 { "基本", { "Transform", "Camera" } },
                 { "描画", { "MeshRenderer", "Material", "SpriteRenderer", "SpriteAnimator", "Text3DRenderer", "Animator", "SkeletonSocket", "Terrain", "Scatter" } },
                 { "環境", { "Light", "SkyBox", "VolumetricCloud", "HeightFog", "FogVolume", "DynamicDiffuseGI", "PostProcess", "WaterSurface", "WaterProbe", "WaterRippleEmitter" } },
-                { "エフェクト", { "ParticleSystem", "GpuParticleSystem" } },
+                { "エフェクト", { "VisualEffect", "ParticleSystem", "GpuParticleSystem" } },
                 { "物理", { "Collider", "Rigidbody", "CharacterController", "PhysicsMaterial", "Buoyancy" } },
                 { "UI", { "RectTransform", "UIImage", "UIText", "UIButton", "UISlider", "UIToggle", "UIMask",
                     "UILayoutGroup", "UILayoutElement", "UIContentSizeFitter", "UIScrollView" } },

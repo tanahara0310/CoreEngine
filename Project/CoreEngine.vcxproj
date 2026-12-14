@@ -228,6 +228,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Animation\BlendTree.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorLiveView.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorWidgets.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxEditor.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxEditorDocument.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxPreview.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorInspectorPanel.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorParameterPanel.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorCanvas.cpp" />
@@ -1644,6 +1647,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Animation\BlendTree.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorLiveView.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorWidgets.h" />
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxEditor.h" />
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxEditorDocument.h" />
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxPreview.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorInspectorPanel.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorParameterPanel.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorCanvas.h" />

@@ -25,6 +25,7 @@
 #include "Editor/ShaderGraph/ShaderGraphAsset.h"
 #include "Editor/ShaderGraph/ShaderGraphEditor.h"
 #include "Editor/Animation/AnimatorEditor.h"
+#include "Editor/Vfx/VfxEditor.h"
 #include "Graphics/Asset/AssetInfo.h"
 #endif
 #include <algorithm>
@@ -89,6 +90,7 @@ namespace CoreEngine
             case ProjectView::Kind::Shader:   return { "▧", "シェーダ",   Theme::kTextDim };
             case ProjectView::Kind::ShaderGraph: return { "◆", "シェーダーグラフ", Theme::kAccentHover };
             case ProjectView::Kind::Animator: return { "◎", "アニメーター設定", Theme::kWarm };
+            case ProjectView::Kind::VisualEffect: return { "▽", "エフェクト", Theme::kWarm };
             case ProjectView::Kind::Data:     return { "▤", "データ",     Theme::kTextMute };
             default: break;
             }
@@ -148,6 +150,9 @@ namespace CoreEngine
             if (ext == ".animator") {
                 return ProjectView::Kind::Animator;
             }
+            if (ext == ".vfx") {
+                return ProjectView::Kind::VisualEffect;
+            }
             if (ext == ".json" || ext == ".csv") {
                 return ProjectView::Kind::Data;
             }
@@ -165,6 +170,19 @@ namespace CoreEngine
                 Editor::AnimatorEditor::Get().Open(file);
             }
             UI::Hint("ダブルクリックでも開けます。Animator の「設定」の欄へドラッグすると、その設定で動きます。");
+        }
+
+        /// @brief エフェクトを選んだときの欄
+        void DrawEffectFile(const std::filesystem::path& file)
+        {
+            if (ClassifyKind(file, false) != ProjectView::Kind::VisualEffect) {
+                return;
+            }
+            UI::Separator();
+            if (ImGui::Button("VFX エディタで開く")) {
+                Editor::VfxEditor::Get().Open(file);
+            }
+            UI::Hint("ダブルクリックでも開けます。シーンへドラッグすると、このエフェクトを再生するオブジェクトを置きます。");
         }
 
         /// @brief シェーダーグラフと、グラフが作ったシェーダを選んだときの欄
@@ -283,6 +301,7 @@ namespace CoreEngine
         DrawNewMaterialDialog();
         DrawNewShaderGraphDialog();
         DrawNewAnimatorDialog();
+        DrawNewEffectDialog();
         DrawRenameDialog();
         DrawDeleteDialog();
         DrawNewFolderDialog();
@@ -564,6 +583,7 @@ namespace CoreEngine
         Editor::ModelImportInspector::DrawFile(selectedPath_);
         DrawShaderGraphFile(selectedPath_);
         DrawAnimatorFile(selectedPath_);
+        DrawEffectFile(selectedPath_);
 
         UI::Separator();
         UI::SectionHeader("アセット情報");
@@ -782,6 +802,7 @@ namespace CoreEngine
         case Kind::Prefab:  payloadType = "PREFAB_FILE";  payloadLabel = "プレハブ";   break;
         case Kind::Material: payloadType = "MATERIAL_FILE"; payloadLabel = "マテリアル"; break;
         case Kind::Animator: payloadType = Editor::AnimatorEditor::kControllerPayload; payloadLabel = "アニメーター設定"; break;
+        case Kind::VisualEffect: payloadType = Editor::VfxEditor::kEffectPayload; payloadLabel = "エフェクト"; break;
         case Kind::ShaderGraph:
             if (Editor::ShaderGraph::IsSubGraphFile(entry.path)) {
                 payloadType = Editor::ShaderGraph::ShaderGraphEditor::kSubGraphPayload;
@@ -1559,6 +1580,10 @@ namespace CoreEngine
             OpenNewAnimatorDialog();
         }
         ExplainDisabled(!atRoot, rootReason);
+        if (ImGui::MenuItem("エフェクトを作成...", nullptr, false, !atRoot)) {
+            OpenNewEffectDialog();
+        }
+        ExplainDisabled(!atRoot, rootReason);
         ImGui::Separator();
         const bool canPaste = !clipboardPaths_.empty() && !atRoot;
         if (ImGui::MenuItem("貼り付け", "Ctrl+V", false, canPaste)) {
@@ -1784,9 +1809,49 @@ namespace CoreEngine
             });
     }
 
+    void ProjectView::OpenNewEffectDialog()
+    {
+        showNewEffectDialog_ = true;
+        newEffectError_.clear();
+        newEffectName_[0] = '\0';
+    }
+
+    void ProjectView::DrawNewEffectDialog()
+    {
+        std::filesystem::path created;
+        UI::DrawModalDialog({ .title = "新しいエフェクト", .width = 460.0f, .commitLabel = "作成",
+                              .show = &showNewEffectDialog_, .error = &newEffectError_ },
+            [this] {
+                UI::Hint("今開いているフォルダへ、エフェクト（名前.vfx）を作ります。");
+                UI::Hint("放出元・時間・モジュールは VFX エディタで組みます。");
+                UI::Separator();
+                if (ImGui::IsWindowAppearing()) {
+                    ImGui::SetKeyboardFocusHere();
+                }
+                return UI::InputText("名前", newEffectName_, sizeof(newEffectName_),
+                    ImGuiInputTextFlags_EnterReturnsTrue);
+            },
+            [this, &created] {
+                return Editor::VfxEditor::CreateEffectFile(GetCurrentFolder(), newEffectName_,
+                    &created, &newEffectError_);
+            },
+            [this, &created] {
+                NavigateToDirectory(created.parent_path());
+                selection_.assign(1, created);
+                selectedPath_ = created;
+                Editor::VfxEditor::Get().Open(created);
+            });
+    }
+
     void ProjectView::OpenFile(const std::filesystem::path& filePath)
     {
         if (!std::filesystem::exists(filePath)) {
+            return;
+        }
+
+        // エフェクトは VFX エディタで開く
+        if (ClassifyKind(filePath, false) == Kind::VisualEffect) {
+            Editor::VfxEditor::Get().Open(filePath);
             return;
         }
 
