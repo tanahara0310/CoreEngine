@@ -98,7 +98,7 @@ namespace CoreEngine
         BeginPass(cmdList_, system->GetBlendMode());
 
         // 3. 描画リソースをバインドし、GPUが書き込んだ生存数で間接描画
-        BindDrawResources(system->GetInstancingSrvHandleGPU(), system->GetTextureHandle());
+        BindDrawResources(system->GetInstancingSrvHandleGPU(), system->GetTextureHandle(), system->GetDrawSettings());
 
         cmdList_->ExecuteIndirect(commandSignature_.Get(), 1, system->GetArgsResource(), 0, nullptr, 0);
     }

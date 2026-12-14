@@ -67,7 +67,8 @@ void ParticleUpdater::UpdateSingleParticle(Particle& particle, float deltaTime, 
 
     // 位置の更新
     const float lifeRatio = particle.lifeTime > 0.0f ? MathCore::Saturate(particle.currentTime / particle.lifeTime) : 1.0f;
-    const float moveTime = deltaTime * table.Speed(lifeRatio, particle.seed);
+    particle.speedScale = table.Speed(lifeRatio, particle.seed);
+    const float moveTime = deltaTime * particle.speedScale;
     particle.transform.translate.x += particle.velocity.x * moveTime;
     particle.transform.translate.y += particle.velocity.y * moveTime;
     particle.transform.translate.z += particle.velocity.z * moveTime;

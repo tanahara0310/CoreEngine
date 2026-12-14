@@ -1,0 +1,50 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    3.6,
+                    0.0,
+                    0.0
+                ],
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "f3da666d-2b18-4b4c-9261-df16e6ef05fb",
+                    "path": "Application/Assets/Effects/Vfx_SparksStretch.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        }
+    ],
+    "id": "7f3a5f0000000008",
+    "name": "Sparks_Stretch",
+    "order": 7
+}

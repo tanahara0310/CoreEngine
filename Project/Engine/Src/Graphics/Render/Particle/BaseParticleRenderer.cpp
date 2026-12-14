@@ -6,6 +6,9 @@
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Render/Particle/ParticleBindings.h"
+#include "Graphics/Render/RenderTarget/SceneDepth.h"
+#include "Graphics/RHI/Resource/UploadRing.h"
+#include "Particle/Core/ParticleDrawSettings.h"
 #include "Camera/Camera.h"
 #include <cassert>
 
@@ -68,12 +71,29 @@ namespace CoreEngine
     }
 
     void BaseParticleRenderer::SetupCommonResources(CpuEmitter* particle, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle) {
-        BindDrawResources(particle->GetInstancingSrvHandleGPU(), textureHandle);
+        BindDrawResources(particle->GetInstancingSrvHandleGPU(), textureHandle, particle->GetDrawSettings());
     }
 
     void BaseParticleRenderer::BindDrawResources(
-        D3D12_GPU_DESCRIPTOR_HANDLE instancingSrv, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle) {
+        D3D12_GPU_DESCRIPTOR_HANDLE instancingSrv, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle,
+        const ParticleDrawSettings& drawSettings) {
         ShaderBinder binder(cmdList_, ShaderBinder::Pipeline::Graphics);
+
+        // 柔らかい粒は深度の写しを読む（使わない放出元には「奥に何も無い」テクスチャを差す）
+        bool depthReadable = false;
+        if (sceneDepth_ && bindings_[ParticleBind::gSceneDepthTexture].IsValid()) {
+            const D3D12_GPU_VIRTUAL_ADDRESS depthParams = sceneDepth_->GetShaderParams();
+            depthReadable = drawSettings.softness > 0.0f && depthParams != 0;
+            binder.Set(bindings_[ParticleBind::gSceneDepthTexture],
+                depthReadable ? sceneDepth_->AcquireTransparentReadSRV() : sceneDepth_->GetFarTextureSRV());
+            if (depthParams != 0) {
+                binder.Set(bindings_[ParticleBind::gSceneDepthParams], depthParams);
+            }
+        }
+        if (uploadRing_ && bindings_[ParticleBind::gParticleDraw].IsValid()) {
+            binder.Set(bindings_[ParticleBind::gParticleDraw],
+                uploadRing_->AllocateConstants(ParticleDrawParams::From(drawSettings, depthReadable)));
+        }
 
         // インスタンシングリソースを設定
         binder.Set(bindings_[ParticleBind::gParticle], instancingSrv);

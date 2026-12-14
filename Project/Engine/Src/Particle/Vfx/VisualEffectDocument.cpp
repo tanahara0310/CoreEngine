@@ -99,9 +99,10 @@ namespace CoreEngine
                         desc.blendMode = static_cast<BlendMode>(blend);
                     }
                     const int billboard = JsonManager::SafeGet(*render, "billboard", static_cast<int>(desc.billboard));
-                    if (billboard >= 0 && billboard <= static_cast<int>(BillboardType::ScreenAligned)) {
+                    if (billboard >= 0 && billboard <= static_cast<int>(BillboardType::VelocityAligned)) {
                         desc.billboard = static_cast<BillboardType>(billboard);
                     }
+                    from_json(*render, desc.draw);
                 }
                 document.emitters.push_back(std::move(desc));
             }
@@ -119,6 +120,13 @@ namespace CoreEngine
     {
         json emitterArray = json::array();
         for (const VisualEffectEmitterDesc& desc : emitters) {
+            json render = {
+                { "texture", WriteAssetRef(desc.texture) },
+                { "model", WriteAssetRef(desc.model) },
+                { "blendMode", static_cast<int>(desc.blendMode) },
+                { "billboard", static_cast<int>(desc.billboard) },
+            };
+            render.update(json(desc.draw));
             emitterArray.push_back({
                 { "name", desc.name },
                 { "enabled", desc.enabled },
@@ -129,12 +137,7 @@ namespace CoreEngine
                     { "rotation", Vector3ToJson(desc.offsetRotation) },
                 } },
                 { "modules", desc.modules },
-                { "render", {
-                    { "texture", WriteAssetRef(desc.texture) },
-                    { "model", WriteAssetRef(desc.model) },
-                    { "blendMode", static_cast<int>(desc.blendMode) },
-                    { "billboard", static_cast<int>(desc.billboard) },
-                } },
+                { "render", std::move(render) },
             });
         }
 
@@ -175,6 +178,7 @@ namespace CoreEngine
         emitter->SetTextureAsset(desc.texture);
         emitter->SetBlendMode(desc.blendMode);
         emitter->SetBillboardType(desc.billboard);
+        emitter->SetDrawSettings(desc.draw);
         return emitter;
     }
 
@@ -189,5 +193,6 @@ namespace CoreEngine
         }
         desc.blendMode = emitter.GetBlendMode();
         desc.billboard = emitter.GetBillboardType();
+        desc.draw = emitter.GetDrawSettings();
     }
 }

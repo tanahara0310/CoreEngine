@@ -93,7 +93,7 @@ namespace CoreEngine
         Vector3 rotationSpeedRandomness3D;
         float rotation2DSpeedRandomness;
         uint32_t rotationDirectionMode;
-        uint32_t pad8;
+        uint32_t velocityAligned;    // 1 なら板ポリを速さの向きに立て、速さに合わせて伸ばす
         uint32_t pad9;
         uint32_t pad10;
 
@@ -109,9 +109,13 @@ namespace CoreEngine
         Matrix4x4 emitterWorld;      // 新しい粒を置く放出元のワールド行列
         Matrix4x4 localDelta;        // 前のフレームから放出元が動いた分
         Vector4 colorScale;          // 全部の粒の色に掛ける倍率
+
+        // ===== 描画 =====
+        Vector3 cameraPosition;      // 速さの向きのビルボードが向くカメラの位置
+        float velocityStretch;       // 速さに掛けて縦に足す長さ（秒）
     };
-    static_assert(sizeof(GpuParticleParams) == 704,
-        "GpuParticleParams は HLSL 側 GpuParticleParams の 704 バイトレイアウトと一致させること");
+    static_assert(sizeof(GpuParticleParams) == 720,
+        "GpuParticleParams は HLSL 側 GpuParticleParams の 720 バイトレイアウトと一致させること");
 
     static constexpr Cb::Field kGpuParticleParamsFields[] = {
         CB_FIELD(GpuParticleParams, billboardMatrix), CB_FIELD(GpuParticleParams, viewProjection),
@@ -144,7 +148,7 @@ namespace CoreEngine
         CB_FIELD(GpuParticleParams, rotationEnabled), CB_FIELD(GpuParticleParams, rotationUse2D),
         CB_FIELD(GpuParticleParams, rotationSpeed3D), CB_FIELD(GpuParticleParams, rotation2DSpeed),
         CB_FIELD(GpuParticleParams, rotationSpeedRandomness3D), CB_FIELD(GpuParticleParams, rotation2DSpeedRandomness),
-        CB_FIELD(GpuParticleParams, rotationDirectionMode), CB_FIELD(GpuParticleParams, pad8),
+        CB_FIELD(GpuParticleParams, rotationDirectionMode), CB_FIELD(GpuParticleParams, velocityAligned),
         CB_FIELD(GpuParticleParams, pad9), CB_FIELD(GpuParticleParams, pad10),
         CB_FIELD(GpuParticleParams, noisePositionAmount),
         CB_FIELD(GpuParticleParams, noiseEnabled), CB_FIELD(GpuParticleParams, noiseStrength),
@@ -152,6 +156,7 @@ namespace CoreEngine
         CB_FIELD(GpuParticleParams, noiseDamping),
         CB_FIELD(GpuParticleParams, emitterWorld), CB_FIELD(GpuParticleParams, localDelta),
         CB_FIELD(GpuParticleParams, colorScale),
+        CB_FIELD(GpuParticleParams, cameraPosition), CB_FIELD(GpuParticleParams, velocityStretch),
     };
     CB_VERIFY_LAYOUT(GpuParticleParams, kGpuParticleParamsFields);
     CB_BIND_HLSL(GpuParticleParams, kGpuParticleParamsFields, "GpuParticleParams");

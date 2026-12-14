@@ -24,7 +24,7 @@ namespace CoreEngine::Editor
 
     VisualEffectComponent* VfxPreview::Component() const
     {
-        if (!objects_ || !object_.IsValid()) {
+        if (!objects_ || objects_ != SceneAccess::Objects() || !object_.IsValid()) {
             return nullptr;
         }
         GameObject* const object = objects_->FindObject(object_);
@@ -88,15 +88,13 @@ namespace CoreEngine::Editor
 
     void VfxPreview::Remove()
     {
-        if (objects_ && object_.IsValid()) {
+        // シーンを替えた後は前のシーンの入れ物が消えているので、今のシーンの入れ物のときだけ消す
+        if (objects_ && objects_ == SceneAccess::Objects() && object_.IsValid()) {
             if (GameObject* const object = objects_->FindObject(object_)) {
                 object->Destroy();
             }
         }
-        objects_ = nullptr;
-        object_ = ObjectId{};
-        document_ = nullptr;
-        appliedText_.clear();
+        Forget();
     }
 
     void VfxPreview::Forget()

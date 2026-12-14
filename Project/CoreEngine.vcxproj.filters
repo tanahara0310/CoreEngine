@@ -1375,6 +1375,9 @@
     <ClCompile Include="Engine\Src\Particle\Core\ParticleCurve.cpp">
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleDrawSettings.cpp">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Particle\Core\ParticleLifetimeTable.cpp">
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClCompile>
@@ -4321,6 +4324,9 @@
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Particle\Core\ParticleCurve.h">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleDrawSettings.h">
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Particle\Core\ParticleLifetimeTable.h">

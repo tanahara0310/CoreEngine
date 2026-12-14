@@ -1,6 +1,7 @@
 #include "Particle.hlsli"
-    
+
 StructuredBuffer<ParticleForGPU> gParticle : register(t0);
+ConstantBuffer<ParticleDrawParams> gParticleDraw : register(b1);
 
 struct VertexShaderInput
 {
@@ -11,11 +12,13 @@ struct VertexShaderInput
 
 VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_InstanceID)
 {
+    const ParticleForGPU particle = gParticle[instanceId];
+
     VertexShaderOutput output;
-    output.texcoord = input.texcoord;
-    output.position = mul(input.position, gParticle[instanceId].WVP);
-    output.normal = normalize(mul(input.normal, (float32_t3x3) gParticle[instanceId].World));
-    output.color = gParticle[instanceId].Color;
-    output.worldPosition = mul(input.position, gParticle[instanceId].World).xyz;
-        return output;
+    ApplyFlipbook(gParticleDraw, particle.Life, input.texcoord, output.texcoord, output.nextTexcoord, output.frameBlend);
+    output.position = mul(input.position, particle.WVP);
+    output.normal = normalize(mul(input.normal, (float32_t3x3) particle.World));
+    output.color = particle.Color;
+    output.worldPosition = mul(input.position, particle.World).xyz;
+    return output;
 }

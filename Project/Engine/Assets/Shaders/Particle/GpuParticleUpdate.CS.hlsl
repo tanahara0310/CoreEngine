@@ -45,6 +45,33 @@ LifetimeSample SampleLifetime(float32_t t, uint32_t seed)
     return result;
 }
 
+// 速さの向きに立てた板ポリの行列（ParticleRenderDataBuilder::MakeVelocityAlignedMatrix と同じ式。
+// 速さが無いか、速さがカメラの向きと重なるときは false）
+bool MakeVelocityAlignedMatrix(float32_t3 position, float32_t3 velocity, float32_t3 scale, out float32_t4x4 world)
+{
+    world = (float32_t4x4) 0;
+    const float32_t speed = length(velocity);
+    if (speed < 1.0e-5f)
+    {
+        return false;
+    }
+    const float32_t3 up = velocity / speed;
+    const float32_t3 toParticle = position - gCameraPosition;
+    float32_t3 right = cross(up, toParticle);
+    const float32_t rightLength = length(right);
+    if (rightLength < 1.0e-5f * max(length(toParticle), 1.0e-5f))
+    {
+        return false;
+    }
+    right /= rightLength;
+    const float32_t3 forward = cross(right, up);
+    world[0] = float32_t4(right * scale.x, 0.0f);
+    world[1] = float32_t4(up * (scale.y + speed * gVelocityStretch), 0.0f);
+    world[2] = float32_t4(forward * scale.z, 0.0f);
+    world[3] = float32_t4(position, 1.0f);
+    return true;
+}
+
 // 角度を -π〜π に正規化（RotationModule::NormalizeAngle 相当）
 float32_t NormalizeAngle(float32_t angle)
 {
@@ -99,12 +126,15 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
     bool alive = wasAlive;
     float32_t3 scale = particle.initialScale;
     float32_t4 color = particle.initialColor;
+    float32_t speedScale = 1.0f;
+    float32_t lifeRatio = 0.0f;
 
     if (alive)
     {
         particle.currentTime += gDeltaTime;
-        float32_t lifeRatio = saturate(particle.currentTime / max(particle.lifeTime, 1e-5f));
+        lifeRatio = saturate(particle.currentTime / max(particle.lifeTime, 1e-5f));
         LifetimeSample life = SampleLifetime(lifeRatio, particle.seed);
+        speedScale = life.speed;
 
         // ===== Force（ForceModule::ApplyForces 移植） =====
         if (gForceEnabled != 0u)
@@ -191,6 +221,13 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
 
     // 生存粒子のみインスタンスバッファへコンパクション書き込み（ExecuteIndirect 用）
     GpuParticleInstance instance = (GpuParticleInstance) 0;
+    float32_t4x4 alignedWorld;
+    if (gVelocityAligned != 0u
+        && MakeVelocityAlignedMatrix(particle.position, particle.velocity * speedScale, scale, alignedWorld))
+    {
+        instance.World = alignedWorld;
+    }
+    else
     {
         // CPU版 CalculateWorldMatrix と同じ:
         // スケール×回転（MakeAffine と同一の回転順序）を原点で作り、
@@ -210,11 +247,11 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
 
         float32_t4x4 world = mul(scaleRotate, gBillboardMatrix);
         world[3] = float32_t4(particle.position, 1.0f);
-
         instance.World = world;
-        instance.WVP = mul(world, gViewProjection);
-        instance.Color = color * gColorScale;
     }
+    instance.WVP = mul(instance.World, gViewProjection);
+    instance.Color = color * gColorScale;
+    instance.Life = float32_t4(lifeRatio, particle.currentTime, ParticleRandom01(particle.seed, kRandomDraw), 0.0f);
 
     uint32_t writeIndex;
     InterlockedAdd(gCounters[kCounterDraw], 1u, writeIndex);

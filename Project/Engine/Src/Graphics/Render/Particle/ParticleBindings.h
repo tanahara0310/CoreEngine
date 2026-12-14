@@ -21,6 +21,9 @@ namespace CoreEngine::ParticleBind
         gVolumetricFogFarMedia,
         gLightCounts,
         gDirectionalLights,
+        gParticleDraw,
+        gSceneDepthTexture,
+        gSceneDepthParams,
         Count
     };
 
@@ -36,6 +39,10 @@ namespace CoreEngine::ParticleBind
         // ModelParticle.PS.hlsl だけが持つ。ライトマネージャーがあるときに ModelParticleRenderer が差す
         { "gLightCounts",       ShaderBindingType::CBV, BindingUsage::Optional },
         { "gDirectionalLights", ShaderBindingType::SRV, BindingUsage::Optional },
+        // Particle.VS/PS.hlsl だけが持つ。描画ごとの値（連番の絵・柔らかさ）と、柔らかさが読む深度
+        { "gParticleDraw",      ShaderBindingType::CBV, BindingUsage::Optional },
+        { "gSceneDepthTexture", ShaderBindingType::SRV, BindingUsage::Optional }, // t0, space4
+        { "gSceneDepthParams",  ShaderBindingType::CBV, BindingUsage::Optional }, // b0, space4
     };
 
     static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");

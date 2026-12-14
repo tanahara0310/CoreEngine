@@ -15,7 +15,9 @@ struct ParticleForGPU {
     Matrix4x4 WVP;
     Matrix4x4 World;
     Vector4 color;
+    Vector4 life;   ///< 寿命の割合（0〜1）・年齢（秒）・粒の乱数（0〜1）・予備
 };
+static_assert(sizeof(ParticleForGPU) == 160, "Particle.hlsli の ParticleForGPU とずれている");
 
 /// @brief パーティクルシステムのリソース管理クラス
 /// @details 粒ごとの描画データ（インスタンシングの StructuredBuffer）を持ち、

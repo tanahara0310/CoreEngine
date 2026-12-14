@@ -17,5 +17,6 @@ struct Particle {
     float currentTime;
     Vector3 rotationSpeed = { 0.0f, 0.0f, 0.0f };
     uint32_t seed = 0;     ///< 粒の乱数（ParticleRandom01 で値ごとにずらして使う）
+    float speedScale = 1.0f; ///< 今の速さの倍率（寿命で変わる速さ。速さの向きのビルボードが使う）
 };
 }

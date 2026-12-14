@@ -18,6 +18,7 @@ namespace CoreEngine
     class GameObjectManager;
     class IComponent;
     class VisualEffectComponent;
+    struct VisualEffectEmitterDesc;
 }
 
 namespace CoreEngine::Editor
@@ -102,6 +103,9 @@ namespace CoreEngine::Editor
 
         /// @brief 変えたところがあれば、操作を終えたときに Undo の履歴へ積む
         void CommitIfChanged(VfxEditorDocument& document);
+
+        /// @brief 板ポリの粒の描き方の欄（ビルボード・連番の絵・柔らかさ・並べ替え）
+        void DrawBillboardSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc);
 
         EngineSystem* engine_ = nullptr;
         std::vector<std::unique_ptr<VfxEditorDocument>> documents_;

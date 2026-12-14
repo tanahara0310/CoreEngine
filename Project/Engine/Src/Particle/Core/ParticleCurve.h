@@ -132,6 +132,7 @@ namespace CoreEngine
         inline constexpr uint32_t kSpeedOverLifetime = 8;
         inline constexpr uint32_t kRotationOverLifetime = 9;
         inline constexpr uint32_t kColorJitter = 10;  ///< 10〜13 を色の 4 つのチャンネルに使う
+        inline constexpr uint32_t kDraw = 14;         ///< 描画が使う乱数（連番の絵の始めのコマなど）
     }
 
     /// @brief 粒の乱数 seed と値の番号から 0〜1 の数を作る（HLSL の ParticleRandom01 と同じ値）

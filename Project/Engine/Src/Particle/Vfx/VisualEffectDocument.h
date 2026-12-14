@@ -2,6 +2,7 @@
 
 #include "Graphics/Pipeline/PipelineStateManager.h"
 #include "Math/MathCore.h"
+#include "Particle/Core/ParticleDrawSettings.h"
 #include "Particle/Core/ParticleRenderDataBuilder.h"
 #include "Particle/IParticleSystem.h"
 #include "Reflection/PropertyDescriptor.h"
@@ -29,6 +30,7 @@ namespace CoreEngine
         Reflection::AssetRefValue model;               ///< 粒として描くモデル（CPU だけ。空なら板ポリ）
         BlendMode blendMode = BlendMode::kBlendModeAdd;
         BillboardType billboard = BillboardType::ViewFacing;
+        ParticleDrawSettings draw;                     ///< 連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率
 
         /// @brief エフェクトの原点から見た放出元の行列
         Matrix4x4 MakeOffsetMatrix() const;

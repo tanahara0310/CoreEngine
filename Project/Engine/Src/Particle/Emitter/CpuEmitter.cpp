@@ -150,14 +150,16 @@ namespace CoreEngine
 
         // モデルの粒は、影（CollectWorldMatrices）と同じくビルボードを使わない
         const bool modelParticle = IsModelParticle();
+        ParticleRenderOptions options;
+        options.billboard = modelParticle ? BillboardType::None : billboardType_;
+        options.velocityStretch = drawSettings_.velocityStretch;
+        if (drawSettings_.sortByDistance && !modelParticle) {
+            ParticleRenderDataBuilder::SortFarToNear(particles_,
+                ParticleRenderDataBuilder::CameraPositionFromView(camera->GetViewMatrix()), drawOrder_);
+            options.order = drawOrder_;
+        }
         ParticleForGPU* const instancing = resourceManager_->GetInstancingData();
-        instanceCount_ = renderDataBuilder_->BuildRenderData(
-            particles_,
-            camera,
-            modelParticle ? BillboardType::None : billboardType_,
-            modelParticle ? ParticleRenderMode::Model : ParticleRenderMode::Billboard,
-            instancing,
-            kNumMaxInstance);
+        instanceCount_ = renderDataBuilder_->BuildRenderData(particles_, camera, options, instancing, kNumMaxInstance);
 
         const Vector4 one = { 1.0f, 1.0f, 1.0f, 1.0f };
         if (colorScale_.x != one.x || colorScale_.y != one.y || colorScale_.z != one.z || colorScale_.w != one.w) {

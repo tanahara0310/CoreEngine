@@ -12,8 +12,11 @@
 namespace CoreEngine {
     class CpuEmitter;
     class Camera;
+    class SceneDepth;
     class ShaderReflectionData;
     class ShaderBinder;
+    class UploadRing;
+    struct ParticleDrawSettings;
 }
 
 namespace CoreEngine
@@ -54,6 +57,13 @@ public:
         fogVolumetric_ = volumetric;
     }
 
+    /// @brief 描画ごとの値を置く UploadRing と、柔らかい粒が読む深度を受け取る
+    void SetFrameServices(UploadRing* uploadRing, SceneDepth* sceneDepth)
+    {
+        uploadRing_ = uploadRing;
+        sceneDepth_ = sceneDepth;
+    }
+
     /// @brief パーティクルを描画（派生クラスで実装）
     /// @param particle CPU の放出元
     /// @note 放出元の Draw から呼ぶ。パスの開始はキューを流す側が済ませている
@@ -67,6 +77,10 @@ protected:
 
     /// @brief BeginPass で受け取ったブレンドモード
     BlendMode currentBlendMode_ = BlendMode::kBlendModeNone;
+
+    /// @brief 描画ごとの値を置く所と、柔らかい粒が読む深度
+    UploadRing* uploadRing_ = nullptr;
+    SceneDepth* sceneDepth_ = nullptr;
 
     /// @brief フォグ定数とボリュメトリックの格子を差す（BeginPass の後に呼ぶ）
     void BindFogResources(ShaderBinder& binder);
@@ -101,10 +115,12 @@ protected:
     /// @param textureHandle テクスチャハンドル
     void SetupCommonResources(CoreEngine::CpuEmitter* particle, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle);
 
-    /// @brief インスタンシングとテクスチャとフォグを差す（描画の直前に呼ぶ）
+    /// @brief インスタンシングとテクスチャとフォグと描画ごとの値を差す（描画の直前に呼ぶ）
     /// @param instancingSrv インスタンシングバッファの SRV
     /// @param textureHandle テクスチャハンドル
-    void BindDrawResources(D3D12_GPU_DESCRIPTOR_HANDLE instancingSrv, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle);
+    /// @param drawSettings 放出元の描き方（連番の絵・柔らかさ）
+    void BindDrawResources(D3D12_GPU_DESCRIPTOR_HANDLE instancingSrv, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle,
+        const ParticleDrawSettings& drawSettings);
 
     // ──────────────────────────────────────────────────────────
     // 派生クラスで実装すべき純粋仮想関数

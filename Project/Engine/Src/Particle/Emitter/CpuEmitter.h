@@ -111,6 +111,7 @@ namespace CoreEngine
         ModelManager* models_ = nullptr;
 
         std::vector<Particle> particles_;
+        std::vector<uint32_t> drawOrder_;  ///< 遠い順に並べた粒の番号（並べ替えるときだけ使う）
         uint32_t instanceCount_ = 0;
 
         AssetRef<ModelAsset> modelAsset_;

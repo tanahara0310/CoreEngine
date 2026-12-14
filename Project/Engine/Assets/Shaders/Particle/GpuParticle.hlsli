@@ -27,6 +27,7 @@ struct GpuParticleInstance
     float32_t4x4 WVP;
     float32_t4x4 World;
     float32_t4 Color;
+    float32_t4 Life;    // x: 寿命の割合・y: 年齢（秒）・z: 粒の乱数・w: 予備
 };
 
 // 形状タイプ（C++ ShapeModule::ShapeType と一致）
@@ -59,6 +60,7 @@ static const uint32_t kRandomColorOverLifetime = 7;
 static const uint32_t kRandomSpeedOverLifetime = 8;
 static const uint32_t kRandomRotationOverLifetime = 9;
 static const uint32_t kRandomColorJitter = 10;     // 10〜13 を色の 4 つのチャンネルに使う
+static const uint32_t kRandomDraw = 14;            // 描画が使う乱数（連番の絵の始めのコマなど）
 
 // 寿命で変わる値を焼いた表の点の数（C++ の kParticleCurveSamples と一致）
 static const uint32_t kLifetimeTableSamples = 64;
@@ -86,7 +88,7 @@ static const uint32_t kCounterFreeTop = 0;  // フリーリストのスタック
 static const uint32_t kCounterAlive = 1;    // 生存数（永続。Emit+1 / 死亡-1）
 static const uint32_t kCounterDraw = 2;     // 今フレームの描画インスタンス数（毎フレーム0クリア）
 
-// C++側 GpuParticleParams と一致させること（704バイト）
+// C++側 GpuParticleParams と一致させること（720バイト）
 cbuffer GpuParticleParams : register(b0)
 {
     float32_t4x4 gBillboardMatrix;      // ビルボード回転（平行移動なし）
@@ -166,7 +168,7 @@ cbuffer GpuParticleParams : register(b0)
     float32_t3 gRotationSpeedRandomness3D;
     float32_t gRotation2DSpeedRandomness;
     uint32_t gRotationDirectionMode;
-    uint32_t gPad8;
+    uint32_t gVelocityAligned;          // 1 なら板ポリを速さの向きに立て、速さに合わせて伸ばす
     uint32_t gPad9;
     uint32_t gPad10;
 
@@ -182,6 +184,10 @@ cbuffer GpuParticleParams : register(b0)
     float32_t4x4 gEmitterWorld;         // 新しい粒を置く放出元のワールド行列
     float32_t4x4 gLocalDelta;           // 前のフレームから放出元が動いた分
     float32_t4 gColorScale;             // 全部の粒の色に掛ける倍率
+
+    // ===== 描画 =====
+    float32_t3 gCameraPosition;         // 速さの向きのビルボードが向くカメラの位置
+    float32_t gVelocityStretch;         // 速さに掛けて縦に足す長さ（秒）
 };
 
 static const uint32_t kGpuParticleGroupSize = 64;

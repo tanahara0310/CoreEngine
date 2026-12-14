@@ -995,11 +995,8 @@ namespace CoreEngine::Editor
             document.MarkChanged("ブレンドを変える");
         }
         UI::Tooltip("アルファ：煙のように下を隠す。加算：火花のように光る");
-        int billboard = static_cast<int>(desc->billboard);
-        ImGui::SetNextItemWidth(160.0f);
-        if (ImGui::Combo("ビルボード", &billboard, kParticleBillboardNames, static_cast<int>(std::size(kParticleBillboardNames)))) {
-            desc->billboard = static_cast<BillboardType>(billboard);
-            document.MarkChanged("ビルボードを変える");
+        if (desc->model.path.empty() && desc->model.guid.empty()) {
+            DrawBillboardSettings(document, *desc);
         }
 
         UI::Spacing();
@@ -1016,6 +1013,74 @@ namespace CoreEngine::Editor
                 effect->MarkModulesApplied(descIndex, desc->modules);
             }
             document.MarkChanged("モジュールを変える");
+        }
+    }
+
+    void VfxEditor::DrawBillboardSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc)
+    {
+        ParticleDrawSettings& draw = desc.draw;
+        int billboard = static_cast<int>(desc.billboard);
+        ImGui::SetNextItemWidth(160.0f);
+        if (ImGui::Combo("ビルボード", &billboard, kParticleBillboardNames, static_cast<int>(std::size(kParticleBillboardNames)))) {
+            desc.billboard = static_cast<BillboardType>(billboard);
+            document.MarkChanged("ビルボードを変える");
+        }
+        UI::Tooltip("速さの向き：火花や雨のように、動く向きに立てて速さに合わせて伸ばす");
+        if (desc.billboard == BillboardType::VelocityAligned) {
+            ImGui::SetNextItemWidth(160.0f);
+            if (ImGui::DragFloat("伸ばす長さ", &draw.velocityStretch, 0.002f, 0.0f, 2.0f, "速さ × %.3f 秒")) {
+                draw.velocityStretch = (std::max)(draw.velocityStretch, 0.0f);
+                document.MarkChanged("伸ばす長さを変える");
+            }
+            UI::Tooltip("速さ（m/秒）にこの秒数を掛けた長さだけ、粒を縦に伸ばす");
+        }
+
+        ParticleFlipbook& flipbook = draw.flipbook;
+        int cells[2] = { static_cast<int>(flipbook.columns), static_cast<int>(flipbook.rows) };
+        const int maxCells = static_cast<int>(ParticleDrawSettings::kMaxFlipbookCells);
+        ImGui::SetNextItemWidth(160.0f);
+        if (ImGui::DragInt2("連番の絵（列・行）", cells, 0.05f, 1, maxCells)) {
+            flipbook.columns = static_cast<uint32_t>(std::clamp(cells[0], 1, maxCells));
+            flipbook.rows = static_cast<uint32_t>(std::clamp(cells[1], 1, maxCells));
+            document.MarkChanged("連番の絵のコマを変える");
+        }
+        UI::Tooltip("テクスチャを列 × 行のコマに分け、左上から右へ、上の行から順に進める（1 × 1 なら分けない）");
+        if (flipbook.IsEnabled()) {
+            static constexpr std::array<const char*, 3> kModeNames = { "寿命に合わせる", "1 秒のコマ数", "始めに乱数で 1 コマ" };
+            int mode = static_cast<int>(flipbook.mode);
+            ImGui::SetNextItemWidth(160.0f);
+            if (ImGui::Combo("コマの進め方", &mode, kModeNames.data(), static_cast<int>(kModeNames.size()))) {
+                flipbook.mode = static_cast<ParticleFlipbookMode>(mode);
+                document.MarkChanged("コマの進め方を変える");
+            }
+            UI::Tooltip("寿命に合わせる：生まれてから消えるまでで全部のコマを 1 回進める。1 秒のコマ数：一定の速さで繰り返す");
+            if (flipbook.mode == ParticleFlipbookMode::FramesPerSecond) {
+                ImGui::SetNextItemWidth(160.0f);
+                if (ImGui::DragFloat("1 秒のコマ数", &flipbook.framesPerSecond, 0.1f, 0.0f, 120.0f, "%.1f")) {
+                    flipbook.framesPerSecond = (std::max)(flipbook.framesPerSecond, 0.0f);
+                    document.MarkChanged("1 秒のコマ数を変える");
+                }
+            }
+            if (flipbook.mode != ParticleFlipbookMode::RandomFrame) {
+                if (UI::Widgets::ToggleSwitch("次のコマと混ぜる", &flipbook.blendFrames)) {
+                    document.MarkChanged("コマの混ぜを変える");
+                }
+                UI::Tooltip("今のコマから次のコマへ少しずつ移し、コマの切り替わりをなめらかにする");
+            }
+        }
+
+        ImGui::SetNextItemWidth(160.0f);
+        if (ImGui::DragFloat("柔らかさ", &draw.softness, 0.01f, 0.0f, 20.0f, draw.softness > 0.0f ? "%.2f m" : "なし")) {
+            draw.softness = (std::max)(draw.softness, 0.0f);
+            document.MarkChanged("柔らかさを変える");
+        }
+        UI::Tooltip("後ろの物との距離がこの長さより近い所を薄くする。地面や壁に刺さった板の直線の切れ目が消える");
+
+        if (desc.backend == ParticleBackend::CPU) {
+            if (UI::Widgets::ToggleSwitch("遠い順に描く", &draw.sortByDistance)) {
+                document.MarkChanged("並べ替えを変える");
+            }
+            UI::Tooltip("粒をカメラから遠い順に描く。アルファの粒で、手前の粒が奥の粒に隠れなくなる");
         }
     }
 

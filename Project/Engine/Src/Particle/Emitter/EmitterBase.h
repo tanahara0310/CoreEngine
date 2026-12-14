@@ -5,6 +5,7 @@
 #include "Graphics/Texture/TextureManager.h"
 #include "Math/MathCore.h"
 #include "Particle/Core/EmitterPlayback.h"
+#include "Particle/Core/ParticleDrawSettings.h"
 #include "Particle/Core/ParticleLifetimeTable.h"
 #include "Particle/IParticleSystem.h"
 #include "Particle/Modules/ColorModule.h"
@@ -118,6 +119,10 @@ namespace CoreEngine
         void SetBlendMode(BlendMode mode) override { blendMode_ = mode; }
         BlendMode GetBlendMode() const override { return blendMode_; }
 
+        /// @brief 板ポリの粒の描き方（連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率）
+        void SetDrawSettings(const ParticleDrawSettings& settings) { drawSettings_ = settings; }
+        const ParticleDrawSettings& GetDrawSettings() const { return drawSettings_; }
+
         // ===== モジュール =====
 
         MainModule& GetMainModule() override { return *mainModule_; }
@@ -177,6 +182,7 @@ namespace CoreEngine
         ParticleLifetimeTable lifetimeTable_;
         BillboardType billboardType_ = BillboardType::ViewFacing;
         BlendMode blendMode_ = BlendMode::kBlendModeAdd;
+        ParticleDrawSettings drawSettings_;
 
         Vector4 colorScale_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 

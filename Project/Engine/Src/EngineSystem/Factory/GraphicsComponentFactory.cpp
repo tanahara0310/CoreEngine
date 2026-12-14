@@ -221,13 +221,19 @@ namespace CoreEngine
             CreateAndRegisterRenderer<Text3DRenderer>(*state->renderManager, RenderPassType::Text3D, state->dx);
         });
 
-        sequence.Add("レンダラー: パーティクル", [state] {
+        sequence.Add("レンダラー: パーティクル", [enginePtr, state] {
+            SceneDepth* const sceneDepth = enginePtr->GetRenderDomainContext()->GetSceneDepth();
+            UploadRing* const uploadRing = &state->dx->GetUploadRing();
+
             CreateAndRegisterRenderer<ParticleRenderer>(
-                *state->renderManager, RenderPassType::Particle, state->dx->GetDevice());
+                *state->renderManager, RenderPassType::Particle, state->dx->GetDevice())
+                ->SetFrameServices(uploadRing, sceneDepth);
             CreateAndRegisterRenderer<ModelParticleRenderer>(
-                *state->renderManager, RenderPassType::ModelParticle, state->dx->GetDevice());
+                *state->renderManager, RenderPassType::ModelParticle, state->dx->GetDevice())
+                ->SetFrameServices(uploadRing, sceneDepth);
             CreateAndRegisterRenderer<GpuParticleRenderer>(
-                *state->renderManager, RenderPassType::GpuParticle, state->dx->GetDevice());
+                *state->renderManager, RenderPassType::GpuParticle, state->dx->GetDevice())
+                ->SetFrameServices(uploadRing, sceneDepth);
         });
 
         sequence.Add("レンダラー: ライン", [state] {

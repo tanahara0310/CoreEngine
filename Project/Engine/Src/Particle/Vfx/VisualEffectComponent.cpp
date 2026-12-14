@@ -230,6 +230,7 @@ namespace CoreEngine
             }
             slot.emitter->SetBlendMode(desc.blendMode);
             slot.emitter->SetBillboardType(desc.billboard);
+            slot.emitter->SetDrawSettings(desc.draw);
             slot.name = desc.name;
             slot.offset = desc.MakeOffsetMatrix();
             slot.descIndex = enabled[k];

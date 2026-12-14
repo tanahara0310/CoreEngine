@@ -284,6 +284,9 @@ namespace CoreEngine
 
         p.billboardMatrix = ParticleRenderDataBuilder::CreateBillboardMatrix(viewMatrix, billboardType_);
         p.viewProjection = viewMatrix * projectionMatrix;
+        p.velocityAligned = billboardType_ == BillboardType::VelocityAligned ? 1u : 0u;
+        p.cameraPosition = ParticleRenderDataBuilder::CameraPositionFromView(viewMatrix);
+        p.velocityStretch = drawSettings_.velocityStretch;
 
         // ===== フレーム情報 =====
         p.emitterPosition = GetEmitterPosition();

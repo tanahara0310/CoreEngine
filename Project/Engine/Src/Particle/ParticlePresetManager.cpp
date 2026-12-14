@@ -416,7 +416,7 @@ void ParticlePresetManager::FromJson(IParticleSystem& particleSystem, const json
 
     // ビルボードタイプとブレンドモードの読み込み（範囲外の値は無視する）
     if (const int billboard = JsonManager::SafeGet(presetData, "billboardType", -1);
-        billboard >= 0 && billboard <= static_cast<int>(BillboardType::ScreenAligned)) {
+        billboard >= 0 && billboard <= static_cast<int>(BillboardType::VelocityAligned)) {
         particleSystem.SetBillboardType(static_cast<BillboardType>(billboard));
     }
     if (const int blend = JsonManager::SafeGet(presetData, "blendMode", -1);

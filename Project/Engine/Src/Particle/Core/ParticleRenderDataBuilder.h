@@ -2,8 +2,9 @@
 
 #include "Math/MathCore.h"
 #include "ParticleResourceManager.h"  // ParticleForGPU定義のため
-#include <vector>
 #include <cstdint>
+#include <span>
+#include <vector>
 
 namespace CoreEngine
 {
@@ -17,13 +18,15 @@ enum class BillboardType {
     None,           // ビルボード無効
     ViewFacing,     // カメラに向く
     YAxisOnly,      // Y軸のみ固定
-    ScreenAligned   // スクリーン平行
+    ScreenAligned,  // スクリーン平行
+    VelocityAligned // 速さの向きに立て、速さに合わせて伸ばす
 };
 
-/// @brief パーティクル描画モード
-enum class ParticleRenderMode {
-    Billboard,      // ビルボードテクスチャ（従来）
-    Model           // 3Dモデル
+/// @brief 描画データの作り方
+struct ParticleRenderOptions {
+    BillboardType billboard = BillboardType::ViewFacing;
+    float velocityStretch = 0.0f;       ///< 速さの向きのビルボードで、速さに掛けて縦に足す長さ（秒）
+    std::span<const uint32_t> order;    ///< 描く粒の番号の並び（空なら粒の並びのまま）
 };
 
 /// @brief パーティクルの描画データビルダー
@@ -39,11 +42,25 @@ public:
     uint32_t BuildRenderData(
         const std::vector<Particle>& particles,
         const Camera* camera,
-        BillboardType billboardType,
-        ParticleRenderMode renderMode,
+        const ParticleRenderOptions& options,
         ParticleForGPU* instancingData,
         uint32_t maxInstances
     );
+
+    /// @brief ビュー行列からカメラの位置を取る
+    static Vector3 CameraPositionFromView(const Matrix4x4& viewMatrix);
+
+    /// @brief 粒の番号を、カメラから遠い順に並べる
+    /// @param order 並べた番号（出力）
+    static void SortFarToNear(const std::vector<Particle>& particles, const Vector3& cameraPosition,
+        std::vector<uint32_t>& order);
+
+    /// @brief 速さの向きに立てた板ポリの行列（GpuParticleUpdate.CS.hlsl の同じ名前の関数と同じ式）
+    /// @param velocity 粒が動く速さ
+    /// @param world 作った行列（出力）
+    /// @return 速さが無いか、速さがカメラの向きと重なるときは false
+    static bool MakeVelocityAlignedMatrix(const Vector3& position, const Vector3& velocity, const Vector3& scale,
+        const Vector3& cameraPosition, float velocityStretch, Matrix4x4& world);
 
     /// @brief ビルボードなし（モデルパーティクル）のワールド行列を作る
     /// @param particle パーティクル
@@ -61,13 +78,15 @@ public:
 private:
     /// @brief ワールド行列を計算
     /// @param particle パーティクル
-    /// @param billboardType ビルボードタイプ
+    /// @param options 描画データの作り方
     /// @param billboardMatrix ビルボード行列
+    /// @param cameraPosition カメラの位置
     /// @return ワールド行列
     Matrix4x4 CalculateWorldMatrix(
         const Particle& particle,
-        BillboardType billboardType,
-        const Matrix4x4& billboardMatrix
+        const ParticleRenderOptions& options,
+        const Matrix4x4& billboardMatrix,
+        const Vector3& cameraPosition
     );
 };
 
