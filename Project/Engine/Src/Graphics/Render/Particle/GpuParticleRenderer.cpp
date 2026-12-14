@@ -41,6 +41,7 @@ namespace CoreEngine
         updateCounter_ = updatePass_.GetRootSlot("gCounters");
         updateFreeList_ = updatePass_.GetRootSlot("gFreeList");
         updateParams_ = updatePass_.GetRootSlot("GpuParticleParams");
+        updateLifetimeTable_ = updatePass_.GetRootSlot("gLifetimeTable");
 
         // ExecuteIndirect 用コマンドシグネチャ（描画引数のみ・ルートシグネチャ不要）
         D3D12_INDIRECT_ARGUMENT_DESC argDesc{};
@@ -67,6 +68,7 @@ namespace CoreEngine
         config.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_NONE);
         config.SetDefaultCBVStrategy(BindingStrategy::RootDescriptor);
         config.SetDefaultSRVStrategy(BindingStrategy::DescriptorTable);
+        config.ConfigureResource("gLifetimeTable", BindingStrategy::RootDescriptor);
 
         auto buildResult = pass.rootSignatureMg->Build(device, *pass.reflectionData, config);
         if (!buildResult.success) {
@@ -170,6 +172,7 @@ namespace CoreEngine
             binder.Set(updateCounter_, system->GetCounterUavHandleGPU());
             binder.Set(updateFreeList_, system->GetFreeListUavHandleGPU());
             binder.Set(updateParams_, system->GetParamsGPUAddress());
+            binder.Set(updateLifetimeTable_, system->GetLifetimeTableGPUAddress());
         }
 
         const UINT groupCount = DivRoundUp(system->GetCapacity(), 64);

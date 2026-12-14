@@ -13,7 +13,7 @@ struct GpuParticle
     float32_t3 velocity;
     float32_t currentTime;
     float32_t3 rotation;        // 現在の回転（ラジアン、オイラー角）
-    float32_t pad0;
+    uint32_t seed;              // 粒の乱数（ParticleRandom01 で値ごとにずらして使う）
     float32_t3 rotationSpeed;   // 回転速度（ラジアン/秒）
     float32_t pad1;
     float32_t3 initialScale;    // 初期サイズ（SizeModule の補間起点）
@@ -47,12 +47,33 @@ static const uint32_t kCirclePlaneXZ = 0;
 static const uint32_t kCirclePlaneXY = 1;
 static const uint32_t kCirclePlaneYZ = 2;
 
-// サイズカーブ（C++ SizeModule::SizeData::SizeCurve と一致）
-static const uint32_t kSizeCurveLinear = 0;
-static const uint32_t kSizeCurveEaseIn = 1;
-static const uint32_t kSizeCurveEaseOut = 2;
-static const uint32_t kSizeCurveEaseInOut = 3;
-static const uint32_t kSizeCurveConstant = 4;
+// 粒の乱数を値ごとにずらす番号（C++ の ParticleRandomChannel と一致）
+static const uint32_t kRandomStartLifetime = 0;
+static const uint32_t kRandomStartSpeed = 1;
+static const uint32_t kRandomStartSizeX = 2;
+static const uint32_t kRandomStartSizeY = 3;
+static const uint32_t kRandomStartSizeZ = 4;
+static const uint32_t kRandomStartColor = 5;
+static const uint32_t kRandomSizeOverLifetime = 6;
+static const uint32_t kRandomColorOverLifetime = 7;
+static const uint32_t kRandomSpeedOverLifetime = 8;
+static const uint32_t kRandomRotationOverLifetime = 9;
+static const uint32_t kRandomColorJitter = 10;     // 10〜13 を色の 4 つのチャンネルに使う
+
+// 寿命で変わる値を焼いた表の点の数（C++ の kParticleCurveSamples と一致）
+static const uint32_t kLifetimeTableSamples = 64;
+
+// 粒の寿命の下限（秒・C++ の kMinParticleLifetime と一致）
+static const float32_t kMinParticleLifetime = 1.0e-4f;
+
+// 寿命で変わる値の表の 1 行（C++ の ParticleLifetimeRow と一致・64 バイト）
+struct ParticleLifetimeRow
+{
+    float32_t4 sizeSpeed;   // 大きさの倍率の 1 つ目・2 つ目、速さの倍率の 1 つ目・2 つ目
+    float32_t4 rotation;    // 回転の速さの倍率の 1 つ目・2 つ目、予備 2 つ
+    float32_t4 colorMin;    // 色の 1 つ目
+    float32_t4 colorMax;    // 色の 2 つ目
+};
 
 // 回転方向（C++ RotationModule::RotationData::RotationDirection と一致）
 static const uint32_t kRotDirClockwise = 0;
@@ -65,7 +86,7 @@ static const uint32_t kCounterFreeTop = 0;  // フリーリストのスタック
 static const uint32_t kCounterAlive = 1;    // 生存数（永続。Emit+1 / 死亡-1）
 static const uint32_t kCounterDraw = 2;     // 今フレームの描画インスタンス数（毎フレーム0クリア）
 
-// C++側 GpuParticleParams と一致させること（720バイト）
+// C++側 GpuParticleParams と一致させること（704バイト）
 cbuffer GpuParticleParams : register(b0)
 {
     float32_t4x4 gBillboardMatrix;      // ビルボード回転（平行移動なし）
@@ -83,20 +104,23 @@ cbuffer GpuParticleParams : register(b0)
     uint32_t gApplyLocalDelta;          // 1 なら生きている粒を gLocalDelta で動かす
     float32_t gEmitterScale;            // 放出元の大きさ（新しい粒の大きさに掛ける）
 
-    // ===== Main（初期値と各ランダム性） =====
-    float32_t4 gStartColor;
-    float32_t3 gStartSize;
-    float32_t gStartSizeRandomness;
+    // ===== Main（放出元の時間で決めた始めの値の範囲。粒ごとに粒の乱数でこの間を選ぶ） =====
+    float32_t4 gStartColorMin;
+    float32_t4 gStartColorMax;
+    float32_t3 gStartSizeMin;
+    float32_t gStartLifetimeMin;
+    float32_t3 gStartSizeMax;
+    float32_t gStartLifetimeMax;
     float32_t3 gStartRotation;          // ラジアン（CPU側で度→ラジアン変換済み）
     float32_t gStartRotationRandomness;
-    float32_t gStartLifetime;
-    float32_t gStartLifetimeRandomness;
-    float32_t gStartSpeed;
-    float32_t gStartSpeedRandomness;
-    float32_t gStartColorRandomness;
+    float32_t gStartSpeedMin;
+    float32_t gStartSpeedMax;
+    float32_t gStartColorJitter;        // 色のチャンネルごとのばらつき
+    uint32_t gStartSize3D;              // 1 なら大きさを軸ごとに別の乱数で選ぶ
     uint32_t gShapeEnabled;
     uint32_t gVelocityEnabled;
     uint32_t gVelocityUseRandomDir;
+    uint32_t gPad1;
 
     // ===== Shape =====
     float32_t3 gShapeScale;
@@ -130,18 +154,9 @@ cbuffer GpuParticleParams : register(b0)
     float32_t3 gFieldMax;
     uint32_t gPad7;
 
-    // ===== Color =====
-    float32_t4 gEndColor;
-    uint32_t gColorEnabled;             // ColorModule enabled && useGradient
-    uint32_t gSizeEnabled;              // SizeModule enabled && sizeOverLifetime
-    uint32_t gSizeUse3D;
-    uint32_t gSizeCurve;
-
-    // ===== Size =====
-    float32_t3 gEndSize3D;
-    float32_t gEndSize;
-    float32_t gSizeMin;
-    float32_t gSizeMax;
+    // ===== 寿命で変わる値（値は表 gLifetimeTable から引く） =====
+    uint32_t gColorEnabled;
+    uint32_t gSizeEnabled;
     uint32_t gRotationEnabled;
     uint32_t gRotationUse2D;
 
@@ -151,9 +166,9 @@ cbuffer GpuParticleParams : register(b0)
     float32_t3 gRotationSpeedRandomness3D;
     float32_t gRotation2DSpeedRandomness;
     uint32_t gRotationDirectionMode;
-    uint32_t gRotationOverLifetime;
-    float32_t gRotStartMul;
-    float32_t gRotEndMul;
+    uint32_t gPad8;
+    uint32_t gPad9;
+    uint32_t gPad10;
 
     // ===== Noise =====
     float32_t3 gNoisePositionAmount;
@@ -184,6 +199,12 @@ uint32_t WangHash(uint32_t seed)
     seed *= 0x27d4eb2du;
     seed = seed ^ (seed >> 15u);
     return seed;
+}
+
+// 粒の乱数 seed と値の番号から 0〜1 の数を作る（C++ の ParticleRandom01 と同じ値）
+float32_t ParticleRandom01(uint32_t seed, uint32_t channel)
+{
+    return float32_t(WangHash(seed + channel * 0x9E3779B9u) >> 8u) * (1.0f / 16777216.0f);
 }
 
 // xorshift による [0,1) 乱数（state を更新しながら使う）

@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ParticleUpdater.h"
 #include "Particle/Core/Particle.h"
+#include "Particle/Core/ParticleLifetimeTable.h"
 #include "Particle/Modules/ForceModule.h"
 #include "Particle/Modules/ColorModule.h"
 #include "Particle/Modules/SizeModule.h"
@@ -33,16 +34,17 @@ void ParticleUpdater::Initialize(
 uint32_t ParticleUpdater::UpdateParticles(
     std::vector<Particle>& particles,
     float deltaTime,
-    float gravityModifier
+    float gravityModifier,
+    const ParticleLifetimeTable& table
 ) {
     // Phase 1: 並列更新
     // 各パーティクルは独立しているため par_unseq で安全に並列実行できる
     std::for_each(std::execution::par_unseq,
         particles.begin(), particles.end(),
-        [this, deltaTime, gravityModifier](Particle& p) {
+        [this, deltaTime, gravityModifier, &table](Particle& p) {
             p.currentTime += deltaTime;
             if (p.currentTime < p.lifeTime) {
-                UpdateSingleParticle(p, deltaTime, gravityModifier);
+                UpdateSingleParticle(p, deltaTime, gravityModifier, table);
             }
         });
 
@@ -57,30 +59,32 @@ uint32_t ParticleUpdater::UpdateParticles(
     return destroyedCount;
 }
 
-void ParticleUpdater::UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier) {
+void ParticleUpdater::UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier, const ParticleLifetimeTable& table) {
     // 力の適用（MainModuleのgravityModifierを考慮）
     if (forceModule_ && forceModule_->IsEnabled()) {
         forceModule_->ApplyForces(particle, deltaTime, gravityModifier);
     }
 
     // 位置の更新
-    particle.transform.translate.x += particle.velocity.x * deltaTime;
-    particle.transform.translate.y += particle.velocity.y * deltaTime;
-    particle.transform.translate.z += particle.velocity.z * deltaTime;
+    const float lifeRatio = particle.lifeTime > 0.0f ? MathCore::Saturate(particle.currentTime / particle.lifeTime) : 1.0f;
+    const float moveTime = deltaTime * table.Speed(lifeRatio, particle.seed);
+    particle.transform.translate.x += particle.velocity.x * moveTime;
+    particle.transform.translate.y += particle.velocity.y * moveTime;
+    particle.transform.translate.z += particle.velocity.z * moveTime;
 
     // 色の更新（initialColorからのグラデーション）
     if (colorModule_ && colorModule_->IsEnabled()) {
-        colorModule_->UpdateColor(particle);
+        colorModule_->UpdateColor(particle, table);
     }
 
     // サイズの更新
     if (sizeModule_ && sizeModule_->IsEnabled()) {
-        sizeModule_->UpdateSize(particle);
+        sizeModule_->UpdateSize(particle, table);
     }
 
     // 回転の更新
     if (rotationModule_ && rotationModule_->IsEnabled()) {
-        rotationModule_->UpdateRotation(particle, deltaTime);
+        rotationModule_->UpdateRotation(particle, deltaTime, table);
     }
 
     // ノイズの適用

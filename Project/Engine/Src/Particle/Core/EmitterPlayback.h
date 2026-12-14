@@ -28,8 +28,10 @@ namespace CoreEngine
         void Stop() { state_ = State::Stopped; }
 
         /// @brief 時間を進め、このフレームに出す数を返す
+        /// @param ratePerSecond このフレームの 1 秒に出す数
         /// @return 放出レートの分とバーストの分の合計（放出モジュールの有効・無効は見ない）
-        uint32_t Advance(float deltaTime, const MainModule::MainData& main, const EmissionModule::EmissionData& emission);
+        uint32_t Advance(float deltaTime, const MainModule::MainData& main, const EmissionModule::EmissionData& emission,
+                         float ratePerSecond);
 
         State GetState() const { return state_; }
         bool IsPlaying() const { return state_ == State::Playing; }

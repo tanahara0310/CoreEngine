@@ -96,13 +96,15 @@ namespace CoreEngine
 
         statistics_.systemRuntime += deltaTime;
 
+        RefreshLifetimeTable();
+
         const uint32_t emitCount = AdvancePlayback(deltaTime);
         if (emissionModule_->IsEnabled()) {
             Emit(emitCount);
         }
 
         const uint32_t destroyed =
-            particleUpdater_->UpdateParticles(particles_, deltaTime, mainModule_->GetData().gravityModifier);
+            particleUpdater_->UpdateParticles(particles_, deltaTime, mainModule_->GetData().gravityModifier, lifetimeTable_);
         statistics_.totalParticlesDestroyed += destroyed;
         statistics_.peakParticleCount = (std::max)(statistics_.peakParticleCount, GetAliveCount());
     }
@@ -116,7 +118,7 @@ namespace CoreEngine
         const size_t first = particles_.size();
         const Vector3 origin = translationOnly ? GetEmitterPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
         statistics_.totalParticlesCreated +=
-            particleEmitter_->EmitParticles(count, origin, GetMaxParticleCount(), particles_);
+            particleEmitter_->EmitParticles(count, origin, GetMaxParticleCount(), GetCycleRatio(), particles_);
         if (!translationOnly) {
             PlaceNewParticles(first);
         }

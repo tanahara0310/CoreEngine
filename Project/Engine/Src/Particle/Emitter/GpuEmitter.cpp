@@ -276,9 +276,7 @@ namespace CoreEngine
         const auto& mainData = mainModule_->GetData();
         const auto& shapeData = shapeModule_->GetData();
         const auto& velocityData = velocityModule_->GetData();
-        const auto& colorData = colorModule_->GetData();
         const auto& forceData = forceModule_->GetData();
-        const auto& sizeData = sizeModule_->GetData();
         const auto& rotationData = rotationModule_->GetData();
         const auto& noiseData = noiseModule_->GetData();
 
@@ -300,21 +298,25 @@ namespace CoreEngine
         p.applyLocalDelta = hasPendingLocalDelta_ ? 1u : 0u;
         p.emitterScale = GetWorldScale();
 
-        // ===== Main =====
-        p.startColor = mainData.startColor;
-        p.startSize = mainData.startSize;
-        p.startSizeRandomness = mainData.startSizeRandomness;
+        // ===== Main（放出元の時間で決めた始めの値の範囲） =====
+        RefreshLifetimeTable();
+        const ParticleStartRange start = mainModule_->EvaluateStartRange(GetCycleRatio());
+        p.startColorMin = start.colorMin;
+        p.startColorMax = start.colorMax;
+        p.startSizeMin = start.sizeMin;
+        p.startSizeMax = start.sizeMax;
+        p.startLifetimeMin = start.lifetimeMin;
+        p.startLifetimeMax = start.lifetimeMax;
+        p.startSpeedMin = start.speedMin;
+        p.startSpeedMax = start.speedMax;
+        p.startColorJitter = start.colorJitter;
+        p.startSize3D = start.size3D ? 1u : 0u;
         p.startRotation = {
             mainData.startRotation.x * kDegToRad,
             mainData.startRotation.y * kDegToRad,
             mainData.startRotation.z * kDegToRad,
         };
         p.startRotationRandomness = mainData.startRotationRandomness;
-        p.startLifetime = mainData.startLifetime;
-        p.startLifetimeRandomness = mainData.startLifetimeRandomness;
-        p.startSpeed = mainData.startSpeed;
-        p.startSpeedRandomness = mainData.startSpeedRandomness;
-        p.startColorRandomness = mainData.startColorRandomness;
         p.shapeEnabled = shapeModule_->IsEnabled() ? 1u : 0u;
         p.velocityEnabled = velocityModule_->IsEnabled() ? 1u : 0u;
         p.velocityUseRandomDir = velocityData.useRandomDirection ? 1u : 0u;
@@ -345,18 +347,9 @@ namespace CoreEngine
         p.fieldMin = forceData.area.min;
         p.fieldMax = forceData.area.max;
 
-        // ===== Color =====
-        p.endColor = colorData.endColor;
-        p.colorEnabled = (colorModule_->IsEnabled() && colorData.useGradient) ? 1u : 0u;
-
-        // ===== Size =====
-        p.sizeEnabled = (sizeModule_->IsEnabled() && sizeData.sizeOverLifetime) ? 1u : 0u;
-        p.sizeUse3D = sizeData.use3DSize ? 1u : 0u;
-        p.sizeCurve = static_cast<uint32_t>(sizeData.sizeCurve);
-        p.endSize3D = sizeData.endSize3D;
-        p.endSize = sizeData.endSize;
-        p.sizeMin = sizeData.minSize;
-        p.sizeMax = sizeData.maxSize;
+        // ===== 寿命で変わる値（値は表から引く） =====
+        p.colorEnabled = colorModule_->IsEnabled() ? 1u : 0u;
+        p.sizeEnabled = sizeModule_->IsEnabled() ? 1u : 0u;
 
         // ===== Rotation =====
         p.rotationEnabled = rotationModule_->IsEnabled() ? 1u : 0u;
@@ -366,9 +359,6 @@ namespace CoreEngine
         p.rotationSpeedRandomness3D = rotationData.rotationSpeedRandomness;
         p.rotation2DSpeedRandomness = rotationData.rotation2DSpeedRandomness;
         p.rotationDirectionMode = static_cast<uint32_t>(rotationData.rotationDirection);
-        p.rotationOverLifetime = rotationData.rotationOverLifetime ? 1u : 0u;
-        p.rotStartMul = rotationData.startRotationSpeedMultiplier;
-        p.rotEndMul = rotationData.endRotationSpeedMultiplier;
 
         // ===== Noise =====
         p.noisePositionAmount = noiseData.positionAmount;
@@ -388,6 +378,8 @@ namespace CoreEngine
 
         // 放出・更新のディスパッチと描画はレンダラーが行う。定数はこのフレームの UploadRing に置く
         paramsAddress_ = graphics_->GetUploadRing().AllocateConstants(params_);
+        lifetimeTableAddress_ = graphics_->GetUploadRing()
+            .AllocateArray<ParticleLifetimeRow>(lifetimeTable_.Rows()).gpuAddress;
         if (renderer_) {
             renderer_->DrawGpu(this);
         }

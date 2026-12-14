@@ -255,24 +255,32 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
     uint32_t state = WangHash(slot * 747796405u + gFrameSeed * 2891336453u + threadIndex + 1u);
 
     GpuParticle particle;
+    uint32_t seed = WangHash(state);
+    particle.seed = seed;
 
-    // ===== Main: 初期サイズ・回転・色・寿命（ランダム性つき） =====
-    particle.initialScale = float32_t3(
-        ApplyMainRandomness(state, gStartSize.x, gStartSizeRandomness),
-        ApplyMainRandomness(state, gStartSize.y, gStartSizeRandomness),
-        ApplyMainRandomness(state, gStartSize.z, gStartSizeRandomness));
+    // ===== Main: 始めの大きさ・回転・色・寿命（範囲の間を粒の乱数で選ぶ） =====
+    float32_t3 size = float32_t3(
+        lerp(gStartSizeMin.x, gStartSizeMax.x, ParticleRandom01(seed, kRandomStartSizeX)),
+        lerp(gStartSizeMin.y, gStartSizeMax.y, ParticleRandom01(seed, gStartSize3D != 0u ? kRandomStartSizeY : kRandomStartSizeX)),
+        lerp(gStartSizeMin.z, gStartSizeMax.z, ParticleRandom01(seed, gStartSize3D != 0u ? kRandomStartSizeZ : kRandomStartSizeX)));
+    particle.initialScale = max(size, 0.0f) * gEmitterScale;
     particle.rotation = float32_t3(
         ApplyMainRandomness(state, gStartRotation.x, gStartRotationRandomness),
         ApplyMainRandomness(state, gStartRotation.y, gStartRotationRandomness),
         ApplyMainRandomness(state, gStartRotation.z, gStartRotationRandomness));
-    particle.initialColor = float32_t4(
-        ApplyMainRandomness(state, gStartColor.x, gStartColorRandomness),
-        ApplyMainRandomness(state, gStartColor.y, gStartColorRandomness),
-        ApplyMainRandomness(state, gStartColor.z, gStartColorRandomness),
-        ApplyMainRandomness(state, gStartColor.w, gStartColorRandomness));
-    particle.lifeTime = ApplyMainRandomness(state, gStartLifetime, gStartLifetimeRandomness);
+    float32_t4 color = lerp(gStartColorMin, gStartColorMax, ParticleRandom01(seed, kRandomStartColor));
+    if (gStartColorJitter > 0.0f)
+    {
+        float32_t4 jitter = float32_t4(
+            ParticleRandom01(seed, kRandomColorJitter + 0u),
+            ParticleRandom01(seed, kRandomColorJitter + 1u),
+            ParticleRandom01(seed, kRandomColorJitter + 2u),
+            ParticleRandom01(seed, kRandomColorJitter + 3u));
+        color *= max(1.0f + gStartColorJitter * (2.0f * jitter - 1.0f), 0.0f);
+    }
+    particle.initialColor = color;
+    particle.lifeTime = max(lerp(gStartLifetimeMin, gStartLifetimeMax, ParticleRandom01(seed, kRandomStartLifetime)), kMinParticleLifetime);
     particle.currentTime = 0.0f;
-    particle.initialScale *= gEmitterScale;
 
     // ===== Shape: 放出元から見た位置 =====
     float32_t3 position = float32_t3(0.0f, 0.0f, 0.0f);
@@ -291,13 +299,12 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
 
     // ===== Velocity: 方向 × Main: 速さ =====
     float32_t3 direction = GenerateVelocityDirection(state);
-    float32_t speed = ApplyMainRandomness(state, gStartSpeed, gStartSpeedRandomness);
+    float32_t speed = lerp(gStartSpeedMin, gStartSpeedMax, ParticleRandom01(seed, kRandomStartSpeed));
     particle.velocity = mul(direction * speed, (float32_t3x3) gEmitterWorld);
 
     // ===== Rotation: 回転速度 =====
     particle.rotationSpeed = GenerateRotationSpeed(state);
 
-    particle.pad0 = 0.0f;
     particle.pad1 = 0.0f;
     particle.pad2 = 0.0f;
 

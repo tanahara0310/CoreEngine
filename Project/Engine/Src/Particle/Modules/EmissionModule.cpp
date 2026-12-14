@@ -3,13 +3,14 @@
 
 #ifdef CORE_EDITOR
 #include "Editor/ImGui/ImguiManager.h"
+#include "Editor/ImGui/Widgets/ParticleValueFields.h"
 #endif
 
 
 namespace CoreEngine
 {
 EmissionModule::EmissionModule() {
-    data_.rateOverTime = 10;
+    data_.rateOverTime = ParticleValue::MakeConstant(10.0f);
     data_.bursts.clear();
 }
 
@@ -18,13 +19,15 @@ bool EmissionModule::ShowImGui() {
     bool changed = false;
 
     // 継続的な放出
-    int rateOverTime = static_cast<int>(data_.rateOverTime);
-    if (UI::DragInt("放出レート（個/秒）", rateOverTime, 1, 0, 1000)) {
-        data_.rateOverTime = static_cast<uint32_t>(rateOverTime);
-        changed = true;
+    {
+        UI::Widgets::ParticleValueFieldSpec spec;
+        spec.lifetimeAxis = false;
+        spec.minValue = 0.0f;
+        spec.dragSpeed = 1.0f;
+        spec.format = "%.1f";
+        spec.help = "毎秒生成されるパーティクル数。\n曲線の横は放出元の周期（左 = 周期の始め、右 = 終わり）。\n実際の生成タイミングはフレームレートにより多少ばらつきます。";
+        changed |= UI::Widgets::ParticleValueField("放出レート（個/秒）", data_.rateOverTime, spec);
     }
-    UI::SameLine();
-    UI::HelpMarker("毎秒生成されるパーティクル数。\n実際の生成タイミングはフレームレートにより多少ばらつきます。");
 
     // バースト（一度に大量放出）
     UI::SectionHeader("バースト");

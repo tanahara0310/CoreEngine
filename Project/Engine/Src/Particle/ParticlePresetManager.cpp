@@ -13,6 +13,8 @@
 #include "Modules/CollisionModule.h"
 #include "Utility/JsonManager/JsonFields.h"
 #include "Utility/Logger/Logger.h"
+#include <algorithm>
+#include <cmath>
 #include <filesystem>
 
 #ifdef CORE_EDITOR
@@ -29,7 +31,7 @@ namespace CoreEngine
 namespace
 {
     /// @brief 書き出すプリセットの版（放出位置は持たない）
-    constexpr const char* kPresetVersion = "2.3";
+    constexpr const char* kPresetVersion = "2.4";
 
     /// @brief モジュール 1 つの設定と有効を、プリセットの key の欄へ書く
     /// @param fields 設定の項目の並び（JsonFields の形）
@@ -66,11 +68,11 @@ namespace
         field("maxParticles", data.maxParticles);
         field("simulationSpace", data.simulationSpace, JsonFields::IfMissing(MainModule::SimulationSpace::Local));
         field("startLifetime", data.startLifetime);
-        field("startLifetimeRandomness", data.startLifetimeRandomness);
         field("startSpeed", data.startSpeed);
-        field("startSpeedRandomness", data.startSpeedRandomness);
         field("startSize", data.startSize);
-        field("startSizeRandomness", data.startSizeRandomness);
+        field("startSize3D", data.startSize3D);
+        field("startSizeY", data.startSizeY);
+        field("startSizeZ", data.startSizeZ);
         field("startRotation", data.startRotation);
         field("startRotationRandomness", data.startRotationRandomness);
         field("startColor", data.startColor);
@@ -144,13 +146,12 @@ namespace
         field("startSpeed", data.startSpeed);
         field("randomSpeedRange", data.randomSpeedRange);
         field("useRandomDirection", data.useRandomDirection);
+        field("speedOverLifetime", data.speedOverLifetime);
     };
 
     /// @brief ColorModule の設定の項目
     constexpr auto kColorFields = [](auto& data, auto&& field) {
-        field("endColor", data.endColor);
-        field("useGradient", data.useGradient);
-        field("startRatio", data.startRatio);
+        field("color", data.color);
     };
 
     /// @brief ForceModule の設定の項目
@@ -166,14 +167,7 @@ namespace
 
     /// @brief SizeModule の設定の項目
     constexpr auto kSizeFields = [](auto& data, auto&& field) {
-        field("endSize", data.endSize);
-        field("sizeOverLifetime", data.sizeOverLifetime);
-        field("endSize3D", data.endSize3D);
-        field("use3DSize", data.use3DSize);
-        field("sizeCurve", data.sizeCurve);
-        field("minSize", data.minSize);
-        field("maxSize", data.maxSize);
-        field("uniformScaling", data.uniformScaling);
+        field("size", data.size);
     };
 
     /// @brief RotationModule の設定の項目
@@ -184,9 +178,7 @@ namespace
         field("rotation2DSpeed", data.rotation2DSpeed);
         field("rotation2DSpeedRandomness", data.rotation2DSpeedRandomness);
         field("rotationDirection", data.rotationDirection);
-        field("rotationOverLifetime", data.rotationOverLifetime);
-        field("startRotationSpeedMultiplier", data.startRotationSpeedMultiplier);
-        field("endRotationSpeedMultiplier", data.endRotationSpeedMultiplier);
+        field("speedOverLifetime", data.speedOverLifetime);
         field("limitRotationRange", data.limitRotationRange);
         field("minRotation", data.minRotation);
         field("maxRotation", data.maxRotation);
@@ -214,6 +206,157 @@ namespace
         field("rollRadius", data.rollRadius);
         field("useParticleScale", data.useParticleScale);
     };
+
+    /// @brief 割合のばらつき（基の値 ± 基の値 × 割合）を 2 つの値の間にする
+    ParticleValue FromRandomness(float base, float randomness)
+    {
+        if (randomness <= 0.0f) {
+            return ParticleValue::MakeConstant(base);
+        }
+        return ParticleValue::MakeBetween((std::max)(base - base * randomness, 0.0f), base + base * randomness);
+    }
+
+    /// @brief 大きさの 5 つの式（0 から 1 へ変わる形）を曲線の点にする
+    std::vector<Vector2> LegacySizeShape(int curve)
+    {
+        if (curve == 0) {
+            return { { 0.0f, 0.0f }, { 1.0f, 1.0f } };
+        }
+        std::vector<Vector2> keys;
+        constexpr int kSteps = 8;
+        for (int i = 0; i <= kSteps; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(kSteps);
+            float f = t;
+            switch (curve) {
+            case 1:
+                f = t * t;
+                break;
+            case 2:
+                f = 1.0f - (1.0f - t) * (1.0f - t);
+                break;
+            case 3:
+                f = (t < 0.5f) ? (2.0f * t * t) : (1.0f - 2.0f * (1.0f - t) * (1.0f - t));
+                break;
+            default:
+                break;
+            }
+            keys.push_back({ t, f });
+        }
+        return keys;
+    }
+
+    /// @brief 点の高さを -1〜1 に収めた曲線にする（はみ出す分は倍率へ回す）
+    ParticleValue CurveWithinUnit(std::vector<Vector2> keys)
+    {
+        float scale = 0.0f;
+        for (const Vector2& key : keys) {
+            scale = (std::max)(scale, std::fabs(key.y));
+        }
+        if (scale <= 1.0f) {
+            return ParticleValue::MakeCurve(std::move(keys));
+        }
+        for (Vector2& key : keys) {
+            key.y /= scale;
+        }
+        return ParticleValue::MakeCurve(std::move(keys), scale);
+    }
+
+    /// @brief 版 2.4 より前の形式（数と割合のばらつき・2 色の変化・大きさの 5 つの式・回転の 2 つの倍率）を読み替える
+    /// @details 新しい形式の欄があればそちらを使う。古い形式と同じ見た目になる値にする
+    void ConvertLegacyValues(const json& preset, IParticleSystem& system)
+    {
+        const json empty = json::object();
+        const json& main = preset.contains("main") && preset["main"].is_object() ? preset["main"] : empty;
+        const json& size = preset.contains("size") && preset["size"].is_object() ? preset["size"] : empty;
+        const json& color = preset.contains("color") && preset["color"].is_object() ? preset["color"] : empty;
+        const json& rotation = preset.contains("rotation") && preset["rotation"].is_object() ? preset["rotation"] : empty;
+
+        MainModule::MainData& mainData = system.GetMainModule().GetData();
+
+        // 寿命と速さ
+        if (main.contains("startLifetime") && main["startLifetime"].is_number()) {
+            mainData.startLifetime = FromRandomness(main["startLifetime"].get<float>(),
+                JsonManager::SafeGet(main, "startLifetimeRandomness", 0.0f));
+        }
+        if (main.contains("startSpeed") && main["startSpeed"].is_number()) {
+            mainData.startSpeed = FromRandomness(main["startSpeed"].get<float>(),
+                JsonManager::SafeGet(main, "startSpeedRandomness", 0.0f));
+        }
+
+        // 大きさの変化（始めの大きさに掛ける倍率の曲線にする）
+        const bool legacySize = !size.contains("size") && size.contains("sizeCurve");
+        const bool sizeActive = legacySize && system.GetSizeModule().IsEnabled()
+            && JsonManager::SafeGet(size, "sizeOverLifetime", true);
+        const bool size3D = JsonManager::SafeGet(size, "use3DSize", false);
+        if (main.contains("startSize") && main["startSize"].is_array()) {
+            const Vector3 base = JsonManager::JsonToVector3(main["startSize"]);
+            const float randomness = JsonManager::SafeGet(main, "startSizeRandomness", 0.0f);
+            if (sizeActive && !size3D) {
+                // 古い形式は大きさを変えるとき X の値だけで縦横をそろえる
+                mainData.startSize = FromRandomness(base.x, randomness);
+                mainData.startSize3D = false;
+            } else if (randomness <= 0.0f && base.x == base.y && base.x == base.z) {
+                mainData.startSize = ParticleValue::MakeConstant(base.x);
+                mainData.startSize3D = false;
+            } else {
+                // 古い形式は軸ごとに別の乱数を使う
+                mainData.startSize = FromRandomness(base.x, randomness);
+                mainData.startSizeY = FromRandomness(base.y, randomness);
+                mainData.startSizeZ = FromRandomness(base.z, randomness);
+                mainData.startSize3D = true;
+            }
+        }
+        if (legacySize) {
+            SizeModule::SizeData& sizeData = system.GetSizeModule().GetData();
+            const int curve = JsonManager::SafeGet(size, "sizeCurve", 0);
+            if (!JsonManager::SafeGet(size, "sizeOverLifetime", true) || curve == 4) {
+                sizeData.size = ParticleValue::MakeConstant(1.0f);
+            } else {
+                const Vector3 base = main.contains("startSize") && main["startSize"].is_array()
+                    ? JsonManager::JsonToVector3(main["startSize"]) : Vector3{ 1.0f, 1.0f, 1.0f };
+                const float end = size3D ? JsonManager::SafeGetVector3(size, "endSize3D", { 0.0f, 0.0f, 0.0f }).x
+                                         : JsonManager::SafeGet(size, "endSize", 0.0f);
+                const float ratio = base.x > 0.0f ? end / base.x : 1.0f;
+                std::vector<Vector2> keys = LegacySizeShape(curve);
+                for (Vector2& key : keys) {
+                    key.y = 1.0f + (ratio - 1.0f) * key.y;
+                }
+                sizeData.size = CurveWithinUnit(std::move(keys));
+            }
+        }
+
+        // 色の変化（始めの色を白にして、始めの色から終わりの色へのグラデーションを掛ける）
+        if (!color.contains("color") && (color.contains("endColor") || color.contains("useGradient"))) {
+            ColorModule::ColorOverLifetime& colorData = system.GetColorModule().GetData();
+            const bool colorActive = system.GetColorModule().IsEnabled() && JsonManager::SafeGet(color, "useGradient", true);
+            if (colorActive) {
+                const Vector4 from = mainData.startColor.color;
+                const Vector4 to = JsonManager::SafeGetVector4(color, "endColor", { 1.0f, 1.0f, 1.0f, 0.0f });
+                const float start = std::clamp(JsonManager::SafeGet(color, "startRatio", 0.0f), 0.0f, 0.999f);
+                ParticleGradient gradient = ParticleGradient::MakeTwoColors(from, to);
+                if (start > 0.0f) {
+                    gradient.colorKeys.insert(gradient.colorKeys.begin() + 1, { start, { from.x, from.y, from.z } });
+                    gradient.alphaKeys.insert(gradient.alphaKeys.begin() + 1, { start, from.w });
+                }
+                colorData.color = ParticleColorValue::MakeGradient(std::move(gradient));
+                mainData.startColor = ParticleColorValue::MakeColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+            } else {
+                colorData.color = ParticleColorValue::MakeColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+            }
+        }
+
+        // 回転の速さの 2 つの倍率（始めから終わりへ直線で変わる）
+        if (!rotation.contains("speedOverLifetime") && rotation.contains("rotationOverLifetime")) {
+            RotationModule::RotationData& rotationData = system.GetRotationModule().GetData();
+            if (JsonManager::SafeGet(rotation, "rotationOverLifetime", false)) {
+                rotationData.speedOverLifetime = CurveWithinUnit({
+                    { 0.0f, JsonManager::SafeGet(rotation, "startRotationSpeedMultiplier", 1.0f) },
+                    { 1.0f, JsonManager::SafeGet(rotation, "endRotationSpeedMultiplier", 1.0f) } });
+            } else {
+                rotationData.speedOverLifetime = ParticleValue::MakeConstant(1.0f);
+            }
+        }
+    }
 }
 
 json ParticlePresetManager::ToJson(IParticleSystem& particleSystem)
@@ -298,6 +441,8 @@ void ParticlePresetManager::FromJson(IParticleSystem& particleSystem, const json
     if (CollisionModule* const collision = particleSystem.GetCollisionModule()) {
         LoadModule(presetData, "collision", *collision, false, kCollisionFields);
     }
+
+    ConvertLegacyValues(presetData, particleSystem);
 }
 
 bool ParticlePresetManager::LoadPreset(IParticleSystem* particleSystem, const std::string& filePath)

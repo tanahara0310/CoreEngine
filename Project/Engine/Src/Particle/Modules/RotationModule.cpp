@@ -1,12 +1,14 @@
 #include "pch.h"
 #include "RotationModule.h"
 #include "Particle/Core/Particle.h"
+#include "Particle/Core/ParticleLifetimeTable.h"
 #include "Math/MathCore.h"
 #include <numbers>
 #include <algorithm>
 
 #ifdef CORE_EDITOR
 #include "Editor/Inspector/InspectorLayout.h"
+#include "Editor/ImGui/Widgets/ParticleValueFields.h"
 #endif
 
 // コンストラクタでデフォルトパラメータを設定
@@ -20,9 +22,6 @@ RotationModule::RotationModule() {
     data_.rotation2DSpeed = 0.0f;
     data_.rotation2DSpeedRandomness = 0.0f;
     data_.rotationDirection = RotationData::RotationDirection::Random;
-    data_.rotationOverLifetime = false;
-    data_.startRotationSpeedMultiplier = 1.0f;
-    data_.endRotationSpeedMultiplier = 1.0f;
     data_.limitRotationRange = false;
     data_.minRotation = { -180.0f, -180.0f, -180.0f };
     data_.maxRotation = { 180.0f, 180.0f, 180.0f };
@@ -64,7 +63,7 @@ void RotationModule::ApplyInitialRotation(Particle& particle)
     }
 }
 
-void RotationModule::UpdateRotation(Particle& particle, float deltaTime)
+void RotationModule::UpdateRotation(Particle& particle, float deltaTime, const ParticleLifetimeTable& table)
 {
     if (!enabled_) {
         return;
@@ -74,10 +73,8 @@ void RotationModule::UpdateRotation(Particle& particle, float deltaTime)
     Vector3 currentRotationSpeed = particle.rotationSpeed;
     
     // ライフタイムで回転速度を変化させる
-    if (data_.rotationOverLifetime) {
-        float lifetimeRatio = GetLifetimeRatio(particle);
-        float speedMultiplier = data_.startRotationSpeedMultiplier + 
-            (data_.endRotationSpeedMultiplier - data_.startRotationSpeedMultiplier) * lifetimeRatio;
+    {
+        const float speedMultiplier = table.RotationSpeed(GetLifetimeRatio(particle), particle.seed);
         currentRotationSpeed.x *= speedMultiplier;
         currentRotationSpeed.y *= speedMultiplier;
         currentRotationSpeed.z *= speedMultiplier;
@@ -148,10 +145,11 @@ bool RotationModule::ShowImGui() {
     // 詳細設定
     UI::SectionHeader("詳細");
 
-    changed |= UI::Widgets::ToggleSwitch("寿命で回転速度を変化", &data_.rotationOverLifetime);
-    if (data_.rotationOverLifetime) {
-        changed |= UI::DragFloat("開始時の倍率", data_.startRotationSpeedMultiplier, 0.01f, 0.0f, 5.0f);
-        changed |= UI::DragFloat("終了時の倍率", data_.endRotationSpeedMultiplier, 0.01f, 0.0f, 5.0f);
+    {
+        UI::Widgets::ParticleValueFieldSpec spec;
+        spec.dragSpeed = 0.01f;
+        spec.help = "回転の速さに掛ける倍率。\n曲線の横は寿命（左 = 生まれた時、右 = 消える時）。";
+        changed |= UI::Widgets::ParticleValueField("寿命の回転の倍率", data_.speedOverLifetime, spec);
     }
 
     // 以下はCPU版のみ対応（GPU側のシェーダーには実装されていない）

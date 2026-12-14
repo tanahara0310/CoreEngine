@@ -665,6 +665,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Particle\Core\ParticleRenderDataBuilder.cpp" />
     <ClCompile Include="Engine\Src\Particle\Core\ParticleResourceManager.cpp" />
     <ClCompile Include="Engine\Src\Particle\Core\ParticleUpdater.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleCurve.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleLifetimeTable.cpp" />
     <ClCompile Include="Engine\Src\Editor\ImGui\ParticleSystemDebugUI.cpp" />
     <ClCompile Include="Engine\Src\Particle\Modules\MainModule.cpp" />
     <ClCompile Include="Engine\Src\Particle\Modules\NoiseModule.cpp" />
@@ -815,6 +817,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\ImGui\ProjectSettingsWindow.cpp" />
     <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\PassTimingTable.cpp" />
     <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\TimingPlots.cpp" />
+    <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\CurveEditor.cpp" />
+    <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\ParticleValueFields.cpp" />
     <ClCompile Include="Engine\Src\Camera\Camera.cpp" />
     <ClCompile Include="Engine\Src\Camera\Control\OrbitFlyController.cpp" />
     <ClCompile Include="Engine\Src\Camera\Debug\DebugCameraState.cpp" />
@@ -1700,6 +1704,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\ImGui\ProjectSettingsWindow.h" />
     <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\PassTimingTable.h" />
     <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\TimingPlots.h" />
+    <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\CurveEditor.h" />
+    <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\ParticleValueFields.h" />
     <ClInclude Include="Engine\Src\Utility\Path\ProjectPaths.h" />
     <ClInclude Include="Engine\Src\Utility\Path\CookedPath.h" />
     <ClInclude Include="Engine\Src\Utility\Compression\CompressedFile.h" />
@@ -2182,6 +2188,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Particle\Core\ParticleRenderDataBuilder.h" />
     <ClInclude Include="Engine\Src\Particle\Core\ParticleResourceManager.h" />
     <ClInclude Include="Engine\Src\Particle\Core\ParticleUpdater.h" />
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleCurve.h" />
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleLifetimeTable.h" />
     <ClInclude Include="Engine\Src\Editor\ImGui\ParticleSystemDebugUI.h" />
     <ClInclude Include="Engine\Src\Particle\Modules\MainModule.h" />
     <ClInclude Include="Engine\Src\Particle\Modules\NoiseModule.h" />

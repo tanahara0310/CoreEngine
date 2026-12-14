@@ -4,6 +4,7 @@
 #ifdef CORE_EDITOR
 
 #include "Editor/ImGui/EditorTheme.h"
+#include "Editor/ImGui/Widgets/CurveEditor.h"
 #include "Math/Curve/KeyCurve.h"
 #include "Math/Vector/Vector2.h"
 #include "Script/Binding/BindingRegistrar.h"
@@ -191,101 +192,16 @@ namespace CoreEngine::Editor::ScriptBinding
             }
 
             BeginLabeledRow(label);
-            const ImVec2 size((std::max)(40.0f, ImGui::CalcItemWidth()), (std::max)(30.0f, height));
-            ImGui::PushID(LabelFieldId(label).c_str());
-            const ImVec2 origin = ImGui::GetCursorScreenPos();
-            const ImVec2 corner(origin.x + size.x, origin.y + size.y);
-            ImGui::InvisibleButton("##curve", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
-            const ImGuiID id = ImGui::GetItemID();
-            const bool hovered = ImGui::IsItemHovered();
-            const bool active = ImGui::IsItemActive();
-
-            const auto toScreen = [&](const Vector2& point) {
-                return ImVec2(origin.x + (point.x - rangeMin.x) / spanX * size.x, corner.y - (point.y - rangeMin.y) / spanY * size.y);
-                };
-            const auto toCurve = [&](const ImVec2& screen) {
-                return Vector2{ std::clamp(rangeMin.x + (screen.x - origin.x) / size.x * spanX, rangeMin.x, rangeMax.x),
-                                std::clamp(rangeMin.y + (corner.y - screen.y) / size.y * spanY, rangeMin.y, rangeMax.y) };
-                };
-
             std::vector<Vector2> points = ReadVector2s(keys);
-            const ImVec2 mouse = ImGui::GetMousePos();
-            int hoveredKey = -1;
-            float best = kHitRadius * kHitRadius;
-            for (std::size_t i = 0; i < points.size(); ++i) {
-                const ImVec2 at = toScreen(points[i]);
-                const float dx = at.x - mouse.x;
-                const float dy = at.y - mouse.y;
-                if (hovered && dx * dx + dy * dy <= best) {
-                    best = dx * dx + dy * dy;
-                    hoveredKey = static_cast<int>(i);
-                }
-            }
-
-            // 左で点を掴んで動かし、何も無い所のダブルクリックで足し、右クリックで消す
-            ImGuiStorage* const storage = ImGui::GetStateStorage();
-            int dragging = storage->GetInt(id, -1);
-            bool changed = false;
-            if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
-                dragging = hoveredKey;
-            }
-            if (hovered && hoveredKey < 0 && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                points.push_back(toCurve(mouse));
-                dragging = static_cast<int>(points.size()) - 1;
-                changed = true;
-            }
-            if (active && dragging >= 0 && dragging < static_cast<int>(points.size())
-                && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0.0f)) {
-                points[dragging] = toCurve(mouse);
-                changed = true;
-            }
-            if (hovered && hoveredKey >= 0 && points.size() > 1 && ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-                points.erase(points.begin() + hoveredKey);
-                hoveredKey = -1;
-                dragging = -1;
-                changed = true;
-            }
-            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                dragging = -1;
-            }
+            UI::Widgets::CurveEditorSpec spec;
+            spec.rangeMin = rangeMin;
+            spec.rangeMax = rangeMax;
+            spec.size = ImVec2((std::max)(40.0f, ImGui::CalcItemWidth()), (std::max)(30.0f, height));
+            const bool changed = UI::Widgets::CurveEditor(LabelFieldId(label).c_str(), points, nullptr, spec);
             if (changed) {
-                dragging = SortKeeping(points, dragging, [](const Vector2& a, const Vector2& b) { return a.x < b.x; });
                 WriteVector2s(keys, points);
                 MarkChanged(true);
             }
-            storage->SetInt(id, dragging);
-
-            // 背景・格子・曲線・点
-            ImDrawList* const drawList = ImGui::GetWindowDrawList();
-            drawList->AddRectFilled(origin, corner, Color(Theme::kField), 3.0f);
-            for (int i = 1; i < 4; ++i) {
-                const float x = origin.x + size.x * static_cast<float>(i) / 4.0f;
-                const float y = origin.y + size.y * static_cast<float>(i) / 4.0f;
-                drawList->AddLine(ImVec2(x, origin.y), ImVec2(x, corner.y), Color(Theme::WithAlpha(Theme::kOutline, 0.6f)));
-                drawList->AddLine(ImVec2(origin.x, y), ImVec2(corner.x, y), Color(Theme::WithAlpha(Theme::kOutline, 0.6f)));
-            }
-            drawList->PushClipRect(origin, corner, true);
-            if (!points.empty()) {
-                std::vector<ImVec2> line;
-                line.reserve(kCurveSamples + 1);
-                for (int i = 0; i <= kCurveSamples; ++i) {
-                    const float x = rangeMin.x + spanX * static_cast<float>(i) / kCurveSamples;
-                    line.push_back(toScreen(Vector2{ x, KeyCurve::Evaluate(points.data(), points.size(), x) }));
-                }
-                drawList->AddPolyline(line.data(), static_cast<int>(line.size()), Color(Theme::kAccentHover), ImDrawFlags_None, 2.0f);
-            }
-            for (std::size_t i = 0; i < points.size(); ++i) {
-                const bool lit = static_cast<int>(i) == hoveredKey || static_cast<int>(i) == dragging;
-                drawList->AddCircleFilled(toScreen(points[i]), kKeyRadius, Color(lit ? Theme::kWarm : Theme::kText), 12);
-            }
-            drawList->PopClipRect();
-            drawList->AddRect(origin, corner, Color(Theme::kOutline), 3.0f);
-
-            const int shown = dragging >= 0 ? dragging : hoveredKey;
-            if (shown >= 0 && shown < static_cast<int>(points.size())) {
-                ImGui::SetTooltip("%.3f, %.3f", points[shown].x, points[shown].y);
-            }
-            ImGui::PopID();
             return changed;
         }
 

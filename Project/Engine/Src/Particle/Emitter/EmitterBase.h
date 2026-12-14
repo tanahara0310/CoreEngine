@@ -5,6 +5,7 @@
 #include "Graphics/Texture/TextureManager.h"
 #include "Math/MathCore.h"
 #include "Particle/Core/EmitterPlayback.h"
+#include "Particle/Core/ParticleLifetimeTable.h"
 #include "Particle/IParticleSystem.h"
 #include "Particle/Modules/ColorModule.h"
 #include "Particle/Modules/EmissionModule.h"
@@ -148,6 +149,12 @@ namespace CoreEngine
         /// @brief 再生の時間を進め、数の倍率を掛けてこのフレームに出す数を返す
         uint32_t AdvancePlayback(float deltaTime);
 
+        /// @brief 放出元の周期の今の割合（0〜1）
+        float GetCycleRatio() const;
+
+        /// @brief 寿命で変わる値の表を、今のモジュールの値で焼き直す（値が変わったときだけ焼く）
+        void RefreshLifetimeTable();
+
         /// @brief ローカルの空間で、前のフレームから今のフレームまでに放出元が動いた分の行列
         /// @param outDelta 動いた分（前のワールド座標から今のワールド座標へ写す行列）
         /// @return ローカルの空間で、前のフレームの行列があれば true
@@ -167,6 +174,7 @@ namespace CoreEngine
         std::unique_ptr<NoiseModule> noiseModule_;
 
         EmitterPlayback playback_;
+        ParticleLifetimeTable lifetimeTable_;
         BillboardType billboardType_ = BillboardType::ViewFacing;
         BlendMode blendMode_ = BlendMode::kBlendModeAdd;
 

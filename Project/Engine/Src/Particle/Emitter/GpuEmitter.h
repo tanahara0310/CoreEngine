@@ -14,7 +14,7 @@ namespace CoreEngine
 {
     class GpuParticleRenderer;
 
-    /// @brief GPU の粒の定数（GpuParticle.hlsli の GpuParticleParams と一致・720 バイト）
+    /// @brief GPU の粒の定数（GpuParticle.hlsli の GpuParticleParams と一致・704 バイト）
     struct GpuParticleParams {
         Matrix4x4 billboardMatrix;   // ビルボード回転（平行移動なし）
         Matrix4x4 viewProjection;
@@ -31,20 +31,23 @@ namespace CoreEngine
         uint32_t applyLocalDelta;    // 1 なら生きている粒を localDelta で動かす
         float emitterScale;          // 放出元の大きさ（新しい粒の大きさに掛ける）
 
-        // ===== Main =====
-        Vector4 startColor;
-        Vector3 startSize;
-        float startSizeRandomness;
+        // ===== Main（放出元の時間で決めた始めの値の範囲） =====
+        Vector4 startColorMin;
+        Vector4 startColorMax;
+        Vector3 startSizeMin;
+        float startLifetimeMin;
+        Vector3 startSizeMax;
+        float startLifetimeMax;
         Vector3 startRotation;       // ラジアン
         float startRotationRandomness;
-        float startLifetime;
-        float startLifetimeRandomness;
-        float startSpeed;
-        float startSpeedRandomness;
-        float startColorRandomness;
+        float startSpeedMin;
+        float startSpeedMax;
+        float startColorJitter;      // 色のチャンネルごとのばらつき
+        uint32_t startSize3D;        // 1 なら大きさを軸ごとに別の乱数で選ぶ
         uint32_t shapeEnabled;
         uint32_t velocityEnabled;
         uint32_t velocityUseRandomDir;
+        uint32_t pad1;
 
         // ===== Shape =====
         Vector3 shapeScale;
@@ -78,18 +81,9 @@ namespace CoreEngine
         Vector3 fieldMax;
         uint32_t pad7;
 
-        // ===== Color =====
-        Vector4 endColor;
+        // ===== 寿命で変わる値（値は表 gLifetimeTable から引く） =====
         uint32_t colorEnabled;
         uint32_t sizeEnabled;
-        uint32_t sizeUse3D;
-        uint32_t sizeCurve;
-
-        // ===== Size =====
-        Vector3 endSize3D;
-        float endSize;
-        float sizeMin;
-        float sizeMax;
         uint32_t rotationEnabled;
         uint32_t rotationUse2D;
 
@@ -99,9 +93,9 @@ namespace CoreEngine
         Vector3 rotationSpeedRandomness3D;
         float rotation2DSpeedRandomness;
         uint32_t rotationDirectionMode;
-        uint32_t rotationOverLifetime;
-        float rotStartMul;
-        float rotEndMul;
+        uint32_t pad8;
+        uint32_t pad9;
+        uint32_t pad10;
 
         // ===== Noise =====
         Vector3 noisePositionAmount;
@@ -116,8 +110,8 @@ namespace CoreEngine
         Matrix4x4 localDelta;        // 前のフレームから放出元が動いた分
         Vector4 colorScale;          // 全部の粒の色に掛ける倍率
     };
-    static_assert(sizeof(GpuParticleParams) == 720,
-        "GpuParticleParams は HLSL 側 GpuParticleParams の 720 バイトレイアウトと一致させること");
+    static_assert(sizeof(GpuParticleParams) == 704,
+        "GpuParticleParams は HLSL 側 GpuParticleParams の 704 バイトレイアウトと一致させること");
 
     static constexpr Cb::Field kGpuParticleParamsFields[] = {
         CB_FIELD(GpuParticleParams, billboardMatrix), CB_FIELD(GpuParticleParams, viewProjection),
@@ -126,13 +120,14 @@ namespace CoreEngine
         CB_FIELD(GpuParticleParams, effectiveCapacity), CB_FIELD(GpuParticleParams, frameSeed),
         CB_FIELD(GpuParticleParams, reset), CB_FIELD(GpuParticleParams, gravityModifier),
         CB_FIELD(GpuParticleParams, applyLocalDelta), CB_FIELD(GpuParticleParams, emitterScale),
-        CB_FIELD(GpuParticleParams, startColor),
-        CB_FIELD(GpuParticleParams, startSize), CB_FIELD(GpuParticleParams, startSizeRandomness),
+        CB_FIELD(GpuParticleParams, startColorMin), CB_FIELD(GpuParticleParams, startColorMax),
+        CB_FIELD(GpuParticleParams, startSizeMin), CB_FIELD(GpuParticleParams, startLifetimeMin),
+        CB_FIELD(GpuParticleParams, startSizeMax), CB_FIELD(GpuParticleParams, startLifetimeMax),
         CB_FIELD(GpuParticleParams, startRotation), CB_FIELD(GpuParticleParams, startRotationRandomness),
-        CB_FIELD(GpuParticleParams, startLifetime), CB_FIELD(GpuParticleParams, startLifetimeRandomness),
-        CB_FIELD(GpuParticleParams, startSpeed), CB_FIELD(GpuParticleParams, startSpeedRandomness),
-        CB_FIELD(GpuParticleParams, startColorRandomness), CB_FIELD(GpuParticleParams, shapeEnabled),
-        CB_FIELD(GpuParticleParams, velocityEnabled), CB_FIELD(GpuParticleParams, velocityUseRandomDir),
+        CB_FIELD(GpuParticleParams, startSpeedMin), CB_FIELD(GpuParticleParams, startSpeedMax),
+        CB_FIELD(GpuParticleParams, startColorJitter), CB_FIELD(GpuParticleParams, startSize3D),
+        CB_FIELD(GpuParticleParams, shapeEnabled), CB_FIELD(GpuParticleParams, velocityEnabled),
+        CB_FIELD(GpuParticleParams, velocityUseRandomDir), CB_FIELD(GpuParticleParams, pad1),
         CB_FIELD(GpuParticleParams, shapeScale), CB_FIELD(GpuParticleParams, shapeType),
         CB_FIELD(GpuParticleParams, shapeRadius), CB_FIELD(GpuParticleParams, shapeInnerRadius),
         CB_FIELD(GpuParticleParams, shapeHeight), CB_FIELD(GpuParticleParams, shapeAngleRad),
@@ -145,16 +140,13 @@ namespace CoreEngine
         CB_FIELD(GpuParticleParams, forceEnabled), CB_FIELD(GpuParticleParams, fieldAcceleration),
         CB_FIELD(GpuParticleParams, useAccelerationField), CB_FIELD(GpuParticleParams, fieldMin),
         CB_FIELD(GpuParticleParams, pad6), CB_FIELD(GpuParticleParams, fieldMax), CB_FIELD(GpuParticleParams, pad7),
-        CB_FIELD(GpuParticleParams, endColor), CB_FIELD(GpuParticleParams, colorEnabled),
-        CB_FIELD(GpuParticleParams, sizeEnabled), CB_FIELD(GpuParticleParams, sizeUse3D),
-        CB_FIELD(GpuParticleParams, sizeCurve), CB_FIELD(GpuParticleParams, endSize3D),
-        CB_FIELD(GpuParticleParams, endSize), CB_FIELD(GpuParticleParams, sizeMin),
-        CB_FIELD(GpuParticleParams, sizeMax), CB_FIELD(GpuParticleParams, rotationEnabled),
-        CB_FIELD(GpuParticleParams, rotationUse2D), CB_FIELD(GpuParticleParams, rotationSpeed3D),
-        CB_FIELD(GpuParticleParams, rotation2DSpeed), CB_FIELD(GpuParticleParams, rotationSpeedRandomness3D),
-        CB_FIELD(GpuParticleParams, rotation2DSpeedRandomness), CB_FIELD(GpuParticleParams, rotationDirectionMode),
-        CB_FIELD(GpuParticleParams, rotationOverLifetime), CB_FIELD(GpuParticleParams, rotStartMul),
-        CB_FIELD(GpuParticleParams, rotEndMul), CB_FIELD(GpuParticleParams, noisePositionAmount),
+        CB_FIELD(GpuParticleParams, colorEnabled), CB_FIELD(GpuParticleParams, sizeEnabled),
+        CB_FIELD(GpuParticleParams, rotationEnabled), CB_FIELD(GpuParticleParams, rotationUse2D),
+        CB_FIELD(GpuParticleParams, rotationSpeed3D), CB_FIELD(GpuParticleParams, rotation2DSpeed),
+        CB_FIELD(GpuParticleParams, rotationSpeedRandomness3D), CB_FIELD(GpuParticleParams, rotation2DSpeedRandomness),
+        CB_FIELD(GpuParticleParams, rotationDirectionMode), CB_FIELD(GpuParticleParams, pad8),
+        CB_FIELD(GpuParticleParams, pad9), CB_FIELD(GpuParticleParams, pad10),
+        CB_FIELD(GpuParticleParams, noisePositionAmount),
         CB_FIELD(GpuParticleParams, noiseEnabled), CB_FIELD(GpuParticleParams, noiseStrength),
         CB_FIELD(GpuParticleParams, noiseFrequency), CB_FIELD(GpuParticleParams, noiseScrollSpeed),
         CB_FIELD(GpuParticleParams, noiseDamping),
@@ -171,7 +163,7 @@ namespace CoreEngine
         Vector3 velocity;
         float currentTime;
         Vector3 rotation;
-        float pad0;
+        uint32_t seed;
         Vector3 rotationSpeed;
         float pad1;
         Vector3 initialScale;
@@ -183,7 +175,7 @@ namespace CoreEngine
 
     static constexpr Cb::Field kGpuParticleDataFields[] = {
         CB_FIELD(GpuParticleData, position), CB_FIELD(GpuParticleData, lifeTime), CB_FIELD(GpuParticleData, velocity),
-        CB_FIELD(GpuParticleData, currentTime), CB_FIELD(GpuParticleData, rotation), CB_FIELD(GpuParticleData, pad0),
+        CB_FIELD(GpuParticleData, currentTime), CB_FIELD(GpuParticleData, rotation), CB_FIELD(GpuParticleData, seed),
         CB_FIELD(GpuParticleData, rotationSpeed), CB_FIELD(GpuParticleData, pad1),
         CB_FIELD(GpuParticleData, initialScale), CB_FIELD(GpuParticleData, pad2),
         CB_FIELD(GpuParticleData, initialColor),
@@ -254,6 +246,9 @@ namespace CoreEngine
         /// @brief 今フレームの定数の GPU アドレス（そのフレームの記録中だけ有効）
         D3D12_GPU_VIRTUAL_ADDRESS GetParamsGPUAddress() const { return paramsAddress_; }
 
+        /// @brief 寿命で変わる値の表（このフレームの UploadRing に置いた 64 行）
+        D3D12_GPU_VIRTUAL_ADDRESS GetLifetimeTableGPUAddress() const { return lifetimeTableAddress_; }
+
         ID3D12Resource* GetParticleResource() const { return particleResource_.Get(); }
         ID3D12Resource* GetInstancingResource() const { return instancingResource_.Get(); }
         ID3D12Resource* GetCounterResource() const { return counterResource_.Get(); }
@@ -306,6 +301,7 @@ namespace CoreEngine
 
         GpuParticleParams params_{};
         D3D12_GPU_VIRTUAL_ADDRESS paramsAddress_ = 0;
+        D3D12_GPU_VIRTUAL_ADDRESS lifetimeTableAddress_ = 0;
 
         UniqueDescriptor particleUavGPU_;
         UniqueDescriptor counterUavGPU_;

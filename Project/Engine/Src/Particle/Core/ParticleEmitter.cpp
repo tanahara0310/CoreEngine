@@ -6,6 +6,7 @@
 #include "Particle/Modules/ShapeModule.h"
 #include "Particle/Modules/VelocityModule.h"
 #include "Particle/Modules/RotationModule.h"
+#include "Utility/Random/RandomGenerator.h"
 
 
 
@@ -29,12 +30,14 @@ uint32_t ParticleEmitter::EmitParticles(
     uint32_t count,
     const Vector3& emitterPosition,
     uint32_t maxParticles,
+    float cycleRatio,
     std::vector<Particle>& outParticles
 ) {
+    const ParticleStartRange range = mainModule_ ? mainModule_->EvaluateStartRange(cycleRatio) : ParticleStartRange{};
     uint32_t emittedCount = 0;
 
     for (uint32_t i = 0; i < count && outParticles.size() < maxParticles; ++i) {
-        Particle newParticle = CreateParticle(emitterPosition);
+        Particle newParticle = CreateParticle(emitterPosition, range);
         outParticles.push_back(newParticle);
         ++emittedCount;
     }
@@ -42,18 +45,12 @@ uint32_t ParticleEmitter::EmitParticles(
     return emittedCount;
 }
 
-Particle ParticleEmitter::CreateParticle(const Vector3& emitterPosition) {
+Particle ParticleEmitter::CreateParticle(const Vector3& emitterPosition, const ParticleStartRange& range) {
     Particle particle{};
+    particle.seed = (*RandomGenerator::GetInstance().GetEngine())();
 
-    // === MainModuleから初期値を設定（最優先） ===
     if (mainModule_ && mainModule_->IsEnabled()) {
-        particle.transform.scale = mainModule_->GenerateStartSize();
-        particle.initialScale = particle.transform.scale;  // 初期サイズを保存（サイズ変化用）
-        particle.transform.rotate = mainModule_->GenerateStartRotation();
-        particle.color = mainModule_->GenerateStartColor();
-        particle.initialColor = particle.color;  // 初期色を保存（グラデーション用）
-        particle.lifeTime = mainModule_->GenerateStartLifetime();
-        particle.currentTime = 0.0f;
+        mainModule_->ApplyStartValues(range, particle);
     }
 
     // ShapeModuleから位置を生成（無効なら放出位置そのもの）
@@ -65,7 +62,7 @@ Particle ParticleEmitter::CreateParticle(const Vector3& emitterPosition) {
     // VelocityModuleが方向を決定し、MainModuleが大きさを適用
     if (velocityModule_ && velocityModule_->IsEnabled() && mainModule_ && mainModule_->IsEnabled()) {
         velocityModule_->ApplyInitialVelocity(particle);
-        float startSpeed = mainModule_->GenerateStartSpeed();
+        const float startSpeed = MainModule::PickStartSpeed(range, particle.seed);
 
         // 正規化された方向ベクトルに速度の大きさを掛ける
              // （VelocityModuleが既に正規化済みのため、直接スカラー倍）

@@ -7,6 +7,7 @@ namespace CoreEngine
 {
 // 前方宣言
 struct Particle;
+class ParticleLifetimeTable;
 class ForceModule;
 class ColorModule;
 class SizeModule;
@@ -39,7 +40,8 @@ public:
     uint32_t UpdateParticles(
         std::vector<Particle>& particles,
         float deltaTime,
-        float gravityModifier
+        float gravityModifier,
+        const ParticleLifetimeTable& table
     );
 
 private:
@@ -47,7 +49,7 @@ private:
     /// @param particle パーティクル
     /// @param deltaTime フレーム時間
     /// @param gravityModifier 重力倍率
-    void UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier);
+    void UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier, const ParticleLifetimeTable& table);
 
     // モジュールへの参照（ポインタ）
     ForceModule* forceModule_ = nullptr;

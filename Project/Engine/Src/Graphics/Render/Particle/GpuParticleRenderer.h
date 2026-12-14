@@ -68,5 +68,6 @@ private:
     RootSlot updateCounter_;
     RootSlot updateFreeList_;
     RootSlot updateParams_;
+    RootSlot updateLifetimeTable_;
 };
 }

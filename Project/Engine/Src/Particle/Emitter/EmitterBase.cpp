@@ -3,6 +3,7 @@
 
 #include "Particle/ParticlePresetManager.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -83,7 +84,11 @@ namespace CoreEngine
 
     uint32_t EmitterBase::AdvancePlayback(float deltaTime)
     {
-        const uint32_t count = playback_.Advance(deltaTime, mainModule_->GetData(), emissionModule_->GetData());
+        const ParticleValue& rate = emissionModule_->GetData().rateOverTime;
+        const float random = rate.UsesRandom() ? RandomGenerator::GetInstance().GetFloat() : 0.0f;
+        const float ratePerSecond = rate.Evaluate(GetCycleRatio(), random);
+        const uint32_t count =
+            playback_.Advance(deltaTime, mainModule_->GetData(), emissionModule_->GetData(), ratePerSecond);
         if (countScale_ == 1.0f) {
             return count;
         }
@@ -91,6 +96,33 @@ namespace CoreEngine
         const float whole = std::floor(countRemainder_);
         countRemainder_ -= whole;
         return static_cast<uint32_t>(whole);
+    }
+
+    float EmitterBase::GetCycleRatio() const
+    {
+        const float duration = mainModule_->GetData().duration;
+        if (duration <= 0.0f) {
+            return 0.0f;
+        }
+        return std::clamp(playback_.GetElapsedTime() / duration, 0.0f, 1.0f);
+    }
+
+    void EmitterBase::RefreshLifetimeTable()
+    {
+        ParticleLifetimeSource source;
+        if (sizeModule_->IsEnabled()) {
+            source.size = &sizeModule_->GetData().size;
+        }
+        if (velocityModule_->IsEnabled()) {
+            source.speed = &velocityModule_->GetData().speedOverLifetime;
+        }
+        if (rotationModule_->IsEnabled()) {
+            source.rotationSpeed = &rotationModule_->GetData().speedOverLifetime;
+        }
+        if (colorModule_->IsEnabled()) {
+            source.color = &colorModule_->GetData().color;
+        }
+        lifetimeTable_.Refresh(source);
     }
 
     void EmitterBase::SetTexture(const std::string& texturePath)

@@ -16,5 +16,6 @@ struct Particle {
     float lifeTime;
     float currentTime;
     Vector3 rotationSpeed = { 0.0f, 0.0f, 0.0f };
+    uint32_t seed = 0;     ///< 粒の乱数（ParticleRandom01 で値ごとにずらして使う）
 };
 }

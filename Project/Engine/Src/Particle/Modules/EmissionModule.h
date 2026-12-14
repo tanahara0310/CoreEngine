@@ -2,6 +2,7 @@
 
 #include "ParticleModule.h"
 #include "Math/MathCore.h"
+#include "Particle/Core/ParticleCurve.h"
 
 #include <vector>
 
@@ -17,7 +18,7 @@ struct ParticleBurst {
 
 /// @brief 放出データ（EmissionModule）
 struct ParticleEmissionData {
-    uint32_t rateOverTime = 10;          // 1 秒に出す数
+    ParticleValue rateOverTime = ParticleValue::MakeConstant(10.0f);  // 1 秒に出す数（時間 = 放出元の周期の割合）
     std::vector<ParticleBurst> bursts;   // 周期ごとに出すバースト
 };
 

@@ -1372,6 +1372,12 @@
     <ClCompile Include="Engine\Src\Particle\Core\ParticleUpdater.cpp">
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleCurve.cpp">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleLifetimeTable.cpp">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\ImGui\ParticleSystemDebugUI.cpp">
       <Filter>Engine\Src\Editor\ImGui</Filter>
     </ClCompile>
@@ -1820,6 +1826,12 @@
       <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\TimingPlots.cpp">
+      <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\CurveEditor.cpp">
+      <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\ParticleValueFields.cpp">
       <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Camera\Camera.cpp">
@@ -2854,6 +2866,12 @@
       <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\TimingPlots.h">
+      <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\CurveEditor.h">
+      <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\ParticleValueFields.h">
       <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Utility\Path\ProjectPaths.h">
@@ -4300,6 +4318,12 @@
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Particle\Core\ParticleUpdater.h">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleCurve.h">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleLifetimeTable.h">
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\ImGui\ParticleSystemDebugUI.h">

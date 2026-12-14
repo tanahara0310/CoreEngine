@@ -41,7 +41,7 @@ namespace CoreEngine
     }
 
     uint32_t EmitterPlayback::Advance(float deltaTime, const MainModule::MainData& main,
-                                      const EmissionModule::EmissionData& emission)
+                                      const EmissionModule::EmissionData& emission, float ratePerSecond)
     {
         if (state_ != State::Playing || deltaTime <= 0.0f) {
             return 0;
@@ -79,7 +79,7 @@ namespace CoreEngine
             burstCount += FireBurstsUpTo(time, duration, emission);
         }
 
-        emitRemainder_ += static_cast<float>(emission.rateOverTime) * emittingTime;
+        emitRemainder_ += (std::max)(ratePerSecond, 0.0f) * emittingTime;
         const uint32_t rateCount = static_cast<uint32_t>(emitRemainder_);
         emitRemainder_ -= static_cast<float>(rateCount);
 
