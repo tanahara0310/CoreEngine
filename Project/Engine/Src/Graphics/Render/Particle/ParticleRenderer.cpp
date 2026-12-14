@@ -33,11 +33,16 @@ namespace CoreEngine
             return;
         }
 
-        uint32_t instanceCount = particle->GetInstanceCount();
+        // リボンは点の間の区間を 1 つずつ描く
+        const bool ribbon = particle->IsRibbon();
+        const uint32_t instanceCount = particle->GetDrawInstanceCount();
+        if (instanceCount == 0) {
+            return;
+        }
 
         // 材質を指していれば材質のパイプラインで描く
         const ParticleMaterialPipeline* const material = BeginMaterial(*particle);
-        BindDrawResources(particle->GetInstancingSrvHandleGPU(), textureHandle, particle->GetDrawSettings(), material);
+        BindDrawResources(particle->GetInstancingSrvHandleGPU(), textureHandle, particle->GetDrawSettings(), material, ribbon);
 
         // ビルボード描画コマンドを発行
         cmdList_->DrawInstanced(6, instanceCount, 0, 0);

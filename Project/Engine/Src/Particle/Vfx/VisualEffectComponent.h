@@ -137,6 +137,14 @@ namespace CoreEngine
         void MarkModulesApplied(size_t descIndex, const json& modules);
 
     private:
+        /// @brief 放出元の出来事 1 つ（出す放出元は slots_ の番号）
+        struct SlotEvent {
+            ParticleEventTrigger on = ParticleEventTrigger::Death;
+            size_t target = 0;
+            uint32_t count = 1;
+            float inheritVelocity = 0.0f;
+        };
+
         /// @brief 放出元 1 本と、エフェクトの中での置き場所・開始の時刻
         struct Slot {
             std::unique_ptr<EmitterBase> emitter;
@@ -146,6 +154,7 @@ namespace CoreEngine
             bool started = false;
             size_t descIndex = 0;  ///< 中身の放出元の番号
             json modules;          ///< 放出元へ読み込んだモジュールの値
+            std::vector<SlotEvent> events;
         };
 
         /// @brief 指しているファイルを読み直して放出元を作り直す
@@ -159,6 +168,12 @@ namespace CoreEngine
 
         /// @brief 開始の時刻を過ぎた放出元の再生を始める
         void StartDueEmitters();
+
+        /// @brief 出来事の出す放出元を名前から引き、CPU の放出元に「出来事でだけ出す」と記録の有無を渡す
+        void ResolveEvents();
+
+        /// @brief 前の Tick で起きた出来事の位置から、出す放出元の粒を出す
+        void DispatchEvents();
 
         /// @brief オブジェクトのワールド行列（無ければ単位行列）
         Matrix4x4 GetOwnerWorldMatrix() const;

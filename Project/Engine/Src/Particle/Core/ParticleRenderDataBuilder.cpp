@@ -3,6 +3,7 @@
 #include "Camera/Camera.h"
 #include "Particle/Core/Particle.h"
 #include "Particle/Core/ParticleCurve.h"
+#include "Particle/Core/ParticleDrawSettings.h"
 #include "Particle/Core/ParticleLifetimeTable.h"
 #include <algorithm>
 #include <cmath>
@@ -49,21 +50,113 @@ uint32_t ParticleRenderDataBuilder::BuildRenderData(
         ParticleForGPU& instance = instancingData[instanceCount];
         instance.WVP = worldViewProjection;
         instance.World = worldMatrix;
-        instance.color = particle.color;
-        const float lifeRatio =
-            particle.lifeTime > 0.0f ? (std::clamp)(particle.currentTime / particle.lifeTime, 0.0f, 1.0f) : 1.0f;
-        instance.life = {
-            lifeRatio,
-            particle.currentTime,
-            ParticleRandom01(particle.seed, ParticleRandomChannel::kDraw),
-            0.0f };
-        const Vector2 custom = options.lifetime ? options.lifetime->Custom(lifeRatio, particle.seed) : Vector2{ 0.0f, 0.0f };
-        instance.custom = { custom.x, custom.y, 0.0f, 0.0f };
+        WriteParticleValues(particle, options, instance);
 
         ++instanceCount;
     }
 
     return instanceCount;
+}
+
+void ParticleRenderDataBuilder::WriteParticleValues(const Particle& particle, const ParticleRenderOptions& options,
+    ParticleForGPU& instance)
+{
+    instance.color = particle.color;
+    const float lifeRatio =
+        particle.lifeTime > 0.0f ? (std::clamp)(particle.currentTime / particle.lifeTime, 0.0f, 1.0f) : 1.0f;
+    instance.life = {
+        lifeRatio,
+        particle.currentTime,
+        ParticleRandom01(particle.seed, ParticleRandomChannel::kDraw),
+        0.0f };
+    const Vector2 custom = options.lifetime ? options.lifetime->Custom(lifeRatio, particle.seed) : Vector2{ 0.0f, 0.0f };
+    instance.custom = { custom.x, custom.y, 0.0f, 0.0f };
+}
+
+uint32_t ParticleRenderDataBuilder::BuildRibbonData(
+    const std::vector<Particle>& particles,
+    const Camera* camera,
+    const ParticleRenderOptions& options,
+    const ParticleRibbon& ribbon,
+    ParticleForGPU* instancingData,
+    uint32_t maxInstances
+) {
+    if (!camera || !instancingData) {
+        return 0;
+    }
+    const size_t count = (std::min)(particles.size(), static_cast<size_t>(maxInstances));
+    if (count < 2) {
+        return 0;
+    }
+    const size_t first = particles.size() - count;
+    const auto pointAt = [&](size_t k) -> const Vector3& { return particles[first + k].transform.translate; };
+
+    const Matrix4x4 viewMatrix = camera->GetViewMatrix();
+    const Matrix4x4 viewProjectionMatrix = viewMatrix * camera->GetProjectionMatrix();
+    const Vector3 cameraPosition = CameraPositionFromView(viewMatrix);
+
+    // 帯の横の向き：前後の点を結ぶ向きと、カメラから点への向きの両方に直交させる
+    ribbonSides_.resize(count);
+    ribbonSideValid_.assign(count, 0);
+    bool anyValid = false;
+    for (size_t k = 0; k < count; ++k) {
+        const Vector3 tangent = pointAt(k + 1 < count ? k + 1 : k) - pointAt(k > 0 ? k - 1 : k);
+        const Vector3 forward = pointAt(k) - cameraPosition;
+        const Vector3 side = Cross(forward, tangent);
+        const float sideLength = Length(side);
+        if (sideLength > 1.0e-6f * (std::max)(Length(forward) * Length(tangent), 1.0e-12f)) {
+            ribbonSides_[k] = side * (1.0f / sideLength);
+            ribbonSideValid_[k] = 1;
+            anyValid = true;
+        }
+    }
+    if (!anyValid) {
+        return 0;
+    }
+    // 向きが決まらない点（重なった点・カメラの向きと揃った点）は近くの点の向きを使う
+    for (size_t k = 1; k < count; ++k) {
+        if (!ribbonSideValid_[k] && ribbonSideValid_[k - 1]) {
+            ribbonSides_[k] = ribbonSides_[k - 1];
+            ribbonSideValid_[k] = 1;
+        }
+    }
+    for (size_t k = count - 1; k-- > 0;) {
+        if (!ribbonSideValid_[k]) {
+            ribbonSides_[k] = ribbonSides_[k + 1];
+        }
+    }
+
+    // 長さの向きの U は、帯の頭（いちばん新しい粒）から測る
+    float distanceFromHead = 0.0f;
+    const float tileLength = (std::max)(ribbon.tileLength, 0.01f);
+    for (size_t k = count; k-- > 0;) {
+        if (k + 1 < count) {
+            distanceFromHead += Length(pointAt(k + 1) - pointAt(k));
+        }
+        const Particle& particle = particles[first + k];
+        const Vector3& position = particle.transform.translate;
+        const float halfWidth = std::fabs(particle.transform.scale.x);
+        const Vector3 edge = ribbonSides_[k] * halfWidth;
+        Vector3 normal = cameraPosition - position;
+        const float normalLength = Length(normal);
+        normal = normalLength > 1.0e-6f ? normal * (1.0f / normalLength) : Vector3{ 0.0f, 0.0f, -1.0f };
+        const float u = ribbon.uv == ParticleRibbonUV::Tile
+            ? distanceFromHead / tileLength
+            : static_cast<float>(count - 1 - k) / static_cast<float>(count - 1);
+
+        ParticleForGPU& instance = instancingData[k];
+        instance.WVP = viewProjectionMatrix;
+        instance.World = Matrix::Identity();
+        const Vector3 top = position + edge;
+        const Vector3 bottom = position - edge;
+        instance.World.m[0][0] = top.x;    instance.World.m[0][1] = top.y;    instance.World.m[0][2] = top.z;
+        instance.World.m[1][0] = bottom.x; instance.World.m[1][1] = bottom.y; instance.World.m[1][2] = bottom.z;
+        instance.World.m[2][0] = normal.x; instance.World.m[2][1] = normal.y; instance.World.m[2][2] = normal.z;
+        instance.World.m[2][3] = u;
+        instance.World.m[3][0] = position.x; instance.World.m[3][1] = position.y; instance.World.m[3][2] = position.z;
+        WriteParticleValues(particle, options, instance);
+    }
+    return static_cast<uint32_t>(count);
 }
 
 Vector3 ParticleRenderDataBuilder::CameraPositionFromView(const Matrix4x4& viewMatrix)

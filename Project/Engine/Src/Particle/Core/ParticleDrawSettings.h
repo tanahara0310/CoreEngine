@@ -14,6 +14,26 @@ namespace CoreEngine
         RandomFrame,     ///< 生まれたときに乱数で 1 コマ選び、変えない
     };
 
+    /// @brief 粒の形
+    enum class ParticleRenderMode : uint32_t {
+        Billboard, ///< 粒ごとの板ポリ
+        Ribbon,    ///< 生きている粒を生まれた順につないだ帯（CPU の放出元だけ）
+    };
+
+    /// @brief リボンの UV の長さの向きの貼り方
+    enum class ParticleRibbonUV : uint32_t {
+        Stretch, ///< 帯の頭（新しい粒）から尻尾（古い粒）までで 0〜1
+        Tile,    ///< 決まった長さごとに繰り返す
+    };
+
+    /// @brief リボンの設定
+    struct ParticleRibbon {
+        ParticleRibbonUV uv = ParticleRibbonUV::Stretch;
+        float tileLength = 1.0f; ///< Tile で、画像 1 枚を貼る長さ（m）
+
+        bool operator==(const ParticleRibbon& other) const = default;
+    };
+
     /// @brief 粒に貼る画像を列 × 行のコマに分けて、粒ごとにコマを進める設定
     struct ParticleFlipbook {
         uint32_t columns = 1;                                 ///< 横のコマの数
@@ -28,11 +48,13 @@ namespace CoreEngine
         bool operator==(const ParticleFlipbook& other) const = default;
     };
 
-    /// @brief 板ポリの粒の描き方（連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率・材質へ渡す 2 つの値）
+    /// @brief 板ポリの粒の描き方（形・連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率・材質へ渡す 2 つの値）
     struct ParticleDrawSettings {
         /// @brief コマの数の上限（列・行それぞれ）
         static constexpr uint32_t kMaxFlipbookCells = 16;
 
+        ParticleRenderMode renderMode = ParticleRenderMode::Billboard;
+        ParticleRibbon ribbon;
         ParticleFlipbook flipbook;
         float softness = 0.0f;        ///< 後ろの物との距離がこれより近い所を薄くする（m・0 なら薄くしない）
         bool sortByDistance = false;  ///< 粒をカメラから遠い順に描く（CPU の放出元だけ）
@@ -58,10 +80,12 @@ namespace CoreEngine
         float time = 0.0f;
         float unscaledTime = 0.0f;
         float deltaTime = 0.0f;
-        float padding[3] = {};
+        uint32_t ribbon = 0;
+        float padding[2] = {};
 
         /// @brief 描き方の設定から作る（柔らかさは深度を読めるときだけ使う。時間は今のフレームの値）
-        static ParticleDrawParams From(const ParticleDrawSettings& settings, bool depthReadable);
+        /// @param ribbon リボンとして描くか（リボンは連番の絵を使わない）
+        static ParticleDrawParams From(const ParticleDrawSettings& settings, bool depthReadable, bool ribbon = false);
     };
     static_assert(sizeof(ParticleDrawParams) == 48, "Particle.hlsli の ParticleDrawParams とずれている");
 }

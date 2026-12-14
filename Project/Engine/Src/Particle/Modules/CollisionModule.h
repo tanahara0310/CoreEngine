@@ -15,6 +15,7 @@ struct ParticleCollisionData {
     bool  roll = true;              // 接地中は進行方向へ転がす（回転速度を上書きする）
     float rollRadius = 0.2f;        // 転がり半径 [m]。小さいほど速く回る
     bool  useParticleScale = true;  // contactOffset と rollRadius に粒のスケールを掛ける
+    bool  killOnHit = false;        // 床に当たったら粒を消す
 };
 
 /// @brief パーティクルと床（水平面）の当たり判定モジュール（Unity Collision Module の Planes 相当）
@@ -37,7 +38,7 @@ public:
     /// @brief パーティクルを床と衝突させる
     /// @param particle 対象のパーティクル
     /// @param deltaTime フレーム時間
-    /// @note 床の上にいる粒には何もしない。
+    /// @note 床の上にいる粒には何もしない。床に乗っていない粒が床へ着いたフレームに ParticleFlags::kHitFloor を付ける。
     void ApplyCollision(Particle& particle, float deltaTime);
 
 #ifdef CORE_EDITOR

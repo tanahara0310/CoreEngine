@@ -205,6 +205,7 @@ namespace
         field("roll", data.roll);
         field("rollRadius", data.rollRadius);
         field("useParticleScale", data.useParticleScale);
+        field("killOnHit", data.killOnHit);
     };
 
     /// @brief 割合のばらつき（基の値 ± 基の値 × 割合）を 2 つの値の間にする

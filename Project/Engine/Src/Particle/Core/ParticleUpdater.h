@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Particle/Core/ParticleEvents.h"
+
 #include <vector>
 #include <cstdint>
 
@@ -36,12 +38,14 @@ public:
     /// @param particles パーティクルリスト（参照渡し、寿命切れは削除）
     /// @param deltaTime フレーム時間
     /// @param gravityModifier 重力倍率（MainModuleから取得）
+    /// @param events 消えた粒・床に当たった粒の位置と速さを書く先（空なら書かない）
     /// @return 削除されたパーティクル数
     uint32_t UpdateParticles(
         std::vector<Particle>& particles,
         float deltaTime,
         float gravityModifier,
-        const ParticleLifetimeTable& table
+        const ParticleLifetimeTable& table,
+        const ParticleEventSink& events = {}
     );
 
 private:

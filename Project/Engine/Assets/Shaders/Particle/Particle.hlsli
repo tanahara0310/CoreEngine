@@ -34,8 +34,15 @@ struct ParticleDrawParams
     float32_t time;          // 起動からの時間（秒）
     float32_t unscaledTime;  // 時間の倍率を掛けない時間（秒）
     float32_t deltaTime;     // 前のフレームからの時間（秒）
-    float32_t3 padding;
+    uint32_t ribbon;         // 1 ならリボン：インスタンスは帯の区間で、gParticle は帯の点（RibbonPoint の形）
+    float32_t2 padding;
 };
+
+// リボンの点の描画データ（ParticleForGPU に詰める。C++ の ParticleRenderDataBuilder::BuildRibbonData と一致させる）
+//   WVP: ビュー × 射影
+//   World[0].xyz: 帯の V = 0 の縁・World[1].xyz: V = 1 の縁
+//   World[2].xyz: 面の向き・World[2].w: 長さの向きの U
+//   World[3].xyz: 点の位置
 
 static const uint32_t kFlipbookLifetime = 0;
 static const uint32_t kFlipbookFramesPerSecond = 1;

@@ -35,18 +35,35 @@ uint32_t ParticleUpdater::UpdateParticles(
     std::vector<Particle>& particles,
     float deltaTime,
     float gravityModifier,
-    const ParticleLifetimeTable& table
+    const ParticleLifetimeTable& table,
+    const ParticleEventSink& events
 ) {
     // Phase 1: 並列更新
     // 各パーティクルは独立しているため par_unseq で安全に並列実行できる
     std::for_each(std::execution::par_unseq,
         particles.begin(), particles.end(),
         [this, deltaTime, gravityModifier, &table](Particle& p) {
+            p.flags &= ~ParticleFlags::kHitFloor;
             p.currentTime += deltaTime;
             if (p.currentTime < p.lifeTime) {
                 UpdateSingleParticle(p, deltaTime, gravityModifier, table);
             }
         });
+
+    // 床に当たった粒と消える粒の位置と速さを書く
+    if (!events.IsEmpty()) {
+        for (const Particle& p : particles) {
+            const ParticleEventRecord record{ p.transform.translate, p.velocity * p.speedScale };
+            if (events.floorHits && (p.flags & ParticleFlags::kHitFloor) != 0
+                && events.floorHits->size() < ParticleEventSink::kMaxPerFrame) {
+                events.floorHits->push_back(record);
+            }
+            if (events.deaths && p.currentTime >= p.lifeTime
+                && events.deaths->size() < ParticleEventSink::kMaxPerFrame) {
+                events.deaths->push_back(record);
+            }
+        }
+    }
 
     // Phase 2: 寿命切れパーティクルをまとめて削除（シングルスレッド）
     const auto newEnd = std::remove_if(particles.begin(), particles.end(),

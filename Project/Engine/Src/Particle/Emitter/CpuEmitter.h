@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Particle/Core/Particle.h"
+#include "Particle/Core/ParticleEvents.h"
 #include "Particle/Emitter/EmitterBase.h"
 #include "Particle/Modules/CollisionModule.h"
 
@@ -54,6 +55,32 @@ namespace CoreEngine
 
         CollisionModule* GetCollisionModule() override { return collisionModule_.get(); }
 
+        // ===== 出来事 =====
+
+        /// @brief 指した位置から粒を出す（向きと大きさは放出元の行列のまま。速さに velocity を足す）
+        void EmitAt(uint32_t count, const Vector3& position, const Vector3& velocity);
+
+        /// @brief 1 秒の数とバーストでは出さず、EmitAt と Emit でだけ出すか
+        void SetEventOnly(bool eventOnly) { eventOnly_ = eventOnly; }
+        bool IsEventOnly() const { return eventOnly_; }
+
+        /// @brief 消えた粒・床に当たった粒の位置と速さを記録するか
+        void SetEventRecording(bool deaths, bool floorHits);
+
+        /// @brief 前の Tick で消えた粒の位置と速さ
+        const std::vector<ParticleEventRecord>& GetDeathEvents() const { return deathEvents_; }
+
+        /// @brief 前の Tick で床に当たった粒の位置と速さ
+        const std::vector<ParticleEventRecord>& GetFloorHitEvents() const { return floorHitEvents_; }
+
+        // ===== リボン =====
+
+        /// @brief 粒を生まれた順につないだ帯として描くか（モデルの粒は帯にしない）
+        bool IsRibbon() const;
+
+        /// @brief 描くインスタンスの数（リボンは点の間の区間の数）
+        uint32_t GetDrawInstanceCount() const;
+
         // ===== 放出形状の線 =====
 
         /// @brief 放出形状の線を描くか（デバッグ版だけ描く）
@@ -94,9 +121,15 @@ namespace CoreEngine
         /// @brief 指しているモデルを読み込む（無ければ外す）
         void LoadModel();
 
-        /// @brief 放出元の行列で、新しく出した粒を放出元の向きと大きさへ置く
+        /// @brief 行列 world の位置・向き・大きさで粒を出す
+        void EmitWithMatrix(uint32_t count, const Matrix4x4& world);
+
+        /// @brief 行列で、新しく出した粒を放出元の向きと大きさへ置く
         /// @param first 新しく出した粒の先頭の番号
-        void PlaceNewParticles(size_t first);
+        void PlaceNewParticles(size_t first, const Matrix4x4& world);
+
+        /// @brief 新しく出した粒を、前のフレームの放出元の位置から今の位置までの間へ並べる
+        void SpreadAlongMove(size_t first, const Vector3& from, const Vector3& to);
 
         std::unique_ptr<CollisionModule> collisionModule_;
 
@@ -113,6 +146,16 @@ namespace CoreEngine
         std::vector<Particle> particles_;
         std::vector<uint32_t> drawOrder_;  ///< 遠い順に並べた粒の番号（並べ替えるときだけ使う）
         uint32_t instanceCount_ = 0;
+        bool ribbonDrawn_ = false;         ///< 描画データをリボンの点で作ったか
+
+        bool eventOnly_ = false;
+        bool recordDeaths_ = false;
+        bool recordFloorHits_ = false;
+        std::vector<ParticleEventRecord> deathEvents_;
+        std::vector<ParticleEventRecord> floorHitEvents_;
+
+        Vector3 lastEmitterPosition_ = { 0.0f, 0.0f, 0.0f };
+        bool hasLastEmitterPosition_ = false;
 
         AssetRef<ModelAsset> modelAsset_;
         std::unique_ptr<Model> model_;

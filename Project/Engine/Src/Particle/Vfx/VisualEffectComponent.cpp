@@ -112,6 +112,7 @@ namespace CoreEngine
         for (Slot& slot : slots_) {
             slot.emitter->Tick(deltaTime);
         }
+        DispatchEvents();
     }
 
     void VisualEffectComponent::OnDestroy()
@@ -244,6 +245,7 @@ namespace CoreEngine
             slot.start = desc.start;
         }
         document_ = next;
+        ResolveEvents();
         SyncEmitters();
         return true;
     }
@@ -282,6 +284,7 @@ namespace CoreEngine
             slot.modules = desc.modules;
             slots_.push_back(std::move(slot));
         }
+        ResolveEvents();
 
         if (!awake_) {
             return;
@@ -322,6 +325,61 @@ namespace CoreEngine
             if (!slot.started && time_ >= slot.start) {
                 slot.emitter->Play();
                 slot.started = true;
+            }
+        }
+    }
+
+    void VisualEffectComponent::ResolveEvents()
+    {
+        for (size_t index = 0; index < slots_.size(); ++index) {
+            Slot& slot = slots_[index];
+            slot.events.clear();
+            if (slot.emitter->GetBackend() != ParticleBackend::CPU || slot.descIndex >= document_.emitters.size()) {
+                continue;
+            }
+            const VisualEffectEmitterDesc& desc = document_.emitters[slot.descIndex];
+            auto& source = static_cast<CpuEmitter&>(*slot.emitter);
+            source.SetEventOnly(desc.eventOnly);
+
+            bool deaths = false;
+            bool floorHits = false;
+            for (const ParticleEventDesc& event : desc.events) {
+                if (event.count == 0) {
+                    continue;
+                }
+                for (size_t target = 0; target < slots_.size(); ++target) {
+                    if (target == index || slots_[target].name != event.emitter
+                        || slots_[target].emitter->GetBackend() != ParticleBackend::CPU) {
+                        continue;
+                    }
+                    slot.events.push_back({ event.on, target, event.count, event.inheritVelocity });
+                    deaths |= event.on == ParticleEventTrigger::Death;
+                    floorHits |= event.on == ParticleEventTrigger::FloorHit;
+                    break;
+                }
+            }
+            source.SetEventRecording(deaths, floorHits);
+        }
+    }
+
+    void VisualEffectComponent::DispatchEvents()
+    {
+        for (const Slot& slot : slots_) {
+            if (slot.events.empty()) {
+                continue;
+            }
+            const auto& source = static_cast<const CpuEmitter&>(*slot.emitter);
+            for (const SlotEvent& event : slot.events) {
+                const uint32_t count = static_cast<uint32_t>(std::lround(static_cast<float>(event.count) * countScale_));
+                if (count == 0) {
+                    continue;
+                }
+                auto& target = static_cast<CpuEmitter&>(*slots_[event.target].emitter);
+                const std::vector<ParticleEventRecord>& records = event.on == ParticleEventTrigger::Death
+                    ? source.GetDeathEvents() : source.GetFloorHitEvents();
+                for (const ParticleEventRecord& record : records) {
+                    target.EmitAt(count, record.position, record.velocity * event.inheritVelocity);
+                }
             }
         }
     }

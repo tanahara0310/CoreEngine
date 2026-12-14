@@ -13,6 +13,7 @@ class Camera;
 class ParticleLifetimeTable;
 struct Particle;
 struct ParticleForGPU;
+struct ParticleRibbon;
 
 /// @brief ビルボードタイプ
 enum class BillboardType {
@@ -49,6 +50,20 @@ public:
         uint32_t maxInstances
     );
 
+    /// @brief リボンの点の描画データを作る（Particle.hlsli の「リボンの点」の形）
+    /// @param particles 生まれた順の粒（多すぎるときは新しい方から maxInstances 個）
+    /// @param options 色・寿命・材質の値の作り方（ビルボードと並びは使わない）
+    /// @param ribbon UV の貼り方
+    /// @return 書いた点の数（2 つ未満なら 0）
+    uint32_t BuildRibbonData(
+        const std::vector<Particle>& particles,
+        const Camera* camera,
+        const ParticleRenderOptions& options,
+        const ParticleRibbon& ribbon,
+        ParticleForGPU* instancingData,
+        uint32_t maxInstances
+    );
+
     /// @brief ビュー行列からカメラの位置を取る
     static Vector3 CameraPositionFromView(const Matrix4x4& viewMatrix);
 
@@ -78,6 +93,9 @@ public:
     static Matrix4x4 CreateBillboardMatrix(const Matrix4x4& viewMatrix, BillboardType type);
 
 private:
+    /// @brief 粒の色・寿命・材質の値を描画データへ書く
+    static void WriteParticleValues(const Particle& particle, const ParticleRenderOptions& options, ParticleForGPU& instance);
+
     /// @brief ワールド行列を計算
     /// @param particle パーティクル
     /// @param options 描画データの作り方
@@ -90,6 +108,9 @@ private:
         const Matrix4x4& billboardMatrix,
         const Vector3& cameraPosition
     );
+
+    std::vector<Vector3> ribbonSides_;  ///< リボンの点ごとの帯の横の向き（作る間だけ使う）
+    std::vector<uint8_t> ribbonSideValid_;
 };
 
 } // namespace CoreEngine

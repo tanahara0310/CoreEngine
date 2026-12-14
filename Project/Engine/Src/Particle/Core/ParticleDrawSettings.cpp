@@ -14,11 +14,19 @@ namespace CoreEngine
         /// @brief 連番の絵の進め方の JSON の名前（ParticleFlipbookMode の並び）
         constexpr std::array<const char*, 3> kFlipbookModeKeys = { "lifetime", "fps", "random" };
 
-        ParticleFlipbookMode FlipbookModeFromKey(const std::string& key, ParticleFlipbookMode fallback)
+        /// @brief 粒の形の JSON の名前（ParticleRenderMode の並び）
+        constexpr std::array<const char*, 2> kRenderModeKeys = { "billboard", "ribbon" };
+
+        /// @brief リボンの UV の JSON の名前（ParticleRibbonUV の並び）
+        constexpr std::array<const char*, 2> kRibbonUVKeys = { "stretch", "tile" };
+
+        /// @brief JSON の名前から並びの番号の値を引く（無ければ fallback）
+        template <typename Enum, size_t N>
+        Enum EnumFromKey(const std::array<const char*, N>& keys, const std::string& key, Enum fallback)
         {
-            for (size_t i = 0; i < kFlipbookModeKeys.size(); ++i) {
-                if (key == kFlipbookModeKeys[i]) {
-                    return static_cast<ParticleFlipbookMode>(i);
+            for (size_t i = 0; i < keys.size(); ++i) {
+                if (key == keys[i]) {
+                    return static_cast<Enum>(i);
                 }
             }
             return fallback;
@@ -34,6 +42,11 @@ namespace CoreEngine
     {
         const ParticleFlipbook& flipbook = value.flipbook;
         out = {
+            { "mode", kRenderModeKeys[static_cast<size_t>(value.renderMode)] },
+            { "ribbon", {
+                { "uv", kRibbonUVKeys[static_cast<size_t>(value.ribbon.uv)] },
+                { "tileLength", value.ribbon.tileLength },
+            } },
             { "flipbook", {
                 { "columns", flipbook.columns },
                 { "rows", flipbook.rows },
@@ -54,11 +67,16 @@ namespace CoreEngine
         if (!in.is_object()) {
             return;
         }
+        value.renderMode = EnumFromKey(kRenderModeKeys, JsonManager::SafeGet(in, "mode", std::string()), value.renderMode);
+        if (const auto found = in.find("ribbon"); found != in.end() && found->is_object()) {
+            value.ribbon.uv = EnumFromKey(kRibbonUVKeys, JsonManager::SafeGet(*found, "uv", std::string()), value.ribbon.uv);
+            value.ribbon.tileLength = (std::max)(JsonManager::SafeGet(*found, "tileLength", value.ribbon.tileLength), 0.01f);
+        }
         if (const auto found = in.find("flipbook"); found != in.end() && found->is_object()) {
             ParticleFlipbook& flipbook = value.flipbook;
             flipbook.columns = ClampCells(JsonManager::SafeGet(*found, "columns", static_cast<int>(flipbook.columns)));
             flipbook.rows = ClampCells(JsonManager::SafeGet(*found, "rows", static_cast<int>(flipbook.rows)));
-            flipbook.mode = FlipbookModeFromKey(JsonManager::SafeGet(*found, "mode", std::string()), flipbook.mode);
+            flipbook.mode = EnumFromKey(kFlipbookModeKeys, JsonManager::SafeGet(*found, "mode", std::string()), flipbook.mode);
             flipbook.framesPerSecond = (std::max)(JsonManager::SafeGet(*found, "fps", flipbook.framesPerSecond), 0.0f);
             flipbook.blendFrames = JsonManager::SafeGet(*found, "blend", flipbook.blendFrames);
         }
@@ -73,10 +91,11 @@ namespace CoreEngine
         }
     }
 
-    ParticleDrawParams ParticleDrawParams::From(const ParticleDrawSettings& settings, bool depthReadable)
+    ParticleDrawParams ParticleDrawParams::From(const ParticleDrawSettings& settings, bool depthReadable, bool ribbon)
     {
-        const ParticleFlipbook& flipbook = settings.flipbook;
+        const ParticleFlipbook flipbook = ribbon ? ParticleFlipbook{} : settings.flipbook;
         ParticleDrawParams params;
+        params.ribbon = ribbon ? 1u : 0u;
         params.flipbookColumns = (std::max)(flipbook.columns, 1u);
         params.flipbookRows = (std::max)(flipbook.rows, 1u);
         params.flipbookMode = static_cast<uint32_t>(flipbook.mode);

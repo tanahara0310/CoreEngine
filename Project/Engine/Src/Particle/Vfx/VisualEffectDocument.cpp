@@ -6,6 +6,7 @@
 #include "Reflection/PropertySerializer.h"
 
 #include <algorithm>
+#include <array>
 
 namespace CoreEngine
 {
@@ -22,6 +23,52 @@ namespace CoreEngine
         ParticleBackend ParseBackend(const std::string& name)
         {
             return name == "gpu" ? ParticleBackend::GPU : ParticleBackend::CPU;
+        }
+
+        /// @brief 出来事の種類の JSON の名前（ParticleEventTrigger の並び）
+        constexpr std::array<const char*, 2> kEventTriggerKeys = { "death", "floor" };
+
+        ParticleEventTrigger ParseEventTrigger(const std::string& key)
+        {
+            return key == kEventTriggerKeys[1] ? ParticleEventTrigger::FloorHit : ParticleEventTrigger::Death;
+        }
+
+        json EventsToJson(const std::vector<ParticleEventDesc>& events)
+        {
+            json out = json::array();
+            for (const ParticleEventDesc& event : events) {
+                out.push_back({
+                    { "on", kEventTriggerKeys[static_cast<size_t>(event.on)] },
+                    { "emitter", event.emitter },
+                    { "count", event.count },
+                    { "inheritVelocity", event.inheritVelocity },
+                });
+            }
+            return out;
+        }
+
+        std::vector<ParticleEventDesc> JsonToEvents(const json& node)
+        {
+            std::vector<ParticleEventDesc> events;
+            if (!node.is_array()) {
+                return events;
+            }
+            for (const json& item : node) {
+                if (events.size() >= VisualEffectDocument::kMaxEvents) {
+                    break;
+                }
+                if (!item.is_object()) {
+                    continue;
+                }
+                ParticleEventDesc event;
+                event.on = ParseEventTrigger(JsonManager::SafeGet(item, "on", std::string()));
+                event.emitter = JsonManager::SafeGet(item, "emitter", std::string());
+                event.count = static_cast<uint32_t>(std::clamp(JsonManager::SafeGet(item, "count", 1), 0,
+                    static_cast<int>(VisualEffectDocument::kMaxEventCount)));
+                event.inheritVelocity = JsonManager::SafeGet(item, "inheritVelocity", 0.0f);
+                events.push_back(std::move(event));
+            }
+            return events;
         }
 
         json Vector3ToJson(const Vector3& v)
@@ -105,6 +152,10 @@ namespace CoreEngine
                     }
                     from_json(*render, desc.draw);
                 }
+                desc.eventOnly = JsonManager::SafeGet(item, "eventOnly", false);
+                if (const auto events = item.find("events"); events != item.end()) {
+                    desc.events = JsonToEvents(*events);
+                }
                 document.emitters.push_back(std::move(desc));
             }
         }
@@ -140,6 +191,8 @@ namespace CoreEngine
                 } },
                 { "modules", desc.modules },
                 { "render", std::move(render) },
+                { "eventOnly", desc.eventOnly },
+                { "events", EventsToJson(desc.events) },
             });
         }
 
@@ -174,6 +227,7 @@ namespace CoreEngine
         } else {
             auto cpu = std::make_unique<CpuEmitter>();
             cpu->SetModelAsset(desc.model);
+            cpu->SetEventOnly(desc.eventOnly);
             emitter = std::move(cpu);
         }
         emitter->LoadModulesFromJson(desc.modules);

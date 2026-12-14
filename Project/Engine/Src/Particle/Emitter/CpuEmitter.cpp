@@ -98,35 +98,96 @@ namespace CoreEngine
 
         RefreshLifetimeTable();
 
+        const size_t firstNew = particles_.size();
         const uint32_t emitCount = AdvancePlayback(deltaTime);
-        if (emissionModule_->IsEnabled()) {
+        if (emissionModule_->IsEnabled() && !eventOnly_) {
             Emit(emitCount);
         }
+        const Vector3 emitterPosition = GetEmitterPosition();
+        if (IsRibbon() && hasLastEmitterPosition_) {
+            SpreadAlongMove(firstNew, lastEmitterPosition_, emitterPosition);
+        }
+        lastEmitterPosition_ = emitterPosition;
+        hasLastEmitterPosition_ = true;
 
-        const uint32_t destroyed =
-            particleUpdater_->UpdateParticles(particles_, deltaTime, mainModule_->GetData().gravityModifier, lifetimeTable_);
+        deathEvents_.clear();
+        floorHitEvents_.clear();
+        ParticleEventSink events;
+        events.deaths = recordDeaths_ ? &deathEvents_ : nullptr;
+        events.floorHits = recordFloorHits_ ? &floorHitEvents_ : nullptr;
+        const uint32_t destroyed = particleUpdater_->UpdateParticles(
+            particles_, deltaTime, mainModule_->GetData().gravityModifier, lifetimeTable_, events);
         statistics_.totalParticlesDestroyed += destroyed;
         statistics_.peakParticleCount = (std::max)(statistics_.peakParticleCount, GetAliveCount());
     }
 
     void CpuEmitter::Emit(uint32_t count)
     {
+        EmitWithMatrix(count, GetWorldMatrix());
+    }
+
+    void CpuEmitter::EmitAt(uint32_t count, const Vector3& position, const Vector3& velocity)
+    {
         if (count == 0) { return; }
 
-        const Matrix4x4& world = GetWorldMatrix();
-        const bool translationOnly = IsTranslationOnly(world);
+        Matrix4x4 world = GetWorldMatrix();
+        world.m[3][0] = position.x;
+        world.m[3][1] = position.y;
+        world.m[3][2] = position.z;
         const size_t first = particles_.size();
-        const Vector3 origin = translationOnly ? GetEmitterPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
-        statistics_.totalParticlesCreated +=
-            particleEmitter_->EmitParticles(count, origin, GetMaxParticleCount(), GetCycleRatio(), particles_);
-        if (!translationOnly) {
-            PlaceNewParticles(first);
+        EmitWithMatrix(count, world);
+        for (size_t i = first; i < particles_.size(); ++i) {
+            particles_[i].velocity = particles_[i].velocity + velocity;
         }
     }
 
-    void CpuEmitter::PlaceNewParticles(size_t first)
+    void CpuEmitter::EmitWithMatrix(uint32_t count, const Matrix4x4& world)
     {
-        const Matrix4x4& world = GetWorldMatrix();
+        if (count == 0) { return; }
+
+        const bool translationOnly = IsTranslationOnly(world);
+        const size_t first = particles_.size();
+        const Vector3 origin = translationOnly ? world.GetTranslation() : Vector3{ 0.0f, 0.0f, 0.0f };
+        statistics_.totalParticlesCreated +=
+            particleEmitter_->EmitParticles(count, origin, GetMaxParticleCount(), GetCycleRatio(), particles_);
+        if (!translationOnly) {
+            PlaceNewParticles(first, world);
+        }
+    }
+
+    void CpuEmitter::SpreadAlongMove(size_t first, const Vector3& from, const Vector3& to)
+    {
+        const size_t count = particles_.size() > first ? particles_.size() - first : 0;
+        const Vector3 move = from - to;
+        for (size_t i = 0; i < count; ++i) {
+            const float back = 1.0f - static_cast<float>(i + 1) / static_cast<float>(count);
+            particles_[first + i].transform.translate = particles_[first + i].transform.translate + move * back;
+        }
+    }
+
+    void CpuEmitter::SetEventRecording(bool deaths, bool floorHits)
+    {
+        recordDeaths_ = deaths;
+        recordFloorHits_ = floorHits;
+        if (!deaths) { deathEvents_.clear(); }
+        if (!floorHits) { floorHitEvents_.clear(); }
+    }
+
+    bool CpuEmitter::IsRibbon() const
+    {
+        return drawSettings_.renderMode == ParticleRenderMode::Ribbon && !IsModelParticle();
+    }
+
+    uint32_t CpuEmitter::GetDrawInstanceCount() const
+    {
+        if (ribbonDrawn_) {
+            return instanceCount_ >= 2 ? instanceCount_ - 1 : 0;
+        }
+        return instanceCount_;
+    }
+
+    void CpuEmitter::PlaceNewParticles(size_t first, const Matrix4x4& world)
+    {
         const float scale = GetWorldScale();
         for (size_t i = first; i < particles_.size(); ++i) {
             Particle& particle = particles_[i];
@@ -154,13 +215,19 @@ namespace CoreEngine
         options.billboard = modelParticle ? BillboardType::None : billboardType_;
         options.velocityStretch = drawSettings_.velocityStretch;
         options.lifetime = &lifetimeTable_;
-        if (drawSettings_.sortByDistance && !modelParticle) {
+        if (drawSettings_.sortByDistance && !modelParticle && !IsRibbon()) {
             ParticleRenderDataBuilder::SortFarToNear(particles_,
                 ParticleRenderDataBuilder::CameraPositionFromView(camera->GetViewMatrix()), drawOrder_);
             options.order = drawOrder_;
         }
         ParticleForGPU* const instancing = resourceManager_->GetInstancingData();
-        instanceCount_ = renderDataBuilder_->BuildRenderData(particles_, camera, options, instancing, kNumMaxInstance);
+        ribbonDrawn_ = IsRibbon();
+        if (ribbonDrawn_) {
+            instanceCount_ = renderDataBuilder_->BuildRibbonData(
+                particles_, camera, options, drawSettings_.ribbon, instancing, kNumMaxInstance);
+        } else {
+            instanceCount_ = renderDataBuilder_->BuildRenderData(particles_, camera, options, instancing, kNumMaxInstance);
+        }
 
         const Vector4 one = { 1.0f, 1.0f, 1.0f, 1.0f };
         if (colorScale_.x != one.x || colorScale_.y != one.y || colorScale_.z != one.z || colorScale_.w != one.w) {
@@ -192,6 +259,9 @@ namespace CoreEngine
     {
         particles_.clear();
         instanceCount_ = 0;
+        deathEvents_.clear();
+        floorHitEvents_.clear();
+        hasLastEmitterPosition_ = false;
     }
 
     bool CpuEmitter::IsFinished() const

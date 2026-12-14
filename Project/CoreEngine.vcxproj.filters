@@ -4338,6 +4338,9 @@
     <ClInclude Include="Engine\Src\Particle\Core\ParticleDrawSettings.h">
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleEvents.h">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Particle\Core\ParticleLifetimeTable.h">
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClInclude>

@@ -109,6 +109,9 @@ namespace CoreEngine::Editor
         /// @brief 板ポリの粒の材質と、材質が読む 2 つの値
         void DrawMaterialSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc);
 
+        /// @brief 出来事の欄（出来事でだけ出す・消えたとき／床に当たったときに出す放出元）
+        void DrawEventSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc);
+
         EngineSystem* engine_ = nullptr;
         std::vector<std::unique_ptr<VfxEditorDocument>> documents_;
         size_t activeDocument_ = 0;

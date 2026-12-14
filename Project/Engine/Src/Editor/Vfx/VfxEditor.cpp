@@ -735,7 +735,11 @@ namespace CoreEngine::Editor
             }
             ImGui::PopStyleColor();
             ImGui::SameLine();
-            ImGui::TextColored(gpu ? Theme::kWarm : Theme::kAccentHover, gpu ? "GPU" : "CPU");
+            const bool eventOnly = !gpu && desc.eventOnly;
+            ImGui::TextColored(gpu ? Theme::kWarm : Theme::kAccentHover, gpu ? "GPU" : (eventOnly ? "出来事" : "CPU"));
+            if (eventOnly) {
+                UI::Tooltip("CPU。ほかの放出元の出来事でだけ粒を出す");
+            }
             ImGui::PopID();
         }
         if (data.emitters.empty()) {
@@ -943,6 +947,13 @@ namespace CoreEngine::Editor
         if (ImGui::InputText("##name", name, sizeof(name))) {
             const std::string next = name;
             if (!next.empty() && next != desc->name) {
+                for (VisualEffectEmitterDesc& other : document.data.emitters) {
+                    for (ParticleEventDesc& event : other.events) {
+                        if (event.emitter == desc->name) {
+                            event.emitter = next;
+                        }
+                    }
+                }
                 desc->name = next;
                 document.MarkChanged("名前を変える");
             }
@@ -956,6 +967,7 @@ namespace CoreEngine::Editor
             desc->backend = backend == 1 ? ParticleBackend::GPU : ParticleBackend::CPU;
             if (desc->backend == ParticleBackend::GPU) {
                 desc->model = {};
+                desc->draw.renderMode = ParticleRenderMode::Billboard;
             }
             document.MarkChanged("計算する所を変える");
         }
@@ -1001,6 +1013,12 @@ namespace CoreEngine::Editor
             DrawMaterialSettings(document, *desc);
         }
 
+        if (desc->backend == ParticleBackend::CPU) {
+            UI::Spacing();
+            UI::SectionHeader("出来事");
+            DrawEventSettings(document, *desc);
+        }
+
         UI::Spacing();
         UI::SectionHeader("モジュール");
         EmitterBase* const live = preview_.FindEmitter(descIndex);
@@ -1021,6 +1039,41 @@ namespace CoreEngine::Editor
     void VfxEditor::DrawBillboardSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc)
     {
         ParticleDrawSettings& draw = desc.draw;
+        if (desc.backend == ParticleBackend::CPU) {
+            static constexpr std::array<const char*, 2> kRenderModeNames = { "粒ごとの板", "リボン（帯）" };
+            int mode = static_cast<int>(draw.renderMode);
+            ImGui::SetNextItemWidth(160.0f);
+            if (ImGui::Combo("形", &mode, kRenderModeNames.data(), static_cast<int>(kRenderModeNames.size()))) {
+                draw.renderMode = static_cast<ParticleRenderMode>(mode);
+                document.MarkChanged("形を変える");
+            }
+            UI::Tooltip("リボン：生きている粒を生まれた順につないだ帯を描く。粒を止めて放出元を動かすと軌跡になる。帯の幅は粒の大きさ");
+        }
+        if (draw.renderMode == ParticleRenderMode::Ribbon && desc.backend == ParticleBackend::CPU) {
+            static constexpr std::array<const char*, 2> kRibbonUVNames = { "帯に伸ばす", "長さで繰り返す" };
+            int uv = static_cast<int>(draw.ribbon.uv);
+            ImGui::SetNextItemWidth(160.0f);
+            if (ImGui::Combo("UV の貼り方", &uv, kRibbonUVNames.data(), static_cast<int>(kRibbonUVNames.size()))) {
+                draw.ribbon.uv = static_cast<ParticleRibbonUV>(uv);
+                document.MarkChanged("UV の貼り方を変える");
+            }
+            UI::Tooltip("帯に伸ばす：帯の頭（新しい粒）から尻尾までにテクスチャ 1 枚。長さで繰り返す：決まった長さごとに 1 枚");
+            if (draw.ribbon.uv == ParticleRibbonUV::Tile) {
+                ImGui::SetNextItemWidth(160.0f);
+                if (ImGui::DragFloat("繰り返す長さ", &draw.ribbon.tileLength, 0.01f, 0.01f, 100.0f, "%.2f m")) {
+                    draw.ribbon.tileLength = (std::max)(draw.ribbon.tileLength, 0.01f);
+                    document.MarkChanged("繰り返す長さを変える");
+                }
+            }
+            ImGui::SetNextItemWidth(160.0f);
+            if (ImGui::DragFloat("柔らかさ", &draw.softness, 0.01f, 0.0f, 20.0f, draw.softness > 0.0f ? "%.2f m" : "なし")) {
+                draw.softness = (std::max)(draw.softness, 0.0f);
+                document.MarkChanged("柔らかさを変える");
+            }
+            UI::Tooltip("後ろの物との距離がこの長さより近い所を薄くする");
+            return;
+        }
+
         int billboard = static_cast<int>(desc.billboard);
         ImGui::SetNextItemWidth(160.0f);
         if (ImGui::Combo("ビルボード", &billboard, kParticleBillboardNames, static_cast<int>(std::size(kParticleBillboardNames)))) {
@@ -1103,6 +1156,91 @@ namespace CoreEngine::Editor
         }
         if (UI::Widgets::ParticleValueField("材質の値 2", desc.draw.custom2, spec)) {
             document.MarkChanged("材質の値 2 を変える");
+        }
+    }
+
+    void VfxEditor::DrawEventSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc)
+    {
+        if (UI::Widgets::ToggleSwitch("出来事でだけ出す", &desc.eventOnly)) {
+            document.MarkChanged("出来事でだけ出すを変える");
+        }
+        UI::Tooltip("1 秒の数とバーストでは出さず、ほかの放出元の出来事でだけ粒を出す（花火の 2 段目・雨の跳ね返り）");
+
+        // 出す先に選べるのは、ほかの CPU の放出元
+        std::vector<const char*> targetNames;
+        for (const VisualEffectEmitterDesc& other : document.data.emitters) {
+            if (&other != &desc && other.backend == ParticleBackend::CPU && !other.name.empty()) {
+                targetNames.push_back(other.name.c_str());
+            }
+        }
+
+        static constexpr std::array<const char*, 2> kTriggerNames = { "消えたとき", "床に当たったとき" };
+        int removeIndex = -1;
+        for (size_t i = 0; i < desc.events.size(); ++i) {
+            ParticleEventDesc& event = desc.events[i];
+            ImGui::PushID(static_cast<int>(i));
+            int trigger = static_cast<int>(event.on);
+            ImGui::SetNextItemWidth(130.0f);
+            if (ImGui::Combo("##on", &trigger, kTriggerNames.data(), static_cast<int>(kTriggerNames.size()))) {
+                event.on = static_cast<ParticleEventTrigger>(trigger);
+                document.MarkChanged("出来事のいつを変える");
+            }
+            UI::Tooltip("この放出元の粒が、いつ出すか");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(130.0f);
+            if (ImGui::BeginCombo("##emitter", event.emitter.empty() ? "（出す放出元）" : event.emitter.c_str())) {
+                for (const char* name : targetNames) {
+                    if (ImGui::Selectable(name, event.emitter == name)) {
+                        event.emitter = name;
+                        document.MarkChanged("出来事の放出元を変える");
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            UI::Tooltip("粒を出す放出元（CPU の放出元から選ぶ）");
+            ImGui::SameLine();
+            if (ImGui::SmallButton("×")) {
+                removeIndex = static_cast<int>(i);
+            }
+            UI::Tooltip("この出来事を消す");
+
+            int count = static_cast<int>(event.count);
+            ImGui::SetNextItemWidth(130.0f);
+            if (ImGui::DragInt("出す数", &count, 0.2f, 1, static_cast<int>(VisualEffectDocument::kMaxEventCount))) {
+                event.count = static_cast<uint32_t>(std::clamp(count, 1, static_cast<int>(VisualEffectDocument::kMaxEventCount)));
+                document.MarkChanged("出来事の数を変える");
+            }
+            ImGui::SetNextItemWidth(130.0f);
+            if (ImGui::DragFloat("速さを受け継ぐ", &event.inheritVelocity, 0.01f, -2.0f, 2.0f, "%.2f")) {
+                document.MarkChanged("速さを受け継ぐ割合を変える");
+            }
+            UI::Tooltip("出す粒の速さに、出来事が起きた粒の速さのこの割合を足す");
+
+            const bool targetFound = std::any_of(targetNames.begin(), targetNames.end(),
+                [&](const char* name) { return event.emitter == name; });
+            if (!targetFound) {
+                UI::Hint("出す放出元が見つかりません。ほかの CPU の放出元を選んでください。");
+            } else if (event.on == ParticleEventTrigger::FloorHit) {
+                UI::Hint("モジュールの「床との衝突」を有効にすると起きます。");
+            }
+            ImGui::Separator();
+            ImGui::PopID();
+        }
+        if (removeIndex >= 0) {
+            desc.events.erase(desc.events.begin() + removeIndex);
+            document.MarkChanged("出来事を消す");
+        }
+
+        if (desc.events.size() < VisualEffectDocument::kMaxEvents) {
+            if (ImGui::Button("＋ 出来事を足す")) {
+                ParticleEventDesc event;
+                if (!targetNames.empty()) {
+                    event.emitter = targetNames.front();
+                }
+                desc.events.push_back(std::move(event));
+                document.MarkChanged("出来事を足す");
+            }
+            UI::Tooltip("この放出元の粒が消えたとき・床に当たったときに、ほかの放出元から粒を出す");
         }
     }
 

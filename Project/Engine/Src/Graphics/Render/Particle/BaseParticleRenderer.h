@@ -127,8 +127,9 @@ protected:
     /// @param textureHandle テクスチャハンドル
     /// @param drawSettings 放出元の描き方（連番の絵・柔らかさ）
     /// @param material 差している材質のパイプライン（エンジンの粒のパイプラインなら nullptr）
+    /// @param ribbon インスタンシングバッファがリボンの点か
     void BindDrawResources(D3D12_GPU_DESCRIPTOR_HANDLE instancingSrv, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle,
-        const ParticleDrawSettings& drawSettings, const ParticleMaterialPipeline* material = nullptr);
+        const ParticleDrawSettings& drawSettings, const ParticleMaterialPipeline* material = nullptr, bool ribbon = false);
 
     /// @brief 放出元が材質を指していれば、そのパイプラインを差して値とテクスチャを差す
     /// @return 差した材質のパイプライン（指していない・描けなければ nullptr。パイプラインはエンジンの粒のまま）

@@ -3,6 +3,7 @@
 #include "Graphics/Pipeline/PipelineStateManager.h"
 #include "Math/MathCore.h"
 #include "Particle/Core/ParticleDrawSettings.h"
+#include "Particle/Core/ParticleEvents.h"
 #include "Particle/Core/ParticleRenderDataBuilder.h"
 #include "Particle/IParticleSystem.h"
 #include "Reflection/PropertyDescriptor.h"
@@ -31,7 +32,9 @@ namespace CoreEngine
         Reflection::AssetRefValue material;            ///< 板ポリの粒の材質（`名前.Particle.hlsl` を指す .mat。空なら既定）
         BlendMode blendMode = BlendMode::kBlendModeAdd;
         BillboardType billboard = BillboardType::ViewFacing;
-        ParticleDrawSettings draw;                     ///< 連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率
+        ParticleDrawSettings draw;                     ///< 形・連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率
+        bool eventOnly = false;                        ///< 1 秒の数とバーストでは出さず、ほかの放出元の出来事でだけ出す（CPU だけ）
+        std::vector<ParticleEventDesc> events;         ///< 粒が消えたとき・床に当たったときに、別の放出元から出す（CPU だけ）
 
         /// @brief エフェクトの原点から見た放出元の行列
         Matrix4x4 MakeOffsetMatrix() const;
@@ -45,6 +48,12 @@ namespace CoreEngine
 
         /// @brief 1 つのエフェクトに持てる放出元の数
         static constexpr size_t kMaxEmitters = 16;
+
+        /// @brief 放出元 1 本に持てる出来事の数
+        static constexpr size_t kMaxEvents = 8;
+
+        /// @brief 出来事 1 つで出す数の上限
+        static constexpr uint32_t kMaxEventCount = 64;
 
         float duration = 2.0f;                         ///< エフェクトの長さ（秒）
         bool loop = false;                             ///< 長さまで来たら頭から繰り返すか

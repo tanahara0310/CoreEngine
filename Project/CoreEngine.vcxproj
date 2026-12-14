@@ -2194,6 +2194,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Particle\Core\ParticleUpdater.h" />
     <ClInclude Include="Engine\Src\Particle\Core\ParticleCurve.h" />
     <ClInclude Include="Engine\Src\Particle\Core\ParticleDrawSettings.h" />
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleEvents.h" />
     <ClInclude Include="Engine\Src\Particle\Core\ParticleLifetimeTable.h" />
     <ClInclude Include="Engine\Src\Editor\ImGui\ParticleSystemDebugUI.h" />
     <ClInclude Include="Engine\Src\Particle\Modules\MainModule.h" />

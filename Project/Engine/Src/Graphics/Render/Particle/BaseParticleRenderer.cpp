@@ -121,7 +121,7 @@ namespace CoreEngine
 
     void BaseParticleRenderer::BindDrawResources(
         D3D12_GPU_DESCRIPTOR_HANDLE instancingSrv, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle,
-        const ParticleDrawSettings& drawSettings, const ParticleMaterialPipeline* material) {
+        const ParticleDrawSettings& drawSettings, const ParticleMaterialPipeline* material, bool ribbon) {
         const BindingTable& bindings = material ? material->GetBindings() : bindings_;
         ShaderBinder binder(cmdList_, ShaderBinder::Pipeline::Graphics);
 
@@ -146,7 +146,7 @@ namespace CoreEngine
         }
         if (uploadRing_ && bindings[ParticleBind::gParticleDraw].IsValid()) {
             binder.Set(bindings[ParticleBind::gParticleDraw],
-                uploadRing_->AllocateConstants(ParticleDrawParams::From(drawSettings, depthReadable)));
+                uploadRing_->AllocateConstants(ParticleDrawParams::From(drawSettings, depthReadable, ribbon)));
         }
 
         // インスタンシングリソースを設定
