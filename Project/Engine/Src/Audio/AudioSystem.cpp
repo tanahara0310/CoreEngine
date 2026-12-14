@@ -9,6 +9,8 @@
 #include <xaudio2.h>
 #include <mfapi.h>
 
+#include "Audio/AudioListenerComponent.h"
+#include "Audio/AudioSpatial.h"
 #include "Audio/Decoder/AudioData.h"
 #include "Audio/Decoder/MediaFoundationDecoder.h"
 #include "Audio/Decoder/WavDecoder.h"
@@ -354,6 +356,25 @@ namespace CoreEngine
     void AudioSystem::PlayOneShot(const std::string& filename, const PlayParams& params)
     {
         Play(LoadClip(filename), params);
+    }
+
+    void AudioSystem::PlayOneShotAt(const std::string& filename, const Vector3& position, const PlayParams& params,
+        float minDistance, float maxDistance)
+    {
+        const AudioListenerComponent* const listener = AudioListenerComponent::GetActive();
+        if (!listener) {
+            PlayOneShot(filename, params);
+            return;
+        }
+        const SpatialMix mix = ComputeSpatialMix(position - listener->GetWorldPosition(),
+            listener->GetRightAxis(), minDistance, maxDistance, 1.0f);
+        if (mix.attenuation <= 0.0f) {
+            return;
+        }
+        PlayParams spatial = params;
+        spatial.volume *= mix.attenuation;
+        SoundInstance instance = Play(LoadClip(filename), spatial);
+        instance.SetPan(mix.pan);
     }
 
     ScopedSound AudioSystem::PlayScoped(const SoundClip& clip, const PlayParams& params)

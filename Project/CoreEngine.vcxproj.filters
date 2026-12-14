@@ -2464,6 +2464,9 @@
     <ClCompile Include="Engine\Src\Audio\AudioSourceComponent.cpp">
       <Filter>Engine\Src\Audio</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Audio\AudioSpatial.cpp">
+      <Filter>Engine\Src\Audio</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Audio\AudioSystem.cpp">
       <Filter>Engine\Src\Audio</Filter>
     </ClCompile>
@@ -5308,6 +5311,9 @@
       <Filter>Engine\Src\Audio</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Audio\AudioSourceComponent.h">
+      <Filter>Engine\Src\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Audio\AudioSpatial.h">
       <Filter>Engine\Src\Audio</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Audio\AudioSystem.h">

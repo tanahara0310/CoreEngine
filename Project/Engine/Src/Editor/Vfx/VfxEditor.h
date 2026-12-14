@@ -89,6 +89,8 @@ namespace CoreEngine::Editor
         void DrawEmitterList(VfxEditorDocument& document);
         void DrawTimeline(VfxEditorDocument& document);
         void DrawEmitterInspector(VfxEditorDocument& document);
+        /// @brief 選んでいる時間軸の出来事（音・揺れ・光）の欄
+        void DrawTrackInspector(VfxEditorDocument& document);
         void DrawCloseDialog();
         void CloseDocument(size_t index);
 

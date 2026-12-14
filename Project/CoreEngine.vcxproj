@@ -1568,6 +1568,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\UI\TextRenderer.cpp" />
     <ClCompile Include="Engine\Src\Audio\AudioListenerComponent.cpp" />
     <ClCompile Include="Engine\Src\Audio\AudioSourceComponent.cpp" />
+    <ClCompile Include="Engine\Src\Audio\AudioSpatial.cpp" />
     <ClCompile Include="Engine\Src\Audio\AudioSystem.cpp" />
     <ClCompile Include="Engine\Src\Audio\Decoder\MediaFoundationDecoder.cpp" />
     <ClCompile Include="Engine\Src\Audio\Decoder\WavDecoder.cpp" />
@@ -2518,6 +2519,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Audio\AudioBus.h" />
     <ClInclude Include="Engine\Src\Audio\AudioListenerComponent.h" />
     <ClInclude Include="Engine\Src\Audio\AudioSourceComponent.h" />
+    <ClInclude Include="Engine\Src\Audio\AudioSpatial.h" />
     <ClInclude Include="Engine\Src\Audio\AudioSystem.h" />
     <ClInclude Include="Engine\Src\Audio\Decoder\AudioData.h" />
     <ClInclude Include="Engine\Src\Audio\Decoder\IAudioDecoder.h" />

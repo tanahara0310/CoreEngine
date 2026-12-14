@@ -98,6 +98,116 @@ namespace CoreEngine
             }
             return Reflection::PropertySerializer::AssetRefToJson(value);
         }
+
+        /// @brief 光の強さの曲線の点の数の上限
+        constexpr size_t kMaxTrackCurveKeys = 16;
+
+        json CurveToJson(const std::vector<Vector2>& keys)
+        {
+            json out = json::array();
+            for (const Vector2& key : keys) {
+                out.push_back(json::array({ key.x, key.y }));
+            }
+            return out;
+        }
+
+        /// @brief 曲線の点を読む（x は 0〜1 に収めて x の順に並べる。点が無ければ fallback）
+        std::vector<Vector2> JsonToCurve(const json& node, const std::vector<Vector2>& fallback)
+        {
+            std::vector<Vector2> keys;
+            if (node.is_array()) {
+                for (const json& item : node) {
+                    if (keys.size() >= kMaxTrackCurveKeys) {
+                        break;
+                    }
+                    if (item.is_array() && item.size() == 2 && item[0].is_number() && item[1].is_number()) {
+                        keys.push_back({ std::clamp(item[0].get<float>(), 0.0f, 1.0f), item[1].get<float>() });
+                    }
+                }
+            }
+            if (keys.empty()) {
+                return fallback;
+            }
+            std::sort(keys.begin(), keys.end(), [](const Vector2& a, const Vector2& b) { return a.x < b.x; });
+            return keys;
+        }
+
+        json TrackEventToJson(const VisualEffectTrackEvent& event)
+        {
+            json out = {
+                { "time", event.time },
+                { "type", kVisualEffectTrackTypeKeys[static_cast<size_t>(event.type)] },
+            };
+            switch (event.type) {
+            case VisualEffectTrackType::Sound:
+                out["clip"] = WriteAssetRef(event.clip);
+                out["volume"] = event.volume;
+                out["pitch"] = event.pitch;
+                out["minDistance"] = event.minDistance;
+                out["maxDistance"] = event.maxDistance;
+                break;
+            case VisualEffectTrackType::Shake:
+                out["strength"] = event.strength;
+                out["duration"] = event.duration;
+                out["radius"] = event.radius;
+                break;
+            case VisualEffectTrackType::Light:
+                out["color"] = Vector3ToJson(event.color);
+                out["intensity"] = event.intensity;
+                out["range"] = event.range;
+                out["duration"] = event.duration;
+                out["offset"] = Vector3ToJson(event.offset);
+                out["curve"] = CurveToJson(event.curve);
+                break;
+            }
+            return out;
+        }
+
+        std::vector<VisualEffectTrackEvent> JsonToTrack(const json& node)
+        {
+            std::vector<VisualEffectTrackEvent> track;
+            if (!node.is_array()) {
+                return track;
+            }
+            for (const json& item : node) {
+                if (track.size() >= VisualEffectDocument::kMaxTrackEvents) {
+                    break;
+                }
+                if (!item.is_object()) {
+                    continue;
+                }
+                const std::string type = JsonManager::SafeGet(item, "type", std::string());
+                const auto found = std::find_if(kVisualEffectTrackTypeKeys.begin(), kVisualEffectTrackTypeKeys.end(),
+                    [&](const char* key) { return type == key; });
+                if (found == kVisualEffectTrackTypeKeys.end()) {
+                    continue;
+                }
+                VisualEffectTrackEvent event;
+                event.type = static_cast<VisualEffectTrackType>(found - kVisualEffectTrackTypeKeys.begin());
+                event.time = (std::max)(JsonManager::SafeGet(item, "time", 0.0f), 0.0f);
+                ReadAssetRef(item, "clip", event.clip);
+                event.volume = std::clamp(JsonManager::SafeGet(item, "volume", event.volume), 0.0f, 1.0f);
+                event.pitch = std::clamp(JsonManager::SafeGet(item, "pitch", event.pitch), 0.1f, 4.0f);
+                event.minDistance = (std::max)(JsonManager::SafeGet(item, "minDistance", event.minDistance), 0.0f);
+                event.maxDistance = (std::max)(JsonManager::SafeGet(item, "maxDistance", event.maxDistance), event.minDistance);
+                event.strength = (std::max)(JsonManager::SafeGet(item, "strength", event.strength), 0.0f);
+                event.radius = (std::max)(JsonManager::SafeGet(item, "radius", event.radius), 0.0f);
+                if (const auto color = item.find("color"); color != item.end()) {
+                    event.color = JsonToVector3(*color, event.color);
+                }
+                event.intensity = (std::max)(JsonManager::SafeGet(item, "intensity", event.intensity), 0.0f);
+                event.range = (std::max)(JsonManager::SafeGet(item, "range", event.range), 0.01f);
+                if (const auto offset = item.find("offset"); offset != item.end()) {
+                    event.offset = JsonToVector3(*offset, event.offset);
+                }
+                if (const auto curve = item.find("curve"); curve != item.end()) {
+                    event.curve = JsonToCurve(*curve, event.curve);
+                }
+                event.duration = (std::max)(JsonManager::SafeGet(item, "duration", event.duration), 0.01f);
+                track.push_back(std::move(event));
+            }
+            return track;
+        }
     }
 
     Matrix4x4 VisualEffectEmitterDesc::MakeOffsetMatrix() const
@@ -160,8 +270,8 @@ namespace CoreEngine
             }
         }
 
-        if (const auto it = data.find("track"); it != data.end() && it->is_array()) {
-            document.track = *it;
+        if (const auto it = data.find("track"); it != data.end()) {
+            document.track = JsonToTrack(*it);
         }
 
         out = std::move(document);
@@ -196,12 +306,17 @@ namespace CoreEngine
             });
         }
 
+        json trackArray = json::array();
+        for (const VisualEffectTrackEvent& event : track) {
+            trackArray.push_back(TrackEventToJson(event));
+        }
+
         return json{
             { "version", kVersion },
             { "duration", duration },
             { "loop", loop },
             { "emitters", std::move(emitterArray) },
-            { "track", track },
+            { "track", std::move(trackArray) },
         };
     }
 

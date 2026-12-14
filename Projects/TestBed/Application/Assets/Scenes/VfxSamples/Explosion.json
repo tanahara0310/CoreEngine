@@ -1,0 +1,57 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    -5.2,
+                    0.0,
+                    3.0
+                ],
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "5925b7a0-3548-4d94-bf15-887b5f1cf262",
+                    "path": "Application/Assets/Effects/Explosion.vfx"
+                },
+                "playOnAwake": false,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VfxSampleReplay",
+            "parameters": {
+                "interval": 3.5
+            }
+        }
+    ],
+    "id": "7f3a700000000004",
+    "name": "Explosion",
+    "order": 3
+}

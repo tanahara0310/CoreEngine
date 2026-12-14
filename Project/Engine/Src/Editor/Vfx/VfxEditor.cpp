@@ -10,6 +10,7 @@
 #include "Editor/ImGui/EditorTheme.h"
 #include "Editor/ImGui/ImGuiAll.h"
 #include "Editor/ImGui/ParticleSystemDebugUI.h"
+#include "Editor/ImGui/Widgets/CurveEditor.h"
 #include "Editor/ImGui/Widgets/ParticleValueFields.h"
 #include "Editor/Inspector/InspectorRenderer.h"
 #include "Editor/Panel/EditorPanelRegistry.h"
@@ -53,6 +54,22 @@ namespace CoreEngine::Editor
         constexpr float kRowHeight = 26.0f;
         constexpr float kNameWidth = 110.0f;
         constexpr float kHandleWidth = 6.0f;
+
+        /// @brief 時間軸の出来事の種類の名前（VisualEffectTrackType の並び）
+        constexpr std::array<const char*, 3> kTrackTypeNames = { "音", "カメラの揺れ", "光" };
+
+        /// @brief 時間軸の行に印と並べる短い名前
+        constexpr std::array<const char*, 3> kTrackShortNames = { "音", "揺れ", "光" };
+
+        /// @brief 時間軸の出来事の印の色
+        ImVec4 TrackColor(VisualEffectTrackType type)
+        {
+            switch (type) {
+            case VisualEffectTrackType::Shake: return ImVec4(0.74f, 0.56f, 1.0f, 1.0f);
+            case VisualEffectTrackType::Light: return ImVec4(1.0f, 0.85f, 0.35f, 1.0f);
+            default: return Theme::kAccentHover;
+            }
+        }
 
         /// @brief エフェクトの変更 1 回（前後の中身を JSON の文で持つ）
         class VfxEditCommand final : public IEditorCommand
@@ -559,7 +576,11 @@ namespace CoreEngine::Editor
 
         ImGui::SameLine();
         ImGui::BeginChild("##VfxInspector", ImVec2(0.0f, height), ImGuiChildFlags_Borders);
-        DrawEmitterInspector(document);
+        if (document.SelectedTrackEvent()) {
+            DrawTrackInspector(document);
+        } else {
+            DrawEmitterInspector(document);
+        }
         ImGui::EndChild();
 
         if (!document.notice.empty()) {
@@ -666,6 +687,7 @@ namespace CoreEngine::Editor
                 const std::string name = document.UniqueEmitterName(backend == ParticleBackend::GPU ? "GPU の放出元" : "放出元");
                 document.data.emitters.push_back(VfxEditorDocument::MakeDefaultEmitter(name, backend, document.data.duration));
                 document.selectedEmitter = static_cast<int>(document.data.emitters.size()) - 1;
+                document.selectedTrack = -1;
                 document.MarkChanged("放出元を足す");
                 };
             if (ImGui::MenuItem("CPU の放出元")) {
@@ -732,6 +754,7 @@ namespace CoreEngine::Editor
             if (ImGui::Selectable(desc.name.c_str(), document.selectedEmitter == index, ImGuiSelectableFlags_AllowOverlap,
                 ImVec2(ImGui::GetContentRegionAvail().x - 40.0f, 0.0f))) {
                 document.selectedEmitter = index;
+                document.selectedTrack = -1;
             }
             ImGui::PopStyleColor();
             ImGui::SameLine();
@@ -753,7 +776,9 @@ namespace CoreEngine::Editor
         ImDrawList* const draw = ImGui::GetWindowDrawList();
         const ImVec2 origin = ImGui::GetCursorScreenPos();
         const ImVec2 available = ImGui::GetContentRegionAvail();
-        const float rowsHeight = kRowHeight * static_cast<float>((std::max)(data.emitters.size(), size_t{ 1 }));
+        const size_t emitterRows = (std::max)(data.emitters.size(), size_t{ 1 });
+        const float trackTop = origin.y + kRulerHeight + kRowHeight * static_cast<float>(emitterRows);
+        const float rowsHeight = kRowHeight * static_cast<float>(emitterRows + 1);
         const ImVec2 size(available.x, (std::max)(available.y, kRulerHeight + rowsHeight + 8.0f));
 
         const float left = origin.x + kNameWidth;
@@ -764,6 +789,9 @@ namespace CoreEngine::Editor
         float span = data.duration;
         for (const VisualEffectEmitterDesc& desc : data.emitters) {
             span = (std::max)(span, EmitterBarEnd(desc, data.duration));
+        }
+        for (const VisualEffectTrackEvent& event : data.track) {
+            span = (std::max)(span, event.time + (event.type == VisualEffectTrackType::Sound ? 0.0f : event.duration));
         }
         span = (std::max)(span * 1.15f, 0.5f);
         if (document.drag != VfxTimelineDrag::None && document.dragSpan > 0.0f) {
@@ -877,6 +905,51 @@ namespace CoreEngine::Editor
             }
         }
 
+        // 時間軸の出来事（音・揺れ・光）の行
+        int hoveredTrack = -1;
+        bool trackRowHovered = false;
+        {
+            const float top = trackTop;
+            const float bottom = top + kRowHeight;
+            const float midY = (top + bottom) * 0.5f;
+            const float textY = top + (kRowHeight - ImGui::GetTextLineHeight()) * 0.5f;
+            draw->AddLine(ImVec2(origin.x, top), ImVec2(origin.x + size.x, top), lineColor);
+            draw->PushClipRect(ImVec2(origin.x, top), ImVec2(left - 4.0f, bottom), true);
+            draw->AddText(ImVec2(origin.x + 6.0f, textY), ImGui::GetColorU32(Theme::kTextDim), "時間軸");
+            draw->PopClipRect();
+            if (data.track.empty()) {
+                draw->AddText(ImVec2(left + 6.0f, textY), ImGui::GetColorU32(Theme::kTextMute), "右クリックで音・揺れ・光を足す");
+            }
+            for (int index = 0; index < static_cast<int>(data.track.size()); ++index) {
+                const VisualEffectTrackEvent& event = data.track[static_cast<size_t>(index)];
+                const ImVec4 color = TrackColor(event.type);
+                const float x = toX(event.time);
+                // 揺れと光は長さを薄い帯で描く
+                if (event.type != VisualEffectTrackType::Sound) {
+                    ImVec4 faded = color;
+                    faded.w = 0.3f;
+                    draw->AddRectFilled(ImVec2(x, midY - 3.0f), ImVec2((std::max)(toX(event.time + event.duration), x + 2.0f), midY + 3.0f),
+                        ImGui::GetColorU32(faded), 2.0f);
+                }
+                const bool selected = document.selectedTrack == index;
+                const float r = selected ? 7.0f : 6.0f;
+                const ImVec2 a(x, midY - r);
+                const ImVec2 b(x + r, midY);
+                const ImVec2 c(x, midY + r);
+                const ImVec2 d(x - r, midY);
+                draw->AddQuadFilled(a, b, c, d, ImGui::GetColorU32(color));
+                if (selected) {
+                    draw->AddQuad(a, b, c, d, IM_COL32(255, 255, 255, 230), 1.5f);
+                }
+                draw->AddText(ImVec2(x + r + 3.0f, textY), ImGui::GetColorU32(color),
+                    kTrackShortNames[static_cast<size_t>(event.type)]);
+                if (mouse.y >= top && mouse.y < bottom && std::fabs(mouse.x - x) <= r + 2.0f) {
+                    hoveredTrack = index;
+                }
+            }
+            trackRowHovered = mouse.y >= top && mouse.y < bottom && mouse.x >= left;
+        }
+
         // 再生の位置
         if (const VisualEffectComponent* const effect = preview_.Component()) {
             const float x = toX((std::min)(effect->GetTime(), span));
@@ -890,8 +963,18 @@ namespace CoreEngine::Editor
         if (hovered && hoveredPart == VfxTimelineDrag::End) {
             ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
         }
+        if (ImGui::IsItemActivated() && hoveredTrack >= 0) {
+            document.selectedTrack = hoveredTrack;
+            document.selectedEmitter = -1;
+            document.drag = VfxTimelineDrag::Track;
+            document.dragTrack = hoveredTrack;
+            document.dragMouseX = mouse.x;
+            document.dragStartValue = data.track[static_cast<size_t>(hoveredTrack)].time;
+            document.dragSpan = span;
+        }
         if (ImGui::IsItemActivated() && hoveredRow >= 0) {
             document.selectedEmitter = hoveredRow;
+            document.selectedTrack = -1;
             document.drag = hoveredPart;
             document.dragEmitter = hoveredRow;
             document.dragMouseX = mouse.x;
@@ -899,7 +982,17 @@ namespace CoreEngine::Editor
             document.dragStartValue = hoveredPart == VfxTimelineDrag::End ? EmitterCycle(desc) : desc.start;
             document.dragSpan = span;
         }
-        if (ImGui::IsItemActive() && document.drag != VfxTimelineDrag::None
+        if (ImGui::IsItemActive() && document.drag == VfxTimelineDrag::Track
+            && document.dragTrack >= 0 && document.dragTrack < static_cast<int>(data.track.size())) {
+            VisualEffectTrackEvent& event = data.track[static_cast<size_t>(document.dragTrack)];
+            const float time = (std::max)(RoundTime(document.dragStartValue + (mouse.x - document.dragMouseX) / pixelsPerSecond), 0.0f);
+            if (time != event.time) {
+                event.time = time;
+                document.MarkChanged("時間軸の出来事の時刻をずらす");
+            }
+            ImGui::SetTooltip("%.2f 秒", event.time);
+        }
+        if (ImGui::IsItemActive() && document.drag != VfxTimelineDrag::None && document.drag != VfxTimelineDrag::Track
             && document.dragEmitter >= 0 && document.dragEmitter < static_cast<int>(data.emitters.size())) {
             VisualEffectEmitterDesc& desc = data.emitters[static_cast<size_t>(document.dragEmitter)];
             const float delta = (mouse.x - document.dragMouseX) / pixelsPerSecond;
@@ -922,12 +1015,145 @@ namespace CoreEngine::Editor
         if (ImGui::IsItemDeactivated()) {
             document.drag = VfxTimelineDrag::None;
             document.dragEmitter = -1;
+            document.dragTrack = -1;
             document.dragSpan = 0.0f;
         }
         if (hovered && document.drag == VfxTimelineDrag::None && hoveredPart != VfxTimelineDrag::None) {
             ImGui::SetTooltip(hoveredPart == VfxTimelineDrag::End
                 ? "ドラッグで放出元の 1 周の長さを変える"
                 : "ドラッグで開始をずらす（▼ はバースト）");
+        } else if (hovered && document.drag == VfxTimelineDrag::None && trackRowHovered) {
+            ImGui::SetTooltip(hoveredTrack >= 0
+                ? "押すと右で直せる。ドラッグで時刻をずらす"
+                : "右クリックで、この時刻に音・カメラの揺れ・光を足す");
+        }
+
+        // 右クリックで時間軸の出来事を足す
+        if (hovered && trackRowHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+            document.trackAddTime = (std::max)(RoundTime((mouse.x - left) / pixelsPerSecond), 0.0f);
+            ImGui::OpenPopup("##addTrack");
+        }
+        if (ImGui::BeginPopup("##addTrack")) {
+            const bool full = data.track.size() >= VisualEffectDocument::kMaxTrackEvents;
+            for (size_t type = 0; type < kTrackTypeNames.size(); ++type) {
+                char label[64];
+                std::snprintf(label, sizeof(label), "%s を足す（%.2f 秒）", kTrackTypeNames[type], document.trackAddTime);
+                if (ImGui::MenuItem(label, nullptr, false, !full)) {
+                    VisualEffectTrackEvent event;
+                    event.type = static_cast<VisualEffectTrackType>(type);
+                    event.time = document.trackAddTime;
+                    data.track.push_back(std::move(event));
+                    document.selectedTrack = static_cast<int>(data.track.size()) - 1;
+                    document.selectedEmitter = -1;
+                    document.MarkChanged("時間軸の出来事を足す");
+                }
+            }
+            if (full) {
+                UI::Hint("時間軸の出来事は 32 個までです。");
+            }
+            ImGui::EndPopup();
+        }
+    }
+
+    void VfxEditor::DrawTrackInspector(VfxEditorDocument& document)
+    {
+        VisualEffectTrackEvent* const event = document.SelectedTrackEvent();
+        if (!event) {
+            return;
+        }
+
+        UI::SectionHeader("時間軸の出来事");
+        int type = static_cast<int>(event->type);
+        if (ImGui::Combo("種類", &type, kTrackTypeNames.data(), static_cast<int>(kTrackTypeNames.size()))) {
+            event->type = static_cast<VisualEffectTrackType>(type);
+            document.MarkChanged("時間軸の出来事の種類を変える");
+        }
+        if (ImGui::DragFloat("時刻", &event->time, 0.01f, 0.0f, 600.0f, "%.2f 秒")) {
+            event->time = (std::max)(event->time, 0.0f);
+            document.MarkChanged("時間軸の出来事の時刻を変える");
+        }
+        UI::Tooltip("エフェクトの再生からこの秒数で起こす（ループでは周ごとに起こす）");
+        UI::Spacing();
+
+        switch (event->type) {
+        case VisualEffectTrackType::Sound:
+            ImGui::TextUnformatted("音");
+            if (InspectorRenderer::DrawAssetRefPicker(AssetType::Audio, event->clip)) {
+                document.MarkChanged("音を変える");
+            }
+            if (ImGui::SliderFloat("音量", &event->volume, 0.0f, 1.0f, "%.2f")) {
+                document.MarkChanged("音量を変える");
+            }
+            if (ImGui::DragFloat("高さ", &event->pitch, 0.01f, 0.1f, 4.0f, "%.2f")) {
+                event->pitch = std::clamp(event->pitch, 0.1f, 4.0f);
+                document.MarkChanged("音の高さを変える");
+            }
+            UI::Tooltip("再生の速さの倍率（2 で 1 オクターブ上）");
+            if (ImGui::DragFloat("弱め始める距離", &event->minDistance, 0.1f, 0.0f, 1000.0f, "%.1f m")) {
+                event->minDistance = (std::max)(event->minDistance, 0.0f);
+                event->maxDistance = (std::max)(event->maxDistance, event->minDistance);
+                document.MarkChanged("音の距離を変える");
+            }
+            if (ImGui::DragFloat("聞こえる限界", &event->maxDistance, 0.5f, 0.0f, 10000.0f, "%.1f m")) {
+                event->maxDistance = (std::max)(event->maxDistance, event->minDistance);
+                document.MarkChanged("音の距離を変える");
+            }
+            UI::Hint("エフェクトの位置で 1 回鳴らす。聞き手（カメラの AudioListener）から遠いほど小さく、左右にも振る。");
+            break;
+        case VisualEffectTrackType::Shake:
+            if (ImGui::DragFloat("強さ", &event->strength, 0.01f, 0.0f, 10.0f, "%.2f")) {
+                event->strength = (std::max)(event->strength, 0.0f);
+                document.MarkChanged("揺れの強さを変える");
+            }
+            UI::Tooltip("1 で爆発の既定の揺れ");
+            if (ImGui::DragFloat("長さ", &event->duration, 0.01f, 0.01f, 10.0f, "%.2f 秒")) {
+                event->duration = (std::max)(event->duration, 0.01f);
+                document.MarkChanged("揺れの長さを変える");
+            }
+            if (ImGui::DragFloat("届く距離", &event->radius, 0.5f, 0.01f, 1000.0f, "%.1f m")) {
+                event->radius = (std::max)(event->radius, 0.01f);
+                document.MarkChanged("揺れの届く距離を変える");
+            }
+            UI::Hint("エフェクトの位置から揺らす。カメラが遠いほど弱く、届く距離で揺れない。再生中のゲームのカメラだけが揺れる。");
+            break;
+        case VisualEffectTrackType::Light:
+            if (ImGui::ColorEdit3("色", &event->color.x, ImGuiColorEditFlags_Float)) {
+                document.MarkChanged("光の色を変える");
+            }
+            if (ImGui::DragFloat("強さ", &event->intensity, 500.0f, 0.0f, 10000000.0f, "%.0f cd")) {
+                event->intensity = (std::max)(event->intensity, 0.0f);
+                document.MarkChanged("光の強さを変える");
+            }
+            UI::Tooltip("光度（ライトの点光源と同じ単位。点光源の既定は 100000）");
+            if (ImGui::DragFloat("届く距離", &event->range, 0.1f, 0.01f, 1000.0f, "%.1f m")) {
+                event->range = (std::max)(event->range, 0.01f);
+                document.MarkChanged("光の届く距離を変える");
+            }
+            if (ImGui::DragFloat("長さ", &event->duration, 0.01f, 0.01f, 10.0f, "%.2f 秒")) {
+                event->duration = (std::max)(event->duration, 0.01f);
+                document.MarkChanged("光の長さを変える");
+            }
+            if (ImGui::DragFloat3("位置", &event->offset.x, 0.01f, -100.0f, 100.0f, "%.2f")) {
+                document.MarkChanged("光の位置を変える");
+            }
+            UI::Tooltip("エフェクトの原点から見た位置");
+            ImGui::TextUnformatted("強さの曲線");
+            UI::Tooltip("横は長さの割合（0〜1）、縦は強さに掛ける倍率");
+            {
+                UI::Widgets::CurveEditorSpec spec;
+                if (UI::Widgets::CurveEditor("##lightCurve", event->curve, nullptr, spec)) {
+                    document.MarkChanged("光の強さの曲線を変える");
+                }
+            }
+            UI::Hint("長さの間だけ点光源を灯す（影は落とさない）。点光源が 16 個あるときは灯さない。");
+            break;
+        }
+
+        UI::Spacing();
+        if (ImGui::Button("この出来事を消す")) {
+            document.data.track.erase(document.data.track.begin() + document.selectedTrack);
+            document.selectedTrack = -1;
+            document.MarkChanged("時間軸の出来事を消す");
         }
     }
 

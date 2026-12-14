@@ -9,6 +9,7 @@
 #include "Reflection/PropertyDescriptor.h"
 #include "Utility/JsonManager/JsonManager.h"
 
+#include <array>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -40,6 +41,39 @@ namespace CoreEngine
         Matrix4x4 MakeOffsetMatrix() const;
     };
 
+    /// @brief 時間軸の出来事の種類
+    enum class VisualEffectTrackType : uint8_t {
+        Sound,  ///< エフェクトの位置で音を鳴らす
+        Shake,  ///< エフェクトの位置からカメラを揺らす
+        Light,  ///< 一時的な点光源を灯す
+    };
+
+    /// @brief 時間軸の出来事の種類の JSON の名前（VisualEffectTrackType の並び）
+    inline constexpr std::array<const char*, 3> kVisualEffectTrackTypeKeys = { "sound", "shake", "light" };
+
+    /// @brief エフェクトの時間軸の出来事 1 つ（ファイルには種類の使う欄だけを書く）
+    struct VisualEffectTrackEvent {
+        VisualEffectTrackType type = VisualEffectTrackType::Sound;
+        float time = 0.0f;                          ///< エフェクトの再生から起こすまでの秒数
+
+        Reflection::AssetRefValue clip;             ///< 音：鳴らす音
+        float volume = 1.0f;                        ///< 音：音量（0〜1）
+        float pitch = 1.0f;                         ///< 音：高さ（再生の速さの倍率）
+        float minDistance = 1.0f;                   ///< 音：この距離までは弱めない（m）
+        float maxDistance = 50.0f;                  ///< 音：この距離で聞こえなくなる（m）
+
+        float strength = 1.0f;                      ///< 揺れ：強さ（1 で CameraShakePresets::Explosion と同じ振幅）
+        float radius = 30.0f;                       ///< 揺れ：届く距離（m）
+
+        Vector3 color = { 1.0f, 0.6f, 0.3f };       ///< 光：リニアの色
+        float intensity = 100000.0f;                ///< 光：光度（cd）
+        float range = 8.0f;                         ///< 光：届く距離（m）
+        Vector3 offset = { 0.0f, 0.0f, 0.0f };      ///< 光：エフェクトの原点から見た位置
+        std::vector<Vector2> curve = { { 0.0f, 1.0f }, { 1.0f, 0.0f } }; ///< 光：長さの割合（0〜1）での強さの倍率
+
+        float duration = 0.4f;                      ///< 揺れと光の長さ（秒）
+    };
+
     /// @brief エフェクトのファイル（.vfx）の中身
     /// @details 放出元を何本も並べ、エフェクトの時間（長さ・ループ）と時間軸の出来事を持つ。
     struct VisualEffectDocument {
@@ -55,10 +89,13 @@ namespace CoreEngine
         /// @brief 出来事 1 つで出す数の上限
         static constexpr uint32_t kMaxEventCount = 64;
 
+        /// @brief 時間軸の出来事の数の上限
+        static constexpr size_t kMaxTrackEvents = 32;
+
         float duration = 2.0f;                         ///< エフェクトの長さ（秒）
         bool loop = false;                             ///< 長さまで来たら頭から繰り返すか
         std::vector<VisualEffectEmitterDesc> emitters;
-        json track = json::array();                    ///< 時間軸の出来事（音・揺れ・光）
+        std::vector<VisualEffectTrackEvent> track;     ///< 時間軸の出来事（音・揺れ・光）
 
         /// @brief JSON から読む（放出元は kMaxEmitters 本まで）
         /// @return 形が合わなければ false

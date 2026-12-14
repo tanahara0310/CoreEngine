@@ -1,0 +1,15 @@
+{
+    "shader": {
+        "guid": "31447244-ee3a-a416-d8ca-8f414d2018cc",
+        "path": "Application/Assets/Materials/Vfx/Vfx_MagicCircle.Graph.Particle.hlsl"
+    },
+    "textures": {
+        "runesTex": {
+            "guid": "8ae29ee2-210f-447d-b566-06ca123b69f2",
+            "path": "Application/Assets/Textures/Vfx/Vfx_Runes.png"
+        }
+    },
+    "values": {
+        "spin": 0.25
+    }
+}

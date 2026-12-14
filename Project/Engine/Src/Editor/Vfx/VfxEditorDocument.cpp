@@ -175,6 +175,14 @@ namespace CoreEngine::Editor
         return &data.emitters[static_cast<size_t>(selectedEmitter)];
     }
 
+    VisualEffectTrackEvent* VfxEditorDocument::SelectedTrackEvent()
+    {
+        if (selectedTrack < 0 || selectedTrack >= static_cast<int>(data.track.size())) {
+            return nullptr;
+        }
+        return &data.track[static_cast<size_t>(selectedTrack)];
+    }
+
     std::string VfxEditorDocument::UniqueEmitterName(const std::string& base) const
     {
         const auto taken = [this](const std::string& name) {

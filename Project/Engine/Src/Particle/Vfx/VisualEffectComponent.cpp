@@ -1,15 +1,21 @@
 #include "pch.h"
 #include "Particle/Vfx/VisualEffectComponent.h"
 
+#include "Audio/AudioSystem.h"
+#include "Camera/Shake/CameraShakeEvent.h"
+#include "Camera/Shake/CameraShakePresets.h"
 #include "GameObject/Component/Core/ComponentFactory.h"
 #include "GameObject/Component/Core/ComponentService.h"
 #include "GameObject/Component/Transform/ITransformSource.h"
 #include "GameObject/Component/Transform/TransformComponent.h"
 #include "GameObject/GameObject.h"
 #include "Particle/Emitter/CpuEmitter.h"
+#include "Graphics/Light/LightManager.h"
 #include "Graphics/Model/ModelManager.h"
 #include "Graphics/Render/RenderManager.h"
 #include "Graphics/RHI/GraphicsCore.h"
+#include "Math/Curve/KeyCurve.h"
+#include "Utility/Event/EventBus.h"
 #include "Utility/FrameRate/Time.h"
 #include "Utility/Logger/Logger.h"
 
@@ -91,22 +97,27 @@ namespace CoreEngine
             const float duration = document_.duration;
             if (duration > 0.0f && time_ >= duration) {
                 if (document_.loop) {
-                    // 周期の頭へ戻り、放出元を頭から再生し直す
+                    // 周期の残りの出来事を起こしてから頭へ戻り、放出元を頭から再生し直す
+                    FireDueTrackEvents();
                     time_ = std::fmod(time_, duration);
                     for (Slot& slot : slots_) {
                         slot.started = false;
                     }
+                    std::fill(trackFired_.begin(), trackFired_.end(), uint8_t{ 0 });
                 } else {
                     // 長さまで来たら放出を止める（出た粒は寿命まで残る）
                     time_ = duration;
                     StartDueEmitters();
+                    FireDueTrackEvents();
                     Stop();
                 }
             }
             if (playing_) {
                 StartDueEmitters();
+                FireDueTrackEvents();
             }
         }
+        UpdateLights(deltaTime);
 
         SyncEmitters();
         for (Slot& slot : slots_) {
@@ -117,6 +128,7 @@ namespace CoreEngine
 
     void VisualEffectComponent::OnDestroy()
     {
+        ClearLights();
         slots_.clear();
     }
 
@@ -245,6 +257,7 @@ namespace CoreEngine
             slot.start = desc.start;
         }
         document_ = next;
+        SyncTrackFlags();
         ResolveEvents();
         SyncEmitters();
         return true;
@@ -270,6 +283,8 @@ namespace CoreEngine
         slots_.clear();
         playing_ = false;
         time_ = 0.0f;
+        ClearLights();
+        trackFired_.assign(document_.track.size(), uint8_t{ 0 });
 
         for (const VisualEffectEmitterDesc& desc : document_.emitters) {
             if (!desc.enabled) {
@@ -390,6 +405,7 @@ namespace CoreEngine
     {
         playing_ = true;
         time_ = 0.0f;
+        trackFired_.assign(document_.track.size(), uint8_t{ 0 });
         for (Slot& slot : slots_) {
             slot.started = false;
             slot.emitter->Stop();
@@ -411,6 +427,7 @@ namespace CoreEngine
         for (Slot& slot : slots_) {
             slot.emitter->Clear();
         }
+        ClearLights();
     }
 
     void VisualEffectComponent::Restart()
@@ -421,11 +438,137 @@ namespace CoreEngine
 
     bool VisualEffectComponent::IsFinished() const
     {
-        if (playing_) {
+        if (playing_ || !lights_.empty()) {
             return false;
         }
         return std::all_of(slots_.begin(), slots_.end(),
             [](const Slot& slot) { return slot.emitter->IsFinished(); });
+    }
+
+    // ===== 時間軸の出来事 =====
+
+    void VisualEffectComponent::FireDueTrackEvents()
+    {
+        trackFired_.resize(document_.track.size(), uint8_t{ 0 });
+        for (size_t index = 0; index < document_.track.size(); ++index) {
+            if (!trackFired_[index] && document_.track[index].time <= time_) {
+                trackFired_[index] = 1;
+                FireTrackEvent(document_.track[index]);
+            }
+        }
+    }
+
+    void VisualEffectComponent::FireTrackEvent(const VisualEffectTrackEvent& event)
+    {
+        const Matrix4x4 world = GetOwnerWorldMatrix();
+        const Vector3 origin = { world.m[3][0], world.m[3][1], world.m[3][2] };
+
+        switch (event.type) {
+        case VisualEffectTrackType::Sound: {
+            if (!audio_) {
+                audio_ = FindService<AudioSystem>(*this);
+            }
+            AssetRef<AudioAsset> clip;
+            clip.SetValue(event.clip);
+            if (!audio_ || !clip.IsSet()) {
+                break;
+            }
+            PlayParams params;
+            params.volume = event.volume;
+            params.pitch = event.pitch;
+            audio_->PlayOneShotAt(clip.GetPath(), origin, params, event.minDistance, event.maxDistance);
+            break;
+        }
+        case VisualEffectTrackType::Shake: {
+            if (event.strength <= 0.0f) {
+                break;
+            }
+            CameraShakeParams params = CameraShakePresets::Explosion();
+            params.positionAmplitude = params.positionAmplitude * event.strength;
+            params.rotationAmplitude = params.rotationAmplitude * event.strength;
+            params.fovAmplitude *= event.strength;
+            params.duration = event.duration;
+            params.outerRadius = (std::max)(event.radius, 0.01f);
+            params.innerRadius = (std::min)(params.innerRadius, params.outerRadius * 0.5f);
+            EventBus::GetInstance().Publish(CameraShakeEvent::At(params, origin));
+            break;
+        }
+        case VisualEffectTrackType::Light: {
+            if (!lightManager_) {
+                lightManager_ = FindService<LightManager>(*this);
+            }
+            // 点光源の数が上限なら灯さない
+            if (!lightManager_ || lightManager_->GetLightCount(LightType::Point) >= LightManager::MAX_POINT_LIGHTS) {
+                break;
+            }
+            const LightHandle handle = lightManager_->CreateLight(LightType::Point, "エフェクトの光");
+            if (!handle.IsValid()) {
+                break;
+            }
+            lights_.push_back({ handle, event, 0.0f });
+            ApplyLight(lights_.back());
+            break;
+        }
+        }
+    }
+
+    void VisualEffectComponent::UpdateLights(float deltaTime)
+    {
+        if (lights_.empty()) {
+            return;
+        }
+        for (ActiveLight& light : lights_) {
+            light.age += deltaTime;
+        }
+        std::erase_if(lights_, [this](const ActiveLight& light) {
+            if (light.age < light.event.duration) {
+                return false;
+            }
+            if (lightManager_) {
+                lightManager_->DestroyLight(light.handle);
+            }
+            return true;
+        });
+        for (const ActiveLight& light : lights_) {
+            ApplyLight(light);
+        }
+    }
+
+    void VisualEffectComponent::ApplyLight(const ActiveLight& light)
+    {
+        if (!lightManager_) {
+            return;
+        }
+        const VisualEffectTrackEvent& event = light.event;
+        const float ratio = std::clamp(light.age / (std::max)(event.duration, 0.0001f), 0.0f, 1.0f);
+        const float scale = (std::max)(KeyCurve::Evaluate(event.curve.data(), event.curve.size(), ratio), 0.0f);
+
+        Light values;
+        LightManager::SetupDefaults(values, LightType::Point);
+        values.color = event.color;
+        values.intensity = event.intensity * scale;
+        values.range = event.range;
+        values.position = MathCore::CoordinateTransform::TransformCoord(event.offset, GetOwnerWorldMatrix());
+        values.castShadows = false;
+        lightManager_->UpdateLight(light.handle, values);
+    }
+
+    void VisualEffectComponent::ClearLights()
+    {
+        if (lightManager_) {
+            for (const ActiveLight& light : lights_) {
+                lightManager_->DestroyLight(light.handle);
+            }
+        }
+        lights_.clear();
+    }
+
+    void VisualEffectComponent::SyncTrackFlags()
+    {
+        trackFired_.resize(document_.track.size(), uint8_t{ 0 });
+        for (size_t index = 0; index < document_.track.size(); ++index) {
+            trackFired_[index] = document_.track[index].time < time_ ? uint8_t{ 1 } : uint8_t{ 0 };
+        }
     }
 
     void VisualEffectComponent::Emit(const std::string& emitterName, int count)

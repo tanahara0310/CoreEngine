@@ -3,6 +3,7 @@
 #include "GameObject/Component/Core/IComponent.h"
 #include "GameObject/Component/Render/IRenderableComponent.h"
 #include "Graphics/Asset/AssetRef.h"
+#include "Graphics/Light/Light.h"
 #include "Math/MathCore.h"
 #include "Particle/Emitter/EmitterBase.h"
 #include "Particle/Vfx/VisualEffectDocument.h"
@@ -15,6 +16,9 @@
 
 namespace CoreEngine
 {
+    class AudioSystem;
+    class LightManager;
+
     /// @brief エフェクト（.vfx）を再生する部品
     /// @details ファイルの放出元を 1 本ずつ作り、エフェクトの時間で放出を始める。
     ///          放出元の行列は、オブジェクトのワールド行列にファイルの置き場所を掛けたもの。
@@ -86,7 +90,7 @@ namespace CoreEngine
         /// @brief エフェクトの時間が進んでいるか
         bool IsPlaying() const { return playing_; }
 
-        /// @brief 全部の放出元が止まり、粒が全部消えたか
+        /// @brief 全部の放出元が止まり、粒と時間軸の光が全部消えたか
         bool IsFinished() const;
 
         /// @brief 名前の放出元から、指定した数の粒をすぐに出す
@@ -175,6 +179,26 @@ namespace CoreEngine
         /// @brief 前の Tick で起きた出来事の位置から、出す放出元の粒を出す
         void DispatchEvents();
 
+        /// @brief 灯している時間軸の光
+        struct ActiveLight {
+            LightHandle handle;
+            VisualEffectTrackEvent event;
+            float age = 0.0f;
+        };
+
+        /// @brief 今の時刻までの、まだ起こしていない時間軸の出来事を起こす
+        void FireDueTrackEvents();
+        /// @brief 時間軸の出来事を 1 つ起こす
+        void FireTrackEvent(const VisualEffectTrackEvent& event);
+        /// @brief 灯している光の強さと位置を進め、長さを過ぎた光を消す
+        void UpdateLights(float deltaTime);
+        /// @brief 光の今の値を書く
+        void ApplyLight(const ActiveLight& light);
+        /// @brief 灯している光を全部消す
+        void ClearLights();
+        /// @brief 時間軸の出来事の印を中身の数に合わせ、今の時刻より前の出来事は起こした扱いにする
+        void SyncTrackFlags();
+
         /// @brief オブジェクトのワールド行列（無ければ単位行列）
         Matrix4x4 GetOwnerWorldMatrix() const;
 
@@ -192,5 +216,10 @@ namespace CoreEngine
         bool playing_ = false;
         bool externalDrive_ = false;
         float time_ = 0.0f;
+
+        std::vector<uint8_t> trackFired_;  ///< 時間軸の出来事ごとの、この周で起こしたかの印
+        std::vector<ActiveLight> lights_;
+        AudioSystem* audio_ = nullptr;
+        LightManager* lightManager_ = nullptr;
     };
 }

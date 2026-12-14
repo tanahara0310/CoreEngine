@@ -1,0 +1,8 @@
+{
+    "shader": {
+        "guid": "8d51c6b4-0830-0ab8-baf6-dc93f35461fb",
+        "path": "Application/Assets/Materials/Vfx/Vfx_SlashFlow.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {}
+}

@@ -29,6 +29,7 @@ namespace CoreEngine::Editor
         None,
         Body,  ///< 帯（開始をずらす）
         End,   ///< 帯の右端（放出元の長さを変える）
+        Track, ///< 時間軸の出来事の印（時刻をずらす）
     };
 
     /// @brief VFX エディタで開いているエフェクト 1 つ（中身・選んでいる放出元・プレビューの設定）
@@ -75,6 +76,9 @@ namespace CoreEngine::Editor
         /// @brief 選んでいる放出元（無ければ nullptr）
         VisualEffectEmitterDesc* SelectedEmitter();
 
+        /// @brief 選んでいる時間軸の出来事（無ければ nullptr）
+        VisualEffectTrackEvent* SelectedTrackEvent();
+
         /// @brief 放出元の名前を、ほかと重ならない名前にする
         std::string UniqueEmitterName(const std::string& base) const;
 
@@ -91,6 +95,7 @@ namespace CoreEngine::Editor
         bool selectOnNextFrame = false;
 
         int selectedEmitter = 0;   ///< 選んでいる放出元の番号（-1 なら無し）
+        int selectedTrack = -1;    ///< 選んでいる時間軸の出来事の番号（-1 なら無し）
 
         // プレビュー
         bool previewPaused = false;
@@ -103,9 +108,11 @@ namespace CoreEngine::Editor
         // 時間軸
         VfxTimelineDrag drag = VfxTimelineDrag::None;
         int dragEmitter = -1;
+        int dragTrack = -1;
         float dragStartValue = 0.0f;  ///< ドラッグを始めたときの開始か長さ
         float dragMouseX = 0.0f;      ///< ドラッグを始めたときのマウスの位置
         float dragSpan = 0.0f;        ///< ドラッグを始めたときの時間軸の幅（秒）
+        float trackAddTime = 0.0f;    ///< 右クリックで時間軸の出来事を足す時刻
     };
 }
 

@@ -14,6 +14,7 @@
 #include "Audio/AudioBus.h"
 #include "Audio/SoundClip.h"
 #include "Audio/SoundInstance.h"
+#include "Math/Vector/Vector3.h"
 
 // XAudio2 / Media Foundation のヘッダはここでは include しない。
 // このヘッダはゲーム側の全シーンから見えるので、Win32 マルチメディア一式
@@ -114,6 +115,13 @@ namespace CoreEngine
         /// @brief 制御しない SE を鳴らす（ハンドルを持たない Play）
         void PlayOneShot(const SoundClip& clip, const PlayParams& params = {});
         void PlayOneShot(const std::string& filename, const PlayParams& params = {});
+
+        /// @brief 位置から鳴らす一発（今の聞き手からの距離で弱め、左右へ振る。聞き手がいなければそのまま鳴らす）
+        /// @param position 音の位置（ワールド）
+        /// @param minDistance この距離までは弱めない（m）
+        /// @param maxDistance この距離で聞こえなくなる（m）
+        void PlayOneShotAt(const std::string& filename, const Vector3& position, const PlayParams& params = {},
+            float minDistance = 1.0f, float maxDistance = 50.0f);
 
         /// @brief スコープに縛って再生する（保持している ScopedSound の破棄で自動停止）
         /// @details シーンが所有する BGM 向け。撃ちっぱなしの SE には使わないこと。
