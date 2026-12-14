@@ -3609,6 +3609,10 @@ namespace CoreEngine::Editor::ShaderGraph
         } else {
             Row("板の画像");
             TexturePathField("##previewTexture", document.previewTexture);
+            if (document.graph.target == Target::Particle && ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("放出元のテクスチャの代わり（Main Texture と、つないでいない Base Color が読む）。"
+                                  "Scene Color は市松模様を読みます");
+            }
         }
     }
 
@@ -3714,6 +3718,8 @@ namespace CoreEngine::Editor::ShaderGraph
             suffix = ".CS.hlsl";
         } else if (Is3D(target)) {
             suffix = ".Surface.hlsl";
+        } else if (target == Target::Particle) {
+            suffix = ".Particle.hlsl";
         }
         const std::filesystem::path folder = document.file.parent_path();
         const std::string stem = log.PathToUtf8(document.file.stem());

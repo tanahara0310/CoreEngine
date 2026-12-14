@@ -5,6 +5,7 @@
 #define SHADER_GRAPH_LIBRARY_HLSLI
 
 #include "SceneDepth.hlsli"
+#include "SceneColor.hlsli"
 #include "NormalMap.hlsli"
 
 static const float SG_TwoPi = 6.28318530718f;

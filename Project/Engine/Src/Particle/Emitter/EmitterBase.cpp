@@ -122,6 +122,8 @@ namespace CoreEngine
         if (colorModule_->IsEnabled()) {
             source.color = &colorModule_->GetData().color;
         }
+        source.custom1 = &drawSettings_.custom1;
+        source.custom2 = &drawSettings_.custom2;
         lifetimeTable_.Refresh(source);
     }
 
@@ -129,6 +131,12 @@ namespace CoreEngine
     {
         textureAsset_.SetPath(texturePath);
         LoadTexture();
+    }
+
+    void EmitterBase::SetMaterialAsset(const Reflection::AssetRefValue& value)
+    {
+        material_.SetAsset(value);
+        material_.Resolve();
     }
 
     void EmitterBase::SetTextureAsset(const Reflection::AssetRefValue& value)

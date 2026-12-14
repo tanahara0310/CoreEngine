@@ -15,19 +15,32 @@
 
 namespace CoreEngine
 {
-    bool IsSurfaceShaderPath(std::string_view path)
+    namespace
     {
-        constexpr std::string_view kSuffix = ".surface.hlsl";
-        if (path.size() < kSuffix.size()) {
-            return false;
-        }
-        const std::string_view tail = path.substr(path.size() - kSuffix.size());
-        for (size_t index = 0; index < kSuffix.size(); ++index) {
-            if (std::tolower(static_cast<unsigned char>(tail[index])) != kSuffix[index]) {
+        /// @brief パスが小文字の suffix で終わるか（大文字と小文字は区別しない）
+        bool EndsWithLowercase(std::string_view path, std::string_view suffix)
+        {
+            if (path.size() < suffix.size()) {
                 return false;
             }
+            const std::string_view tail = path.substr(path.size() - suffix.size());
+            for (size_t index = 0; index < suffix.size(); ++index) {
+                if (std::tolower(static_cast<unsigned char>(tail[index])) != suffix[index]) {
+                    return false;
+                }
+            }
+            return true;
         }
-        return true;
+    }
+
+    bool IsSurfaceShaderPath(std::string_view path)
+    {
+        return EndsWithLowercase(path, ".surface.hlsl");
+    }
+
+    bool IsParticleShaderPath(std::string_view path)
+    {
+        return EndsWithLowercase(path, ".particle.hlsl");
     }
 
     namespace

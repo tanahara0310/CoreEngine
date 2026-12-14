@@ -20,5 +20,8 @@ VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_Instan
     output.normal = normalize(mul(input.normal, (float32_t3x3) particle.World));
     output.color = particle.Color;
     output.worldPosition = mul(input.position, particle.World).xyz;
+    output.quadTexcoord = input.texcoord;
+    output.life = particle.Life;
+    output.custom = particle.Custom.xy;
     return output;
 }

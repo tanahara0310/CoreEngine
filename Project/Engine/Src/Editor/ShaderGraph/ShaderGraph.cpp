@@ -23,6 +23,7 @@ namespace CoreEngine::Editor::ShaderGraph
             { Target::PostEffect, "PostEffect" },
             { Target::Lit, "Lit" },
             { Target::Unlit, "Unlit" },
+            { Target::Particle, "Particle" },
         };
 
         /// @brief プロパティの種類とファイルに書く綴りの表
@@ -57,6 +58,8 @@ namespace CoreEngine::Editor::ShaderGraph
             "gDDGIVolume", "gDDGIIrradiance", "gDDGIDistance", "gDDGIProbeData",
             "gVolumetricFogIntegrated", "gVolumetricFogFarLight", "gVolumetricFogSampler", "gVolumetricFogFarMedia",
             "ApplyForwardFog",
+            "gParticle", "gParticleDraw", "gSceneDepthTexture", "gSceneDepthParams", "gSceneColorTexture",
+            "ParticleInput", "ParticleOutput",
         };
 
         bool ParseTarget(const std::string& text, Target& target)
@@ -106,6 +109,7 @@ namespace CoreEngine::Editor::ShaderGraph
         case Target::PostEffect: return "ポストエフェクト";
         case Target::Lit: return "3D（Lit）";
         case Target::Unlit: return "3D（Unlit）";
+        case Target::Particle: return "パーティクル";
         }
         return "スプライト／UI 画像";
     }

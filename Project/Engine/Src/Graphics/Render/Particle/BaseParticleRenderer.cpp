@@ -6,9 +6,12 @@
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Render/Particle/ParticleBindings.h"
+#include "Graphics/Render/RenderTarget/SceneColorRead.h"
 #include "Graphics/Render/RenderTarget/SceneDepth.h"
+#include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Particle/Core/ParticleDrawSettings.h"
+#include "Particle/Emitter/EmitterBase.h"
 #include "Camera/Camera.h"
 #include <cassert>
 
@@ -46,6 +49,48 @@ namespace CoreEngine
         camera_ = camera;
     }
 
+    void BaseParticleRenderer::SetFrameServices(GraphicsCore* graphics, SceneDepth* sceneDepth, SceneColorRead* sceneColor) {
+        graphics_ = graphics;
+        uploadRing_ = graphics ? &graphics->GetUploadRing() : nullptr;
+        sceneDepth_ = sceneDepth;
+        sceneColor_ = sceneColor;
+    }
+
+    const ParticleMaterialPipeline* BaseParticleRenderer::BeginMaterial(EmitterBase& emitter) {
+        ShaderMaterialSlot& slot = emitter.GetMaterialSlot();
+        if (!slot.IsSet() || !graphics_ || !uploadRing_ || !cmdList_) {
+            return nullptr;
+        }
+        if (!slot.GetMaterial()) {
+            slot.Resolve();
+        }
+        const ShaderMaterial* const material = slot.GetMaterial();
+        const std::string shaderPath = material && !material->GetShaderPath().empty()
+            ? material->GetShaderPath() : std::string(kErrorParticleShader);
+        const ParticleMaterialPipeline* const pipeline = GetMaterialPipeline(shaderPath);
+        ID3D12PipelineState* const pipelineState = pipeline ? pipeline->GetPipelineState(currentBlendMode_) : nullptr;
+        if (!pipelineState) {
+            return nullptr;
+        }
+        BindPassPipeline(cmdList_, pipeline->GetRootSignature(), pipelineState);
+        if (!slot.BindParticle(cmdList_, *pipeline, *uploadRing_)) {
+            EndMaterial();
+            return nullptr;
+        }
+        return pipeline;
+    }
+
+    const ParticleMaterialPipeline* BaseParticleRenderer::GetMaterialPipeline(const std::string& shaderPath) {
+        if (!graphics_ || !shaderCompiler_ || !reflectionBuilder_ || shaderPath.empty()) {
+            return nullptr;
+        }
+        return materialPipelines_.Get(*graphics_, *shaderCompiler_, *reflectionBuilder_, shaderPath);
+    }
+
+    void BaseParticleRenderer::EndMaterial() {
+        BindPassPipeline(cmdList_, rootSignatureMg_->GetRootSignature(), psoMg_->GetPipelineState(currentBlendMode_));
+    }
+
     void BaseParticleRenderer::CreateRootSignature() {
         // パーティクル用シェーダーをコンパイルしてリフレクション
         // （自前のシェーダーを持つ派生クラスではそちらが使われる）
@@ -76,47 +121,60 @@ namespace CoreEngine
 
     void BaseParticleRenderer::BindDrawResources(
         D3D12_GPU_DESCRIPTOR_HANDLE instancingSrv, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle,
-        const ParticleDrawSettings& drawSettings) {
+        const ParticleDrawSettings& drawSettings, const ParticleMaterialPipeline* material) {
+        const BindingTable& bindings = material ? material->GetBindings() : bindings_;
         ShaderBinder binder(cmdList_, ShaderBinder::Pipeline::Graphics);
 
-        // 柔らかい粒は深度の写しを読む（使わない放出元には「奥に何も無い」テクスチャを差す）
+        // 柔らかい粒と材質は深度の写しを読む（読まない放出元には「奥に何も無い」テクスチャを差す）
         bool depthReadable = false;
-        if (sceneDepth_ && bindings_[ParticleBind::gSceneDepthTexture].IsValid()) {
+        if (sceneDepth_ && bindings[ParticleBind::gSceneDepthTexture].IsValid()) {
             const D3D12_GPU_VIRTUAL_ADDRESS depthParams = sceneDepth_->GetShaderParams();
-            depthReadable = drawSettings.softness > 0.0f && depthParams != 0;
-            binder.Set(bindings_[ParticleBind::gSceneDepthTexture],
+            depthReadable = (drawSettings.softness > 0.0f || material) && depthParams != 0;
+            binder.Set(bindings[ParticleBind::gSceneDepthTexture],
                 depthReadable ? sceneDepth_->AcquireTransparentReadSRV() : sceneDepth_->GetFarTextureSRV());
-            if (depthParams != 0) {
-                binder.Set(bindings_[ParticleBind::gSceneDepthParams], depthParams);
+        }
+        if (sceneDepth_ && bindings[ParticleBind::gSceneDepthParams].IsValid()) {
+            if (const D3D12_GPU_VIRTUAL_ADDRESS depthParams = sceneDepth_->GetShaderParams(); depthParams != 0) {
+                binder.Set(bindings[ParticleBind::gSceneDepthParams], depthParams);
             }
         }
-        if (uploadRing_ && bindings_[ParticleBind::gParticleDraw].IsValid()) {
-            binder.Set(bindings_[ParticleBind::gParticleDraw],
+        // 材質は画面の色を読む（合成なしの粒には代わりのテクスチャを差す）
+        if (sceneColor_ && bindings[ParticleBind::gSceneColorTexture].IsValid()) {
+            binder.Set(bindings[ParticleBind::gSceneColorTexture],
+                currentBlendMode_ == BlendMode::kBlendModeNone ? sceneColor_->GetFallbackSRV()
+                                                                : sceneColor_->AcquireTransparentReadSRV());
+        }
+        if (uploadRing_ && bindings[ParticleBind::gParticleDraw].IsValid()) {
+            binder.Set(bindings[ParticleBind::gParticleDraw],
                 uploadRing_->AllocateConstants(ParticleDrawParams::From(drawSettings, depthReadable)));
         }
 
         // インスタンシングリソースを設定
-        binder.Set(bindings_[ParticleBind::gParticle], instancingSrv);
+        binder.Set(bindings[ParticleBind::gParticle], instancingSrv);
 
         // テクスチャを設定
-        binder.Set(bindings_[ParticleBind::gTexture], textureHandle);
+        binder.Set(bindings[ParticleBind::gTexture], textureHandle);
 
-        BindFogResources(binder);
-        binder.ValidateBeforeDraw(bindings_);
+        BindFogResources(binder, bindings);
+        binder.ValidateBeforeDraw(bindings);
     }
 
     void BaseParticleRenderer::BindFogResources(ShaderBinder& binder) {
+        BindFogResources(binder, bindings_);
+    }
+
+    void BaseParticleRenderer::BindFogResources(ShaderBinder& binder, const BindingTable& bindings) {
         // 合成なしは全画面の合成が深度から掛けるので恒等、それ以外は減衰のみ（FogPass が毎フレーム供給する）
         const D3D12_GPU_VIRTUAL_ADDRESS fogCBV =
             (currentBlendMode_ == BlendMode::kBlendModeNone) ? fogDisabledCBV_ : fogCBV_;
         if (fogCBV != 0) {
-            binder.Set(bindings_[ParticleBind::gFog], fogCBV);
+            binder.Set(bindings[ParticleBind::gFog], fogCBV);
         }
         // ボリュメトリックの格子（定数が格子を使うビューだけ）
         if (fogVolumetric_.IsValid()) {
-            binder.Set(bindings_[ParticleBind::gVolumetricFogIntegrated], fogVolumetric_.integratedSrv);
-            binder.Set(bindings_[ParticleBind::gVolumetricFogFarLight], fogVolumetric_.farLightSrv);
-            binder.Set(bindings_[ParticleBind::gVolumetricFogFarMedia], fogVolumetric_.farMediaCbv);
+            binder.Set(bindings[ParticleBind::gVolumetricFogIntegrated], fogVolumetric_.integratedSrv);
+            binder.Set(bindings[ParticleBind::gVolumetricFogFarLight], fogVolumetric_.farLightSrv);
+            binder.Set(bindings[ParticleBind::gVolumetricFogFarMedia], fogVolumetric_.farMediaCbv);
         }
     }
 }

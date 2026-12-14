@@ -5,16 +5,19 @@
 
 #include "Diagnostics/EngineStats.h"
 #include "Editor/Scene/SceneDebugEditor.h"
+#include "Editor/ShaderGraph/ShaderGraphAsset.h"
 #include "EngineSystem/EngineSystem.h"
 #include "EngineSystem/EngineVersion.h"
 #include "EngineSystem/PlaybackState.h"
 #include "EngineSystem/Subsystem/DebugSubsystem.h"
 #include "Graphics/Model/ModelManager.h"
+#include "Graphics/Shader/ShaderCompiler.h"
 #include "Scene/SceneManager.h"
 #include "Utility/CVar/CVar.h"
 #include "Utility/CVar/CVarRegistry.h"
 #include "Utility/CVar/CVarTemporaryValues.h"
 #include "Utility/FrameRate/Time.h"
+#include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
 #include "Utility/String/Utf8.h"
 
@@ -612,6 +615,34 @@ namespace CoreEngine::Editor
             return RemoteReply::Ok();
         }
 
+        RemoteOutcome RunShaderGraphSave(RemoteCommandContext&, const json& arguments)
+        {
+            RemoteArguments args(arguments);
+            const std::string path = args.RequiredString("path");
+            if (args.HasError()) {
+                return RemoteReply::Fail(args.Error());
+            }
+            const std::filesystem::path file = ProjectPaths::Resolve(path);
+            Editor::ShaderGraph::Graph graph;
+            std::string error;
+            std::vector<std::string> warnings;
+            if (!Editor::ShaderGraph::LoadGraphFile(file, graph, error, warnings)) {
+                return RemoteReply::Fail(std::format("グラフを読めません: {}", error));
+            }
+            ShaderCompiler compiler;
+            compiler.Initialize();
+            const Editor::ShaderGraph::SaveResult result = Editor::ShaderGraph::SaveGraph(file, graph, compiler);
+            if (!result.graphSaved || !result.error.empty()) {
+                return RemoteReply::Fail(std::format("保存できません: {}", result.error));
+            }
+            return RemoteReply::Ok({
+                { "shader", Logger::GetInstance().PathToUtf8(Editor::ShaderGraph::GeneratedShaderPath(file, graph.target)) },
+                { "shaderWritten", result.shaderWritten },
+                { "updatedMaterials", result.updatedMaterials },
+                { "warnings", warnings },
+            });
+        }
+
         constexpr RemoteCommand kCommands[] = {
             { "hello",           "版・構成・プロジェクト・今のシーン・再生の状態・保存していない変更・命令の一覧", RunHello },
             { "play",            "再生する（再生が始まるまで待つ）", RunPlay },
@@ -639,6 +670,7 @@ namespace CoreEngine::Editor
             { "ui.click",        "エディタの画面の部品を押す {label か x・y, window, button, double}（離すまで待つ）", RunUiClick },
             { "ui.drag",         "エディタの画面をドラッグする {label か x・y, dx, dy, frames, window, button}", RunUiDrag },
             { "ui.type",         "エディタの画面へ文字かキーを打つ {text か key, ctrl, shift, alt}", RunUiType },
+            { "shadergraph.save", "シェーダーグラフを保存してシェーダを書き出す {path}（Application/Assets/… の綴り）", RunShaderGraphSave },
             { "quit",            "エディタを閉じる {discard}", RunQuit },
         };
     }

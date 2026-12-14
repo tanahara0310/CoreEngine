@@ -9,6 +9,7 @@
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/GraphicsCoreDesc.h"
 #include "Graphics/Render/RenderDomainContext.h"
+#include "Graphics/Render/RenderTarget/SceneColorRead.h"
 #include "Graphics/Render/RenderTarget/SceneDepth.h"
 #include "Graphics/Render/Culling/HiZOcclusionSystem.h"
 #include "Graphics/Texture/TextureManager.h"
@@ -186,16 +187,23 @@ namespace CoreEngine
             if (sceneDepth) {
                 sceneDepth->SetFarTexture(state->whiteFallback);
             }
+            // 画面の色を読めない所（3D の不透明・合成なしの粒）は白を読む
+            SceneColorRead* const sceneColor = enginePtr->GetRenderDomainContext()->GetSceneColorRead();
+            if (sceneColor) {
+                sceneColor->SetFallbackTexture(state->whiteFallback);
+            }
 
             auto* const modelRenderer = CreateAndRegisterRenderer<ModelRenderer>(
                 *state->renderManager, RenderPassType::Model, state->dx->GetDevice());
             modelRenderer->SetRTShadowMask(state->whiteFallback);
             modelRenderer->SetSceneDepth(sceneDepth);
+            modelRenderer->SetSceneColor(sceneColor);
 
             auto* const skinnedRenderer = CreateAndRegisterRenderer<SkinnedModelRenderer>(
                 *state->renderManager, RenderPassType::SkinnedModel, state->dx->GetDevice());
             skinnedRenderer->SetRTShadowMask(state->whiteFallback);
             skinnedRenderer->SetSceneDepth(sceneDepth);
+            skinnedRenderer->SetSceneColor(sceneColor);
         });
 
         sequence.Add("レンダラー: スカイボックス / スプライト / UI", [enginePtr, state] {
@@ -223,17 +231,17 @@ namespace CoreEngine
 
         sequence.Add("レンダラー: パーティクル", [enginePtr, state] {
             SceneDepth* const sceneDepth = enginePtr->GetRenderDomainContext()->GetSceneDepth();
-            UploadRing* const uploadRing = &state->dx->GetUploadRing();
+            SceneColorRead* const sceneColor = enginePtr->GetRenderDomainContext()->GetSceneColorRead();
 
             CreateAndRegisterRenderer<ParticleRenderer>(
                 *state->renderManager, RenderPassType::Particle, state->dx->GetDevice())
-                ->SetFrameServices(uploadRing, sceneDepth);
+                ->SetFrameServices(state->dx, sceneDepth, sceneColor);
             CreateAndRegisterRenderer<ModelParticleRenderer>(
                 *state->renderManager, RenderPassType::ModelParticle, state->dx->GetDevice())
-                ->SetFrameServices(uploadRing, sceneDepth);
+                ->SetFrameServices(state->dx, sceneDepth, sceneColor);
             CreateAndRegisterRenderer<GpuParticleRenderer>(
                 *state->renderManager, RenderPassType::GpuParticle, state->dx->GetDevice())
-                ->SetFrameServices(uploadRing, sceneDepth);
+                ->SetFrameServices(state->dx, sceneDepth, sceneColor);
         });
 
         sequence.Add("レンダラー: ライン", [state] {

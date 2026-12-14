@@ -97,10 +97,15 @@ namespace CoreEngine
         //    （BeginPass がルートシグネチャ・PSO・トポロジ・頂点バッファを再バインドする）
         BeginPass(cmdList_, system->GetBlendMode());
 
-        // 3. 描画リソースをバインドし、GPUが書き込んだ生存数で間接描画
-        BindDrawResources(system->GetInstancingSrvHandleGPU(), system->GetTextureHandle(), system->GetDrawSettings());
+        // 3. 描画リソースをバインドし、GPUが書き込んだ生存数で間接描画（材質を指していれば材質のパイプラインで描く）
+        const ParticleMaterialPipeline* const material = BeginMaterial(*system);
+        BindDrawResources(system->GetInstancingSrvHandleGPU(), system->GetTextureHandle(), system->GetDrawSettings(),
+            material);
 
         cmdList_->ExecuteIndirect(commandSignature_.Get(), 1, system->GetArgsResource(), 0, nullptr, 0);
+        if (material) {
+            EndMaterial();
+        }
     }
 
     void GpuParticleRenderer::DispatchCompute(GpuEmitter* system)

@@ -24,6 +24,7 @@ struct LifetimeSample
     float32_t speed;
     float32_t rotation;
     float32_t4 color;
+    float32_t2 custom;
 };
 
 LifetimeSample SampleLifetime(float32_t t, uint32_t seed)
@@ -42,6 +43,9 @@ LifetimeSample SampleLifetime(float32_t t, uint32_t seed)
     result.rotation = lerp(rotation.x, rotation.y, ParticleRandom01(seed, kRandomRotationOverLifetime));
     result.color = lerp(lerp(a.colorMin, b.colorMin, f), lerp(a.colorMax, b.colorMax, f),
                         ParticleRandom01(seed, kRandomColorOverLifetime));
+    float32_t4 custom = lerp(a.custom, b.custom, f);
+    result.custom = float32_t2(lerp(custom.x, custom.y, ParticleRandom01(seed, kRandomCustom1)),
+                               lerp(custom.z, custom.w, ParticleRandom01(seed, kRandomCustom2)));
     return result;
 }
 
@@ -128,6 +132,7 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
     float32_t4 color = particle.initialColor;
     float32_t speedScale = 1.0f;
     float32_t lifeRatio = 0.0f;
+    float32_t2 custom = float32_t2(0.0f, 0.0f);
 
     if (alive)
     {
@@ -135,6 +140,7 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
         lifeRatio = saturate(particle.currentTime / max(particle.lifeTime, 1e-5f));
         LifetimeSample life = SampleLifetime(lifeRatio, particle.seed);
         speedScale = life.speed;
+        custom = life.custom;
 
         // ===== Force（ForceModule::ApplyForces 移植） =====
         if (gForceEnabled != 0u)
@@ -252,6 +258,7 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
     instance.WVP = mul(instance.World, gViewProjection);
     instance.Color = color * gColorScale;
     instance.Life = float32_t4(lifeRatio, particle.currentTime, ParticleRandom01(particle.seed, kRandomDraw), 0.0f);
+    instance.Custom = float32_t4(custom, 0.0f, 0.0f);
 
     uint32_t writeIndex;
     InterlockedAdd(gCounters[kCounterDraw], 1u, writeIndex);

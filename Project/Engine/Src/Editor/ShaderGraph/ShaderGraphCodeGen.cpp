@@ -135,8 +135,10 @@ namespace CoreEngine::Editor::ShaderGraph
         std::string UnconnectedInput(Target target, uint8_t stage, const Node& node, const PinDesc& pin, ValueType type)
         {
             const bool model = Is3D(target);
+            const bool particle = target == Target::Particle;
             const bool vertex = model && stage == kStageVertex;
-            const char* const defaultColor = target == Target::PostEffect ? "IN.sceneColor" : "IN.spriteColor";
+            const char* const defaultColor = target == Target::PostEffect ? "IN.sceneColor"
+                : (particle ? "IN.defaultColor" : "IN.spriteColor");
             switch (pin.binding) {
             case PinBinding::UV:           return Convert("IN.uv", 2, WidthOf(type));
             case PinBinding::MainTexture:  return "gTexture";
@@ -157,7 +159,7 @@ namespace CoreEngine::Editor::ShaderGraph
                 }
                 break;
             case PinBinding::WorldPosition:
-                if (model) {
+                if (model || particle) {
                     return Convert(vertex ? "mul(float4(IN.positionOS, 1.0f), IN.objectToWorld).xyz" : "IN.positionWS",
                         3, WidthOf(type));
                 }
@@ -166,7 +168,7 @@ namespace CoreEngine::Editor::ShaderGraph
                 if (target == Target::PostEffect) {
                     return Convert("IN.uv", 2, WidthOf(type));
                 }
-                return Convert(model ? "SceneScreenUV(IN.screenPosition)" : "SceneScreenUV(input.position.xy)", 2,
+                return Convert(model || particle ? "SceneScreenUV(IN.screenPosition)" : "SceneScreenUV(input.position.xy)", 2,
                     WidthOf(type));
             case PinBinding::RequiredTexture:
                 return "gTexture";
@@ -782,6 +784,18 @@ namespace CoreEngine::Editor::ShaderGraph
             return head;
         }
 
+        /// @brief パーティクルのファイルの頭（プロパティの表・include・定数・テクスチャ・関数の外の文）
+        std::string ParticleHead(const Graph& graph, const GenerateOptions& options,
+            const std::vector<std::pair<int, GlobalCode>>& globals, GenerateResult& result)
+        {
+            std::string head = HeaderLines(graph, options);
+            head += "#include \"ParticleSurface.hlsli\"\n";
+            head += "#include \"ShaderGraphLibrary.hlsli\"\n";
+            head += PropertyDeclarations(graph, "gGraph", kSurfaceGraphConstantRegister, kSurfaceGraphFirstTexture);
+            AppendGlobals(head, globals, result);
+            return head;
+        }
+
         /// @brief ポストエフェクトの GraphInput と main の始め（IN を宣言するところまで）
         constexpr std::string_view kPostEffectMainBegin = R"(
 struct GraphInput
@@ -927,6 +941,48 @@ float4 main(SpriteVertexOutput input) : SV_TARGET0
                 + fragmentAssignments + "}\n";
             result.hlsl = std::move(head);
         }
+
+        /// @brief パーティクルの Surface を書く（出口のつないだ欄だけ OUT へ入れる）
+        void GenerateParticle(const Graph& graph, const GenerateOptions& options, const Resolution& resolution,
+            const Node& root, GenerateResult& result)
+        {
+            std::vector<std::pair<int, GlobalCode>> globals;
+            FunctionWriter writer(graph, resolution, options, kStageFragment, globals, result.issues);
+            std::string assignments;
+            if (root.type != kMasterNodeType) {
+                writer.Write(CollectOrder(graph, root, nullptr), { root.id });
+                const std::string color = PreviewColor(writer, resolution, options, root);
+                if (color.empty()) {
+                    result.fatal = "このノードには映せる出力がありません";
+                    return;
+                }
+                assignments = "    OUT.color = (" + color + ").rgb;\n    OUT.alpha = 1.0f;\n";
+            } else {
+                const Target target = graph.target;
+                const auto targetPin = [target](const PinDesc& pin) { return pin.Supports(target); };
+                writer.Write(CollectOrder(graph, root, targetPin), { root.id }, targetPin);
+                const NodeDesc* const desc = FindNodeDesc(root);
+                const ResolvedNode& resolved = resolution.nodes.at(root.id);
+                constexpr std::pair<const char*, const char*> kFields[] = { { "Base Color", "color" }, { "Alpha", "alpha" } };
+                for (const auto& [pinName, field] : kFields) {
+                    const int index = desc ? desc->FindInput(pinName) : -1;
+                    if (index < 0) {
+                        continue;
+                    }
+                    bool connected = false;
+                    const std::string expression = writer.Input(root, *desc, resolved, static_cast<size_t>(index), connected);
+                    if (connected) {
+                        assignments += "    OUT." + std::string(field) + " = " + expression + ";\n";
+                    }
+                }
+            }
+
+            std::string head = ParticleHead(graph, options, globals, result);
+            head += "\nvoid Surface(ParticleInput IN, inout ParticleOutput OUT)\n{\n";
+            writer.AddLines(result.nodeLines, CountLines(head));
+            head += writer.Body() + (writer.Body().empty() || assignments.empty() ? "" : "\n") + assignments + "}\n";
+            result.hlsl = std::move(head);
+        }
     }
 
     Resolution Resolve(const Graph& graph)
@@ -973,6 +1029,10 @@ float4 main(SpriteVertexOutput input) : SV_TARGET0
         }
         if (Is3D(graph.target)) {
             Generate3D(graph, options, resolution, *root, result);
+            return result;
+        }
+        if (graph.target == Target::Particle) {
+            GenerateParticle(graph, options, resolution, *root, result);
             return result;
         }
 
@@ -1100,7 +1160,8 @@ float4 main(SpriteVertexOutput input) : SV_TARGET0
 
         // 画素の位置（描き先の px）からタイルの番号を出す
         const bool postEffect = graph.target == Target::PostEffect;
-        const char* const pixel = Is3D(graph.target) ? "IN.screenPosition" : (postEffect ? "id.xy" : "input.position.xy");
+        const char* const pixel = Is3D(graph.target) || graph.target == Target::Particle
+            ? "IN.screenPosition" : (postEffect ? "id.xy" : "input.position.xy");
         const std::string tile = std::to_string(kNodePreviewTile);
         std::string select;
         select += "\n    int2 SG_cell = int2(" + std::string(pixel) + ") / " + tile + ";\n";
@@ -1119,6 +1180,11 @@ float4 main(SpriteVertexOutput input) : SV_TARGET0
             hlsl += "\nvoid Surface(SurfaceInput IN, inout SurfaceOutput OUT)\n{\n";
             hlsl += writer.Body() + select;
             hlsl += "    OUT.baseColor = SG_color.rgb;\n    OUT.alpha = 1.0f;\n}\n";
+        } else if (graph.target == Target::Particle) {
+            hlsl = ParticleHead(graph, options, globals, unused);
+            hlsl += "\nvoid Surface(ParticleInput IN, inout ParticleOutput OUT)\n{\n";
+            hlsl += writer.Body() + select;
+            hlsl += "    OUT.color = SG_color.rgb;\n    OUT.alpha = 1.0f;\n}\n";
         } else if (postEffect) {
             hlsl = FlatHead(graph, options, globals, unused);
             hlsl += std::string(kPostEffectMainBegin);

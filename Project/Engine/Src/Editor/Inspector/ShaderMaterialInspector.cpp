@@ -19,6 +19,7 @@
 #include "Graphics/Model/ModelManager.h"
 #include "Graphics/PostEffect/Effect/PostEffectManager.h"
 #include "Graphics/PostEffect/Effect/ProjectPostEffect/ProjectPostEffect.h"
+#include "Graphics/Render/Particle/ParticleRenderer.h"
 #include "Graphics/Render/RenderManager.h"
 #include "Graphics/Render/Sprite/SpriteRenderer.h"
 #include "Graphics/Shader/ShaderCompiler.h"
@@ -67,6 +68,14 @@ namespace CoreEngine::Editor::ShaderMaterialInspector
                 if (const ProjectPostEffect* const effect = postEffects->FindProjectEffectByMaterial(material.GetAssetPath())) {
                     return &effect->GetLayout();
                 }
+            }
+            if (IsParticleShaderPath(material.GetShaderPath())) {
+                RenderManager* const renderManager = engine ? engine->GetService<RenderManager>() : nullptr;
+                auto* const particles = renderManager
+                    ? renderManager->GetRendererAs<ParticleRenderer>(RenderPassType::Particle) : nullptr;
+                const ParticleMaterialPipeline* const pipeline =
+                    particles ? particles->GetMaterialPipeline(material.GetShaderPath()) : nullptr;
+                return pipeline ? &pipeline->GetLayout() : nullptr;
             }
             if (IsSurfaceShaderPath(material.GetShaderPath())) {
                 ModelManager* const models = engine ? engine->GetService<ModelManager>() : nullptr;

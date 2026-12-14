@@ -1,0 +1,11 @@
+{
+    "shader": {
+        "guid": "5dc538c2-49b7-923e-37da-a14884327124",
+        "path": "Application/Assets/Materials/Vfx_ParticleDistort.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {
+        "noiseScale": 5.0,
+        "strength": 0.07
+    }
+}

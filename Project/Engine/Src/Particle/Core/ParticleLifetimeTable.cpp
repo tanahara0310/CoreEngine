@@ -39,7 +39,8 @@ namespace CoreEngine
     void ParticleLifetimeTable::Refresh(const ParticleLifetimeSource& source)
     {
         if (SameSource(source.size, size_) && SameSource(source.speed, speed_)
-            && SameSource(source.rotationSpeed, rotationSpeed_) && SameSource(source.color, color_)) {
+            && SameSource(source.rotationSpeed, rotationSpeed_) && SameSource(source.color, color_)
+            && SameSource(source.custom1, custom1_) && SameSource(source.custom2, custom2_)) {
             return;
         }
         Bake(source);
@@ -47,6 +48,8 @@ namespace CoreEngine
         Remember(source.speed, speed_);
         Remember(source.rotationSpeed, rotationSpeed_);
         Remember(source.color, color_);
+        Remember(source.custom1, custom1_);
+        Remember(source.custom2, custom2_);
     }
 
     void ParticleLifetimeTable::Bake(const ParticleLifetimeSource& source)
@@ -69,6 +72,12 @@ namespace CoreEngine
             };
             row.colorMin = source.color ? source.color->EvaluateMin(t) : white;
             row.colorMax = source.color ? source.color->EvaluateMax(t) : white;
+            row.custom = {
+                source.custom1 ? source.custom1->EvaluateMin(t) : 0.0f,
+                source.custom1 ? source.custom1->EvaluateMax(t) : 0.0f,
+                source.custom2 ? source.custom2->EvaluateMin(t) : 0.0f,
+                source.custom2 ? source.custom2->EvaluateMax(t) : 0.0f,
+            };
         }
     }
 
@@ -113,5 +122,18 @@ namespace CoreEngine
         result.z = Mix(Mix(s.a->colorMin.z, s.b->colorMin.z, s.f), Mix(s.a->colorMax.z, s.b->colorMax.z, s.f), r);
         result.w = Mix(Mix(s.a->colorMin.w, s.b->colorMin.w, s.f), Mix(s.a->colorMax.w, s.b->colorMax.w, s.f), r);
         return result;
+    }
+
+    Vector2 ParticleLifetimeTable::Custom(float t, uint32_t seed) const
+    {
+        const Span s = Locate(t);
+        const float lo1 = Mix(s.a->custom.x, s.b->custom.x, s.f);
+        const float hi1 = Mix(s.a->custom.y, s.b->custom.y, s.f);
+        const float lo2 = Mix(s.a->custom.z, s.b->custom.z, s.f);
+        const float hi2 = Mix(s.a->custom.w, s.b->custom.w, s.f);
+        return {
+            Mix(lo1, hi1, ParticleRandom01(seed, ParticleRandomChannel::kCustom1)),
+            Mix(lo2, hi2, ParticleRandom01(seed, ParticleRandomChannel::kCustom2)),
+        };
     }
 }

@@ -24,6 +24,7 @@ namespace CoreEngine::ParticleBind
         gParticleDraw,
         gSceneDepthTexture,
         gSceneDepthParams,
+        gSceneColorTexture,
         Count
     };
 
@@ -43,7 +44,27 @@ namespace CoreEngine::ParticleBind
         { "gParticleDraw",      ShaderBindingType::CBV, BindingUsage::Optional },
         { "gSceneDepthTexture", ShaderBindingType::SRV, BindingUsage::Optional }, // t0, space4
         { "gSceneDepthParams",  ShaderBindingType::CBV, BindingUsage::Optional }, // b0, space4
+        // 粒の材質（ParticleSurface.hlsli）だけが持つ。背景の色
+        { "gSceneColorTexture", ShaderBindingType::SRV, BindingUsage::Optional }, // t1, space4
     };
 
     static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+
+    /// @brief 粒の材質（`名前.Particle.hlsl`）の契約。材質が色とアルファを両方決めると放出元のテクスチャを読まない
+    inline constexpr ShaderBindingDecl kMaterialDecls[] = {
+        { "gParticle", ShaderBindingType::SRV, BindingUsage::Required },
+        { "gTexture",  ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gFog",      ShaderBindingType::CBV, BindingUsage::Conditional },
+        { "gVolumetricFogIntegrated", ShaderBindingType::SRV, BindingUsage::Conditional },
+        { "gVolumetricFogFarLight",   ShaderBindingType::SRV, BindingUsage::Conditional },
+        { "gVolumetricFogFarMedia",   ShaderBindingType::CBV, BindingUsage::Conditional },
+        { "gLightCounts",       ShaderBindingType::CBV, BindingUsage::Optional },
+        { "gDirectionalLights", ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gParticleDraw",      ShaderBindingType::CBV, BindingUsage::Optional },
+        { "gSceneDepthTexture", ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gSceneDepthParams",  ShaderBindingType::CBV, BindingUsage::Optional },
+        { "gSceneColorTexture", ShaderBindingType::SRV, BindingUsage::Optional },
+    };
+
+    static_assert(std::size(kMaterialDecls) == Slot::Count, "kMaterialDecls と Slot の並びがずれている");
 }

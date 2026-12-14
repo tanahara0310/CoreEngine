@@ -17,6 +17,7 @@
 #include "Graphics/Primitive/PlaneMeshGenerator.h"
 #include "Graphics/Primitive/SphereMeshGenerator.h"
 #include "Graphics/Render/Model/VertexAnimation.h"
+#include "Graphics/Render/Particle/ParticleMaterialPipeline.h"
 #include "Graphics/Render/Render.h"
 #include "Graphics/Render/RenderTarget/OffscreenRenderTarget.h"
 #include "Graphics/Render/RenderTarget/RenderTarget.h"
@@ -214,6 +215,9 @@ namespace CoreEngine::Editor::ShaderGraph
         } else if (Is3D(target)) {
             job->vertex = prepareCompiler.Prepare(path, L"vs_6_0", kSurfacePreviewVertexEntry);
             job->pixel = prepareCompiler.Prepare(path, L"ps_6_0", kSurfacePreviewPixelEntry);
+        } else if (target == Target::Particle) {
+            job->vertex = prepareCompiler.Prepare(path, L"vs_6_0", kParticlePreviewVertexEntry);
+            job->pixel = prepareCompiler.Prepare(path, L"ps_6_0", kParticlePreviewPixelEntry);
         } else {
             job->vertex = prepareCompiler.Prepare(StandardVertexShader(), L"vs_6_0", L"main");
             job->pixel = prepareCompiler.Prepare(path, L"ps_6_0", L"main");
@@ -341,7 +345,7 @@ namespace CoreEngine::Editor::ShaderGraph
         if (whiteTexture_.gpuHandle.ptr == 0) {
             whiteTexture_ = textures.Load(kWhiteTexture);
         }
-        if (target == Target::PostEffect && checkerTexture_.gpuHandle.ptr == 0) {
+        if (target != Target::Sprite && checkerTexture_.gpuHandle.ptr == 0) {
             checkerTexture_ = textures.Load(kCheckerTexture);
         }
         if (mainTexture != mainTexturePath_) {
@@ -403,6 +407,11 @@ namespace CoreEngine::Editor::ShaderGraph
             if (shaders.pixel) {
                 shaders.vertex = compiler_->CompileShader(path, L"vs_6_0", kSurfacePreviewVertexEntry, &error);
             }
+        } else if (requestedTarget_ == Target::Particle) {
+            shaders.pixel = compiler_->CompileShader(path, L"ps_6_0", kParticlePreviewPixelEntry, &error);
+            if (shaders.pixel) {
+                shaders.vertex = compiler_->CompileShader(path, L"vs_6_0", kParticlePreviewVertexEntry, &error);
+            }
         } else {
             shaders.vertex = compiler_->CompileShader(StandardVertexShader(), L"vs_6_0", L"main", &error);
             if (shaders.vertex) {
@@ -450,7 +459,8 @@ namespace CoreEngine::Editor::ShaderGraph
             return true;
         }
         auto pipeline = std::make_unique<ShaderMaterialPipeline>();
-        const ShaderMaterialPipeline::Target target{ name_.c_str(), false };
+        const ShaderMaterialPipeline::Target target{ name_.c_str(), false,
+            shaders.target == Target::Particle ? kParticleMaterialRegisters : kSpriteMaterialRegisters };
         if (!pipeline->BuildFromBlobs(device, compiler_->GetDxcUtils(), *reflectionBuilder_, shaders.vertex.Get(),
                 shaders.pixel.Get(), name_, target)) {
             return false;
@@ -550,7 +560,13 @@ namespace CoreEngine::Editor::ShaderGraph
         }
         pipeline->sceneDepthSlot = root.GetRootSlot("gSceneDepthTexture");
         pipeline->sceneDepthParamsSlot = root.GetRootSlot("gSceneDepthParams");
+        pipeline->sceneColorSlot = root.GetRootSlot("gSceneColorTexture");
         return pipeline;
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE ShaderGraphPreview::SceneColorTexture(D3D12_GPU_DESCRIPTOR_HANDLE white) const
+    {
+        return checkerTexture_.gpuHandle.ptr != 0 ? checkerTexture_.gpuHandle : white;
     }
 
     const ShaderGraphPreview::PreviewMesh& ShaderGraphPreview::GetMesh(PreviewShape shape)
@@ -790,6 +806,10 @@ namespace CoreEngine::Editor::ShaderGraph
         if (depthParamsAddress != 0) {
             commandList->SetGraphicsRootConstantBufferView(pipeline.GetSceneDepthParamsSlot().index, depthParamsAddress);
         }
+        // プレビューに画面の色は無いので、市松模様を読ませる
+        if (pipeline.GetSceneColorSlot().IsValid()) {
+            commandList->SetGraphicsRootDescriptorTable(pipeline.GetSceneColorSlot().index, SceneColorTexture(white));
+        }
 
         for (const DrawTile& tile : tiles_) {
             SetTileViewport(commandList, tile.x, tile.y, tile.size);
@@ -954,6 +974,9 @@ namespace CoreEngine::Editor::ShaderGraph
         }
         if (depthParamsAddress != 0) {
             commandList->SetGraphicsRootConstantBufferView(pipeline.sceneDepthParamsSlot.index, depthParamsAddress);
+        }
+        if (pipeline.sceneColorSlot.IsValid()) {
+            commandList->SetGraphicsRootDescriptorTable(pipeline.sceneColorSlot.index, SceneColorTexture(white));
         }
 
         for (const DrawTile& tile : tiles_) {

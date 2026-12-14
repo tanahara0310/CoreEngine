@@ -1750,6 +1750,8 @@ namespace CoreEngine
                     UI::Hint("シェーダは 名前.Graph.CS.hlsl。グラフの Inspector から Project.json の postEffects へ足すと画面に掛かります。");
                 } else if (Editor::ShaderGraph::Is3D(newTarget)) {
                     UI::Hint("シェーダは 名前.Graph.Surface.hlsl。MeshRenderer のマテリアルに .mat を付けて使います。");
+                } else if (newTarget == Editor::ShaderGraph::Target::Particle) {
+                    UI::Hint("シェーダは 名前.Graph.Particle.hlsl。VFX エディタの放出元の描き方の材質に .mat を付けて使います。");
                 } else {
                     UI::Hint("シェーダは 名前.Graph.PS.hlsl。スプライトと UI 画像に .mat を付けて使います。");
                 }

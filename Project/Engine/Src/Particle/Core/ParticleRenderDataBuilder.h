@@ -10,6 +10,7 @@ namespace CoreEngine
 {
 // 前方宣言
 class Camera;
+class ParticleLifetimeTable;
 struct Particle;
 struct ParticleForGPU;
 
@@ -27,6 +28,7 @@ struct ParticleRenderOptions {
     BillboardType billboard = BillboardType::ViewFacing;
     float velocityStretch = 0.0f;       ///< 速さの向きのビルボードで、速さに掛けて縦に足す長さ（秒）
     std::span<const uint32_t> order;    ///< 描く粒の番号の並び（空なら粒の並びのまま）
+    const ParticleLifetimeTable* lifetime = nullptr; ///< 材質へ渡す 2 つの値を引く表（無ければ 0）
 };
 
 /// @brief パーティクルの描画データビルダー

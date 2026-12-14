@@ -578,6 +578,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\BaseParticleRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\GpuParticleRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\ModelParticleRenderer.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Particle\ParticleMaterialPipeline.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\ParticleRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\BackBufferPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\DeferredLightingPass.cpp" />
@@ -779,6 +780,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Utility\Debug\LivePPAgent.cpp" />
     <ClCompile Include="Engine\Src\Utility\Random\RandomGenerator.cpp" />
     <ClCompile Include="Engine\Src\Utility\Session\SessionValues.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\RenderTarget\SceneColorRead.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\RenderTarget\SceneDepth.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Command\UploadContext.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Command\CommandQueue.cpp" />
@@ -1991,6 +1993,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleBindings.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\GpuParticleRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\ModelParticleRenderer.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleMaterialPipeline.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\BackBufferPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\DeferredLightingPass.h" />
@@ -2325,6 +2328,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\EngineSystem\Startup\SplashScreen.h" />
     <ClInclude Include="Engine\Src\EngineSystem\Startup\StartupProgress.h" />
     <ClInclude Include="Engine\Src\EngineSystem\Startup\StartupSequence.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\RenderTarget\SceneColorRead.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\RenderTarget\SceneDepth.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Command\UploadContext.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Command\CommandQueue.h" />

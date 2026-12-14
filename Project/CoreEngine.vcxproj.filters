@@ -1114,6 +1114,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\ParticleRenderer.cpp">
       <Filter>Engine\Src\Graphics\Render\Particle</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Particle\ParticleMaterialPipeline.cpp">
+      <Filter>Engine\Src\Graphics\Render\Particle</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\BackBufferPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -1715,6 +1718,9 @@
       <Filter>Engine\Src\Utility\Session</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\RenderTarget\SceneDepth.cpp">
+      <Filter>Engine\Src\Graphics\Render\RenderTarget</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\RenderTarget\SceneColorRead.cpp">
       <Filter>Engine\Src\Graphics\Render\RenderTarget</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RHI\Command\UploadContext.cpp">
@@ -3732,6 +3738,9 @@
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleRenderer.h">
       <Filter>Engine\Src\Graphics\Render\Particle</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleMaterialPipeline.h">
+      <Filter>Engine\Src\Graphics\Render\Particle</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\BackBufferPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
@@ -4732,6 +4741,9 @@
       <Filter>Engine\Src\EngineSystem\Startup</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\RenderTarget\SceneDepth.h">
+      <Filter>Engine\Src\Graphics\Render\RenderTarget</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\RenderTarget\SceneColorRead.h">
       <Filter>Engine\Src\Graphics\Render\RenderTarget</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RHI\Command\UploadContext.h">

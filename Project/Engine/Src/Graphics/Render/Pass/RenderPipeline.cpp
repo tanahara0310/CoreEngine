@@ -8,6 +8,7 @@
 #include "DeferredLightingPass.h"
 #include "GeometryPass.h"
 #include "PostEffectPass.h"
+#include "Graphics/Render/RenderTarget/SceneColorRead.h"
 #include "Graphics/Render/RenderTarget/SceneDepth.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Camera/View/ViewInfo.h"
@@ -416,6 +417,10 @@ namespace CoreEngine
                     FrameBlackboard::SceneColorSnapshot,
                     sceneColorSnapshotTarget->GetSRVHandle(),
                     &sceneColorSnapshotTarget->Resource());
+                // 半透明が読む画面の色は、水面の前の写しか、半透明の前に写し直した写し
+                if (context.sceneColorRead) {
+                    context.sceneColorRead->BeginFrame(sceneColorSnapshotTarget->GetSRVHandle());
+                }
             }
 
             for (size_t index = 0; index < intermediateCount; ++index) {

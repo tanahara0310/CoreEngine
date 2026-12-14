@@ -17,6 +17,7 @@
 
 namespace CoreEngine
 {
+    class ParticleMaterialPipeline;
     class ShaderMaterialPipeline;
     class UploadRing;
     struct MaterialParamLayout;
@@ -87,6 +88,11 @@ namespace CoreEngine
         /// @brief 3D モデルのマテリアルの値（b10）とテクスチャを差す（ルートシグネチャとパイプラインは差してある前提）
         /// @return 描けるなら true
         bool BindSurface(ID3D12GraphicsCommandList* commandList, const SurfaceMaterialVariant& variant, UploadRing& uploadRing);
+
+        /// @brief 板ポリの粒の材質の値（b10）とテクスチャを差す（ルートシグネチャとパイプラインは差してある前提）
+        /// @return 描けるなら true
+        bool BindParticle(ID3D12GraphicsCommandList* commandList, const ParticleMaterialPipeline& pipeline,
+            UploadRing& uploadRing);
 
         /// @brief レイトレの影の形を作るコンピュートシェーダへ値（b10）とテクスチャを差す
         /// @return 動かせるなら true

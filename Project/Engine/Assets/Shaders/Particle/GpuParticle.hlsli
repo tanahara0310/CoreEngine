@@ -28,6 +28,7 @@ struct GpuParticleInstance
     float32_t4x4 World;
     float32_t4 Color;
     float32_t4 Life;    // x: 寿命の割合・y: 年齢（秒）・z: 粒の乱数・w: 予備
+    float32_t4 Custom;  // xy: 材質へ渡す 2 つの値・zw: 予備
 };
 
 // 形状タイプ（C++ ShapeModule::ShapeType と一致）
@@ -61,6 +62,8 @@ static const uint32_t kRandomSpeedOverLifetime = 8;
 static const uint32_t kRandomRotationOverLifetime = 9;
 static const uint32_t kRandomColorJitter = 10;     // 10〜13 を色の 4 つのチャンネルに使う
 static const uint32_t kRandomDraw = 14;            // 描画が使う乱数（連番の絵の始めのコマなど）
+static const uint32_t kRandomCustom1 = 15;         // 材質へ渡す 1 本目
+static const uint32_t kRandomCustom2 = 16;         // 材質へ渡す 2 本目
 
 // 寿命で変わる値を焼いた表の点の数（C++ の kParticleCurveSamples と一致）
 static const uint32_t kLifetimeTableSamples = 64;
@@ -68,13 +71,14 @@ static const uint32_t kLifetimeTableSamples = 64;
 // 粒の寿命の下限（秒・C++ の kMinParticleLifetime と一致）
 static const float32_t kMinParticleLifetime = 1.0e-4f;
 
-// 寿命で変わる値の表の 1 行（C++ の ParticleLifetimeRow と一致・64 バイト）
+// 寿命で変わる値の表の 1 行（C++ の ParticleLifetimeRow と一致・80 バイト）
 struct ParticleLifetimeRow
 {
     float32_t4 sizeSpeed;   // 大きさの倍率の 1 つ目・2 つ目、速さの倍率の 1 つ目・2 つ目
     float32_t4 rotation;    // 回転の速さの倍率の 1 つ目・2 つ目、予備 2 つ
     float32_t4 colorMin;    // 色の 1 つ目
     float32_t4 colorMax;    // 色の 2 つ目
+    float32_t4 custom;      // 材質へ渡す 1 本目の 1 つ目・2 つ目、2 本目の 1 つ目・2 つ目
 };
 
 // 回転方向（C++ RotationModule::RotationData::RotationDirection と一致）

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Particle/Core/ParticleCurve.h"
 #include "externals/nlohmann/single_include/nlohmann/json_fwd.hpp"
 
 #include <cstdint>
@@ -27,7 +28,7 @@ namespace CoreEngine
         bool operator==(const ParticleFlipbook& other) const = default;
     };
 
-    /// @brief 板ポリの粒の描き方（連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率）
+    /// @brief 板ポリの粒の描き方（連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率・材質へ渡す 2 つの値）
     struct ParticleDrawSettings {
         /// @brief コマの数の上限（列・行それぞれ）
         static constexpr uint32_t kMaxFlipbookCells = 16;
@@ -36,6 +37,8 @@ namespace CoreEngine
         float softness = 0.0f;        ///< 後ろの物との距離がこれより近い所を薄くする（m・0 なら薄くしない）
         bool sortByDistance = false;  ///< 粒をカメラから遠い順に描く（CPU の放出元だけ）
         float velocityStretch = 0.05f;///< 速さの向きのビルボードで、速さに掛けて縦に足す長さ（秒）
+        ParticleValue custom1 = ParticleValue::MakeConstant(0.0f); ///< 材質の Particle Custom の 1 つ目（寿命で変わる）
+        ParticleValue custom2 = ParticleValue::MakeConstant(0.0f); ///< 材質の Particle Custom の 2 つ目（寿命で変わる）
 
         bool operator==(const ParticleDrawSettings& other) const = default;
     };
@@ -52,10 +55,13 @@ namespace CoreEngine
         uint32_t flipbookBlend = 0;
         float flipbookFramesPerSecond = 0.0f;
         float softness = 0.0f;
-        float padding[2] = {};
+        float time = 0.0f;
+        float unscaledTime = 0.0f;
+        float deltaTime = 0.0f;
+        float padding[3] = {};
 
-        /// @brief 描き方の設定から作る（柔らかさは深度を読めるときだけ使う）
+        /// @brief 描き方の設定から作る（柔らかさは深度を読めるときだけ使う。時間は今のフレームの値）
         static ParticleDrawParams From(const ParticleDrawSettings& settings, bool depthReadable);
     };
-    static_assert(sizeof(ParticleDrawParams) == 32, "Particle.hlsli の ParticleDrawParams とずれている");
+    static_assert(sizeof(ParticleDrawParams) == 48, "Particle.hlsli の ParticleDrawParams とずれている");
 }

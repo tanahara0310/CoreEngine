@@ -7,6 +7,9 @@ struct VertexShaderOutput
     float32_t3 worldPosition : POSITION0; // フォグ適用に使う（FogForward.hlsli の ApplyForwardFog）
     float32_t2 nextTexcoord : TEXCOORD1;  // 連番の絵の次のコマの UV
     float32_t frameBlend : TEXCOORD2;     // 次のコマを混ぜる割合（0 なら混ぜない）
+    float32_t2 quadTexcoord : TEXCOORD3;  // 板ポリの UV（0〜1・連番の絵を当てる前）
+    float32_t4 life : TEXCOORD4;          // x: 寿命の割合・y: 年齢（秒）・z: 粒の乱数・w: 予備
+    float32_t2 custom : TEXCOORD5;        // 材質へ渡す 2 つの値（寿命で変わる）
 };
 
 // 粒 1 つの描画データ（C++ の ParticleForGPU と GpuParticle.hlsli の GpuParticleInstance と一致させる）
@@ -15,7 +18,8 @@ struct ParticleForGPU
     float32_t4x4 WVP;
     float32_t4x4 World;
     float32_t4 Color;
-    float32_t4 Life; // x: 寿命の割合（0〜1）・y: 年齢（秒）・z: 粒の乱数（0〜1）・w: 予備
+    float32_t4 Life;   // x: 寿命の割合（0〜1）・y: 年齢（秒）・z: 粒の乱数（0〜1）・w: 予備
+    float32_t4 Custom; // xy: 材質へ渡す 2 つの値・zw: 予備
 };
 
 // 描画ごとの値（C++ の ParticleDrawParams と一致させる）
@@ -27,7 +31,10 @@ struct ParticleDrawParams
     uint32_t flipbookBlend;  // 1 なら次のコマと混ぜる
     float32_t flipbookFramesPerSecond;
     float32_t softness;      // 後ろの物との距離がこれより近い所を薄くする（m・0 なら薄くしない）
-    float32_t2 padding;
+    float32_t time;          // 起動からの時間（秒）
+    float32_t unscaledTime;  // 時間の倍率を掛けない時間（秒）
+    float32_t deltaTime;     // 前のフレームからの時間（秒）
+    float32_t3 padding;
 };
 
 static const uint32_t kFlipbookLifetime = 0;

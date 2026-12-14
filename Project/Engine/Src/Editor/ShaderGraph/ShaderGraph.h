@@ -38,15 +38,23 @@ namespace CoreEngine::Editor::ShaderGraph
         PostEffect, ///< プロジェクトのポストエフェクト（コンピュートシェーダ）
         Lit,        ///< 3D モデル（ライトで照らす・`名前.Surface.hlsl`）
         Unlit,      ///< 3D モデル（ライトで照らさない・`名前.Surface.hlsl`）
+        Particle,   ///< 板ポリの粒（`名前.Particle.hlsl`）
     };
 
     /// @brief 全部の出口の種類
-    inline constexpr Target kAllTargetList[] = { Target::Sprite, Target::PostEffect, Target::Lit, Target::Unlit };
+    inline constexpr Target kAllTargetList[] = {
+        Target::Sprite, Target::PostEffect, Target::Lit, Target::Unlit, Target::Particle };
 
     /// @brief 3D モデルの出口か
     constexpr bool Is3D(Target target)
     {
         return target == Target::Lit || target == Target::Unlit;
+    }
+
+    /// @brief プロパティの値とテクスチャを gGraph（b10・t11 から）に置く出口か
+    constexpr bool UsesGraphConstants(Target target)
+    {
+        return Is3D(target) || target == Target::Particle;
     }
 
     /// @brief 出口の種類の名前（ファイルに書く綴り）

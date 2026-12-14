@@ -4,6 +4,7 @@
 #include "Graphics/Material/ShaderMaterialLibrary.h"
 #include "Graphics/Material/ShaderMaterialPipeline.h"
 #include "Graphics/Material/SurfaceMaterialPipeline.h"
+#include "Graphics/Render/Particle/ParticleMaterialPipeline.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 
 #include <algorithm>
@@ -187,6 +188,13 @@ namespace CoreEngine
             return true;
         }
         return BindParams(commandList, *variant.layout, variant.paramsSlot, variant.textureSlots, uploadRing);
+    }
+
+    bool ShaderMaterialSlot::BindParticle(ID3D12GraphicsCommandList* commandList, const ParticleMaterialPipeline& pipeline,
+        UploadRing& uploadRing)
+    {
+        return BindParams(commandList, pipeline.GetLayout(), pipeline.GetParamsSlot(), pipeline.GetExtraTextureSlots(),
+            uploadRing);
     }
 
     bool ShaderMaterialSlot::BindSurfaceDeform(ID3D12GraphicsCommandList* commandList, const SurfaceDeformVariant& variant,

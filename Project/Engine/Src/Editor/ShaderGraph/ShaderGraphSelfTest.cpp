@@ -33,6 +33,7 @@ namespace CoreEngine::Editor::ShaderGraph
             case Target::PostEffect: return "Post_";
             case Target::Lit: return "Lit_";
             case Target::Unlit: return "Unlit_";
+            case Target::Particle: return "Particle_";
             default: return "";
             }
         }

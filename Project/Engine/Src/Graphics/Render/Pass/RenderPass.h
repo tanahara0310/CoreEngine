@@ -47,6 +47,7 @@ namespace CoreEngine
     class FogManager;
     class FrameViews;
     class SceneDepth;
+    class SceneColorRead;
     class GpuTimestampProfiler;
     /// @brief レンダリングパスのコンテキスト情報
     struct RenderContext {
@@ -87,6 +88,7 @@ namespace CoreEngine
         ///          違う行列を使う事故（SSAO の黒斑）が起きる。
         const FrameViews* frameViews = nullptr;
         SceneDepth* sceneDepth = nullptr; ///< メインシーン深度（GBuffer が書き、各パスは Blackboard の SceneDepth 経由で読む）
+        SceneColorRead* sceneColorRead = nullptr; ///< 半透明のシェーダが読む画面の色（シェーダーグラフの Scene Color）
         FrameBlackboard* frameBlackboard = nullptr; ///< フレーム内共有リソースの論理名管理
         ModelManager* modelManager = nullptr; ///< モデル資産管理（BLAS 遅延ビルド用）
         GpuTimestampProfiler* gpuProfiler = nullptr; ///< パス別 GPU/CPU タイミング計測（nullptr の場合は計測しない）

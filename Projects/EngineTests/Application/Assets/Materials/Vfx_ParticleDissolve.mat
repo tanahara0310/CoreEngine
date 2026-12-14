@@ -1,0 +1,17 @@
+{
+    "shader": {
+        "guid": "dca1a52f-6b5b-98df-fd03-9a0d10c375c4",
+        "path": "Application/Assets/Materials/Vfx_ParticleDissolve.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {
+        "edgeColor": [
+            2.4,
+            0.8,
+            0.15,
+            1.0
+        ],
+        "edgeWidth": 0.08,
+        "noiseScale": 9.0
+    }
+}

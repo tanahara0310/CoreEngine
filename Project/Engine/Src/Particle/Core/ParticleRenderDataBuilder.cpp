@@ -3,6 +3,7 @@
 #include "Camera/Camera.h"
 #include "Particle/Core/Particle.h"
 #include "Particle/Core/ParticleCurve.h"
+#include "Particle/Core/ParticleLifetimeTable.h"
 #include <algorithm>
 #include <cmath>
 
@@ -49,11 +50,15 @@ uint32_t ParticleRenderDataBuilder::BuildRenderData(
         instance.WVP = worldViewProjection;
         instance.World = worldMatrix;
         instance.color = particle.color;
+        const float lifeRatio =
+            particle.lifeTime > 0.0f ? (std::clamp)(particle.currentTime / particle.lifeTime, 0.0f, 1.0f) : 1.0f;
         instance.life = {
-            particle.lifeTime > 0.0f ? (std::clamp)(particle.currentTime / particle.lifeTime, 0.0f, 1.0f) : 1.0f,
+            lifeRatio,
             particle.currentTime,
             ParticleRandom01(particle.seed, ParticleRandomChannel::kDraw),
             0.0f };
+        const Vector2 custom = options.lifetime ? options.lifetime->Custom(lifeRatio, particle.seed) : Vector2{ 0.0f, 0.0f };
+        instance.custom = { custom.x, custom.y, 0.0f, 0.0f };
 
         ++instanceCount;
     }

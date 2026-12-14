@@ -34,4 +34,24 @@ namespace CoreEngine
         std::string sourceTargetName_ = RenderTargetNames::SceneColor;
         std::string destinationTargetName_ = RenderTargetNames::SceneColorSnapshot;
     };
+
+    /// @brief 半透明が画面の色を読むフレームだけ、半透明を描く前に SceneColor を SceneColorSnapshot へ写し直すパス
+    /// @details 水面まで載った色を、シェーダーグラフの Scene Color が読む
+    class TransparentSceneColorCopyPass : public RenderPass {
+    public:
+        const char* GetName() const override { return "TransparentSceneColorCopy"; }
+
+        void DeclareResources(RenderGraphBuilder& builder, const RenderContext& context) override;
+
+        /// @brief このフレームで写すかを決める
+        void ConfigureForView(const RenderContext& context) override;
+
+        /// @brief 前のフレームで半透明が画面の色を読み、標準の SceneColor へ描くときだけ有効
+        bool IsEnabledForView(const RenderViewSettings& view) const override;
+
+        void Execute(const RenderContext& context) override;
+
+    private:
+        bool copyWanted_ = false;
+    };
 }

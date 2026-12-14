@@ -23,6 +23,7 @@ namespace CoreEngine {
     class CustomShaderPipeline;
     class ShaderBinder;
     class SceneDepth;
+    class SceneColorRead;
 }
 
 namespace CoreEngine
@@ -55,6 +56,9 @@ namespace CoreEngine
 
         /// @brief 画面の深度を設定（シェーダーグラフの Scene Depth を読むマテリアルに差す）
         void SetSceneDepth(SceneDepth* sceneDepth) { sceneDepth_ = sceneDepth; }
+
+        /// @brief 画面の色を設定（シェーダーグラフの Scene Color を読むマテリアルに差す）
+        void SetSceneColor(SceneColorRead* sceneColor) { sceneColor_ = sceneColor; }
 
     protected:
         /// @brief 現在のブレンドモードに応じたフォグ定数を選ぶ
@@ -170,6 +174,7 @@ namespace CoreEngine
 
         LightManager* lightManager_ = nullptr;
         SceneDepth* sceneDepth_ = nullptr;
+        SceneColorRead* sceneColor_ = nullptr;
 
         D3D12_GPU_DESCRIPTOR_HANDLE rtShadowMaskHandle_ = {};
 

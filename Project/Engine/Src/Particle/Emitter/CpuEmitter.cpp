@@ -153,6 +153,7 @@ namespace CoreEngine
         ParticleRenderOptions options;
         options.billboard = modelParticle ? BillboardType::None : billboardType_;
         options.velocityStretch = drawSettings_.velocityStretch;
+        options.lifetime = &lifetimeTable_;
         if (drawSettings_.sortByDistance && !modelParticle) {
             ParticleRenderDataBuilder::SortFarToNear(particles_,
                 ParticleRenderDataBuilder::CameraPositionFromView(camera->GetViewMatrix()), drawOrder_);

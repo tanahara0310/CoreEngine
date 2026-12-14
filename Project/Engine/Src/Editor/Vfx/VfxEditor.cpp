@@ -10,6 +10,7 @@
 #include "Editor/ImGui/EditorTheme.h"
 #include "Editor/ImGui/ImGuiAll.h"
 #include "Editor/ImGui/ParticleSystemDebugUI.h"
+#include "Editor/ImGui/Widgets/ParticleValueFields.h"
 #include "Editor/Inspector/InspectorRenderer.h"
 #include "Editor/Panel/EditorPanelRegistry.h"
 #include "Editor/Scene/EditorSceneAccess.h"
@@ -997,6 +998,7 @@ namespace CoreEngine::Editor
         UI::Tooltip("アルファ：煙のように下を隠す。加算：火花のように光る");
         if (desc->model.path.empty() && desc->model.guid.empty()) {
             DrawBillboardSettings(document, *desc);
+            DrawMaterialSettings(document, *desc);
         }
 
         UI::Spacing();
@@ -1081,6 +1083,26 @@ namespace CoreEngine::Editor
                 document.MarkChanged("並べ替えを変える");
             }
             UI::Tooltip("粒をカメラから遠い順に描く。アルファの粒で、手前の粒が奥の粒に隠れなくなる");
+        }
+    }
+
+    void VfxEditor::DrawMaterialSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc)
+    {
+        ImGui::TextUnformatted("材質");
+        if (InspectorRenderer::DrawAssetRefPicker(AssetType::Material, desc.material)) {
+            document.MarkChanged("材質を変える");
+        }
+        UI::Tooltip("シェーダーグラフの「パーティクル」で作った .mat。空ならエンジンの粒の色（テクスチャ × 粒の色）で描く");
+        if (desc.material.path.empty() && desc.material.guid.empty()) {
+            return;
+        }
+        UI::Widgets::ParticleValueFieldSpec spec;
+        spec.help = "材質の Particle Custom ノードが読む値。曲線にすると寿命で変わる";
+        if (UI::Widgets::ParticleValueField("材質の値 1", desc.draw.custom1, spec)) {
+            document.MarkChanged("材質の値 1 を変える");
+        }
+        if (UI::Widgets::ParticleValueField("材質の値 2", desc.draw.custom2, spec)) {
+            document.MarkChanged("材質の値 2 を変える");
         }
     }
 

@@ -94,6 +94,7 @@ namespace CoreEngine
                 if (const auto render = item.find("render"); render != item.end() && render->is_object()) {
                     ReadAssetRef(*render, "texture", desc.texture);
                     ReadAssetRef(*render, "model", desc.model);
+                    ReadAssetRef(*render, "material", desc.material);
                     const int blend = JsonManager::SafeGet(*render, "blendMode", static_cast<int>(desc.blendMode));
                     if (blend >= 0 && blend < static_cast<int>(kBlendModeCount)) {
                         desc.blendMode = static_cast<BlendMode>(blend);
@@ -123,6 +124,7 @@ namespace CoreEngine
             json render = {
                 { "texture", WriteAssetRef(desc.texture) },
                 { "model", WriteAssetRef(desc.model) },
+                { "material", WriteAssetRef(desc.material) },
                 { "blendMode", static_cast<int>(desc.blendMode) },
                 { "billboard", static_cast<int>(desc.billboard) },
             };
@@ -176,6 +178,7 @@ namespace CoreEngine
         }
         emitter->LoadModulesFromJson(desc.modules);
         emitter->SetTextureAsset(desc.texture);
+        emitter->SetMaterialAsset(desc.material);
         emitter->SetBlendMode(desc.blendMode);
         emitter->SetBillboardType(desc.billboard);
         emitter->SetDrawSettings(desc.draw);
@@ -188,6 +191,7 @@ namespace CoreEngine
         emitter.SaveModulesToJson(desc.modules);
         desc.backend = emitter.GetBackend();
         desc.texture = emitter.GetTextureAsset();
+        desc.material = emitter.GetMaterialAsset();
         if (emitter.GetBackend() == ParticleBackend::CPU) {
             desc.model = static_cast<CpuEmitter&>(emitter).GetModelAsset();
         }

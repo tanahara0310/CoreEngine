@@ -9,6 +9,7 @@
 #include "Graphics/Material/ShaderMaterial.h"
 #include "Graphics/Material/ShaderMaterialPipeline.h"
 #include "Graphics/Material/SurfaceMaterialPipeline.h"
+#include "Graphics/Render/Particle/ParticleMaterialPipeline.h"
 #include "Graphics/Shader/Cook/CookedShader.h"
 #include "Graphics/Shader/ShaderCompiler.h"
 #include "Utility/Logger/Logger.h"
@@ -74,7 +75,15 @@ namespace CoreEngine::Editor
                 targets.insert({ file, L"cs_6_0", kSurfaceDeformEntry });
             }
         };
+        const auto addParticleShader = [&targets, &log](const std::string& shaderPath) {
+            const std::wstring file = log.Utf8ToPath(shaderPath).generic_wstring();
+            for (const wchar_t* entry : kParticleMaterialPixelEntries) {
+                targets.insert({ file, L"ps_6_0", entry });
+            }
+            targets.insert({ log.Utf8ToPath(kParticleMaterialVertexShader).generic_wstring(), L"vs_6_0", L"main" });
+        };
         bool hasSurfaceMaterial = false;
+        bool hasParticleMaterial = false;
         for (const AssetInfo* info : AssetDatabase::GetInstance().GetAssetsOfType(AssetType::Material)) {
             std::string shaderPath;
             std::string vertexShaderPath;
@@ -92,6 +101,11 @@ namespace CoreEngine::Editor
                 hasSurfaceMaterial = true;
                 continue;
             }
+            if (IsParticleShaderPath(shaderPath)) {
+                addParticleShader(shaderPath);
+                hasParticleMaterial = true;
+                continue;
+            }
             if (vertexShaderPath.empty()) {
                 vertexShaderPath = kStandardMaterialVertexShader;
             }
@@ -100,6 +114,9 @@ namespace CoreEngine::Editor
         }
         if (hasSurfaceMaterial) {
             addSurfaceShader(kErrorSurfaceShader);
+        }
+        if (hasParticleMaterial) {
+            addParticleShader(kErrorParticleShader);
         }
         return std::vector<ShaderManifest::Entry>(targets.begin(), targets.end());
     }

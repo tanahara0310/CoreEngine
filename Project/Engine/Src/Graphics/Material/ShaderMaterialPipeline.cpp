@@ -211,6 +211,11 @@ namespace CoreEngine
                 "{} は 3D モデル用のシェーダです。スプライトと UI 画像には使えません", pixelShaderPath);
             return false;
         }
+        if (IsParticleShaderPath(pixelShaderPath)) {
+            log.Logf(LogLevel::Warn, LogCategory::Shader,
+                "{} は粒の材質のシェーダです。スプライトと UI 画像には使えません", pixelShaderPath);
+            return false;
+        }
         std::string error;
         const Microsoft::WRL::ComPtr<IDxcBlob> vertexBlob =
             compiler.CompileShader(log.Utf8ToPath(vertexPath).wstring(), L"vs_6_0", L"main", &error);
@@ -270,8 +275,8 @@ namespace CoreEngine
 
         // 値の並びはピクセルシェーダを先に見る（頂点シェーダだけが使う値もある）
         MaterialParamLayout layout;
-        ReadMaterialParamLayout(utils, pixelBlob, layout, shaderName);
-        ReadMaterialParamLayout(utils, vertexBlob, layout, shaderName);
+        ReadMaterialParamLayout(utils, pixelBlob, layout, shaderName, target.registers);
+        ReadMaterialParamLayout(utils, vertexBlob, layout, shaderName, target.registers);
 
         rootSignature_ = std::move(rootSignature);
         pipelineStates_ = std::move(pipelineStates);
@@ -282,6 +287,7 @@ namespace CoreEngine
         paramsSlot_ = layout_.bufferName.empty() ? RootSlot{} : rootSignature_->GetRootSlot(layout_.bufferName);
         sceneDepthSlot_ = rootSignature_->GetRootSlot("gSceneDepthTexture");
         sceneDepthParamsSlot_ = rootSignature_->GetRootSlot("gSceneDepthParams");
+        sceneColorSlot_ = rootSignature_->GetRootSlot("gSceneColorTexture");
         extraTextureSlots_.clear();
         for (const std::string& texture : layout_.textures) {
             extraTextureSlots_.push_back(rootSignature_->GetRootSlot(texture));

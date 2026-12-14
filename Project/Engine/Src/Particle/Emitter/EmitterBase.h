@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Graphics/Asset/AssetRef.h"
+#include "Graphics/Material/ShaderMaterialSlot.h"
 #include "Graphics/Render/RenderPassType.h"
 #include "Graphics/Texture/TextureManager.h"
 #include "Math/MathCore.h"
@@ -119,9 +120,16 @@ namespace CoreEngine
         void SetBlendMode(BlendMode mode) override { blendMode_ = mode; }
         BlendMode GetBlendMode() const override { return blendMode_; }
 
-        /// @brief 板ポリの粒の描き方（連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率）
+        /// @brief 板ポリの粒の描き方（連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率・材質へ渡す 2 つの値）
         void SetDrawSettings(const ParticleDrawSettings& settings) { drawSettings_ = settings; }
         const ParticleDrawSettings& GetDrawSettings() const { return drawSettings_; }
+
+        /// @brief 板ポリの粒の材質（`名前.Particle.hlsl` を指す .mat。空ならエンジンの粒のシェーダ）
+        Reflection::AssetRefValue GetMaterialAsset() const { return material_.GetAsset(); }
+        void SetMaterialAsset(const Reflection::AssetRefValue& value);
+
+        /// @brief 材質の欄（値とテクスチャを差す。指していなければ IsSet() が false）
+        ShaderMaterialSlot& GetMaterialSlot() { return material_; }
 
         // ===== モジュール =====
 
@@ -183,6 +191,7 @@ namespace CoreEngine
         BillboardType billboardType_ = BillboardType::ViewFacing;
         BlendMode blendMode_ = BlendMode::kBlendModeAdd;
         ParticleDrawSettings drawSettings_;
+        ShaderMaterialSlot material_;
 
         Vector4 colorScale_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 

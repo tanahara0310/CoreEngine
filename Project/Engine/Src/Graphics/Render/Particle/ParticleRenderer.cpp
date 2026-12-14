@@ -35,11 +35,15 @@ namespace CoreEngine
 
         uint32_t instanceCount = particle->GetInstanceCount();
 
-        // 共通リソースを設定
-        SetupCommonResources(particle, textureHandle);
+        // 材質を指していれば材質のパイプラインで描く
+        const ParticleMaterialPipeline* const material = BeginMaterial(*particle);
+        BindDrawResources(particle->GetInstancingSrvHandleGPU(), textureHandle, particle->GetDrawSettings(), material);
 
         // ビルボード描画コマンドを発行
         cmdList_->DrawInstanced(6, instanceCount, 0, 0);
+        if (material) {
+            EndMaterial();
+        }
     }
 
     void ParticleRenderer::CreatePSO() {

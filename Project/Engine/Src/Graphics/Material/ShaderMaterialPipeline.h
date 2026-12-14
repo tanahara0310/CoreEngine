@@ -105,6 +105,7 @@ namespace CoreEngine
         {
             const char* debugName = "SpriteMaterial";
             bool depthTest = true; ///< スプライトは奥行きで隠れる・UI は隠れない
+            MaterialParamRegisters registers = kSpriteMaterialRegisters; ///< 値とテクスチャのレジスタ
         };
 
         /// @brief シェーダをコンパイルして組む
@@ -133,6 +134,8 @@ namespace CoreEngine
         RootSlot GetSceneDepthSlot() const { return sceneDepthSlot_; }
         /// @brief 深度を直す値（`gSceneDepthParams`。読まなければ無効）
         RootSlot GetSceneDepthParamsSlot() const { return sceneDepthParamsSlot_; }
+        /// @brief 画面の色（`gSceneColorTexture`。読まなければ無効）
+        RootSlot GetSceneColorSlot() const { return sceneColorSlot_; }
         /// @brief `GetLayout().textures` と同じ並びのルートパラメータ
         const std::vector<RootSlot>& GetExtraTextureSlots() const { return extraTextureSlots_; }
 
@@ -146,6 +149,7 @@ namespace CoreEngine
         RootSlot paramsSlot_;
         RootSlot sceneDepthSlot_;
         RootSlot sceneDepthParamsSlot_;
+        RootSlot sceneColorSlot_;
         std::vector<RootSlot> extraTextureSlots_;
     };
 

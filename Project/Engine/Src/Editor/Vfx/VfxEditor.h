@@ -106,6 +106,8 @@ namespace CoreEngine::Editor
 
         /// @brief 板ポリの粒の描き方の欄（ビルボード・連番の絵・柔らかさ・並べ替え）
         void DrawBillboardSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc);
+        /// @brief 板ポリの粒の材質と、材質が読む 2 つの値
+        void DrawMaterialSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc);
 
         EngineSystem* engine_ = nullptr;
         std::vector<std::unique_ptr<VfxEditorDocument>> documents_;

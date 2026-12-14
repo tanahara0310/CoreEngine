@@ -28,6 +28,7 @@ namespace CoreEngine
         json modules = json::object();                 ///< モジュールの値（プリセットと同じ形）
         Reflection::AssetRefValue texture;             ///< 粒に貼るテクスチャ（空なら既定）
         Reflection::AssetRefValue model;               ///< 粒として描くモデル（CPU だけ。空なら板ポリ）
+        Reflection::AssetRefValue material;            ///< 板ポリの粒の材質（`名前.Particle.hlsl` を指す .mat。空なら既定）
         BlendMode blendMode = BlendMode::kBlendModeAdd;
         BillboardType billboard = BillboardType::ViewFacing;
         ParticleDrawSettings draw;                     ///< 連番の絵・柔らかさ・並べ替え・速さの向きに伸ばす倍率

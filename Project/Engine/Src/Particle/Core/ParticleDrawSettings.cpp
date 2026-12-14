@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Particle/Core/ParticleDrawSettings.h"
+#include "Utility/FrameRate/Time.h"
 #include "Utility/JsonManager/JsonManager.h"
 
 #include <algorithm>
@@ -43,6 +44,8 @@ namespace CoreEngine
             { "softness", value.softness },
             { "sort", value.sortByDistance },
             { "stretch", value.velocityStretch },
+            { "custom1", value.custom1 },
+            { "custom2", value.custom2 },
         };
     }
 
@@ -62,6 +65,12 @@ namespace CoreEngine
         value.softness = (std::max)(JsonManager::SafeGet(in, "softness", value.softness), 0.0f);
         value.sortByDistance = JsonManager::SafeGet(in, "sort", value.sortByDistance);
         value.velocityStretch = (std::max)(JsonManager::SafeGet(in, "stretch", value.velocityStretch), 0.0f);
+        if (const auto found = in.find("custom1"); found != in.end()) {
+            from_json(*found, value.custom1);
+        }
+        if (const auto found = in.find("custom2"); found != in.end()) {
+            from_json(*found, value.custom2);
+        }
     }
 
     ParticleDrawParams ParticleDrawParams::From(const ParticleDrawSettings& settings, bool depthReadable)
@@ -75,6 +84,9 @@ namespace CoreEngine
             && flipbook.mode != ParticleFlipbookMode::RandomFrame) ? 1u : 0u;
         params.flipbookFramesPerSecond = flipbook.framesPerSecond;
         params.softness = depthReadable ? settings.softness : 0.0f;
+        params.time = Time::TimeSinceStartup();
+        params.unscaledTime = Time::UnscaledTimeSinceStartup();
+        params.deltaTime = Time::DeltaTime();
         return params;
     }
 }

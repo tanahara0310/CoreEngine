@@ -2,6 +2,7 @@
 
 #include "../BaseRenderer.h"
 #include "Graphics/Fog/FogVolumetricResources.h"
+#include "Graphics/Render/Particle/ParticleMaterialPipeline.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/Shader/ShaderBindingContract.h"
 #include <d3d12.h>
@@ -11,7 +12,10 @@
 // 前方宣言
 namespace CoreEngine {
     class CpuEmitter;
+    class EmitterBase;
     class Camera;
+    class GraphicsCore;
+    class SceneColorRead;
     class SceneDepth;
     class ShaderReflectionData;
     class ShaderBinder;
@@ -57,12 +61,8 @@ public:
         fogVolumetric_ = volumetric;
     }
 
-    /// @brief 描画ごとの値を置く UploadRing と、柔らかい粒が読む深度を受け取る
-    void SetFrameServices(UploadRing* uploadRing, SceneDepth* sceneDepth)
-    {
-        uploadRing_ = uploadRing;
-        sceneDepth_ = sceneDepth;
-    }
+    /// @brief 描画ごとの値を置く所と材質のパイプラインを作る所、柔らかい粒と材質が読む深度と画面の色を受け取る
+    void SetFrameServices(GraphicsCore* graphics, SceneDepth* sceneDepth, SceneColorRead* sceneColor);
 
     /// @brief パーティクルを描画（派生クラスで実装）
     /// @param particle CPU の放出元
@@ -78,15 +78,22 @@ protected:
     /// @brief BeginPass で受け取ったブレンドモード
     BlendMode currentBlendMode_ = BlendMode::kBlendModeNone;
 
-    /// @brief 描画ごとの値を置く所と、柔らかい粒が読む深度
+    /// @brief 描画ごとの値を置く所と、柔らかい粒と材質が読む深度と画面の色
+    GraphicsCore* graphics_ = nullptr;
     UploadRing* uploadRing_ = nullptr;
     SceneDepth* sceneDepth_ = nullptr;
+    SceneColorRead* sceneColor_ = nullptr;
 
     /// @brief フォグ定数とボリュメトリックの格子を差す（BeginPass の後に呼ぶ）
     void BindFogResources(ShaderBinder& binder);
+    /// @brief フォグ定数とボリュメトリックの格子を、bindings の結線へ差す
+    void BindFogResources(ShaderBinder& binder, const BindingTable& bindings);
 
     /// @brief ルートシグネチャから引いたシェーダーの結線（添字は ParticleBind::Slot）
     BindingTable bindings_;
+
+    /// @brief 材質のシェーダごとのパイプライン
+    ParticleMaterialPipelineCache materialPipelines_;
 
     // ──────────────────────────────────────────────────────────
     // 共通リソース
@@ -119,8 +126,22 @@ protected:
     /// @param instancingSrv インスタンシングバッファの SRV
     /// @param textureHandle テクスチャハンドル
     /// @param drawSettings 放出元の描き方（連番の絵・柔らかさ）
+    /// @param material 差している材質のパイプライン（エンジンの粒のパイプラインなら nullptr）
     void BindDrawResources(D3D12_GPU_DESCRIPTOR_HANDLE instancingSrv, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle,
-        const ParticleDrawSettings& drawSettings);
+        const ParticleDrawSettings& drawSettings, const ParticleMaterialPipeline* material = nullptr);
+
+    /// @brief 放出元が材質を指していれば、そのパイプラインを差して値とテクスチャを差す
+    /// @return 差した材質のパイプライン（指していない・描けなければ nullptr。パイプラインはエンジンの粒のまま）
+    const ParticleMaterialPipeline* BeginMaterial(EmitterBase& emitter);
+
+    /// @brief 材質で描いた後、エンジンの粒のパイプラインへ戻す
+    void EndMaterial();
+
+public:
+    /// @brief 粒の材質のシェーダのパイプラインを引く（無ければ組む。組めなければ nullptr）
+    const ParticleMaterialPipeline* GetMaterialPipeline(const std::string& shaderPath);
+
+protected:
 
     // ──────────────────────────────────────────────────────────
     // 派生クラスで実装すべき純粋仮想関数
