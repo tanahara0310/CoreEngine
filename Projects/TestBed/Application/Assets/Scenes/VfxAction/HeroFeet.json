@@ -1,0 +1,33 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": {
+                    "comp": "Transform",
+                    "ref": "7f3b100000010064"
+                },
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0.0,
+                    -0.9,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        }
+    ],
+    "id": "7f3b100000010069",
+    "name": "HeroFeet",
+    "order": 43
+}

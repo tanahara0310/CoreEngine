@@ -1,0 +1,68 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": {
+                    "comp": "Transform",
+                    "ref": "7f3b100000010119"
+                },
+                "rotate": [
+                    0.0,
+                    3.356673729019001,
+                    0.0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "model": {
+                    "guid": "903db942-a2bd-4ea5-892b-2104a5bb6647",
+                    "path": "Application/Assets/Models/TrainingDummy/TrainingDummy.gltf"
+                }
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Material",
+            "parameters": {
+                "alphaCutoff": 0.5,
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "dithering": true,
+                "ditheringScale": 1.0,
+                "emissive": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "lighting": true,
+                "metallic": 0.0,
+                "normalMap": false,
+                "occlusionStrength": 1.0,
+                "roughness": 0.95
+            }
+        }
+    ],
+    "id": "7f3b10000001011a",
+    "name": "Dummy5_Body",
+    "order": 58
+}

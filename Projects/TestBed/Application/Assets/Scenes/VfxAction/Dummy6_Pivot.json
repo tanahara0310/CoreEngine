@@ -1,0 +1,33 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": {
+                    "comp": "Transform",
+                    "ref": "7f3b10000001012c"
+                },
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0.0,
+                    -0.92,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        }
+    ],
+    "id": "7f3b10000001012d",
+    "name": "Dummy6_Pivot",
+    "order": 60
+}

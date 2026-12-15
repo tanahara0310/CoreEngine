@@ -216,6 +216,42 @@
                 "Key:F",
                 "Gamepad:X"
             ]
+        },
+        {
+            "id": "SkillFireball",
+            "display": "火の玉",
+            "context": "Game",
+            "defaults": [
+                "Key:Q",
+                "Gamepad:Y"
+            ]
+        },
+        {
+            "id": "SkillThunder",
+            "display": "落雷",
+            "context": "Game",
+            "defaults": [
+                "Key:E",
+                "Gamepad:B"
+            ]
+        },
+        {
+            "id": "SkillEnchant",
+            "display": "炎の剣",
+            "context": "Game",
+            "defaults": [
+                "Key:R",
+                "Gamepad:RightShoulder"
+            ]
+        },
+        {
+            "id": "SkillUltimate",
+            "display": "火柱",
+            "context": "Game",
+            "defaults": [
+                "Key:F",
+                "Gamepad:LeftShoulder"
+            ]
         }
     ]
 }

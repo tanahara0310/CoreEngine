@@ -1,0 +1,58 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0.0,
+                    0.92,
+                    1.5
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "Collider",
+            "parameters": {
+                "shapes": [
+                    {
+                        "enabled": true,
+                        "height": 1.8,
+                        "layer": "Enemy",
+                        "offset": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "radius": 0.32,
+                        "static": true,
+                        "trigger": false,
+                        "type": "Capsule"
+                    }
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "TrainingDummy",
+            "parameters": {}
+        }
+    ],
+    "id": "7f3b1000000100c8",
+    "name": "Dummy1",
+    "order": 44,
+    "tag": "Enemy"
+}

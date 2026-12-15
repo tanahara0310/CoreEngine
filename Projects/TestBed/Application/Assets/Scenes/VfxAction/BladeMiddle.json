@@ -1,0 +1,56 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "SkeletonSocket",
+            "parameters": {
+                "animator": {
+                    "comp": "Animator",
+                    "ref": "7f3b100000010065"
+                },
+                "jointName": "Weapon_R_Mid",
+                "offsetTranslate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "offsetRotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "offsetScale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        }
+    ],
+    "id": "7f3b100000010067",
+    "name": "BladeMiddle",
+    "order": 41
+}
