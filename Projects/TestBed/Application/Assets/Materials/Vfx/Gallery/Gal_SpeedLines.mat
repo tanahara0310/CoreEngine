@@ -1,0 +1,8 @@
+{
+    "shader": {
+        "guid": "f26c33ae-9b9e-2d58-460e-53bd11271f1c",
+        "path": "Application/Assets/Materials/Vfx/Gallery/Gal_SpeedLines.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {}
+}

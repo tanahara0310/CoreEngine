@@ -1,0 +1,8 @@
+{
+    "shader": {
+        "guid": "c4563bd3-adaf-a3ac-abfa-c312499b5586",
+        "path": "Application/Assets/Materials/Vfx/Gallery/Gal_WaterTube.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {}
+}

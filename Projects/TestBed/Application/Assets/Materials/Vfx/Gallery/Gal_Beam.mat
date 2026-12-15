@@ -1,0 +1,8 @@
+{
+    "shader": {
+        "guid": "b8143636-8ead-7e1f-1934-c9e90303af70",
+        "path": "Application/Assets/Materials/Vfx/Gallery/Gal_Beam.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {}
+}

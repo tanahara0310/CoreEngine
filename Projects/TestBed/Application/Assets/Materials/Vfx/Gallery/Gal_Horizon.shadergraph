@@ -1,0 +1,181 @@
+{
+    "links": [
+        {
+            "from": [
+                2,
+                "Out"
+            ],
+            "to": [
+                5,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                3,
+                "Time"
+            ],
+            "to": [
+                5,
+                "Time"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 1"
+            ],
+            "to": [
+                5,
+                "Open"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 2"
+            ],
+            "to": [
+                5,
+                "Part"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "Color"
+            ],
+            "to": [
+                7,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "RGB"
+            ],
+            "to": [
+                7,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "Alpha"
+            ],
+            "to": [
+                8,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "A"
+            ],
+            "to": [
+                8,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                7,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Base Color"
+            ]
+        },
+        {
+            "from": [
+                8,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Alpha"
+            ]
+        }
+    ],
+    "nodes": [
+        {
+            "id": 1,
+            "pos": [
+                1800.0,
+                300.0
+            ],
+            "type": "Master"
+        },
+        {
+            "id": 2,
+            "pos": [
+                400.0,
+                0.0
+            ],
+            "type": "UV"
+        },
+        {
+            "id": 3,
+            "pos": [
+                600.0,
+                0.0
+            ],
+            "type": "Time"
+        },
+        {
+            "id": 4,
+            "pos": [
+                800.0,
+                0.0
+            ],
+            "type": "ParticleCustom"
+        },
+        {
+            "id": 5,
+            "pos": [
+                1000.0,
+                0.0
+            ],
+            "type": "CustomFunction",
+            "settings": {
+                "Type": "File",
+                "Name": "EventHorizon",
+                "File": "Application/Assets/Materials/Vfx/Gallery/GalleryVfx.hlsli",
+                "Body": "",
+                "Inputs": "Vector2 UV;Float Time;Float Open;Float Part",
+                "Outputs": "Vector3 Color;Float Alpha"
+            }
+        },
+        {
+            "id": 6,
+            "pos": [
+                1200.0,
+                0.0
+            ],
+            "type": "ParticleColor"
+        },
+        {
+            "id": 7,
+            "pos": [
+                1400.0,
+                0.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 8,
+            "pos": [
+                1600.0,
+                0.0
+            ],
+            "type": "Multiply"
+        }
+    ],
+    "properties": [],
+    "target": "Particle",
+    "version": 1
+}

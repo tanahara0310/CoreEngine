@@ -1,0 +1,43 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "Animator",
+            "parameters": {
+                "clips": [
+                    {
+                        "name": "Idle",
+                        "sourceName": "Idle"
+                    }
+                ],
+                "model": "Application/Assets/Models/XBotWarrior/XBotWarrior.gltf"
+            }
+        }
+    ],
+    "id": "7f3c200000010064",
+    "name": "Hero",
+    "order": 50
+}

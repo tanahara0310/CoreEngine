@@ -1,0 +1,18 @@
+{
+    "shader": {
+        "guid": "9c44089c-bde0-de04-5094-3f366721abc4",
+        "path": "Application/Assets/Materials/Vfx/Gallery/Gal_Tube.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {
+        "narrow": 0.2,
+        "turns": 19.0,
+        "rise": 1.3,
+        "spin": 0.95,
+        "twist": 1.1,
+        "cut": 0.28,
+        "sway": 1.6,
+        "soft": 0.45,
+        "edge": 0.75
+    }
+}
