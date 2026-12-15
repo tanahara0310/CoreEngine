@@ -16,6 +16,7 @@ class SizeModule;
 class RotationModule;
 class NoiseModule;
 class CollisionModule;
+struct ParticleOrbitMotion;
 
 /// @brief パーティクル更新処理クラス
 /// パーティクルの物理演算・色・サイズ・回転などの更新を担当
@@ -38,6 +39,7 @@ public:
     /// @param particles パーティクルリスト（参照渡し、寿命切れは削除）
     /// @param deltaTime フレーム時間
     /// @param gravityModifier 重力倍率（MainModuleから取得）
+    /// @param orbit 粒を中心のまわりで回し、中心から離す動き（enabled が false なら動かさない）
     /// @param events 消えた粒・床に当たった粒の位置と速さを書く先（空なら書かない）
     /// @return 削除されたパーティクル数
     uint32_t UpdateParticles(
@@ -45,6 +47,7 @@ public:
         float deltaTime,
         float gravityModifier,
         const ParticleLifetimeTable& table,
+        const ParticleOrbitMotion& orbit,
         const ParticleEventSink& events = {}
     );
 
@@ -53,7 +56,8 @@ private:
     /// @param particle パーティクル
     /// @param deltaTime フレーム時間
     /// @param gravityModifier 重力倍率
-    void UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier, const ParticleLifetimeTable& table);
+    void UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier, const ParticleLifetimeTable& table,
+        const ParticleOrbitMotion& orbit);
 
     // モジュールへの参照（ポインタ）
     ForceModule* forceModule_ = nullptr;

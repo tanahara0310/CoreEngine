@@ -1,0 +1,86 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    -0.23306869584247414,
+                    2.7317106350763702,
+                    -0.02776577620247611
+                ],
+                "scale": [
+                    0.5692039554035193,
+                    0.33203564065205293,
+                    0.4743366295029328
+                ],
+                "translate": [
+                    38.23680075581776,
+                    0.14230098885087983,
+                    0.10977109669227691
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "blendMode": 0,
+                "materials": [
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.17,
+                            0.165,
+                            0.16,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.9
+                    },
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.17,
+                            0.165,
+                            0.16,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.9
+                    }
+                ],
+                "model": {
+                    "guid": "e16552a6-c74d-f458-71fe-2810a97c3777",
+                    "path": "Engine/Assets/Models/Primitives/Sphere/sphere.obj"
+                },
+                "texture": null
+            }
+        }
+    ],
+    "id": "7f3a900000000041",
+    "name": "FlamePillar_Rock7",
+    "order": 68
+}

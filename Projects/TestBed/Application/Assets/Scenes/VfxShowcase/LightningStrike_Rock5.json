@@ -1,0 +1,86 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    -0.17930936196618247,
+                    1.958571221510295,
+                    0.2970896139965368
+                ],
+                "scale": [
+                    0.6065710490177899,
+                    0.35383311192704414,
+                    0.5054758741814916
+                ],
+                "translate": [
+                    59.176348862674885,
+                    0.15164276225444748,
+                    5.806379577956146
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "blendMode": 0,
+                "materials": [
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.17,
+                            0.165,
+                            0.16,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.9
+                    },
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.17,
+                            0.165,
+                            0.16,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.9
+                    }
+                ],
+                "model": {
+                    "guid": "e16552a6-c74d-f458-71fe-2810a97c3777",
+                    "path": "Engine/Assets/Models/Primitives/Sphere/sphere.obj"
+                },
+                "texture": null
+            }
+        }
+    ],
+    "id": "7f3a900000000048",
+    "name": "LightningStrike_Rock5",
+    "order": 75
+}

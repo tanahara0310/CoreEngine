@@ -21,6 +21,23 @@ struct ParticleVelocityData {
 
     // 速さに掛ける倍率（時間 = 寿命の割合）
     ParticleValue speedOverLifetime = ParticleValue::MakeConstant(1.0f);
+
+    Vector3 orbital = { 0.0f, 0.0f, 0.0f };       ///< 中心のまわりを回る速さ（放出元の X・Y・Z 軸ごと・ラジアン/秒）
+    Vector3 orbitalOffset = { 0.0f, 0.0f, 0.0f }; ///< 回る中心を放出元からずらす量（放出元の向きで m）
+    float radial = 0.0f;                          ///< 中心から離れる速さ（m/秒・負なら中心へ寄る）
+};
+
+/// @brief 粒を中心のまわりで回し、中心から離す動き（ワールドの値）
+struct ParticleOrbitMotion {
+    Vector3 center = { 0.0f, 0.0f, 0.0f };          ///< 回る中心
+    Vector3 angularVelocity = { 0.0f, 0.0f, 0.0f }; ///< 回る速さ（向きが軸・長さがラジアン/秒）
+    float radial = 0.0f;                            ///< 中心から離れる速さ（m/秒）
+    bool enabled = false;
+
+    /// @brief 位置を中心のまわりで回し、中心から離す（中心へ寄るときは中心で止める）
+    /// @param position 今の位置
+    /// @param deltaTime 進める時間（寿命の速さの倍率を掛けた秒）
+    Vector3 Apply(const Vector3& position, float deltaTime) const;
 };
 
 /// @brief パーティクルの速度モジュール
@@ -36,6 +53,9 @@ public:
     /// @brief パーティクルに初期速度を適用
     /// @param particle 対象のパーティクル
     void ApplyInitialVelocity(Particle& particle);
+
+    /// @brief 放出元の行列から、軌道と放射の動きをワールドの値で作る（モジュールが無効か値が 0 なら enabled が false）
+    ParticleOrbitMotion MakeOrbitMotion(const Matrix4x4& emitterWorld) const;
 
 #ifdef CORE_EDITOR
     /// @brief ImGuiデバッグ表示

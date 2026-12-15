@@ -1,0 +1,22 @@
+{
+    "r.Atmosphere.SkyAmbientEnabled": false,
+    "r.AutoExposure.Enabled": false,
+    "r.AutoExposure.ExposureEV": 0.0,
+    "r.Bloom.Enabled": true,
+    "r.Cloud.Enabled": false,
+    "r.Fog.Enabled": true,
+    "r.LensFlare.Enabled": false,
+    "r.LocalExposure.Enabled": false,
+    "r.TimeOfDay.Advance": false,
+    "version": "1.0",
+    "r.Fog.Density": 0.035,
+    "r.Fog.HeightFalloff": 0.12,
+    "r.Fog.Color": [
+        0.05,
+        0.065,
+        0.11,
+        1.0
+    ],
+    "r.Fog.Volumetric.Enabled": true,
+    "r.Fog.Volumetric.Distance": 80.0
+}

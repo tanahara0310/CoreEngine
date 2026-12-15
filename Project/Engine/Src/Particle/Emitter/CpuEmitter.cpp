@@ -116,7 +116,8 @@ namespace CoreEngine
         events.deaths = recordDeaths_ ? &deathEvents_ : nullptr;
         events.floorHits = recordFloorHits_ ? &floorHitEvents_ : nullptr;
         const uint32_t destroyed = particleUpdater_->UpdateParticles(
-            particles_, deltaTime, mainModule_->GetData().gravityModifier, lifetimeTable_, events);
+            particles_, deltaTime, mainModule_->GetData().gravityModifier, lifetimeTable_,
+            velocityModule_->MakeOrbitMotion(GetWorldMatrix()), events);
         statistics_.totalParticlesDestroyed += destroyed;
         statistics_.peakParticleCount = (std::max)(statistics_.peakParticleCount, GetAliveCount());
     }

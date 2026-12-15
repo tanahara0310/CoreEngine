@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.146.0">
+<meta name="engine-version" content="0.147.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8137,7 +8137,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="vfx" data-group="スクリプト" data-title="エフェクト（VFX エディタで作る）" data-nav="エフェクト（VFX）" data-keywords="エフェクト vfx visual effect visualeffect visualeffects 爆発 斬撃 ヒット 魔法陣 火花 煙 閃光 衝撃波 放出元 emitter バースト burst 時間軸 タイムライン timeline 曲線 グラデーション 連番 フリップブック flipbook 柔らかい粒 ソフトパーティクル 並べ替え 速さの向き リボン 軌跡 トレイル trail 出来事 イベント 消えたとき 床に当たったとき 音 揺れ カメラシェイク 光 点光源 一発 play playattached emit 材質 particle custom ディゾルブ 歪み .vfx">
+<article class="page" id="vfx" data-group="スクリプト" data-title="エフェクト（VFX エディタで作る）" data-nav="エフェクト（VFX）" data-keywords="エフェクト vfx visual effect visualeffect visualeffects 爆発 斬撃 ヒット 魔法陣 火花 煙 閃光 衝撃波 放出元 emitter バースト burst 時間軸 タイムライン timeline 曲線 グラデーション 連番 フリップブック flipbook 柔らかい粒 ソフトパーティクル 並べ替え 速さの向き リボン 軌跡 トレイル trail 出来事 イベント 消えたとき 床に当たったとき 音 揺れ カメラシェイク 光 点光源 一発 play playattached emit 材質 particle custom ディゾルブ 歪み 軌道 渦 竜巻 らせん 放射 集める orbital radial 焚き火 火柱 詠唱 召喚 落雷 雷 .vfx">
   <h1>エフェクト（VFX エディタで作る）</h1>
   <p class="lead">爆発・斬撃・魔法陣のように、何種類もの粒を組み合わせた演出を 1 つのファイル（<span class="path">.vfx</span>）にまとめて作ります。粒を出す「放出元」を何本も束ね、時間軸で出すタイミングをずらし、音・カメラの揺れ・光も同じ時間軸に並べます。作ったエフェクトは、シーンに置くか、スクリプトから好きな場所に出します。</p>
 
@@ -8197,6 +8197,34 @@ kbd {
   </table>
   </div>
 
+  <h3 id="vfx-orbit">回して集める（軌道と放射）</h3>
+  <p>放出元の <span class="ui">速さ</span> の <span class="ui">軌道と放射</span> で、粒を中心のまわりに回したり、中心へ寄せたり外へ広げたりします。粒の速さとは別に、毎フレーム位置そのものを回すので、竜巻のように回りながら昇る形や、詠唱の溜めのように渦を巻いて集まる光が作れます。CPU と GPU の放出元で同じ動きになります。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>欄</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><td>軌道</td><td>中心のまわりを回す速さ（ラジアン/秒）を、放出元の X・Y・Z 軸ごとに決めます。Y だけにすると床と平行に回ります。軸は放出元の向きに付いてくるので、放出元を傾けると回る面も傾きます</td></tr>
+      <tr><td>中心のずらし</td><td>回る中心を放出元からずらす量（放出元の向きで m）</td></tr>
+      <tr><td>放射</td><td>中心から離れる速さ（m/秒）。負にすると中心へ寄り、中心に着いた粒はそこで止まります</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>よく使う組み合わせです。</p>
+  <ul>
+    <li><strong>竜巻・火柱</strong>：形を円（縁から出す）にして上へ出し、軌道の Y を 4〜5 にします。放射を少し正にすると上ほど広がります。</li>
+    <li><strong>集まる光</strong>：形を球（殻から出す）にして初速を 0 にし、放射を -1〜-2、軌道の Y を 2 ほどにします。寿命は「半径 ÷ 放射の速さ」より少し長くします。</li>
+    <li><strong>らせんの帯</strong>：リボンの放出元を中心から離して置き（例：位置 X 0.5）、中心のずらしでその分を戻します（X -0.5）。帯が中心のまわりにらせんを描きます。何本か並べるときは、置く位置とずらしを組で変えます。</li>
+  </ul>
+  <pre><code>// .vfx の放出元の modules.velocity（らせんの帯の 1 本）
+"velocity": {
+    "enabled": true,
+    "startSpeed": [0.0, 1.0, 0.0],
+    "orbital": [0.0, 3.0, 0.0],
+    "orbitalOffset": [-0.5, 0.0, 0.0],
+    "radial": -0.2
+}</code></pre>
+  <div class="callout tip"><p>軌道の速さにも <span class="ui">寿命の速さの倍率</span> が掛かります。ビルボード <span class="ui">速さの向き</span> は粒の速さの向きに立てて伸ばすので、軌道で回る分は向きと伸びに入りません。</p></div>
+
   <h3 id="vfx-events">出来事（消えたとき・床に当たったとき）</h3>
   <p>放出元の <span class="ui">出来事</span> の <span class="ui">＋ 出来事を足す</span> で、この放出元の粒が <span class="ui">消えたとき</span> か <span class="ui">床に当たったとき</span> に、ほかの CPU の放出元から粒を出します。花火の 2 段目（打ち上げの粒が消えた所で火花を出す）や、雨の跳ね返りに使います。<span class="ui">速さを受け継ぐ</span> は、出来事が起きた粒の速さのこの割合を、出す粒の速さに足します。床に当たったときは、モジュールの <span class="ui">床との衝突</span> を有効にしたときだけ起きます。出す側の放出元は <span class="ui">出来事でだけ出す</span> にすると、自分では出さずに出来事でだけ粒を出します。</p>
 
@@ -8254,6 +8282,20 @@ kbd {
       <tr><td><span class="path">Slash.vfx</span></td><td>帯・火花</td><td>リボンに模様を流す材質。材質の値 1 を寿命で 0 から 1 にして、尻尾からディゾルブで崩す。見本のスクリプトがオブジェクトを Z 軸で振る</td></tr>
       <tr><td><span class="path">Hit.vfx</span></td><td>閃光の板・放射状の線・火花</td><td>短い閃光と速さの向きの線。時間軸に音と小さな揺れ</td></tr>
       <tr><td><span class="path">MagicCircle.vfx</span></td><td>魔法陣・光の粒・光の柱</td><td>陣の絵を回し、外の輪の間に文字の帯を Polar Coordinates で巡らせる材質。光の柱は Y 軸だけ回す。ループして光が灯り続ける</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>TestBed の <span class="path">Application/Assets/Effects/Showcase</span> には、もっと手の込んだ 5 つがあり、シーン VfxShowcase の夜の岩場で順に見せます（炎と煙の連番の絵・魔法陣の絵・音はこの見本のために作ったもの）。シーンのスクリプト VfxShowcaseDirector がカメラを場所ごとに動かし、着いたら一発のエフェクトを頭から流します。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>エフェクト</th><th>放出元</th><th>見どころ</th></tr></thead>
+    <tbody>
+      <tr><td><span class="path">Bonfire.vfx</span></td><td>炎・炎の舌・芯の炎・根元の光・床の照り返し・煙・陽炎・火の粉（GPU）・はじける火花</td><td>炎は流体の計算で作った 64 コマの連番の絵を、大きさと寿命の違う 3 本で重ねる。煙はアルファで柔らかく遠い順。時間軸にちらつく橙の光と、ループする火の音</td></tr>
+      <tr><td><span class="path">ChantAura.vfx</span></td><td>足元の光・陣 3 枚・立ち昇る光・浮かぶ文字・集まる光（GPU）・らせんの帯 3 本・結晶の光と閃き</td><td>陣は寝かせた板を 3D の回転で層ごとに逆へ回す。集まる光は放射を負にして渦を巻いて集める。らせんの帯は中心のずらしで回す（<a href="#vfx-orbit">回して集める</a>）</td></tr>
+      <tr><td><span class="path">SummonCircle.vfx</span></td><td>陣の光・陣 3 層・浮かぶ文字・集まる光（GPU）・中心の光・発動の閃光・光の柱と芯・衝撃波・歪み・舞い上がる光（GPU）・残る光の粒</td><td>陣の材質が、材質の値 1 で角度を追って描き進み、描いている先を光らせる。3.2 秒の発動で光の柱が下から伸び、陣が広がって消える。時間軸に溜めの光・発動の光・揺れ・音</td></tr>
+      <tr><td><span class="path">FlamePillar.vfx</span></td><td>地割れ・焦げ・溜めの火の粉（GPU）・火柱・炎の芯・炎の帯 3 本・閃光・衝撃波・噴き上がる火の粉（GPU）・黒煙・陽炎</td><td>地割れが光って溜め、溜めの火の粉が渦を巻いて集まる。0.8 秒で炎が軌道で渦を巻いて噴き上がり、火の粉も渦を巻きながら外へ散る</td></tr>
+      <tr><td><span class="path">LightningStrike.vfx</span></td><td>溜めの電撃・溜めの光・空の閃き・雷 3 本・雷の光・着弾の光球と閃光・衝撃波・砂ぼこり・火花・焦げ跡・割れ目の光・這う電撃</td><td>雷は縦長の 4 コマの絵を Y 軸だけ回す板に「始めに乱数で 1 コマ」で選び、0.7 秒から 0.22 秒の間に 3 度光らせる。時間軸の光も 3 度強く光り、地面を照らす</td></tr>
     </tbody>
   </table>
   </div>
@@ -13831,6 +13873,13 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-147-0">v0.147.0 <span class="dim">（2026-12-15）</span></h3>
+  <p>エフェクトの粒を中心のまわりに回し、中心へ寄せる「軌道と放射」を足し、それを使った焚き火・詠唱・召喚の魔法陣・火柱・落雷の見本を足した版です。</p>
+  <ul>
+    <li><strong>軌道と放射</strong>：放出元の <span class="ui">速さ</span> に、中心のまわりを回す <span class="ui">軌道</span>（放出元の軸ごと・ラジアン/秒）・回る中心の <span class="ui">中心のずらし</span>・中心から離れる／寄る <span class="ui">放射</span>（m/秒）を足しました。CPU と GPU の放出元で同じ動きです（<a href="#vfx-orbit">回して集める（軌道と放射）</a>）。前からの <span class="path">.vfx</span> は 0 のまま読み、動きは変わりません。</li>
+    <li><strong>見本</strong>：TestBed に焚き火・詠唱・召喚の魔法陣・火柱・落雷のエフェクトと、夜の岩場で順に見せるシーン VfxShowcase を足しました（<a href="#vfx-samples">見本</a>）。EngineTests に試験のシーン Vfx_OrbitalVelocity を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-146-0">v0.146.0 <span class="dim">（2026-12-15）</span></h3>
   <p>粒を出す放出元を何本も束ね、時間軸で音・カメラの揺れ・光まで 1 つにまとめた「エフェクト（.vfx）」と、それを作る VFX エディタを足した版です（<a href="#vfx">エフェクト（VFX エディタで作る）</a>）。前からのパーティクルの部品・シーン・スクリプトはそのまま動きます。</p>

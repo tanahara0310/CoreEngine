@@ -2,7 +2,7 @@
 
 // 更新CS: 全スロットを更新し、生存粒子のみ描画用インスタンスバッファへコンパクション書き込みする
 // CPU版 ParticleUpdater::UpdateSingleParticle と同じ順序で適用する:
-//   Force → 位置積分 → Color → Size → Rotation → Noise
+//   Force → 位置積分 → 軌道と放射 → Color → Size → Rotation → Noise
 // 今フレーム死亡したスロットはフリーリストへ push し aliveCount を減算する。
 // gReset != 0 で全スロット死亡化 + フリーリスト再構築 + カウンタ初期化を行う
 // （注意: 現在は未使用。初回初期化はレンダラーの CopyBufferRegion で行う。
@@ -74,6 +74,33 @@ bool MakeVelocityAlignedMatrix(float32_t3 position, float32_t3 velocity, float32
     world[2] = float32_t4(forward * scale.z, 0.0f);
     world[3] = float32_t4(position, 1.0f);
     return true;
+}
+
+// 位置を中心のまわりで回し、中心から離す（ParticleOrbitMotion::Apply と同じ式）
+float32_t3 ApplyOrbit(float32_t3 position, float32_t deltaTime)
+{
+    float32_t3 offset = position - gOrbitCenter;
+
+    const float32_t angularSpeed = length(gOrbitAngularVelocity);
+    const float32_t angle = angularSpeed * deltaTime;
+    if (angle > 1.0e-7f)
+    {
+        const float32_t3 axis = gOrbitAngularVelocity / angularSpeed;
+        const float32_t c = cos(angle);
+        const float32_t s = sin(angle);
+        offset = offset * c + cross(axis, offset) * s + axis * (dot(axis, offset) * (1.0f - c));
+    }
+
+    if (gOrbitRadial != 0.0f)
+    {
+        const float32_t distance = length(offset);
+        if (distance > 1.0e-5f)
+        {
+            const float32_t next = max(distance + gOrbitRadial * deltaTime, 0.0f);
+            offset *= next / distance;
+        }
+    }
+    return gOrbitCenter + offset;
 }
 
 // 角度を -π〜π に正規化（RotationModule::NormalizeAngle 相当）
@@ -164,6 +191,10 @@ void main(uint32_t3 dispatchThreadID : SV_DispatchThreadID)
 
         // ===== 位置の積分 =====
         particle.position += particle.velocity * (gDeltaTime * life.speed);
+        if (gOrbitEnabled != 0u)
+        {
+            particle.position = ApplyOrbit(particle.position, gDeltaTime * life.speed);
+        }
 
         // ===== Color（始めの色に表の色を掛ける） =====
         if (gColorEnabled != 0u)

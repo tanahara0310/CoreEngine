@@ -92,7 +92,7 @@ static const uint32_t kCounterFreeTop = 0;  // フリーリストのスタック
 static const uint32_t kCounterAlive = 1;    // 生存数（永続。Emit+1 / 死亡-1）
 static const uint32_t kCounterDraw = 2;     // 今フレームの描画インスタンス数（毎フレーム0クリア）
 
-// C++側 GpuParticleParams と一致させること（720バイト）
+// C++側 GpuParticleParams と一致させること（752バイト）
 cbuffer GpuParticleParams : register(b0)
 {
     float32_t4x4 gBillboardMatrix;      // ビルボード回転（平行移動なし）
@@ -192,6 +192,12 @@ cbuffer GpuParticleParams : register(b0)
     // ===== 描画 =====
     float32_t3 gCameraPosition;         // 速さの向きのビルボードが向くカメラの位置
     float32_t gVelocityStretch;         // 速さに掛けて縦に足す長さ（秒）
+
+    // ===== 軌道と放射 =====
+    float32_t3 gOrbitCenter;            // 回る中心
+    uint32_t gOrbitEnabled;             // 1 なら粒を中心のまわりで回し、中心から離す
+    float32_t3 gOrbitAngularVelocity;   // 回る速さ（向きが軸・長さがラジアン/秒）
+    float32_t gOrbitRadial;             // 中心から離れる速さ（m/秒）
 };
 
 static const uint32_t kGpuParticleGroupSize = 64;

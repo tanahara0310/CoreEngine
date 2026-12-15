@@ -56,6 +56,45 @@ void VelocityModule::ApplyInitialVelocity(Particle& particle) {
     particle.velocity = direction;
 }
 
+Vector3 ParticleOrbitMotion::Apply(const Vector3& position, float deltaTime) const {
+    Vector3 offset = position - center;
+
+    const float angularSpeed = Length(angularVelocity);
+    const float angle = angularSpeed * deltaTime;
+    if (angle > 1.0e-7f) {
+        const Vector3 axis = angularVelocity * (1.0f / angularSpeed);
+        const float c = std::cos(angle);
+        const float s = std::sin(angle);
+        offset = offset * c + Cross(axis, offset) * s + axis * (Dot(axis, offset) * (1.0f - c));
+    }
+
+    if (radial != 0.0f) {
+        const float distance = Length(offset);
+        if (distance > 1.0e-5f) {
+            const float next = (std::max)(distance + radial * deltaTime, 0.0f);
+            offset = offset * (next / distance);
+        }
+    }
+    return center + offset;
+}
+
+ParticleOrbitMotion VelocityModule::MakeOrbitMotion(const Matrix4x4& emitterWorld) const {
+    ParticleOrbitMotion motion;
+    const bool hasOrbital = data_.orbital.x != 0.0f || data_.orbital.y != 0.0f || data_.orbital.z != 0.0f;
+    if (!enabled_ || (!hasOrbital && data_.radial == 0.0f)) {
+        return motion;
+    }
+
+    const Vector3 axisX = Normalize(Vector3{ emitterWorld.m[0][0], emitterWorld.m[0][1], emitterWorld.m[0][2] });
+    const Vector3 axisY = Normalize(Vector3{ emitterWorld.m[1][0], emitterWorld.m[1][1], emitterWorld.m[1][2] });
+    const Vector3 axisZ = Normalize(Vector3{ emitterWorld.m[2][0], emitterWorld.m[2][1], emitterWorld.m[2][2] });
+    motion.center = MathCore::CoordinateTransform::TransformCoord(data_.orbitalOffset, emitterWorld);
+    motion.angularVelocity = axisX * data_.orbital.x + axisY * data_.orbital.y + axisZ * data_.orbital.z;
+    motion.radial = data_.radial;
+    motion.enabled = true;
+    return motion;
+}
+
 #ifdef CORE_EDITOR
 bool VelocityModule::ShowImGui() {
     bool changed = false;
@@ -100,6 +139,17 @@ bool VelocityModule::ShowImGui() {
         spec.help = "動く速さに掛ける倍率（向きは変えない）。\n曲線の横は寿命（左 = 生まれた時、右 = 消える時）。\n1 から 0 へ下げると、飛び出してから止まる動きになります。";
         changed |= UI::Widgets::ParticleValueField("寿命の速さの倍率", data_.speedOverLifetime, spec);
     }
+
+    UI::SectionHeader("軌道と放射");
+    changed |= UI::DragVec3("軌道", data_.orbital, 0.05f);
+    UI::SameLine();
+    UI::HelpMarker("粒を中心のまわりで回す速さ（放出元の X・Y・Z 軸ごと・ラジアン/秒）。\nY だけにすると床と平行に回ります。\n寿命の速さの倍率も掛かります。");
+    changed |= UI::DragVec3("中心のずらし", data_.orbitalOffset, 0.05f);
+    UI::SameLine();
+    UI::HelpMarker("回る中心を放出元からずらす量（放出元の向きで m）。\n放出元を中心から離して置き、ずらしで中心へ戻すと、\nリボンが中心のまわりにらせんを描きます。");
+    changed |= UI::DragFloat("放射", data_.radial, 0.05f);
+    UI::SameLine();
+    UI::HelpMarker("中心から離れる速さ（m/秒）。\n負にすると中心へ寄り、中心で止まります。");
 
     return changed;
 }

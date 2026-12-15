@@ -113,9 +113,15 @@ namespace CoreEngine
         // ===== 描画 =====
         Vector3 cameraPosition;      // 速さの向きのビルボードが向くカメラの位置
         float velocityStretch;       // 速さに掛けて縦に足す長さ（秒）
+
+        // ===== 軌道と放射 =====
+        Vector3 orbitCenter;          // 回る中心
+        uint32_t orbitEnabled;        // 1 なら粒を中心のまわりで回し、中心から離す
+        Vector3 orbitAngularVelocity; // 回る速さ（向きが軸・長さがラジアン/秒）
+        float orbitRadial;            // 中心から離れる速さ（m/秒）
     };
-    static_assert(sizeof(GpuParticleParams) == 720,
-        "GpuParticleParams は HLSL 側 GpuParticleParams の 720 バイトレイアウトと一致させること");
+    static_assert(sizeof(GpuParticleParams) == 752,
+        "GpuParticleParams は HLSL 側 GpuParticleParams の 752 バイトレイアウトと一致させること");
 
     static constexpr Cb::Field kGpuParticleParamsFields[] = {
         CB_FIELD(GpuParticleParams, billboardMatrix), CB_FIELD(GpuParticleParams, viewProjection),
@@ -157,6 +163,8 @@ namespace CoreEngine
         CB_FIELD(GpuParticleParams, emitterWorld), CB_FIELD(GpuParticleParams, localDelta),
         CB_FIELD(GpuParticleParams, colorScale),
         CB_FIELD(GpuParticleParams, cameraPosition), CB_FIELD(GpuParticleParams, velocityStretch),
+        CB_FIELD(GpuParticleParams, orbitCenter), CB_FIELD(GpuParticleParams, orbitEnabled),
+        CB_FIELD(GpuParticleParams, orbitAngularVelocity), CB_FIELD(GpuParticleParams, orbitRadial),
     };
     CB_VERIFY_LAYOUT(GpuParticleParams, kGpuParticleParamsFields);
     CB_BIND_HLSL(GpuParticleParams, kGpuParticleParamsFields, "GpuParticleParams");

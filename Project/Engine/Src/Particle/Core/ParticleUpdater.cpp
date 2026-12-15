@@ -8,6 +8,7 @@
 #include "Particle/Modules/RotationModule.h"
 #include "Particle/Modules/NoiseModule.h"
 #include "Particle/Modules/CollisionModule.h"
+#include "Particle/Modules/VelocityModule.h"
 
 #include <algorithm>
 #include <execution>
@@ -36,17 +37,18 @@ uint32_t ParticleUpdater::UpdateParticles(
     float deltaTime,
     float gravityModifier,
     const ParticleLifetimeTable& table,
+    const ParticleOrbitMotion& orbit,
     const ParticleEventSink& events
 ) {
     // Phase 1: 並列更新
     // 各パーティクルは独立しているため par_unseq で安全に並列実行できる
     std::for_each(std::execution::par_unseq,
         particles.begin(), particles.end(),
-        [this, deltaTime, gravityModifier, &table](Particle& p) {
+        [this, deltaTime, gravityModifier, &table, &orbit](Particle& p) {
             p.flags &= ~ParticleFlags::kHitFloor;
             p.currentTime += deltaTime;
             if (p.currentTime < p.lifeTime) {
-                UpdateSingleParticle(p, deltaTime, gravityModifier, table);
+                UpdateSingleParticle(p, deltaTime, gravityModifier, table, orbit);
             }
         });
 
@@ -76,7 +78,8 @@ uint32_t ParticleUpdater::UpdateParticles(
     return destroyedCount;
 }
 
-void ParticleUpdater::UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier, const ParticleLifetimeTable& table) {
+void ParticleUpdater::UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier, const ParticleLifetimeTable& table,
+    const ParticleOrbitMotion& orbit) {
     // 力の適用（MainModuleのgravityModifierを考慮）
     if (forceModule_ && forceModule_->IsEnabled()) {
         forceModule_->ApplyForces(particle, deltaTime, gravityModifier);
@@ -89,6 +92,9 @@ void ParticleUpdater::UpdateSingleParticle(Particle& particle, float deltaTime, 
     particle.transform.translate.x += particle.velocity.x * moveTime;
     particle.transform.translate.y += particle.velocity.y * moveTime;
     particle.transform.translate.z += particle.velocity.z * moveTime;
+    if (orbit.enabled) {
+        particle.transform.translate = orbit.Apply(particle.transform.translate, moveTime);
+    }
 
     // 色の更新（initialColorからのグラデーション）
     if (colorModule_ && colorModule_->IsEnabled()) {
