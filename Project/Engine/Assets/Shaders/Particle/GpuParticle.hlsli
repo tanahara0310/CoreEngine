@@ -244,6 +244,24 @@ float32_t RandRange(inout uint32_t state, float32_t minV, float32_t maxV)
     return minV + Rand01(state) * (maxV - minV);
 }
 
+// どの方向にも均等な、長さ 1 の向き（RandomGenerator::GetUnitVector 相当）
+float32_t3 RandUnitVector(inout uint32_t state)
+{
+    // 球の面積は高さに比例するので、高さと Y 軸まわりの角をそれぞれ均等に選ぶ
+    float32_t height = RandSigned(state);
+    float32_t turn = RandRange(state, 0.0f, TWO_PI);
+    float32_t radius = sqrt(max(0.0f, 1.0f - height * height));
+    return float32_t3(radius * cos(turn), height, radius * sin(turn));
+}
+
+// 半径 1 の球の中の均等な 1 点（RandomGenerator::GetPointInUnitSphere 相当）
+float32_t3 RandPointInUnitSphere(inout uint32_t state)
+{
+    // 体積は距離の 3 乗に比例するので、距離は乱数の 3 乗根にする
+    float32_t3 direction = RandUnitVector(state);
+    return direction * pow(Rand01(state), 1.0f / 3.0f);
+}
+
 // MainModule::ApplyRandomness 相当（base ± base*randomness、負値クランプ）
 float32_t ApplyMainRandomness(inout uint32_t state, float32_t base, float32_t randomness)
 {

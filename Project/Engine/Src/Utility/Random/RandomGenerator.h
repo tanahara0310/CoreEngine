@@ -4,6 +4,8 @@
 #include <array>
 #include <memory>
 
+#include "Math/Vector/Vector3.h"
+
 namespace CoreEngine
 {
 /// @brief エンジン内で統一された乱数生成クラス
@@ -36,6 +38,14 @@ public:
     /// @brief -1.0f以上1.0f以下の浮動小数点乱数を生成
     /// @return -1.0f以上1.0f以下の浮動小数点数
     float GetFloatSigned();
+
+    /// @brief どの方向にも均等な、長さ 1 の向きを生成
+    /// @return 長さ 1 のベクトル
+    Vector3 GetUnitVector();
+
+    /// @brief 原点を中心とする半径 1 の球の中から、均等に 1 点を選ぶ
+    /// @return 長さが 1 以下のベクトル
+    Vector3 GetPointInUnitSphere();
 
     /// @brief 指定確率でtrueを返す
     /// @param probability 確率（0.0f〜1.0f）

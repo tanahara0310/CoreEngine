@@ -1,0 +1,50 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    4.8,
+                    1.9,
+                    1.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "110f5053-154e-4d2f-b583-dcb5a6d25df0",
+                    "path": "Application/Assets/Effects/Vfx_RandomDir_UpDown_Gpu.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        }
+    ],
+    "id": "7f3a730000000007",
+    "name": "UpDown_Gpu",
+    "order": 6
+}

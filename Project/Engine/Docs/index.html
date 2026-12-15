@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.147.0">
+<meta name="engine-version" content="0.147.1">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8192,7 +8192,7 @@ kbd {
     <li><strong>開始・位置・向き</strong>：エフェクトの再生から放出を始めるまでの秒と、エフェクトの原点から見た位置と向き（度）。閃光の後に煙を出す、のようにずらします。</li>
     <li><strong>値の決め方</strong>：大きさや速さの欄は <span class="ui">定数</span>・<span class="ui">2 つの値の間で乱数</span>・<span class="ui">曲線</span>・<span class="ui">2 本の曲線の間で乱数</span> から選べます。色は <span class="ui">1 色</span>・<span class="ui">2 色の間で乱数</span>・<span class="ui">グラデーション</span>・<span class="ui">2 本のグラデーションの間で乱数</span>。寿命で変わる値（色の変化・サイズの変化）は、曲線の横が寿命の割合（0〜1）です。</li>
     <li><strong>重力</strong>：メインの <span class="ui">重力係数</span> の既定は 0 です。火花のように落ちる粒は 1 にします。</li>
-    <li><strong>飛ぶ向き</strong>：速さの <span class="ui">指定方向</span> で向きを決め、<span class="ui">広がり</span>（度）でそのまわりへ散らします。0 で全部まっすぐ、30 で扇のように、90 で半球。斬った向きへ散る火花や、手の前へ吹き出す炎に使います。四方へ散らすだけなら <span class="ui">ランダム方向</span> です。</li>
+    <li><strong>飛ぶ向き</strong>：速さの <span class="ui">指定方向</span> で向きを決め、<span class="ui">広がり</span>（度）でそのまわりへ散らします。0 で全部まっすぐ、30 で扇のように、90 で半球。斬った向きへ散る火花や、手の前へ吹き出す炎に使います。どの方向へも均等に散らすなら <span class="ui">ランダム方向</span> です。その下の <span class="ui">軸ごとの広がり</span> は、3 つが同じ値なら均等のままで、Y だけ大きくすると上と下へ多く飛びます。</li>
   </ul>
 
   <h3 id="vfx-render">描き方</h3>
@@ -13985,6 +13985,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-147-1">v0.147.1 <span class="dim">（2026-12-16）</span></h3>
+  <p>粒の速さの <span class="ui">ランダム方向</span> が、どの方向にも均等に散るように直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>ランダム方向</strong>：<span class="ui">軸ごとの広がり</span> を 0 にすると、斜めの 8 方向へ上下左右前後の約 3.6 倍の粒が飛び、一度に散らすと四角く見えていました（広がりが 1 なら、ほぼ均等でした）。3 つの値が同じなら、どの方向へも同じだけ飛ぶようにしました。CPU と GPU の放出元で同じです（<a href="#vfx-emitter">放出元を組む</a>）。</li>
+    <li><strong>軸ごとの広がり</strong>：1 つの軸だけ大きくすると、前と同じくその軸の向きへ多く飛びます。寄り方は前より少しなだらかです。</li>
+    <li><strong>前からのエフェクト</strong>：ランダム方向を使うエフェクトは、設定を変えなくても散り方が丸くなります。飛ぶ速さと粒の数は変わりません。指定方向の粒は前と同じです。</li>
+    <li><strong>乱数の部品</strong>：エンジンの <code>RandomGenerator</code> に、均等な向きを返す <code>GetUnitVector</code> と、球の中の均等な 1 点を返す <code>GetPointInUnitSphere</code> を足しました。EngineTests に試験のシーン Vfx_RandomDirection を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-147-0">v0.147.0 <span class="dim">（2026-12-15）</span></h3>
   <p>エフェクトの粒を中心のまわりに回し、中心へ寄せる「軌道と放射」を足し、それを使った焚き火・詠唱・召喚の魔法陣・火柱・落雷の見本と、剣を持った人型を操作して技とエフェクトを試す場面を足した版です。</p>

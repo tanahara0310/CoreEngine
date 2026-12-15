@@ -57,6 +57,11 @@ bool b2  = random.GetBool(0.3f);            // 30%
 
   `GetFloatSigned()`                  float                   `[-1.0f, 1.0f]` の浮動小数乱数
 
+  `GetUnitVector()`                   Vector3                 どの方向にも均等な、長さ 1
+                                                              の向き
+
+  `GetPointInUnitSphere()`            Vector3                 半径 1 の球の中の均等な 1 点
+
   `GetBool(float probability=0.5f)`   bool                    確率 `probability` で true
 
   `GetEngine()`                       `std::mt19937*`         乱数エンジンへの直接アクセス

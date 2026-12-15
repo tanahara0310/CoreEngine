@@ -178,14 +178,9 @@ float32_t3 GenerateVelocityDirection(inout uint32_t state)
     float32_t3 dir = gVelocityDirection;
     if (gVelocityUseRandomDir != 0u)
     {
-        // ランダム単位方向 + 揺らぎ幅
-        dir = float32_t3(RandSigned(state), RandSigned(state), RandSigned(state));
-        float32_t len = length(dir);
-        if (len > 0.0f) { dir /= len; }
-        dir += float32_t3(
-            RandRange(state, -gVelocityRandomRange.x, gVelocityRandomRange.x),
-            RandRange(state, -gVelocityRandomRange.y, gVelocityRandomRange.y),
-            RandRange(state, -gVelocityRandomRange.z, gVelocityRandomRange.z));
+        // 均等な向き + 球の中の 1 点を軸ごとの範囲で伸ばした揺らぎ
+        dir = RandUnitVector(state);
+        dir += RandPointInUnitSphere(state) * gVelocityRandomRange;
     }
 
     float32_t len2 = length(dir);
