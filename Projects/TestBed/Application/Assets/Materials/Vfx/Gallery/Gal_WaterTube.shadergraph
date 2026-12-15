@@ -1,0 +1,171 @@
+{
+    "links": [
+        {
+            "from": [
+                2,
+                "Out"
+            ],
+            "to": [
+                6,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                3,
+                "Time"
+            ],
+            "to": [
+                6,
+                "Time"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 1"
+            ],
+            "to": [
+                6,
+                "Grow"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 2"
+            ],
+            "to": [
+                6,
+                "Fade"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "RGB"
+            ],
+            "to": [
+                6,
+                "Deep"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "Alpha"
+            ],
+            "to": [
+                7,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "A"
+            ],
+            "to": [
+                7,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "Color"
+            ],
+            "to": [
+                1,
+                "Base Color"
+            ]
+        },
+        {
+            "from": [
+                7,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Alpha"
+            ]
+        }
+    ],
+    "nodes": [
+        {
+            "id": 1,
+            "pos": [
+                1800.0,
+                300.0
+            ],
+            "type": "Master"
+        },
+        {
+            "id": 2,
+            "pos": [
+                400.0,
+                0.0
+            ],
+            "type": "UV"
+        },
+        {
+            "id": 3,
+            "pos": [
+                600.0,
+                0.0
+            ],
+            "type": "Time"
+        },
+        {
+            "id": 4,
+            "pos": [
+                800.0,
+                0.0
+            ],
+            "type": "ParticleCustom"
+        },
+        {
+            "id": 5,
+            "pos": [
+                1000.0,
+                0.0
+            ],
+            "type": "ParticleColor"
+        },
+        {
+            "id": 6,
+            "pos": [
+                1200.0,
+                0.0
+            ],
+            "type": "CustomFunction",
+            "settings": {
+                "Type": "File",
+                "Name": "WaterTube",
+                "File": "Application/Assets/Materials/Vfx/Gallery/GalleryVfx.hlsli",
+                "Body": "",
+                "Inputs": "Vector2 UV;Float Time;Float Grow;Float Fade;Vector3 Deep;Vector3 Foam",
+                "Outputs": "Vector3 Color;Float Alpha"
+            },
+            "values": {
+                "Foam": [
+                    0.34,
+                    0.48,
+                    0.56,
+                    0.0
+                ]
+            }
+        },
+        {
+            "id": 7,
+            "pos": [
+                1400.0,
+                0.0
+            ],
+            "type": "Multiply"
+        }
+    ],
+    "properties": [],
+    "target": "Particle",
+    "version": 1
+}

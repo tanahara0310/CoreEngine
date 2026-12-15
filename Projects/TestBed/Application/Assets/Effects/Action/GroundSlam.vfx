@@ -1,0 +1,4131 @@
+{
+    "version": 1,
+    "duration": 1.6,
+    "loop": false,
+    "emitters": [
+        {
+            "name": "焦げ",
+            "enabled": true,
+            "backend": "cpu",
+            "start": 0.0,
+            "offset": {
+                "position": [
+                    0,
+                    0.015,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.4",
+                "main": {
+                    "enabled": true,
+                    "duration": 5.0,
+                    "looping": false,
+                    "playOnAwake": true,
+                    "maxParticles": 2,
+                    "simulationSpace": 1,
+                    "gravityModifier": 0.0,
+                    "startLifetime": {
+                        "mode": 0,
+                        "constant": 5.0,
+                        "constantMax": 5.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSpeed": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize": {
+                        "mode": 0,
+                        "constant": 1.5,
+                        "constantMax": 1.5,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize3D": false,
+                    "startSizeY": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSizeZ": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startRotation": [
+                        90.0,
+                        0.0,
+                        0.0
+                    ],
+                    "startRotationRandomness": 0.0,
+                    "startColor": {
+                        "mode": 0,
+                        "color": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "colorMax": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    },
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "bursts": [
+                        {
+                            "time": 0.0,
+                            "count": 1,
+                            "cycles": 1,
+                            "interval": 0.1
+                        }
+                    ]
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 0,
+                    "radius": 0.1,
+                    "innerRadius": 0.0,
+                    "angle": 25.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomSpeedRange": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useRandomDirection": false,
+                    "speedOverLifetime": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "orbital": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "orbitalOffset": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "radial": 0.0
+                },
+                "color": {
+                    "enabled": true,
+                    "color": {
+                        "mode": 2,
+                        "color": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "colorMax": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    0.8
+                                ],
+                                [
+                                    0.7,
+                                    0.8
+                                ],
+                                [
+                                    1,
+                                    0
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    }
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 0.0,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "size": {
+                        "mode": 2,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    }
+                },
+                "rotation": {
+                    "enabled": false
+                },
+                "noise": {
+                    "enabled": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "c26cb84d-73eb-4481-aaed-f6f13d16eea8",
+                    "path": "Application/Assets/Textures/Vfx/Showcase/Fx_Scorch.png"
+                },
+                "model": {
+                    "guid": "",
+                    "path": ""
+                },
+                "blendMode": 1,
+                "billboard": 0,
+                "material": {
+                    "guid": "",
+                    "path": ""
+                },
+                "flipbook": {
+                    "columns": 1,
+                    "rows": 1,
+                    "mode": "lifetime",
+                    "fps": 10.0,
+                    "blend": false
+                },
+                "softness": 0.0,
+                "sort": false,
+                "stretch": 0.05,
+                "custom1": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "custom2": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "mode": "billboard",
+                "ribbon": {
+                    "uv": "stretch",
+                    "tileLength": 1.0
+                }
+            },
+            "eventOnly": false,
+            "events": []
+        },
+        {
+            "name": "地割れの光",
+            "enabled": true,
+            "backend": "cpu",
+            "start": 0.0,
+            "offset": {
+                "position": [
+                    0,
+                    0.03,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.4",
+                "main": {
+                    "enabled": true,
+                    "duration": 2.2,
+                    "looping": false,
+                    "playOnAwake": true,
+                    "maxParticles": 2,
+                    "simulationSpace": 1,
+                    "gravityModifier": 0.0,
+                    "startLifetime": {
+                        "mode": 0,
+                        "constant": 2.2,
+                        "constantMax": 2.2,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSpeed": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize": {
+                        "mode": 0,
+                        "constant": 1.9,
+                        "constantMax": 1.9,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize3D": false,
+                    "startSizeY": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSizeZ": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startRotation": [
+                        90.0,
+                        0.0,
+                        0.0
+                    ],
+                    "startRotationRandomness": 0.0,
+                    "startColor": {
+                        "mode": 0,
+                        "color": [
+                            0.7,
+                            1.9,
+                            4.2,
+                            1
+                        ],
+                        "colorMax": [
+                            0.7,
+                            1.9,
+                            4.2,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    },
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "bursts": [
+                        {
+                            "time": 0.0,
+                            "count": 1,
+                            "cycles": 1,
+                            "interval": 0.1
+                        }
+                    ]
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 0,
+                    "radius": 0.1,
+                    "innerRadius": 0.0,
+                    "angle": 25.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomSpeedRange": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useRandomDirection": false,
+                    "speedOverLifetime": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "orbital": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "orbitalOffset": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "radial": 0.0
+                },
+                "color": {
+                    "enabled": true,
+                    "color": {
+                        "mode": 2,
+                        "color": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "colorMax": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    0.2,
+                                    0.9
+                                ],
+                                [
+                                    1,
+                                    0
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    }
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 0.0,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "size": {
+                        "mode": 2,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                0.5
+                            ],
+                            [
+                                0.05,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    }
+                },
+                "rotation": {
+                    "enabled": false
+                },
+                "noise": {
+                    "enabled": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "ad834f7e-b474-4fe5-a9e8-4b86ac33f488",
+                    "path": "Application/Assets/Textures/Vfx/Showcase/Fx_ScorchCracks.png"
+                },
+                "model": {
+                    "guid": "",
+                    "path": ""
+                },
+                "blendMode": 2,
+                "billboard": 0,
+                "material": {
+                    "guid": "",
+                    "path": ""
+                },
+                "flipbook": {
+                    "columns": 1,
+                    "rows": 1,
+                    "mode": "lifetime",
+                    "fps": 10.0,
+                    "blend": false
+                },
+                "softness": 0.0,
+                "sort": false,
+                "stretch": 0.05,
+                "custom1": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "custom2": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "mode": "billboard",
+                "ribbon": {
+                    "uv": "stretch",
+                    "tileLength": 1.0
+                }
+            },
+            "eventOnly": false,
+            "events": []
+        },
+        {
+            "name": "衝撃波",
+            "enabled": true,
+            "backend": "cpu",
+            "start": 0.0,
+            "offset": {
+                "position": [
+                    0,
+                    0.05,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.4",
+                "main": {
+                    "enabled": true,
+                    "duration": 0.45,
+                    "looping": false,
+                    "playOnAwake": true,
+                    "maxParticles": 2,
+                    "simulationSpace": 1,
+                    "gravityModifier": 0.0,
+                    "startLifetime": {
+                        "mode": 0,
+                        "constant": 0.45,
+                        "constantMax": 0.45,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSpeed": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize": {
+                        "mode": 0,
+                        "constant": 4.2,
+                        "constantMax": 4.2,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize3D": false,
+                    "startSizeY": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSizeZ": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startRotation": [
+                        90.0,
+                        0.0,
+                        0.0
+                    ],
+                    "startRotationRandomness": 0.0,
+                    "startColor": {
+                        "mode": 0,
+                        "color": [
+                            0.5599999999999999,
+                            1.52,
+                            3.3600000000000003,
+                            1
+                        ],
+                        "colorMax": [
+                            0.5599999999999999,
+                            1.52,
+                            3.3600000000000003,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    },
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "bursts": [
+                        {
+                            "time": 0.0,
+                            "count": 1,
+                            "cycles": 1,
+                            "interval": 0.1
+                        }
+                    ]
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 0,
+                    "radius": 0.1,
+                    "innerRadius": 0.0,
+                    "angle": 25.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomSpeedRange": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useRandomDirection": false,
+                    "speedOverLifetime": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "orbital": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "orbitalOffset": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "radial": 0.0
+                },
+                "color": {
+                    "enabled": true,
+                    "color": {
+                        "mode": 2,
+                        "color": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "colorMax": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    0.5,
+                                    0.6
+                                ],
+                                [
+                                    1,
+                                    0
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    }
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 0.0,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "size": {
+                        "mode": 2,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                0.1
+                            ],
+                            [
+                                0.5,
+                                0.8
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    }
+                },
+                "rotation": {
+                    "enabled": false
+                },
+                "noise": {
+                    "enabled": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "cbafbb26-6f74-4a19-b27f-7fbdfdc48dfc",
+                    "path": "Application/Assets/Textures/Vfx/Showcase/Fx_Glow.png"
+                },
+                "model": {
+                    "guid": "",
+                    "path": ""
+                },
+                "blendMode": 2,
+                "billboard": 0,
+                "material": {
+                    "guid": "a19f177b-3409-4b4e-8c2b-88e96f65e7bb",
+                    "path": "Application/Assets/Materials/Vfx/Vfx_Shockwave.mat"
+                },
+                "flipbook": {
+                    "columns": 1,
+                    "rows": 1,
+                    "mode": "lifetime",
+                    "fps": 10.0,
+                    "blend": false
+                },
+                "softness": 0.0,
+                "sort": false,
+                "stretch": 0.05,
+                "custom1": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "custom2": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "mode": "billboard",
+                "ribbon": {
+                    "uv": "stretch",
+                    "tileLength": 1.0
+                }
+            },
+            "eventOnly": false,
+            "events": []
+        },
+        {
+            "name": "石の破片",
+            "enabled": true,
+            "backend": "cpu",
+            "start": 0.0,
+            "offset": {
+                "position": [
+                    0,
+                    0.1,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.4",
+                "main": {
+                    "enabled": true,
+                    "duration": 0.3,
+                    "looping": false,
+                    "playOnAwake": true,
+                    "maxParticles": 40,
+                    "simulationSpace": 1,
+                    "gravityModifier": 0.0,
+                    "startLifetime": {
+                        "mode": 1,
+                        "constant": 0.9,
+                        "constantMax": 1.5,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSpeed": {
+                        "mode": 1,
+                        "constant": 2.5,
+                        "constantMax": 6.5,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize": {
+                        "mode": 1,
+                        "constant": 0.02,
+                        "constantMax": 0.07,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize3D": false,
+                    "startSizeY": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSizeZ": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startRotation": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "startRotationRandomness": 1.0,
+                    "startColor": {
+                        "mode": 0,
+                        "color": [
+                            0.2,
+                            0.19,
+                            0.18,
+                            1
+                        ],
+                        "colorMax": [
+                            0.2,
+                            0.19,
+                            0.18,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    },
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "bursts": [
+                        {
+                            "time": 0.0,
+                            "count": 28,
+                            "cycles": 1,
+                            "interval": 0.1
+                        }
+                    ]
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 3,
+                    "radius": 0.5,
+                    "innerRadius": 0.0,
+                    "angle": 25.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0,
+                        1.0,
+                        0
+                    ],
+                    "randomSpeedRange": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useRandomDirection": false,
+                    "speedOverLifetime": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "orbital": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "orbitalOffset": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "radial": 0.0,
+                    "spreadAngle": 42.0
+                },
+                "color": {
+                    "enabled": true,
+                    "color": {
+                        "mode": 2,
+                        "color": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "colorMax": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    0.9,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    0
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    }
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0,
+                        -12.0,
+                        0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 0.2,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "size": {
+                        "mode": 2,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                0.8,
+                                1
+                            ],
+                            [
+                                1,
+                                0
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    }
+                },
+                "rotation": {
+                    "enabled": true,
+                    "rotationSpeed": [
+                        4,
+                        6,
+                        3
+                    ],
+                    "rotationSpeedRandomness": [
+                        6,
+                        6,
+                        6
+                    ],
+                    "use2DRotation": false,
+                    "rotation2DSpeed": 0.0,
+                    "rotation2DSpeedRandomness": 0.0,
+                    "rotationDirection": 3,
+                    "speedOverLifetime": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "limitRotationRange": false,
+                    "minRotation": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "maxRotation": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "alignToVelocity": false,
+                    "velocityAlignmentStrength": 1.0
+                },
+                "noise": {
+                    "enabled": false
+                },
+                "collision": {
+                    "enabled": true,
+                    "planeHeight": 0.0,
+                    "contactOffset": 0.0,
+                    "bounce": 0.3,
+                    "friction": 0.5,
+                    "restSpeed": 0.2,
+                    "roll": false,
+                    "rollRadius": 0.2,
+                    "useParticleScale": false,
+                    "killOnHit": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "4c0c8583-9f6c-4331-9c34-2e194000da47",
+                    "path": "Application/Assets/Textures/Vfx/Showcase/Fx_Spark.png"
+                },
+                "model": {
+                    "guid": "e8a79191-50ea-0673-1816-c257f280ba64",
+                    "path": "Engine/Assets/Models/Primitives/Box/cube.obj"
+                },
+                "blendMode": 0,
+                "billboard": 0,
+                "material": {
+                    "guid": "",
+                    "path": ""
+                },
+                "flipbook": {
+                    "columns": 1,
+                    "rows": 1,
+                    "mode": "lifetime",
+                    "fps": 10.0,
+                    "blend": false
+                },
+                "softness": 0.0,
+                "sort": false,
+                "stretch": 0.05,
+                "custom1": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "custom2": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "mode": "billboard",
+                "ribbon": {
+                    "uv": "stretch",
+                    "tileLength": 1.0
+                }
+            },
+            "eventOnly": false,
+            "events": []
+        },
+        {
+            "name": "砂ぼこり",
+            "enabled": true,
+            "backend": "cpu",
+            "start": 0.0,
+            "offset": {
+                "position": [
+                    0,
+                    0.25,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.4",
+                "main": {
+                    "enabled": true,
+                    "duration": 0.3,
+                    "looping": false,
+                    "playOnAwake": true,
+                    "maxParticles": 40,
+                    "simulationSpace": 1,
+                    "gravityModifier": 0.0,
+                    "startLifetime": {
+                        "mode": 1,
+                        "constant": 0.9,
+                        "constantMax": 1.7,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSpeed": {
+                        "mode": 1,
+                        "constant": 1.6,
+                        "constantMax": 3.4,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize": {
+                        "mode": 1,
+                        "constant": 0.4,
+                        "constantMax": 0.75,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize3D": false,
+                    "startSizeY": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSizeZ": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startRotation": [
+                        0,
+                        0,
+                        180
+                    ],
+                    "startRotationRandomness": 1.0,
+                    "startColor": {
+                        "mode": 0,
+                        "color": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "colorMax": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    },
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "bursts": [
+                        {
+                            "time": 0.0,
+                            "count": 26,
+                            "cycles": 1,
+                            "interval": 0.1
+                        }
+                    ]
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 6,
+                    "radius": 0.7,
+                    "innerRadius": 0.4,
+                    "angle": 25.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0,
+                        1.0,
+                        0
+                    ],
+                    "randomSpeedRange": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useRandomDirection": false,
+                    "speedOverLifetime": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "orbital": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "orbitalOffset": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "radial": 2.4,
+                    "spreadAngle": 80.0
+                },
+                "color": {
+                    "enabled": true,
+                    "color": {
+                        "mode": 2,
+                        "color": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "colorMax": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    0.34,
+                                    0.31,
+                                    0.28
+                                ],
+                                [
+                                    1,
+                                    0.24,
+                                    0.23,
+                                    0.22
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    0
+                                ],
+                                [
+                                    0.12,
+                                    0.5
+                                ],
+                                [
+                                    0.5,
+                                    0.3
+                                ],
+                                [
+                                    1,
+                                    0
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    }
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0,
+                        0.3,
+                        0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 3.0,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "size": {
+                        "mode": 2,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                0.6
+                            ],
+                            [
+                                1,
+                                2.0
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    }
+                },
+                "rotation": {
+                    "enabled": false
+                },
+                "noise": {
+                    "enabled": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "cd281d4d-5aa4-4a18-9795-427341bafb5b",
+                    "path": "Application/Assets/Textures/Vfx/Showcase/Fx_SmokeSheet.png"
+                },
+                "model": {
+                    "guid": "",
+                    "path": ""
+                },
+                "blendMode": 1,
+                "billboard": 1,
+                "material": {
+                    "guid": "",
+                    "path": ""
+                },
+                "flipbook": {
+                    "columns": 8,
+                    "rows": 8,
+                    "mode": "lifetime",
+                    "fps": 10.0,
+                    "blend": true
+                },
+                "softness": 0.5,
+                "sort": true,
+                "stretch": 0.05,
+                "custom1": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "custom2": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "mode": "billboard",
+                "ribbon": {
+                    "uv": "stretch",
+                    "tileLength": 1.0
+                }
+            },
+            "eventOnly": false,
+            "events": []
+        },
+        {
+            "name": "閃光",
+            "enabled": true,
+            "backend": "cpu",
+            "start": 0.0,
+            "offset": {
+                "position": [
+                    0,
+                    0.35,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.4",
+                "main": {
+                    "enabled": true,
+                    "duration": 0.18,
+                    "looping": false,
+                    "playOnAwake": true,
+                    "maxParticles": 2,
+                    "simulationSpace": 1,
+                    "gravityModifier": 0.0,
+                    "startLifetime": {
+                        "mode": 0,
+                        "constant": 0.18,
+                        "constantMax": 0.18,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSpeed": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize": {
+                        "mode": 0,
+                        "constant": 1.5,
+                        "constantMax": 1.5,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize3D": false,
+                    "startSizeY": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSizeZ": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startRotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "startRotationRandomness": 0.0,
+                    "startColor": {
+                        "mode": 0,
+                        "color": [
+                            1.1199999999999999,
+                            3.04,
+                            6.720000000000001,
+                            1
+                        ],
+                        "colorMax": [
+                            1.1199999999999999,
+                            3.04,
+                            6.720000000000001,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    },
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "bursts": [
+                        {
+                            "time": 0.0,
+                            "count": 1,
+                            "cycles": 1,
+                            "interval": 0.1
+                        }
+                    ]
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 0,
+                    "radius": 0.1,
+                    "innerRadius": 0.0,
+                    "angle": 25.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomSpeedRange": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useRandomDirection": false,
+                    "speedOverLifetime": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "orbital": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "orbitalOffset": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "radial": 0.0
+                },
+                "color": {
+                    "enabled": true,
+                    "color": {
+                        "mode": 2,
+                        "color": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "colorMax": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    0
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    }
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 0.0,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "size": {
+                        "mode": 2,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                0.6
+                            ],
+                            [
+                                0.3,
+                                1.1
+                            ],
+                            [
+                                1,
+                                0.8
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    }
+                },
+                "rotation": {
+                    "enabled": false
+                },
+                "noise": {
+                    "enabled": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "0be47b82-70eb-46e0-b5b9-9d347ea731ca",
+                    "path": "Application/Assets/Textures/Vfx/Showcase/Fx_Star.png"
+                },
+                "model": {
+                    "guid": "",
+                    "path": ""
+                },
+                "blendMode": 2,
+                "billboard": 1,
+                "material": {
+                    "guid": "",
+                    "path": ""
+                },
+                "flipbook": {
+                    "columns": 1,
+                    "rows": 1,
+                    "mode": "lifetime",
+                    "fps": 10.0,
+                    "blend": false
+                },
+                "softness": 0.6,
+                "sort": false,
+                "stretch": 0.05,
+                "custom1": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "custom2": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "mode": "billboard",
+                "ribbon": {
+                    "uv": "stretch",
+                    "tileLength": 1.0
+                }
+            },
+            "eventOnly": false,
+            "events": []
+        },
+        {
+            "name": "火花",
+            "enabled": true,
+            "backend": "cpu",
+            "start": 0.0,
+            "offset": {
+                "position": [
+                    0,
+                    0.1,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "modules": {
+                "version": "2.4",
+                "main": {
+                    "enabled": true,
+                    "duration": 0.3,
+                    "looping": false,
+                    "playOnAwake": true,
+                    "maxParticles": 160,
+                    "simulationSpace": 1,
+                    "gravityModifier": 0.0,
+                    "startLifetime": {
+                        "mode": 1,
+                        "constant": 0.4,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSpeed": {
+                        "mode": 1,
+                        "constant": 3.0,
+                        "constantMax": 10.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize": {
+                        "mode": 1,
+                        "constant": 0.009,
+                        "constantMax": 0.022,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSize3D": false,
+                    "startSizeY": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startSizeZ": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "startRotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "startRotationRandomness": 0.0,
+                    "startColor": {
+                        "mode": 0,
+                        "color": [
+                            1.75,
+                            4.75,
+                            10.5,
+                            1
+                        ],
+                        "colorMax": [
+                            1.75,
+                            4.75,
+                            10.5,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    },
+                    "startColorRandomness": 0.0
+                },
+                "emission": {
+                    "enabled": true,
+                    "rateOverTime": {
+                        "mode": 0,
+                        "constant": 0.0,
+                        "constantMax": 0.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "bursts": [
+                        {
+                            "time": 0.0,
+                            "count": 120,
+                            "cycles": 1,
+                            "interval": 0.1
+                        }
+                    ]
+                },
+                "shape": {
+                    "enabled": true,
+                    "shapeType": 3,
+                    "radius": 0.4,
+                    "innerRadius": 0.0,
+                    "angle": 25.0,
+                    "height": 1.0,
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "circlePlane": 0,
+                    "emitFromSurface": false,
+                    "emissionDirection": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "randomPositionRange": 0.0
+                },
+                "velocity": {
+                    "enabled": true,
+                    "startSpeed": [
+                        0,
+                        0.8,
+                        0
+                    ],
+                    "randomSpeedRange": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useRandomDirection": false,
+                    "speedOverLifetime": {
+                        "mode": 0,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    },
+                    "orbital": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "orbitalOffset": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "radial": 0.0,
+                    "spreadAngle": 58.0
+                },
+                "color": {
+                    "enabled": true,
+                    "color": {
+                        "mode": 2,
+                        "color": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "colorMax": [
+                            1,
+                            1,
+                            1,
+                            1
+                        ],
+                        "gradient": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    0.5,
+                                    0.2
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    0.6,
+                                    0.9
+                                ],
+                                [
+                                    1,
+                                    0
+                                ]
+                            ]
+                        },
+                        "gradientMax": {
+                            "colors": [
+                                [
+                                    0,
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1,
+                                    1,
+                                    1
+                                ]
+                            ],
+                            "alphas": [
+                                [
+                                    0,
+                                    1
+                                ],
+                                [
+                                    1,
+                                    1
+                                ]
+                            ]
+                        }
+                    }
+                },
+                "force": {
+                    "enabled": true,
+                    "gravity": [
+                        0,
+                        -9.0,
+                        0
+                    ],
+                    "acceleration": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "drag": 1.2,
+                    "wind": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "useAccelerationField": false,
+                    "areaMin": [
+                        -1000000000.0,
+                        -1000000000.0,
+                        -1000000000.0
+                    ],
+                    "areaMax": [
+                        1000000000.0,
+                        1000000000.0,
+                        1000000000.0
+                    ]
+                },
+                "size": {
+                    "enabled": true,
+                    "size": {
+                        "mode": 2,
+                        "constant": 1.0,
+                        "constantMax": 1.0,
+                        "multiplier": 1.0,
+                        "curve": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                0.3
+                            ]
+                        ],
+                        "curveMax": [
+                            [
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1
+                            ]
+                        ]
+                    }
+                },
+                "rotation": {
+                    "enabled": false
+                },
+                "noise": {
+                    "enabled": false
+                },
+                "collision": {
+                    "enabled": true,
+                    "planeHeight": 0.0,
+                    "contactOffset": 0.0,
+                    "bounce": 0.35,
+                    "friction": 0.3,
+                    "restSpeed": 0.2,
+                    "roll": false,
+                    "rollRadius": 0.2,
+                    "useParticleScale": false,
+                    "killOnHit": false
+                }
+            },
+            "render": {
+                "texture": {
+                    "guid": "4c0c8583-9f6c-4331-9c34-2e194000da47",
+                    "path": "Application/Assets/Textures/Vfx/Showcase/Fx_Spark.png"
+                },
+                "model": {
+                    "guid": "",
+                    "path": ""
+                },
+                "blendMode": 2,
+                "billboard": 4,
+                "material": {
+                    "guid": "",
+                    "path": ""
+                },
+                "flipbook": {
+                    "columns": 1,
+                    "rows": 1,
+                    "mode": "lifetime",
+                    "fps": 10.0,
+                    "blend": false
+                },
+                "softness": 0.0,
+                "sort": false,
+                "stretch": 0.025,
+                "custom1": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "custom2": {
+                    "mode": 0,
+                    "constant": 0.0,
+                    "constantMax": 0.0,
+                    "multiplier": 1.0,
+                    "curve": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ],
+                    "curveMax": [
+                        [
+                            0,
+                            1
+                        ],
+                        [
+                            1,
+                            1
+                        ]
+                    ]
+                },
+                "mode": "billboard",
+                "ribbon": {
+                    "uv": "stretch",
+                    "tileLength": 1.0
+                }
+            },
+            "eventOnly": false,
+            "events": []
+        }
+    ],
+    "track": [
+        {
+            "time": 0.0,
+            "type": "sound",
+            "clip": {
+                "guid": "ff5050ee-ca2b-40c3-8476-3d2b0f42b1e9",
+                "path": "Application/Assets/Sounds/Vfx/Action/Act_Slam.wav"
+            },
+            "volume": 1.0,
+            "pitch": 1.0,
+            "minDistance": 4.0,
+            "maxDistance": 60.0
+        },
+        {
+            "time": 0.0,
+            "type": "light",
+            "color": [
+                0.4,
+                0.7,
+                1.4
+            ],
+            "intensity": 800000.0,
+            "range": 14.0,
+            "duration": 0.7,
+            "offset": [
+                0,
+                0.8,
+                0
+            ],
+            "curve": [
+                [
+                    0,
+                    1
+                ],
+                [
+                    0.15,
+                    0.6
+                ],
+                [
+                    1,
+                    0
+                ]
+            ]
+        },
+        {
+            "time": 0.0,
+            "type": "shake",
+            "strength": 0.75,
+            "duration": 0.45,
+            "radius": 40.0
+        }
+    ]
+}

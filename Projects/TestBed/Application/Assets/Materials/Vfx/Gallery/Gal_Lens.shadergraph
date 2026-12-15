@@ -1,0 +1,235 @@
+{
+    "links": [
+        {
+            "from": [
+                3,
+                "Out"
+            ],
+            "to": [
+                5,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Texel Size"
+            ],
+            "to": [
+                5,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                2,
+                "Out"
+            ],
+            "to": [
+                7,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "Out"
+            ],
+            "to": [
+                7,
+                "PixelUV"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Texel Size"
+            ],
+            "to": [
+                7,
+                "TexelSize"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "Custom 1"
+            ],
+            "to": [
+                7,
+                "Strength"
+            ]
+        },
+        {
+            "from": [
+                7,
+                "SceneUV"
+            ],
+            "to": [
+                8,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                8,
+                "Out"
+            ],
+            "to": [
+                10,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                9,
+                "RGB"
+            ],
+            "to": [
+                10,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                7,
+                "Mask"
+            ],
+            "to": [
+                11,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                9,
+                "A"
+            ],
+            "to": [
+                11,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                10,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Base Color"
+            ]
+        },
+        {
+            "from": [
+                11,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Alpha"
+            ]
+        }
+    ],
+    "nodes": [
+        {
+            "id": 1,
+            "pos": [
+                1800.0,
+                300.0
+            ],
+            "type": "Master"
+        },
+        {
+            "id": 2,
+            "pos": [
+                400.0,
+                0.0
+            ],
+            "type": "UV"
+        },
+        {
+            "id": 3,
+            "pos": [
+                600.0,
+                0.0
+            ],
+            "type": "ScreenPosition"
+        },
+        {
+            "id": 4,
+            "pos": [
+                800.0,
+                0.0
+            ],
+            "type": "Screen"
+        },
+        {
+            "id": 5,
+            "pos": [
+                1000.0,
+                0.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 6,
+            "pos": [
+                1200.0,
+                0.0
+            ],
+            "type": "ParticleCustom"
+        },
+        {
+            "id": 7,
+            "pos": [
+                1400.0,
+                0.0
+            ],
+            "type": "CustomFunction",
+            "settings": {
+                "Type": "File",
+                "Name": "LensPull",
+                "File": "Application/Assets/Materials/Vfx/Gallery/GalleryVfx.hlsli",
+                "Body": "",
+                "Inputs": "Vector2 UV;Vector2 PixelUV;Vector2 TexelSize;Float Strength",
+                "Outputs": "Vector2 SceneUV;Float Mask"
+            }
+        },
+        {
+            "id": 8,
+            "pos": [
+                1600.0,
+                0.0
+            ],
+            "type": "SceneColor"
+        },
+        {
+            "id": 9,
+            "pos": [
+                0.0,
+                170.0
+            ],
+            "type": "ParticleColor"
+        },
+        {
+            "id": 10,
+            "pos": [
+                200.0,
+                170.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 11,
+            "pos": [
+                400.0,
+                170.0
+            ],
+            "type": "Multiply"
+        }
+    ],
+    "properties": [],
+    "target": "Particle",
+    "version": 1
+}

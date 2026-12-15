@@ -1,0 +1,371 @@
+{
+    "links": [
+        {
+            "from": [
+                2,
+                "UV"
+            ],
+            "to": [
+                5,
+                "FlipUV"
+            ]
+        },
+        {
+            "from": [
+                3,
+                "Out"
+            ],
+            "to": [
+                5,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 1"
+            ],
+            "to": [
+                5,
+                "Grow"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "SheetUV"
+            ],
+            "to": [
+                6,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                7,
+                "Out"
+            ],
+            "to": [
+                9,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                8,
+                "Texel Size"
+            ],
+            "to": [
+                9,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                9,
+                "Out"
+            ],
+            "to": [
+                10,
+                "PixelUV"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "RGBA"
+            ],
+            "to": [
+                10,
+                "Tex"
+            ]
+        },
+        {
+            "from": [
+                10,
+                "SceneUV"
+            ],
+            "to": [
+                11,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                3,
+                "Out"
+            ],
+            "to": [
+                15,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "RGBA"
+            ],
+            "to": [
+                15,
+                "Tex"
+            ]
+        },
+        {
+            "from": [
+                11,
+                "Out"
+            ],
+            "to": [
+                15,
+                "Scene"
+            ]
+        },
+        {
+            "from": [
+                14,
+                "RGB"
+            ],
+            "to": [
+                15,
+                "Tint"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "Mask"
+            ],
+            "to": [
+                15,
+                "Mask"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 2"
+            ],
+            "to": [
+                15,
+                "Melt"
+            ]
+        },
+        {
+            "from": [
+                12,
+                "Life Ratio"
+            ],
+            "to": [
+                15,
+                "Life"
+            ]
+        },
+        {
+            "from": [
+                13,
+                "X"
+            ],
+            "to": [
+                15,
+                "Rand"
+            ]
+        },
+        {
+            "from": [
+                15,
+                "Alpha"
+            ],
+            "to": [
+                16,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                14,
+                "A"
+            ],
+            "to": [
+                16,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                15,
+                "Color"
+            ],
+            "to": [
+                1,
+                "Base Color"
+            ]
+        },
+        {
+            "from": [
+                16,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Alpha"
+            ]
+        }
+    ],
+    "nodes": [
+        {
+            "id": 1,
+            "pos": [
+                1800.0,
+                300.0
+            ],
+            "type": "Master"
+        },
+        {
+            "id": 2,
+            "pos": [
+                400.0,
+                0.0
+            ],
+            "type": "ParticleFlipbook"
+        },
+        {
+            "id": 3,
+            "pos": [
+                600.0,
+                0.0
+            ],
+            "type": "UV"
+        },
+        {
+            "id": 4,
+            "pos": [
+                800.0,
+                0.0
+            ],
+            "type": "ParticleCustom"
+        },
+        {
+            "id": 5,
+            "pos": [
+                1000.0,
+                0.0
+            ],
+            "type": "CustomFunction",
+            "settings": {
+                "Type": "File",
+                "Name": "IceSheetUV",
+                "File": "Application/Assets/Materials/Vfx/Gallery/GalleryVfx.hlsli",
+                "Body": "",
+                "Inputs": "Vector2 FlipUV;Vector2 UV;Float Grow",
+                "Outputs": "Vector2 SheetUV;Float Mask"
+            }
+        },
+        {
+            "id": 6,
+            "pos": [
+                1200.0,
+                0.0
+            ],
+            "type": "SampleTexture2D"
+        },
+        {
+            "id": 7,
+            "pos": [
+                1400.0,
+                0.0
+            ],
+            "type": "ScreenPosition"
+        },
+        {
+            "id": 8,
+            "pos": [
+                1600.0,
+                0.0
+            ],
+            "type": "Screen"
+        },
+        {
+            "id": 9,
+            "pos": [
+                0.0,
+                170.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 10,
+            "pos": [
+                200.0,
+                170.0
+            ],
+            "type": "CustomFunction",
+            "settings": {
+                "Type": "File",
+                "Name": "IceRefract",
+                "File": "Application/Assets/Materials/Vfx/Gallery/GalleryVfx.hlsli",
+                "Body": "",
+                "Inputs": "Vector2 PixelUV;Vector4 Tex",
+                "Outputs": "Vector2 SceneUV"
+            }
+        },
+        {
+            "id": 11,
+            "pos": [
+                400.0,
+                170.0
+            ],
+            "type": "SceneColor"
+        },
+        {
+            "id": 12,
+            "pos": [
+                600.0,
+                170.0
+            ],
+            "type": "ParticleLife"
+        },
+        {
+            "id": 13,
+            "pos": [
+                800.0,
+                170.0
+            ],
+            "type": "ParticleRandom"
+        },
+        {
+            "id": 14,
+            "pos": [
+                1000.0,
+                170.0
+            ],
+            "type": "ParticleColor"
+        },
+        {
+            "id": 15,
+            "pos": [
+                1200.0,
+                170.0
+            ],
+            "type": "CustomFunction",
+            "settings": {
+                "Type": "File",
+                "Name": "IceShade",
+                "File": "Application/Assets/Materials/Vfx/Gallery/GalleryVfx.hlsli",
+                "Body": "",
+                "Inputs": "Vector2 UV;Vector4 Tex;Vector3 Scene;Vector3 Tint;Float Mask;Float Melt;Float Life;Float Rand",
+                "Outputs": "Vector3 Color;Float Alpha"
+            }
+        },
+        {
+            "id": 16,
+            "pos": [
+                1400.0,
+                170.0
+            ],
+            "type": "Multiply"
+        }
+    ],
+    "properties": [],
+    "target": "Particle",
+    "version": 1
+}

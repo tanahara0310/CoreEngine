@@ -288,6 +288,12 @@ namespace CoreEngine
         p.cameraPosition = ParticleRenderDataBuilder::CameraPositionFromView(viewMatrix);
         p.velocityStretch = drawSettings_.velocityStretch;
 
+        const ParticleOrbitMotion orbit = velocityModule_->MakeOrbitMotion(GetWorldMatrix());
+        p.orbitCenter = orbit.center;
+        p.orbitEnabled = orbit.enabled ? 1u : 0u;
+        p.orbitAngularVelocity = orbit.angularVelocity;
+        p.orbitRadial = orbit.radial;
+
         // ===== フレーム情報 =====
         p.emitterPosition = GetEmitterPosition();
         p.deltaTime = pendingDeltaTime_;
@@ -338,6 +344,7 @@ namespace CoreEngine
 
         // ===== Velocity =====
         p.velocityDirection = velocityData.startSpeed;
+        p.velocitySpreadRad = velocityData.spreadAngle * kDegToRad;
         p.velocityRandomRange = velocityData.randomSpeedRange;
 
         // ===== Force =====

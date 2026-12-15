@@ -1,0 +1,40 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    2.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "model": {
+                    "guid": "031bae8b-96b5-4a7d-bff0-5f943afc63fe",
+                    "path": "Application/Assets/Models/StoneArena/StoneArena.gltf"
+                }
+            }
+        }
+    ],
+    "id": "7f3c200000000001",
+    "name": "Arena",
+    "order": 3
+}

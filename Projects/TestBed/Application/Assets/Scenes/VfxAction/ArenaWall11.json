@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    -2.6179938779914944,
+                    0.0
+                ],
+                "scale": [
+                    0.6,
+                    4.0,
+                    4.2
+                ],
+                "translate": [
+                    -12.903778516388137,
+                    2.0,
+                    9.45
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "Collider",
+            "parameters": {
+                "shapes": [
+                    {
+                        "enabled": true,
+                        "layer": "Default",
+                        "offset": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "static": true,
+                        "trigger": false,
+                        "type": "Box",
+                        "size": [
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    }
+                ]
+            }
+        }
+    ],
+    "id": "7f3b10000000000d",
+    "name": "ArenaWall11",
+    "order": 15
+}

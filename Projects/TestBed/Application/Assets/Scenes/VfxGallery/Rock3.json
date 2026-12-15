@@ -1,0 +1,86 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    -0.2623266150160061,
+                    0.37448519542254627,
+                    -0.1764247723084041
+                ],
+                "scale": [
+                    1.3620678054224251,
+                    0.7334211259966904,
+                    1.0477444657095578
+                ],
+                "translate": [
+                    -14.730355541535209,
+                    0.26193611642738945,
+                    -15.560461206688455
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "blendMode": 0,
+                "materials": [
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.05,
+                            0.049,
+                            0.048,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.95
+                    },
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.05,
+                            0.049,
+                            0.048,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.95
+                    }
+                ],
+                "model": {
+                    "guid": "e16552a6-c74d-f458-71fe-2810a97c3777",
+                    "path": "Engine/Assets/Models/Primitives/Sphere/sphere.obj"
+                },
+                "texture": null
+            }
+        }
+    ],
+    "id": "7f3c20000000000d",
+    "name": "Rock3",
+    "order": 15
+}

@@ -1,0 +1,8 @@
+{
+    "shader": {
+        "guid": "b1f9af7e-f2ac-cf94-4801-c7da0faec638",
+        "path": "Application/Assets/Materials/Vfx/Action/Act_FlameTrail.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {}
+}

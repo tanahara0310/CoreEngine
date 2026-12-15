@@ -1,0 +1,86 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.2183906818191091,
+                    1.7493711417630182,
+                    -0.05082208967298085
+                ],
+                "scale": [
+                    1.7150637891864637,
+                    0.9234958864850189,
+                    1.3192798378357413
+                ],
+                "translate": [
+                    -24.986003229085696,
+                    0.32981995945893533,
+                    -6.021342623985195
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "blendMode": 0,
+                "materials": [
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.05,
+                            0.049,
+                            0.048,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.95
+                    },
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.05,
+                            0.049,
+                            0.048,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.95
+                    }
+                ],
+                "model": {
+                    "guid": "e16552a6-c74d-f458-71fe-2810a97c3777",
+                    "path": "Engine/Assets/Models/Primitives/Sphere/sphere.obj"
+                },
+                "texture": null
+            }
+        }
+    ],
+    "id": "7f3c200000000017",
+    "name": "Rock13",
+    "order": 25
+}

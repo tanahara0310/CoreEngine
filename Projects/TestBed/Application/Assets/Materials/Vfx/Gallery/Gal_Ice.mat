@@ -1,0 +1,8 @@
+{
+    "shader": {
+        "guid": "c42ba903-8a40-9a06-e26a-11b1af29440b",
+        "path": "Application/Assets/Materials/Vfx/Gallery/Gal_Ice.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {}
+}

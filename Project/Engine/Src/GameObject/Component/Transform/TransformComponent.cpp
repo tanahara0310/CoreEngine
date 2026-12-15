@@ -48,10 +48,19 @@ namespace CoreEngine
         SyncWorldMatrix();
     }
 
+    void TransformComponent::LateUpdate()
+    {
+        const TransformComponent* const parent = parent_.Get();
+        if (parent && parent->worldOverridden_) {
+            SyncWorldMatrix();
+        }
+    }
+
     void TransformComponent::SyncWorldMatrix()
     {
         ApplyParent();
         transform_.UpdateWorldMatrix();
+        worldOverridden_ = appliedParent_ && appliedParent_->worldOverridden_;
     }
 
     bool TransformComponent::SetParent(TransformComponent* parent)

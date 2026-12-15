@@ -1,0 +1,86 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": {
+                    "comp": "Transform",
+                    "ref": "7f3b100000010064"
+                },
+                "rotate": [
+                    0.0,
+                    3.141592653589793,
+                    0.0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0.0,
+                    -0.9,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "Animator",
+            "parameters": {
+                "clips": [
+                    {
+                        "name": "Idle",
+                        "sourceName": "Idle"
+                    },
+                    {
+                        "name": "Walk",
+                        "sourceName": "Walk"
+                    },
+                    {
+                        "name": "Run",
+                        "sourceName": "Run"
+                    },
+                    {
+                        "name": "Slash1",
+                        "sourceName": "Slash1"
+                    },
+                    {
+                        "name": "Slash2",
+                        "sourceName": "Slash2"
+                    },
+                    {
+                        "name": "Slash3",
+                        "sourceName": "Slash3"
+                    },
+                    {
+                        "name": "CastFire",
+                        "sourceName": "CastFire"
+                    },
+                    {
+                        "name": "CastThunder",
+                        "sourceName": "CastThunder"
+                    },
+                    {
+                        "name": "Enchant",
+                        "sourceName": "Enchant"
+                    },
+                    {
+                        "name": "Plunge",
+                        "sourceName": "Plunge"
+                    },
+                    {
+                        "name": "Dash",
+                        "sourceName": "Dash"
+                    }
+                ],
+                "model": "Application/Assets/Models/XBotWarrior/XBotWarrior.gltf"
+            }
+        }
+    ],
+    "id": "7f3b100000010065",
+    "name": "PlayerModel",
+    "order": 39
+}

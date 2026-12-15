@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    -1.8325957145940461,
+                    0.0
+                ],
+                "scale": [
+                    0.6,
+                    4.0,
+                    4.2
+                ],
+                "translate": [
+                    -3.856403772027561,
+                    2.0,
+                    16.392294811707117
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "Collider",
+            "parameters": {
+                "shapes": [
+                    {
+                        "enabled": true,
+                        "layer": "Default",
+                        "offset": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "static": true,
+                        "trigger": false,
+                        "type": "Box",
+                        "size": [
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    }
+                ]
+            }
+        }
+    ],
+    "id": "7f3b10000000000a",
+    "name": "ArenaWall8",
+    "order": 12
+}

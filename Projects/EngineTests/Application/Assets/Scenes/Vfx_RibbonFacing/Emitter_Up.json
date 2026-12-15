@@ -1,0 +1,59 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "417480d5-4723-4084-9924-737dbd2e60ac",
+                    "path": "Application/Assets/Effects/Vfx_RibbonFacing_Emitter_Up.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VfxMoverProbe",
+            "parameters": {
+                "radius": 1.2,
+                "speed": 4.0,
+                "vertical": false
+            }
+        }
+    ],
+    "id": "7f3a710000000005",
+    "name": "Emitter_Up",
+    "order": 4
+}

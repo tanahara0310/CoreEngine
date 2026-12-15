@@ -1,0 +1,8 @@
+{
+    "shader": {
+        "guid": "1a6daa98-a4ba-5ec3-6760-7a8e261838e7",
+        "path": "Application/Assets/Materials/Vfx/Gallery/Gal_WaterRipple.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {}
+}

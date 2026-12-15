@@ -1827,6 +1827,7 @@ namespace CoreEngine::VisualEffects {
 CoreEngine::GameObject@ Play(const string&in path, const CoreEngine::Vector3&in position);
 CoreEngine::GameObject@ Play(const string&in path, const CoreEngine::Vector3&in position, const CoreEngine::Vector3&in rotation);
 CoreEngine::GameObject@ PlayAttached(const string&in path, CoreEngine::GameObject@ target);
+void Prewarm(const string&in path, int count = 1);
 void ClearAll();
 }
 namespace CoreEngine::CameraRig {

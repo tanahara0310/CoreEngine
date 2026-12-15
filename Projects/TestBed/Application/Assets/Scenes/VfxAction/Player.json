@@ -1,0 +1,84 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0.0,
+                    0.92,
+                    -5.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "Collider",
+            "parameters": {
+                "shapes": [
+                    {
+                        "enabled": true,
+                        "height": 1.8,
+                        "layer": "Player",
+                        "offset": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "radius": 0.32,
+                        "static": false,
+                        "trigger": false,
+                        "type": "Capsule"
+                    }
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "CharacterController",
+            "parameters": {
+                "skinWidth": 0.02,
+                "slopeLimit": 45.0,
+                "stepOffset": 0.3,
+                "useGravity": true
+            }
+        },
+        {
+            "enabled": true,
+            "type": "ActionHero",
+            "parameters": {
+                "model": {
+                    "ref": "7f3b100000010065"
+                },
+                "cameraObject": {
+                    "ref": "7f3b100000010384"
+                },
+                "bladeMiddle": {
+                    "ref": "7f3b100000010067"
+                },
+                "spellHand": {
+                    "ref": "7f3b100000010068"
+                },
+                "feet": {
+                    "ref": "7f3b100000010069"
+                }
+            }
+        }
+    ],
+    "id": "7f3b100000010064",
+    "name": "Player",
+    "order": 38,
+    "tag": "Player"
+}

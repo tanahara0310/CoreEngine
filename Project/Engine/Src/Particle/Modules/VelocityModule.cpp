@@ -50,10 +50,52 @@ void VelocityModule::ApplyInitialVelocity(Particle& particle) {
 
     // 方向ベクトルを正規化（MathCore関数を使用）
     direction = CoreEngine::Normalize(direction);
+    if (!data_.useRandomDirection && data_.spreadAngle > 0.0f) {
+        direction = SpreadDirection(direction);
+    }
 
     // 方向ベクトルを設定（大きさは1.0に正規化済み）
     // MainModuleのstartSpeedが後で掛けられるので、ここでは方向のみを設定
     particle.velocity = direction;
+}
+
+Vector3 ParticleOrbitMotion::Apply(const Vector3& position, float deltaTime) const {
+    Vector3 offset = position - center;
+
+    const float angularSpeed = Length(angularVelocity);
+    const float angle = angularSpeed * deltaTime;
+    if (angle > 1.0e-7f) {
+        const Vector3 axis = angularVelocity * (1.0f / angularSpeed);
+        const float c = std::cos(angle);
+        const float s = std::sin(angle);
+        offset = offset * c + Cross(axis, offset) * s + axis * (Dot(axis, offset) * (1.0f - c));
+    }
+
+    if (radial != 0.0f) {
+        const float distance = Length(offset);
+        if (distance > 1.0e-5f) {
+            const float next = (std::max)(distance + radial * deltaTime, 0.0f);
+            offset = offset * (next / distance);
+        }
+    }
+    return center + offset;
+}
+
+ParticleOrbitMotion VelocityModule::MakeOrbitMotion(const Matrix4x4& emitterWorld) const {
+    ParticleOrbitMotion motion;
+    const bool hasOrbital = data_.orbital.x != 0.0f || data_.orbital.y != 0.0f || data_.orbital.z != 0.0f;
+    if (!enabled_ || (!hasOrbital && data_.radial == 0.0f)) {
+        return motion;
+    }
+
+    const Vector3 axisX = Normalize(Vector3{ emitterWorld.m[0][0], emitterWorld.m[0][1], emitterWorld.m[0][2] });
+    const Vector3 axisY = Normalize(Vector3{ emitterWorld.m[1][0], emitterWorld.m[1][1], emitterWorld.m[1][2] });
+    const Vector3 axisZ = Normalize(Vector3{ emitterWorld.m[2][0], emitterWorld.m[2][1], emitterWorld.m[2][2] });
+    motion.center = MathCore::CoordinateTransform::TransformCoord(data_.orbitalOffset, emitterWorld);
+    motion.angularVelocity = axisX * data_.orbital.x + axisY * data_.orbital.y + axisZ * data_.orbital.z;
+    motion.radial = data_.radial;
+    motion.enabled = true;
+    return motion;
 }
 
 #ifdef CORE_EDITOR
@@ -92,6 +134,10 @@ bool VelocityModule::ShowImGui() {
 
         Vector3 normalized = CoreEngine::Normalize(data_.startSpeed);
         UI::HintF("正規化後: (%.2f, %.2f, %.2f)", normalized.x, normalized.y, normalized.z);
+
+        changed |= UI::SliderFloat("広がり", data_.spreadAngle, 0.0f, 180.0f, "%.0f°");
+        UI::SameLine();
+        UI::HelpMarker("方向のまわりへ散らす円すいの半分の角。\n0 で全部まっすぐ、30 で扇のように、90 で半球、180 で全方向へ飛びます。");
     }
 
     {
@@ -100,6 +146,17 @@ bool VelocityModule::ShowImGui() {
         spec.help = "動く速さに掛ける倍率（向きは変えない）。\n曲線の横は寿命（左 = 生まれた時、右 = 消える時）。\n1 から 0 へ下げると、飛び出してから止まる動きになります。";
         changed |= UI::Widgets::ParticleValueField("寿命の速さの倍率", data_.speedOverLifetime, spec);
     }
+
+    UI::SectionHeader("軌道と放射");
+    changed |= UI::DragVec3("軌道", data_.orbital, 0.05f);
+    UI::SameLine();
+    UI::HelpMarker("粒を中心のまわりで回す速さ（放出元の X・Y・Z 軸ごと・ラジアン/秒）。\nY だけにすると床と平行に回ります。\n寿命の速さの倍率も掛かります。");
+    changed |= UI::DragVec3("中心のずらし", data_.orbitalOffset, 0.05f);
+    UI::SameLine();
+    UI::HelpMarker("回る中心を放出元からずらす量（放出元の向きで m）。\n放出元を中心から離して置き、ずらしで中心へ戻すと、\nリボンが中心のまわりにらせんを描きます。");
+    changed |= UI::DragFloat("放射", data_.radial, 0.05f);
+    UI::SameLine();
+    UI::HelpMarker("中心から離れる速さ（m/秒）。\n負にすると中心へ寄り、中心で止まります。");
 
     return changed;
 }
@@ -114,5 +171,18 @@ Vector3 VelocityModule::GenerateRandomDirection() {
 
     // 正規化（MathCore関数を使用）
     return CoreEngine::Normalize(direction);
+}
+
+Vector3 VelocityModule::SpreadDirection(const Vector3& direction) {
+    // 球の面積が高さに比例するので、軸からの角は余弦を均等に選ぶ
+    const float cosLimit = std::cos(data_.spreadAngle * Constants::kDegToRad);
+    const float cosAngle = 1.0f - random_.GetFloat() * (1.0f - cosLimit);
+    const float sinAngle = std::sqrt((std::max)(0.0f, 1.0f - cosAngle * cosAngle));
+    const float turn = random_.GetFloat() * 2.0f * Constants::kPi;
+
+    const Vector3 helper = std::abs(direction.y) < 0.99f ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
+    const Vector3 side = CoreEngine::Normalize(Cross(helper, direction));
+    const Vector3 up = Cross(direction, side);
+    return direction * cosAngle + (side * std::cos(turn) + up * std::sin(turn)) * sinAngle;
 }
 }

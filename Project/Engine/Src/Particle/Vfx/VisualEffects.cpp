@@ -79,6 +79,17 @@ namespace CoreEngine::VisualEffects
             return effect;
         }
 
+        /// @brief 新しいオブジェクトを作り、使い回しの一覧へ足す
+        VisualEffectComponent* CreatePooled(GameObjectManager& objects, Pool& pool, std::vector<PoolEntry>& entries,
+                                            const std::string& path)
+        {
+            VisualEffectComponent* const effect = CreateInstance(objects, path);
+            if (effect) {
+                entries.push_back(PoolEntry{ effect->GetOwner()->GetObjectId(), pool.nextSerial++ });
+            }
+            return effect;
+        }
+
         /// @brief 使い回せるもの（無ければ作る・上限ならいちばん古いもの）を選ぶ
         VisualEffectComponent* Acquire(GameObjectManager& objects, const std::string& path)
         {
@@ -110,12 +121,10 @@ namespace CoreEngine::VisualEffects
                 effect->Clear();
                 chosen->serial = pool.nextSerial++;
             } else {
-                effect = CreateInstance(objects, path);
+                effect = CreatePooled(objects, pool, entries, path);
                 if (!effect) {
                     return nullptr;
                 }
-                GameObject* const owner = effect->GetOwner();
-                entries.push_back(PoolEntry{ owner->GetObjectId(), pool.nextSerial++ });
             }
 
             if (effect->GetEmitterCount() == 0) {
@@ -162,6 +171,25 @@ namespace CoreEngine::VisualEffects
                 Vector3{ 0.0f, 0.0f, 0.0f }, Vector3{ 0.0f, 0.0f, 0.0f });
         }
         return effect;
+    }
+
+    void Prewarm(GameObjectManager& objects, const std::string& path, size_t count)
+    {
+        if (path.empty()) {
+            return;
+        }
+        Pool& pool = Pools()[&objects];
+        std::vector<PoolEntry>& entries = pool.entries[MakeKey(path)];
+        std::erase_if(entries, [&](const PoolEntry& entry) { return Resolve(objects, entry) == nullptr; });
+
+        const size_t wanted = (std::min)(count, kMaxInstancesPerEffect);
+        while (entries.size() < wanted) {
+            VisualEffectComponent* const effect = CreatePooled(objects, pool, entries, path);
+            if (!effect) {
+                return;
+            }
+            effect->PreloadSounds();
+        }
     }
 
     void ClearAll(GameObjectManager& objects)

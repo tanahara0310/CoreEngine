@@ -88,15 +88,78 @@ uint32_t ParticleRenderDataBuilder::BuildRibbonData(
     if (count < 2) {
         return 0;
     }
-    const size_t first = particles.size() - count;
-    const auto pointAt = [&](size_t k) -> const Vector3& { return particles[first + k].transform.translate; };
+    const std::span<const Particle> points = std::span(particles).last(count);
+    const auto pointAt = [&](size_t k) -> const Vector3& { return points[k].transform.translate; };
 
     const Matrix4x4 viewMatrix = camera->GetViewMatrix();
     const Matrix4x4 viewProjectionMatrix = viewMatrix * camera->GetProjectionMatrix();
     const Vector3 cameraPosition = CameraPositionFromView(viewMatrix);
+    if (!BuildRibbonSides(points, ribbon, cameraPosition)) {
+        return 0;
+    }
 
-    // 帯の横の向き：前後の点を結ぶ向きと、カメラから点への向きの両方に直交させる
+    // 長さの向きの U は、帯の頭（いちばん新しい粒）から測る
+    float distanceFromHead = 0.0f;
+    const float tileLength = (std::max)(ribbon.tileLength, 0.01f);
+    for (size_t k = count; k-- > 0;) {
+        if (k + 1 < count) {
+            distanceFromHead += Length(pointAt(k + 1) - pointAt(k));
+        }
+        const Particle& particle = points[k];
+        const Vector3& position = particle.transform.translate;
+        const float halfWidth = std::fabs(particle.transform.scale.x);
+        const Vector3 edge = ribbonSides_[k] * halfWidth;
+        const Vector3 toCamera = cameraPosition - position;
+        const Vector3 tangent = pointAt(k + 1 < count ? k + 1 : k) - pointAt(k > 0 ? k - 1 : k);
+        Vector3 normal = ribbon.facing == ParticleRibbonFacing::Emitter ? Cross(ribbonSides_[k], tangent) : toCamera;
+        if (Dot(normal, toCamera) < 0.0f) {
+            normal = normal * -1.0f;
+        }
+        const float normalLength = Length(normal);
+        normal = normalLength > 1.0e-6f ? normal * (1.0f / normalLength) : Vector3{ 0.0f, 0.0f, -1.0f };
+        const float u = ribbon.uv == ParticleRibbonUV::Tile
+            ? distanceFromHead / tileLength
+            : static_cast<float>(count - 1 - k) / static_cast<float>(count - 1);
+
+        // 区間の面がカメラに背を向けるか（頂点シェーダが両端を入れ替えて表にする）
+        bool backFacing = false;
+        if (k + 1 < count) {
+            const Vector3 middle = (position + pointAt(k + 1)) * 0.5f;
+            const Vector3 faceSide = Cross(middle - cameraPosition, pointAt(k + 1) - position);
+            backFacing = Dot(faceSide, ribbonSides_[k] + ribbonSides_[k + 1]) < 0.0f;
+        }
+
+        ParticleForGPU& instance = instancingData[k];
+        instance.WVP = viewProjectionMatrix;
+        instance.World = Matrix::Identity();
+        const Vector3 top = position + edge;
+        const Vector3 bottom = position - edge;
+        instance.World.m[0][0] = top.x;    instance.World.m[0][1] = top.y;    instance.World.m[0][2] = top.z;
+        instance.World.m[0][3] = backFacing ? 1.0f : 0.0f;
+        instance.World.m[1][0] = bottom.x; instance.World.m[1][1] = bottom.y; instance.World.m[1][2] = bottom.z;
+        instance.World.m[2][0] = normal.x; instance.World.m[2][1] = normal.y; instance.World.m[2][2] = normal.z;
+        instance.World.m[2][3] = u;
+        instance.World.m[3][0] = position.x; instance.World.m[3][1] = position.y; instance.World.m[3][2] = position.z;
+        WriteParticleValues(particle, options, instance);
+    }
+    return static_cast<uint32_t>(count);
+}
+
+bool ParticleRenderDataBuilder::BuildRibbonSides(std::span<const Particle> points, const ParticleRibbon& ribbon,
+    const Vector3& cameraPosition)
+{
+    const size_t count = points.size();
     ribbonSides_.resize(count);
+    if (ribbon.facing == ParticleRibbonFacing::Emitter) {
+        for (size_t k = 0; k < count; ++k) {
+            ribbonSides_[k] = points[k].ribbonSide;
+        }
+        return true;
+    }
+
+    const auto pointAt = [&](size_t k) -> const Vector3& { return points[k].transform.translate; };
+
+    // 前後の点を結ぶ向きと、カメラから点への向きの両方に直交させる
     ribbonSideValid_.assign(count, 0);
     bool anyValid = false;
     for (size_t k = 0; k < count; ++k) {
@@ -111,7 +174,7 @@ uint32_t ParticleRenderDataBuilder::BuildRibbonData(
         }
     }
     if (!anyValid) {
-        return 0;
+        return false;
     }
     // 向きが決まらない点（重なった点・カメラの向きと揃った点）は近くの点の向きを使う
     for (size_t k = 1; k < count; ++k) {
@@ -125,38 +188,7 @@ uint32_t ParticleRenderDataBuilder::BuildRibbonData(
             ribbonSides_[k] = ribbonSides_[k + 1];
         }
     }
-
-    // 長さの向きの U は、帯の頭（いちばん新しい粒）から測る
-    float distanceFromHead = 0.0f;
-    const float tileLength = (std::max)(ribbon.tileLength, 0.01f);
-    for (size_t k = count; k-- > 0;) {
-        if (k + 1 < count) {
-            distanceFromHead += Length(pointAt(k + 1) - pointAt(k));
-        }
-        const Particle& particle = particles[first + k];
-        const Vector3& position = particle.transform.translate;
-        const float halfWidth = std::fabs(particle.transform.scale.x);
-        const Vector3 edge = ribbonSides_[k] * halfWidth;
-        Vector3 normal = cameraPosition - position;
-        const float normalLength = Length(normal);
-        normal = normalLength > 1.0e-6f ? normal * (1.0f / normalLength) : Vector3{ 0.0f, 0.0f, -1.0f };
-        const float u = ribbon.uv == ParticleRibbonUV::Tile
-            ? distanceFromHead / tileLength
-            : static_cast<float>(count - 1 - k) / static_cast<float>(count - 1);
-
-        ParticleForGPU& instance = instancingData[k];
-        instance.WVP = viewProjectionMatrix;
-        instance.World = Matrix::Identity();
-        const Vector3 top = position + edge;
-        const Vector3 bottom = position - edge;
-        instance.World.m[0][0] = top.x;    instance.World.m[0][1] = top.y;    instance.World.m[0][2] = top.z;
-        instance.World.m[1][0] = bottom.x; instance.World.m[1][1] = bottom.y; instance.World.m[1][2] = bottom.z;
-        instance.World.m[2][0] = normal.x; instance.World.m[2][1] = normal.y; instance.World.m[2][2] = normal.z;
-        instance.World.m[2][3] = u;
-        instance.World.m[3][0] = position.x; instance.World.m[3][1] = position.y; instance.World.m[3][2] = position.z;
-        WriteParticleValues(particle, options, instance);
-    }
-    return static_cast<uint32_t>(count);
+    return true;
 }
 
 Vector3 ParticleRenderDataBuilder::CameraPositionFromView(const Matrix4x4& viewMatrix)

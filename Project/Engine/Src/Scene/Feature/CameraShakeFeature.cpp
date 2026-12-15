@@ -8,38 +8,12 @@
 #include "Math/MathCore.h"
 #include "Utility/FrameRate/Time.h"
 
-#include <cmath>
-
 namespace CoreEngine
 {
     using namespace CoreEngine::MathCore;
 
     namespace
     {
-        /// @brief 回転行列（行ベクトル規約の Rx * Ry * Rz）からオイラー角を取り出す
-        /// @details Matrix::MakeAffine と対になる分解。MathCore の DecomposeToSRT は
-        ///          別の合成順（Rz * Rx * Ry）を前提にした式なので、ここでは使えない。
-        /// @note 行 0/1/2 がそれぞれローカル X/Y/Z 軸。Camera::LookAt と同じく行 2 が視線方向。
-        Vector3 ExtractEulerXYZ(const Matrix4x4& matrix)
-        {
-            // M[0][2] = -sin(yaw)
-            const float sinYaw = Clamp(-matrix.m[0][2], -1.0f, 1.0f);
-            const float yaw = std::asin(sinYaw);
-            const float cosYaw = std::cos(yaw);
-
-            // cos(yaw) が 0 に潰れるとピッチとロールを分離できない（ジンバルロック）。
-            // ロールを 0 に固定してピッチだけ取り出す
-            if (std::abs(cosYaw) < 1.0e-5f) {
-                return { std::atan2(matrix.m[1][0] * sinYaw, matrix.m[1][1]), yaw, 0.0f };
-            }
-
-            return {
-                std::atan2(matrix.m[1][2], matrix.m[2][2]), // pitch
-                yaw,
-                std::atan2(matrix.m[0][1], matrix.m[0][0]), // roll
-            };
-        }
-
         /// @brief 揺れの平行移動をワールド空間の 1 本のベクトルにまとめる
         Vector3 ToWorldTranslation(const Vector3& baseRotate, const CameraShakeOffset& offset)
         {
@@ -73,7 +47,11 @@ namespace CoreEngine
                 Matrix::MakeAffine({ 1.0f, 1.0f, 1.0f }, localRotation, { 0.0f, 0.0f, 0.0f })
                 * Matrix::MakeAffine({ 1.0f, 1.0f, 1.0f }, baseRotate, { 0.0f, 0.0f, 0.0f });
 
-            return ExtractEulerXYZ(composed);
+            Vector3 scale{};
+            Vector3 rotate{};
+            Vector3 translate{};
+            Matrix::DecomposeToSRT(composed, scale, rotate, translate);
+            return rotate;
         }
 
         /// @brief 揺れをカメラへ乗せて行列を確定し、基準姿勢を元に戻す

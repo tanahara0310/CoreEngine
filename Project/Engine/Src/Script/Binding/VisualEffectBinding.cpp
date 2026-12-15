@@ -53,6 +53,13 @@ namespace CoreEngine::Script
             return ToHandle(VisualEffects::PlayAttached(*objects, path, *object));
         }
 
+        void Prewarm(const std::string& path, int count)
+        {
+            if (GameObjectManager* const objects = FindObjects(); objects && count > 0) {
+                VisualEffects::Prewarm(*objects, path, static_cast<size_t>(count));
+            }
+        }
+
         void ClearAll()
         {
             if (GameObjectManager* const objects = FindObjects()) {
@@ -73,6 +80,7 @@ namespace CoreEngine::Script
         r.Function("GameObject@ Play(const string &in path, const Vector3 &in position, const Vector3 &in rotation)",
             asFUNCTION(PlayAtRotated));
         r.Function("GameObject@ PlayAttached(const string &in path, GameObject@+ target)", asFUNCTION(PlayAttached));
+        r.Function("void Prewarm(const string &in path, int count = 1)", asFUNCTION(Prewarm));
         r.Function("void ClearAll()", asFUNCTION(ClearAll));
         r.Namespace("");
         return r.Succeeded();

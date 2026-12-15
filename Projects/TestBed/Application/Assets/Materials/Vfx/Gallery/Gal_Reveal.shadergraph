@@ -1,0 +1,297 @@
+{
+    "links": [
+        {
+            "from": [
+                3,
+                "Out"
+            ],
+            "to": [
+                2,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                3,
+                "Out"
+            ],
+            "to": [
+                5,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 1"
+            ],
+            "to": [
+                5,
+                "Open"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 2"
+            ],
+            "to": [
+                5,
+                "Melt"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "Edge"
+            ],
+            "to": [
+                6,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "Out"
+            ],
+            "to": [
+                7,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                8,
+                "RGB"
+            ],
+            "to": [
+                9,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                2,
+                "RGB"
+            ],
+            "to": [
+                9,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                9,
+                "Out"
+            ],
+            "to": [
+                10,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                7,
+                "Out"
+            ],
+            "to": [
+                10,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                2,
+                "A"
+            ],
+            "to": [
+                11,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "Show"
+            ],
+            "to": [
+                11,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                11,
+                "Out"
+            ],
+            "to": [
+                12,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                8,
+                "A"
+            ],
+            "to": [
+                12,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                10,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Base Color"
+            ]
+        },
+        {
+            "from": [
+                12,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Alpha"
+            ]
+        }
+    ],
+    "nodes": [
+        {
+            "id": 1,
+            "pos": [
+                1800.0,
+                300.0
+            ],
+            "type": "Master"
+        },
+        {
+            "id": 2,
+            "pos": [
+                400.0,
+                0.0
+            ],
+            "type": "SampleTexture2D"
+        },
+        {
+            "id": 3,
+            "pos": [
+                600.0,
+                0.0
+            ],
+            "type": "UV"
+        },
+        {
+            "id": 4,
+            "pos": [
+                800.0,
+                0.0
+            ],
+            "type": "ParticleCustom"
+        },
+        {
+            "id": 5,
+            "pos": [
+                1000.0,
+                0.0
+            ],
+            "type": "CustomFunction",
+            "settings": {
+                "Type": "File",
+                "Name": "RadialReveal",
+                "File": "Application/Assets/Materials/Vfx/Gallery/GalleryVfx.hlsli",
+                "Body": "",
+                "Inputs": "Vector2 UV;Float Open;Float Melt;Float Rough",
+                "Outputs": "Float Show;Float Edge"
+            },
+            "values": {
+                "Rough": [
+                    0.3,
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            }
+        },
+        {
+            "id": 6,
+            "pos": [
+                1200.0,
+                0.0
+            ],
+            "type": "Multiply",
+            "values": {
+                "B": [
+                    5.0,
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            }
+        },
+        {
+            "id": 7,
+            "pos": [
+                1400.0,
+                0.0
+            ],
+            "type": "Add",
+            "values": {
+                "B": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            }
+        },
+        {
+            "id": 8,
+            "pos": [
+                1600.0,
+                0.0
+            ],
+            "type": "ParticleColor"
+        },
+        {
+            "id": 9,
+            "pos": [
+                0.0,
+                170.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 10,
+            "pos": [
+                200.0,
+                170.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 11,
+            "pos": [
+                400.0,
+                170.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 12,
+            "pos": [
+                600.0,
+                170.0
+            ],
+            "type": "Multiply"
+        }
+    ],
+    "properties": [],
+    "target": "Particle",
+    "version": 1
+}

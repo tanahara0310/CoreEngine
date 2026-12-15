@@ -1,0 +1,11 @@
+{
+    "shader": {
+        "guid": "9f806895-073b-5274-f97a-65f24ea6a36e",
+        "path": "Application/Assets/Materials/Vfx/Showcase/Fx_HeatHaze.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {
+        "strength": 0.06,
+        "noiseScale": 5.0
+    }
+}

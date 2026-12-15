@@ -146,7 +146,11 @@ namespace
         field("startSpeed", data.startSpeed);
         field("randomSpeedRange", data.randomSpeedRange);
         field("useRandomDirection", data.useRandomDirection);
+        field("spreadAngle", data.spreadAngle);
         field("speedOverLifetime", data.speedOverLifetime);
+        field("orbital", data.orbital);
+        field("orbitalOffset", data.orbitalOffset);
+        field("radial", data.radial);
     };
 
     /// @brief ColorModule の設定の項目

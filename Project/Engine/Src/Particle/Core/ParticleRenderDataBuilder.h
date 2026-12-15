@@ -93,6 +93,11 @@ public:
     static Matrix4x4 CreateBillboardMatrix(const Matrix4x4& viewMatrix, BillboardType type);
 
 private:
+    /// @brief 帯の点ごとの幅の向きを ribbonSides_ へ書く
+    /// @param points 帯の点（古い順）
+    /// @return 幅の向きが 1 つも決まらなければ false
+    bool BuildRibbonSides(std::span<const Particle> points, const ParticleRibbon& ribbon, const Vector3& cameraPosition);
+
     /// @brief 粒の色・寿命・材質の値を描画データへ書く
     static void WriteParticleValues(const Particle& particle, const ParticleRenderOptions& options, ParticleForGPU& instance);
 

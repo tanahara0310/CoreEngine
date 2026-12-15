@@ -1,0 +1,112 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "blendMode": 0,
+                "materials": [
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.9,
+                            0.38,
+                            0.06,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.7
+                    },
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.9,
+                            0.38,
+                            0.06,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.7
+                    }
+                ],
+                "model": {
+                    "guid": "e8a79191-50ea-0673-1816-c257f280ba64",
+                    "path": "Engine/Assets/Models/Primitives/Box/cube.obj"
+                },
+                "texture": null
+            }
+        },
+        {
+            "enabled": true,
+            "type": "SkeletonSocket",
+            "parameters": {
+                "animator": {
+                    "comp": "Animator",
+                    "ref": "7f3a70000000000e"
+                },
+                "jointName": "LowerArm.L",
+                "offsetTranslate": [
+                    0.0,
+                    -0.12,
+                    0.0
+                ],
+                "offsetRotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "offsetScale": [
+                    0.21,
+                    0.1,
+                    0.21
+                ]
+            }
+        }
+    ],
+    "id": "7f3a70000000000f",
+    "name": "Sleeve_Tilted_L",
+    "order": 14
+}

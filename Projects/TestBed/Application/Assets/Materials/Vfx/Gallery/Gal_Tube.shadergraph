@@ -1,0 +1,424 @@
+{
+    "links": [
+        {
+            "from": [
+                11,
+                "Out"
+            ],
+            "to": [
+                14,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                12,
+                "Time"
+            ],
+            "to": [
+                14,
+                "Time"
+            ]
+        },
+        {
+            "from": [
+                13,
+                "Custom 1"
+            ],
+            "to": [
+                14,
+                "Grow"
+            ]
+        },
+        {
+            "from": [
+                2,
+                "Out"
+            ],
+            "to": [
+                14,
+                "Narrow"
+            ]
+        },
+        {
+            "from": [
+                3,
+                "Out"
+            ],
+            "to": [
+                14,
+                "Turns"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Out"
+            ],
+            "to": [
+                14,
+                "Rise"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "Out"
+            ],
+            "to": [
+                14,
+                "Spin"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "Out"
+            ],
+            "to": [
+                14,
+                "Twist"
+            ]
+        },
+        {
+            "from": [
+                7,
+                "Out"
+            ],
+            "to": [
+                14,
+                "Cut"
+            ]
+        },
+        {
+            "from": [
+                8,
+                "Out"
+            ],
+            "to": [
+                14,
+                "Sway"
+            ]
+        },
+        {
+            "from": [
+                9,
+                "Out"
+            ],
+            "to": [
+                14,
+                "Soft"
+            ]
+        },
+        {
+            "from": [
+                10,
+                "Out"
+            ],
+            "to": [
+                14,
+                "Edge"
+            ]
+        },
+        {
+            "from": [
+                15,
+                "RGB"
+            ],
+            "to": [
+                16,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                14,
+                "Shade"
+            ],
+            "to": [
+                16,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                14,
+                "Density"
+            ],
+            "to": [
+                17,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                15,
+                "A"
+            ],
+            "to": [
+                17,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                16,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Base Color"
+            ]
+        },
+        {
+            "from": [
+                17,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Alpha"
+            ]
+        }
+    ],
+    "nodes": [
+        {
+            "id": 1,
+            "pos": [
+                1800.0,
+                300.0
+            ],
+            "type": "Master"
+        },
+        {
+            "id": 2,
+            "pos": [
+                400.0,
+                0.0
+            ],
+            "type": "Property",
+            "property": "p1"
+        },
+        {
+            "id": 3,
+            "pos": [
+                600.0,
+                0.0
+            ],
+            "type": "Property",
+            "property": "p2"
+        },
+        {
+            "id": 4,
+            "pos": [
+                800.0,
+                0.0
+            ],
+            "type": "Property",
+            "property": "p3"
+        },
+        {
+            "id": 5,
+            "pos": [
+                1000.0,
+                0.0
+            ],
+            "type": "Property",
+            "property": "p4"
+        },
+        {
+            "id": 6,
+            "pos": [
+                1200.0,
+                0.0
+            ],
+            "type": "Property",
+            "property": "p5"
+        },
+        {
+            "id": 7,
+            "pos": [
+                1400.0,
+                0.0
+            ],
+            "type": "Property",
+            "property": "p6"
+        },
+        {
+            "id": 8,
+            "pos": [
+                1600.0,
+                0.0
+            ],
+            "type": "Property",
+            "property": "p7"
+        },
+        {
+            "id": 9,
+            "pos": [
+                0.0,
+                170.0
+            ],
+            "type": "Property",
+            "property": "p8"
+        },
+        {
+            "id": 10,
+            "pos": [
+                200.0,
+                170.0
+            ],
+            "type": "Property",
+            "property": "p9"
+        },
+        {
+            "id": 11,
+            "pos": [
+                400.0,
+                170.0
+            ],
+            "type": "UV"
+        },
+        {
+            "id": 12,
+            "pos": [
+                600.0,
+                170.0
+            ],
+            "type": "Time"
+        },
+        {
+            "id": 13,
+            "pos": [
+                800.0,
+                170.0
+            ],
+            "type": "ParticleCustom"
+        },
+        {
+            "id": 14,
+            "pos": [
+                1000.0,
+                170.0
+            ],
+            "type": "CustomFunction",
+            "settings": {
+                "Type": "File",
+                "Name": "TubeFlow",
+                "File": "Application/Assets/Materials/Vfx/Gallery/GalleryVfx.hlsli",
+                "Body": "",
+                "Inputs": "Vector2 UV;Float Time;Float Grow;Float Narrow;Float Turns;Float Rise;Float Spin;Float Twist;Float Cut;Float Sway;Float Soft;Float Edge",
+                "Outputs": "Float Shade;Float Density"
+            }
+        },
+        {
+            "id": 15,
+            "pos": [
+                1200.0,
+                170.0
+            ],
+            "type": "ParticleColor"
+        },
+        {
+            "id": 16,
+            "pos": [
+                1400.0,
+                170.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 17,
+            "pos": [
+                1600.0,
+                170.0
+            ],
+            "type": "Multiply"
+        }
+    ],
+    "properties": [
+        {
+            "default": [
+                0.3
+            ],
+            "display": "下の幅",
+            "id": "p1",
+            "name": "narrow",
+            "type": "Float"
+        },
+        {
+            "default": [
+                8.0
+            ],
+            "display": "筋の数",
+            "id": "p2",
+            "name": "turns",
+            "type": "Float"
+        },
+        {
+            "default": [
+                2.0
+            ],
+            "display": "昇る速さ",
+            "id": "p3",
+            "name": "rise",
+            "type": "Float"
+        },
+        {
+            "default": [
+                0.6
+            ],
+            "display": "回る速さ",
+            "id": "p4",
+            "name": "spin",
+            "type": "Float"
+        },
+        {
+            "default": [
+                0.8
+            ],
+            "display": "ねじれ",
+            "id": "p5",
+            "name": "twist",
+            "type": "Float"
+        },
+        {
+            "default": [
+                0.35
+            ],
+            "display": "すき間",
+            "id": "p6",
+            "name": "cut",
+            "type": "Float"
+        },
+        {
+            "default": [
+                1.0
+            ],
+            "display": "揺れ",
+            "id": "p7",
+            "name": "sway",
+            "type": "Float"
+        },
+        {
+            "default": [
+                0.3
+            ],
+            "display": "上の薄れ",
+            "id": "p8",
+            "name": "soft",
+            "type": "Float"
+        },
+        {
+            "default": [
+                0.28
+            ],
+            "display": "筋のぼけ",
+            "id": "p9",
+            "name": "edge",
+            "type": "Float"
+        }
+    ],
+    "target": "Particle",
+    "version": 1
+}

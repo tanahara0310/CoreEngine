@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.146.0">
+<meta name="engine-version" content="0.147.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6918,6 +6918,21 @@ kbd {
   </ul>
   <p>スクリプトからは <code>owner.animator.applyRootMotion</code> で入れ外しできます。外すと、取っていた分は姿勢へ戻り、姿勢だけが進んでクリップの頭で元の場所へ戻ります。</p>
 
+  <h2 id="anim-socket">武器を手に持たせる（ソケット追従）</h2>
+  <p>部品 <span class="ui">ソケット追従</span> を付けたオブジェクトは、ほかのオブジェクトの骨に付いて動きます。剣のモデルを右手の骨へ、手からの炎を左手の骨へ付ける、のように使います。</p>
+  <ol class="steps">
+    <li><strong>作る</strong>剣のオブジェクト（モデル描画）に <span class="ui">ソケット追従</span> を足します。</li>
+    <li><strong>持ち主</strong><span class="ui">追従元</span> に、人型のアニメーターを持つオブジェクトを入れます。</li>
+    <li><strong>骨</strong><span class="ui">ジョイント名</span> に骨の名前（例：<code>mixamorig:RightHand</code>）を書きます。</li>
+    <li><strong>合わせる</strong>握りに合うように <span class="ui">位置のずれ</span>・<span class="ui">回転のずれ</span> を骨から見た値で直します。剣の向きがそろうように、モデルの側に持ち手の骨を足しておくと、ずれは 0 で済みます。</li>
+  </ol>
+  <ul>
+    <li>骨の位置と向きだけを使い、骨の大きさは掛けません（cm 単位の人型でも、剣の大きさは変わりません）。</li>
+    <li>ソケット追従の付いたオブジェクトの<strong>子</strong>も一緒に動きます。子に置いたエフェクトも、その骨の今のフレームの位置から粒を出します。</li>
+    <li>アニメーションの更新が済んでから追従するので、1 フレーム遅れません。</li>
+  </ul>
+  <p>剣の軌跡は、刃の中ほどに空のオブジェクトを付け（Y 軸を剣先へ向ける）、リボンの <span class="ui">幅の向き</span> を <span class="ui">放出元の Y 軸</span> にしたエフェクトを、振る間だけ <code>PlayAttached</code> で流します（<a href="#vfx-action">操作して試す：剣と魔法</a>）。</p>
+
   <h2 id="anim-sprite">スプライト（2D）を動かす</h2>
   <p>クリップに、同じオブジェクトの <a href="#api-SpriteAnimator">スプライトアニメ</a> のクリップを指すと、2D のキャラのコマもアニメーターの状態と遷移で切り替えられます。スクリプトは <code>Play("Run")</code> を呼び分けずに、速さや接地をパラメータへ書くだけになります。</p>
   <ol class="steps">
@@ -8137,7 +8152,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="vfx" data-group="スクリプト" data-title="エフェクト（VFX エディタで作る）" data-nav="エフェクト（VFX）" data-keywords="エフェクト vfx visual effect visualeffect visualeffects 爆発 斬撃 ヒット 魔法陣 火花 煙 閃光 衝撃波 放出元 emitter バースト burst 時間軸 タイムライン timeline 曲線 グラデーション 連番 フリップブック flipbook 柔らかい粒 ソフトパーティクル 並べ替え 速さの向き リボン 軌跡 トレイル trail 出来事 イベント 消えたとき 床に当たったとき 音 揺れ カメラシェイク 光 点光源 一発 play playattached emit 材質 particle custom ディゾルブ 歪み .vfx">
+<article class="page" id="vfx" data-group="スクリプト" data-title="エフェクト（VFX エディタで作る）" data-nav="エフェクト（VFX）" data-keywords="エフェクト vfx visual effect visualeffect visualeffects 爆発 斬撃 ヒット 魔法陣 火花 煙 閃光 衝撃波 放出元 emitter バースト burst 時間軸 タイムライン timeline 曲線 グラデーション 連番 フリップブック flipbook 柔らかい粒 ソフトパーティクル 並べ替え 速さの向き リボン 軌跡 トレイル trail 出来事 イベント 消えたとき 床に当たったとき 音 揺れ カメラシェイク 光 点光源 一発 play playattached emit 材質 particle custom ディゾルブ 歪み 軌道 渦 竜巻 らせん 放射 集める orbital radial 焚き火 火柱 詠唱 召喚 落雷 雷 氷 水柱 竜巻 ブラックホール 隕石 ビーム 回復 盾 シールド 門 ポータル 桜 花火 アニメ調 トゥーン 描く順 .vfx">
   <h1>エフェクト（VFX エディタで作る）</h1>
   <p class="lead">爆発・斬撃・魔法陣のように、何種類もの粒を組み合わせた演出を 1 つのファイル（<span class="path">.vfx</span>）にまとめて作ります。粒を出す「放出元」を何本も束ね、時間軸で出すタイミングをずらし、音・カメラの揺れ・光も同じ時間軸に並べます。作ったエフェクトは、シーンに置くか、スクリプトから好きな場所に出します。</p>
 
@@ -8163,7 +8178,7 @@ kbd {
     <thead><tr><th>場所</th><th>中身</th></tr></thead>
     <tbody>
       <tr><td>上の帯</td><td>再生・一時停止・止める・初めから、プレビューのループと速さ、プレビューを出す場所（<span class="ui">カメラの前</span> ／ <span class="ui">選んだ物</span> ／ <span class="ui">原点</span>）、エフェクトの長さとループ。プレビューの進み方はエフェクトに保存しません</td></tr>
-      <tr><td>左</td><td>放出元の一覧（<span class="ui">足す</span>・<span class="ui">写す</span>・<span class="ui">消す</span>・ドラッグで並べ替え・使うかどうか）。並びは描く順です。その右が時間軸で、放出元ごとの帯をドラッグすると開始がずれ、右端をドラッグすると 1 周の長さが変わります。▼ はバーストの時刻です</td></tr>
+      <tr><td>左</td><td>放出元の一覧（<span class="ui">足す</span>・<span class="ui">写す</span>・<span class="ui">消す</span>・ドラッグで並べ替え・使うかどうか）。描く順は<a href="#vfx-render">描き方</a>を見てください。その右が時間軸で、放出元ごとの帯をドラッグすると開始がずれ、右端をドラッグすると 1 周の長さが変わります。▼ はバーストの時刻です</td></tr>
       <tr><td>時間軸の下</td><td><span class="ui">時間軸</span> の行。音・カメラの揺れ・光の出来事が菱形の印で並びます（<a href="#vfx-track">時間軸の出来事</a>）</td></tr>
       <tr><td>右</td><td>選んだ放出元のモジュールと <span class="ui">描き方</span>・<span class="ui">出来事</span>。時間軸の出来事を選んでいるときは、その出来事の値</td></tr>
     </tbody>
@@ -8177,6 +8192,7 @@ kbd {
     <li><strong>開始・位置・向き</strong>：エフェクトの再生から放出を始めるまでの秒と、エフェクトの原点から見た位置と向き（度）。閃光の後に煙を出す、のようにずらします。</li>
     <li><strong>値の決め方</strong>：大きさや速さの欄は <span class="ui">定数</span>・<span class="ui">2 つの値の間で乱数</span>・<span class="ui">曲線</span>・<span class="ui">2 本の曲線の間で乱数</span> から選べます。色は <span class="ui">1 色</span>・<span class="ui">2 色の間で乱数</span>・<span class="ui">グラデーション</span>・<span class="ui">2 本のグラデーションの間で乱数</span>。寿命で変わる値（色の変化・サイズの変化）は、曲線の横が寿命の割合（0〜1）です。</li>
     <li><strong>重力</strong>：メインの <span class="ui">重力係数</span> の既定は 0 です。火花のように落ちる粒は 1 にします。</li>
+    <li><strong>飛ぶ向き</strong>：速さの <span class="ui">指定方向</span> で向きを決め、<span class="ui">広がり</span>（度）でそのまわりへ散らします。0 で全部まっすぐ、30 で扇のように、90 で半球。斬った向きへ散る火花や、手の前へ吹き出す炎に使います。四方へ散らすだけなら <span class="ui">ランダム方向</span> です。</li>
   </ul>
 
   <h3 id="vfx-render">描き方</h3>
@@ -8188,6 +8204,7 @@ kbd {
       <tr><td>ブレンド</td><td>アルファは煙のように下を隠し、加算は火花のように光ります</td></tr>
       <tr><td>ビルボード</td><td><span class="ui">カメラの正面</span>・<span class="ui">Y 軸だけ回す</span>（光の柱）・<span class="ui">画面と平行</span>・<span class="ui">速さの向き</span>（火花や雨のように動く向きに立てて伸ばす）・<span class="ui">なし（粒の回転だけ）</span>（床に寝かせる輪は、これと回転の X 90 度）。板の大きさは、粒の大きさが半分の幅です（大きさ 1 で 2 m 四方）</td></tr>
       <tr><td>形</td><td><span class="ui">粒ごとの板</span> か <span class="ui">リボン（帯）</span>。リボンは生きている粒を生まれた順につないだ帯で、粒を止めて放出元を動かすと剣の軌跡になります。帯の幅は粒の大きさ。UV は <span class="ui">帯に伸ばす</span> か <span class="ui">長さで繰り返す</span></td></tr>
+      <tr><td>幅の向き（リボン）</td><td><span class="ui">カメラへ向ける</span> は、どこから見ても同じ太さの帯（煙の尾・魔法の弾の尾）。<span class="ui">放出元の Y 軸</span> は、粒が生まれたときの放出元の Y 軸を帯の幅にします。刃の中ほどに放出元を置いて Y 軸を剣先へ向けると、刃が通った面がそのまま帯になります（<a href="#anim-socket">武器を手に持たせる</a>）</td></tr>
       <tr><td>連番の絵（列・行）</td><td>1 枚に並べたコマを順に見せます（火の玉・煙）。コマの進め方は <span class="ui">寿命に合わせる</span>・<span class="ui">1 秒のコマ数</span>・<span class="ui">始めに乱数で 1 コマ</span>。<span class="ui">次のコマと混ぜる</span> で切り替わりをなめらかにします</td></tr>
       <tr><td>柔らかさ</td><td>後ろの物との距離がこの長さより近い所を薄くします。煙が床や壁と交わる所の線が消えます</td></tr>
       <tr><td>遠い順に描く</td><td>アルファの粒をカメラから遠い順に描きます。手前の煙が奥の煙に隠れなくなります</td></tr>
@@ -8196,6 +8213,35 @@ kbd {
     </tbody>
   </table>
   </div>
+  <p><strong>描く順</strong>は、放出元の位置がカメラから遠い物が先です。位置が同じ放出元どうしは、CPU → GPU、アルファ → 加算、一覧の上から、の順になります。一覧で下に置いたアルファの板でも、同じ位置の加算の板より先に描かれます。アルファの板を加算の上に重ねたいときは、放出元の位置を手前へ 0.03 ほどずらしてください（見本の BlackHole の黒い穴）。</p>
+
+  <h3 id="vfx-orbit">回して集める（軌道と放射）</h3>
+  <p>放出元の <span class="ui">速さ</span> の <span class="ui">軌道と放射</span> で、粒を中心のまわりに回したり、中心へ寄せたり外へ広げたりします。粒の速さとは別に、毎フレーム位置そのものを回すので、竜巻のように回りながら昇る形や、詠唱の溜めのように渦を巻いて集まる光が作れます。CPU と GPU の放出元で同じ動きになります。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>欄</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><td>軌道</td><td>中心のまわりを回す速さ（ラジアン/秒）を、放出元の X・Y・Z 軸ごとに決めます。Y だけにすると床と平行に回ります。軸は放出元の向きに付いてくるので、放出元を傾けると回る面も傾きます</td></tr>
+      <tr><td>中心のずらし</td><td>回る中心を放出元からずらす量（放出元の向きで m）</td></tr>
+      <tr><td>放射</td><td>中心から離れる速さ（m/秒）。負にすると中心へ寄り、中心に着いた粒はそこで止まります</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>よく使う組み合わせです。</p>
+  <ul>
+    <li><strong>竜巻・火柱</strong>：形を円（縁から出す）にして上へ出し、軌道の Y を 4〜5 にします。放射を少し正にすると上ほど広がります。</li>
+    <li><strong>集まる光</strong>：形を球（殻から出す）にして初速を 0 にし、放射を -1〜-2、軌道の Y を 2 ほどにします。寿命は「半径 ÷ 放射の速さ」より少し長くします。</li>
+    <li><strong>らせんの帯</strong>：リボンの放出元を中心から離して置き（例：位置 X 0.5）、中心のずらしでその分を戻します（X -0.5）。帯が中心のまわりにらせんを描きます。何本か並べるときは、置く位置とずらしを組で変えます。</li>
+  </ul>
+  <pre><code>// .vfx の放出元の modules.velocity（らせんの帯の 1 本）
+"velocity": {
+    "enabled": true,
+    "startSpeed": [0.0, 1.0, 0.0],
+    "orbital": [0.0, 3.0, 0.0],
+    "orbitalOffset": [-0.5, 0.0, 0.0],
+    "radial": -0.2
+}</code></pre>
+  <div class="callout tip"><p>軌道の速さにも <span class="ui">寿命の速さの倍率</span> が掛かります。ビルボード <span class="ui">速さの向き</span> は粒の速さの向きに立てて伸ばすので、軌道で回る分は向きと伸びに入りません。</p></div>
 
   <h3 id="vfx-events">出来事（消えたとき・床に当たったとき）</h3>
   <p>放出元の <span class="ui">出来事</span> の <span class="ui">＋ 出来事を足す</span> で、この放出元の粒が <span class="ui">消えたとき</span> か <span class="ui">床に当たったとき</span> に、ほかの CPU の放出元から粒を出します。花火の 2 段目（打ち上げの粒が消えた所で火花を出す）や、雨の跳ね返りに使います。<span class="ui">速さを受け継ぐ</span> は、出来事が起きた粒の速さのこの割合を、出す粒の速さに足します。床に当たったときは、モジュールの <span class="ui">床との衝突</span> を有効にしたときだけ起きます。出す側の放出元は <span class="ui">出来事でだけ出す</span> にすると、自分では出さずに出来事でだけ粒を出します。</p>
@@ -8233,6 +8279,14 @@ kbd {
     // プレイヤーの足もとに魔法陣を出す（プレイヤーと一緒に動く）
     VisualEffects::PlayAttached("Application/Assets/Effects/MagicCircle.vfx", owner);
   </script>
+  <p>最初の一発では、ファイルの読み込みとバッファの確保が走って画面が引っかかることがあります。よく出すエフェクトは、<code>Start</code> で <code>Prewarm</code> を呼んで先に用意しておきます。</p>
+  <script type="text/x-code" data-lang="as">
+    void Start()
+    {
+        VisualEffects::Prewarm("Application/Assets/Effects/Hit.vfx", 3);    // 続けて 3 つまで重なる
+        VisualEffects::Prewarm("Application/Assets/Effects/MagicCircle.vfx");
+    }
+  </script>
   <p>シーンに置いたエフェクトは <code>owner.visualEffect</code> で操作します。名前の放出元からすぐに粒を出す <code>Emit</code> もあります。</p>
   <script type="text/x-code" data-lang="as" data-file="Cannon.as">
     void Fire()
@@ -8257,6 +8311,106 @@ kbd {
     </tbody>
   </table>
   </div>
+
+  <p>TestBed の <span class="path">Application/Assets/Effects/Showcase</span> には、もっと手の込んだ 5 つがあり、シーン VfxShowcase の夜の岩場で順に見せます（炎と煙の連番の絵・魔法陣の絵・音はこの見本のために作ったもの）。シーンのスクリプト VfxShowcaseDirector がカメラを場所ごとに動かし、着いたら一発のエフェクトを頭から流します。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>エフェクト</th><th>放出元</th><th>見どころ</th></tr></thead>
+    <tbody>
+      <tr><td><span class="path">Bonfire.vfx</span></td><td>炎・炎の舌・芯の炎・根元の光・床の照り返し・煙・陽炎・火の粉（GPU）・はじける火花</td><td>炎は流体の計算で作った 64 コマの連番の絵を、大きさと寿命の違う 3 本で重ねる。煙はアルファで柔らかく遠い順。時間軸にちらつく橙の光と、ループする火の音</td></tr>
+      <tr><td><span class="path">ChantAura.vfx</span></td><td>足元の光・陣 3 枚・立ち昇る光・浮かぶ文字・集まる光（GPU）・らせんの帯 3 本・結晶の光と閃き</td><td>陣は寝かせた板を 3D の回転で層ごとに逆へ回す。集まる光は放射を負にして渦を巻いて集める。らせんの帯は中心のずらしで回す（<a href="#vfx-orbit">回して集める</a>）</td></tr>
+      <tr><td><span class="path">SummonCircle.vfx</span></td><td>陣の光・陣 3 層・浮かぶ文字・集まる光（GPU）・中心の光・発動の閃光・光の柱と芯・衝撃波・歪み・舞い上がる光（GPU）・残る光の粒</td><td>陣の材質が、材質の値 1 で角度を追って描き進み、描いている先を光らせる。3.2 秒の発動で光の柱が下から伸び、陣が広がって消える。時間軸に溜めの光・発動の光・揺れ・音</td></tr>
+      <tr><td><span class="path">FlamePillar.vfx</span></td><td>地割れ・焦げ・溜めの火の粉（GPU）・火柱・炎の芯・炎の帯 3 本・閃光・衝撃波・噴き上がる火の粉（GPU）・黒煙・陽炎</td><td>地割れが光って溜め、溜めの火の粉が渦を巻いて集まる。0.8 秒で炎が軌道で渦を巻いて噴き上がり、火の粉も渦を巻きながら外へ散る</td></tr>
+      <tr><td><span class="path">LightningStrike.vfx</span></td><td>溜めの電撃・溜めの光・空の閃き・雷 3 本・雷の光・着弾の光球と閃光・衝撃波・砂ぼこり・火花・焦げ跡・割れ目の光・這う電撃</td><td>雷は縦長の 4 コマの絵を Y 軸だけ回す板に「始めに乱数で 1 コマ」で選び、0.7 秒から 0.22 秒の間に 3 度光らせる。時間軸の光も 3 度強く光り、地面を照らす</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>TestBed の <span class="path">Application/Assets/Effects/Gallery</span> には、種類の違う 12 本があります。シーン VfxGallery を再生すると 1 か所で順に流れ、A・D（左スティック）で前後、Space で流し直し、E で自動の順送りを切り替えます。どれも時間軸に音を持ち、多くは光と揺れも持ちます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>エフェクト</th><th>放出元</th><th>見どころ</th></tr></thead>
+    <tbody>
+      <tr><td><span class="path">IceBurst.vfx</span></td><td>氷 8 本・霜・冷気・床の光・閃光・割れる光・割れた欠片・氷の粒・漂う霜</td><td>氷は結晶の絵 4 種の板。材質が後ろの画面（Scene Color）を面の明るさでずらして読み、透けて曲がって見せる。材質の値 1 で床から突き出し、霜は中心から外へ現れる</td></tr>
+      <tr><td><span class="path">WaterPillar.vfx</span></td><td>水柱 2 枚・波紋・霧・てっぺんの水煙と水・根元の冠・しずく・はね・輪</td><td>水柱は絵を使わず、筒の手前と奥の面を流れる筋を材質で計算する。しぶきは 16 コマの連番。しずくは床に当たると「はね」を出す（出来事）</td></tr>
+      <tr><td><span class="path">Tornado.vfx</span></td><td>渦 3 枚・巻き上がる砂・足元の砂ぼこり・木の葉・風の筋 3 本</td><td>水柱と同じ筒の計算の値を変え、下を細くしてねじる。砂と木の葉は軌道と放射で回しながら広げる</td></tr>
+      <tr><td><span class="path">BlackHole.vfx</span></td><td>景色のゆがみ・円盤の奥と手前・黒い穴・縁の光・まわりの光・吸い込まれる粒と筋・床に落ちる光・潰れた光 ほか</td><td>円盤を奥の半分と手前の半分に分け、間に黒い穴をはさむ。ゆがみは後ろの画面を渦の形にずらして読む</td></tr>
+      <tr><td><span class="path">Meteor.vfx</span></td><td>大きな隕石・小さな隕石・炎の尾・煙の尾・爆ぜる炎・黒い煙・火花・石・焦げ ほか</td><td>落ちる粒が床に当たった所で、炎・火花・煙の粒を出す（出来事）。炎と煙は見せ場と同じ連番の絵</td></tr>
+      <tr><td><span class="path">Beam.vfx</span></td><td>集まる光・縮む輪・溜めの電撃・ビーム・巻きつく光 2 本・流れる粒・当たりの光・星・電撃・火花 ほか</td><td>ビームは細い板の中を速く流れる筋の計算。1.2 秒ほど溜めてから撃つ</td></tr>
+      <tr><td><span class="path">Heal.vfx</span></td><td>月桂樹の陣・光の幕 2 枚・昇る輪・十字・光の粒・巻き上がる光 2 本・仕上げの光 ほか</td><td>光の幕は筒の計算を薄くゆっくりにした物。床の陣と十字は絵</td></tr>
+      <tr><td><span class="path">HexShield.vfx</span></td><td>盾・弾 3・広がる波 3・当たりの光 3・火花 3・床の輪と光</td><td>平らな板 1 枚の材質で、球に貼った六角形を計算する。当たった向きからの角度で波を広げる</td></tr>
+      <tr><td><span class="path">Portal.vfx</span></td><td>門・まわりの光・縁の火花・こぼれる火の粉・回る火の帯 2 本・開く光と輪・閉じる光 ほか</td><td>中の空・星・縁の火を 1 枚の板の材質で計算する。中心ほど強くねじる</td></tr>
+      <tr><td><span class="path">Sakura.vfx</span></td><td>桜の紋・渦まく花びら・散る花びら・桃色のもや・花の筋 3 本・光の粒・散る光と輪 ほか</td><td>花びらは 4 種の絵を 3 つの軸で回す板。軌道で渦を巻いて昇り、終わりに放射状に散る</td></tr>
+      <tr><td><span class="path">Fireworks.vfx</span></td><td>打ち上げ 4・星 4・開く光・ぱちぱち</td><td>材質は使わない。打ち上げの粒が消えた所で星を出し、星が消えた所で小さな光を出す（出来事を 2 段つなぐ）</td></tr>
+      <tr><td><span class="path">ToonBlast.vfx</span></td><td>炎のかたまり・芯の炎・煙の輪・立ちのぼる煙・衝撃の輪・飛び散る線・爆ぜる星・集中線・溜めの点</td><td>輪郭線と 4 段の色で塗った 16 コマの連番の絵。集中線は材質で計算する</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="vfx-recipes">見本の作り方：絵で描くか、計算で描くか</h3>
+  <p>見本の粒の見た目は、絵（テクスチャ）で描いた物と、材質（シェーダーグラフ）の計算だけで描いた物があります。次のように使い分けています。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>描き方</th><th>向いている物</th><th>見本での使い方</th></tr></thead>
+    <tbody>
+      <tr><td>白い小さな絵に色を付ける</td><td>火の粉・しずく・閃光・輪</td><td><span class="path">Fx_Spark.png</span>・<span class="path">Fx_Glow.png</span>・<span class="path">Fx_Star.png</span>・<span class="path">Fx_Ring.png</span> を、色と動きを変えて使い回す</td></tr>
+      <tr><td>連番の絵</td><td>炎・煙・水しぶき・アニメ調の爆発のように、形が変わっていく物</td><td><span class="path">Fx_FlameSheet.png</span>・<span class="path">Fx_SmokeSheet.png</span>（8 × 8 の 64 コマ）、<span class="path">Gal_SplashSheet.png</span>・<span class="path">Gal_ToonFire.png</span>（4 × 4 の 16 コマ）</td></tr>
+      <tr><td>絵を材質で動かす</td><td>魔法陣・氷・剣の軌跡のように、決まった形を現したり流したりする物</td><td><span class="path">Fx_RuneCircle</span>・<span class="path">Gal_Reveal</span>・<span class="path">Gal_Ice</span>・<span class="path">Act_BladeTrail</span></td></tr>
+      <tr><td>計算だけで描く</td><td>水柱・竜巻・盾・門・ビームのように、近くで大きく見せ、流れや開き方を変える物</td><td><span class="path">Gal_WaterTube</span>・<span class="path">Gal_Twister</span>・<span class="path">Gal_HexShield</span>・<span class="path">Gal_Portal</span>・<span class="path">Gal_Beam</span>・<span class="path">Gal_Disk</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>計算だけで描く物の式は <span class="path">Materials/Vfx/Gallery/GalleryVfx.hlsli</span> にまとめ、グラフの Custom Function（種類 File）から呼びます（<a href="#sg-custom-function">Custom Function</a>）。平らな板を球に見せるところは、次の数行です。</p>
+  <script type="text/x-code" data-lang="text" data-file="GalleryVfx.hlsli（HexShield_float の一部）">
+    // 板の中心を原点、端を 1 にする。円の外は描かない
+    float2 p = (UV - 0.5f) * float2(2.0f, -2.0f);
+    float r = length(p);
+    if (r >= 1.0f) { return; }
+
+    // 球の面の向きと、そこに貼った六角形のマス
+    float3 n = float3(p, sqrt(1.0f - r * r));
+    float4 cell = GalHexCell(GalRotate(p / (1.0f + n.z), 0.25f) * 7.0f);
+
+    // 縁ほど明るくする
+    float rim = pow(1.0f - n.z, 2.2f);
+  </script>
+  <p>画面いっぱいの板を何枚も重ねると、画素ごとの計算が増えます。小さくて数の多い粒は絵で描いてください。</p>
+
+  <h3 id="vfx-action">操作して試す：剣と魔法</h3>
+  <p>TestBed のシーン VfxAction は、剣を持った人型を操作して、技とエフェクトがどうつながるかを試す場面です。再生して Game の窓を押すと動かせます。訓練用の人形は叩くと傾いて起き上がり、火の攻撃を受けるとしばらく燃えます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>操作</th><th>キーボードとマウス</th><th>パッド</th><th>出るエフェクト（<span class="path">Effects/Action</span>・<span class="path">Effects/Showcase</span>）</th></tr></thead>
+    <tbody>
+      <tr><td>移動・速く走る</td><td>WASD・左 Shift</td><td>左スティック・左スティックを押し込む</td><td>なし</td></tr>
+      <tr><td>カメラ</td><td>右ドラッグ・矢印キー・ホイール</td><td>右スティック</td><td>なし</td></tr>
+      <tr><td>斬る（続けて押すと 3 連）</td><td>左クリック</td><td>X</td><td>SwordTrail・SwordTrailHeavy（軌跡）、HitSlash（当たった所）、3 段目は GroundSlam（地面）</td></tr>
+      <tr><td>回避</td><td>Space</td><td>A</td><td>Dash</td></tr>
+      <tr><td>火の玉</td><td>Q</td><td>Y</td><td>FireballCast（手の前）・Fireball（飛ぶ玉）・FireballHit（当たった所）</td></tr>
+      <tr><td>落雷</td><td>E</td><td>B</td><td>ThunderCast（左手）・LightningStrike（いちばん近い人形）</td></tr>
+      <tr><td>炎の剣（20 秒）</td><td>R</td><td>RB</td><td>EnchantSweep（刃をなぞる手）・EnchantBurst・SwordAura（刃）。燃えている間は軌跡と当たりが SwordTrailFire・HitSlashFire・GroundSlamFire に替わる</td></tr>
+      <tr><td>火柱</td><td>F</td><td>LB</td><td>PlungeCharge（掲げた刃）・GroundSlamFire・FlamePillar（前方へ 3 本）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>スクリプト <span class="path">Scripts/VfxAction/ActionHero.as</span> が、技ごとの時間割り（クリップの何秒目に何を出すか）を持ちます。使い分けは 3 つです。</p>
+  <ul>
+    <li><strong>体に付いて動くもの</strong>（軌跡・刃の炎・手の光）は、骨に付けた空のオブジェクトへ <code>PlayAttached</code>。</li>
+    <li><strong>その場に残るもの</strong>（当たり・叩きつけ・火柱）は、位置と向きを渡して <code>Play</code>。斬った向きを回転で渡すので、火花がその向きへ散ります。</li>
+    <li><strong>飛んでいくもの</strong>（火の玉）は、<code>Play</code> が返したオブジェクトをスクリプトで動かし、当たったら <code>visualEffect.Stop()</code> で粒を出すのをやめて残りを消えるに任せます。</li>
+  </ul>
+  <script type="text/x-code" data-lang="as" data-file="ActionHero.as（抜粋）">
+    // 技の始めから 0.10 秒を通り過ぎたフレームに、1 回だけ軌跡を出す
+    if (before < 0.10f && now >= 0.10f) {
+        VisualEffects::PlayAttached("Application/Assets/Effects/Action/SwordTrail.vfx", bladeMiddle);
+    }
+    // 当たったら、斬った向きへ火花を散らし、ごく短く時間を止める
+    if (before < 0.185f && now >= 0.185f) {
+        VisualEffects::Play("Application/Assets/Effects/Action/HitSlash.vfx", hitPosition, LookAngles(cutDirection));
+        StopTime(0.06f);
+    }
+  </script>
+  <div class="callout tip"><p>エフェクトの溜めの長さは、動きに合わせて決めます。FlamePillar は出してから 0.8 秒、LightningStrike は 0.7 秒で本番が来るので、剣を突き立てる・手を振り下ろす時刻から逆算して先に出しています。</p></div>
 
   <h2 id="vfx-cost">重さの目安</h2>
   <p>RTX 4060 Laptop・1920 × 1080・開発版のエディタで、見本の爆発を 20 個同時に出し続けたとき（粒 約 2,800）は、出さないときより CPU が 1.1 ms・GPU が 0.2 ms 増えました。火花を GPU の放出元にして 1 つ 1,880 粒にした爆発を 20 個（粒 約 3 万 8 千）では、CPU 0.7 ms・GPU 0.6 ms です。CPU の放出元だけで上限まで（20 個で粒 約 2 万 1 千）出すと CPU が 3.9 ms 増えるので、数の多い粒は GPU の放出元にします。</p>
@@ -13831,6 +13985,18 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-147-0">v0.147.0 <span class="dim">（2026-12-15）</span></h3>
+  <p>エフェクトの粒を中心のまわりに回し、中心へ寄せる「軌道と放射」を足し、それを使った焚き火・詠唱・召喚の魔法陣・火柱・落雷の見本と、剣を持った人型を操作して技とエフェクトを試す場面を足した版です。</p>
+  <ul>
+    <li><strong>軌道と放射</strong>：放出元の <span class="ui">速さ</span> に、中心のまわりを回す <span class="ui">軌道</span>（放出元の軸ごと・ラジアン/秒）・回る中心の <span class="ui">中心のずらし</span>・中心から離れる／寄る <span class="ui">放射</span>（m/秒）を足しました。CPU と GPU の放出元で同じ動きです（<a href="#vfx-orbit">回して集める（軌道と放射）</a>）。前からの <span class="path">.vfx</span> は 0 のまま読み、動きは変わりません。</li>
+    <li><strong>見本</strong>：TestBed に焚き火・詠唱・召喚の魔法陣・火柱・落雷のエフェクトと、夜の岩場で順に見せるシーン VfxShowcase を足しました（<a href="#vfx-samples">見本</a>）。ほかに、氷結・水柱・竜巻・ブラックホール・隕石・収束ビーム・回復・六角の盾・転移の門・桜吹雪・花火・アニメ調の爆発の 12 本と、切り替えて見るシーン VfxGallery があります（<a href="#vfx-recipes">見本の作り方</a>）。EngineTests に試験のシーン Vfx_OrbitalVelocity を足しました。</li>
+    <li><strong>操作して試す場面</strong>：TestBed のシーン VfxAction。剣の 3 連・火の玉・落雷・炎の剣・火柱・回避を、キーボードとマウスかパッドで出せます（<a href="#vfx-action">操作して試す：剣と魔法</a>）。</li>
+    <li><strong>リボンの幅の向き</strong>：<span class="ui">カメラへ向ける</span>（これまでどおり）のほかに <span class="ui">放出元の Y 軸</span> を足しました。刃が通った面がそのまま帯になります。放出元が速く動いたときの帯は、前の動きからつながる曲線に沿って並べるので、角ばりません（<a href="#vfx-render">描き方</a>）。</li>
+    <li><strong>広がり</strong>：速さの <span class="ui">指定方向</span> に、向きのまわりへ散らす角度を足しました。CPU と GPU の放出元で同じです（<a href="#vfx-emitter">放出元を組む</a>）。前からの <span class="path">.vfx</span> は 0 のまま読みます。</li>
+    <li><strong>先に用意する</strong>：スクリプトの <code>VisualEffects::Prewarm</code>。使い回すオブジェクトと音を先に用意して、最初の一発の引っかかりを無くします（<a href="#vfx-script">スクリプトから出す</a>）。</li>
+    <li><strong>ソケット追従の直し</strong>：骨に付けた物の向きが、骨の向きと合わないことがあったのを直しました（回転を分解する順と組み立てる順が違っていた）。ソケットに付けた物の子が付いてこないことと、子のエフェクトが 1 フレーム遅れることも直しました（<a href="#anim-socket">武器を手に持たせる</a>）。EngineTests に試験のシーン SkeletonSocket_Follow・Vfx_RibbonFacing・Vfx_SpreadAngle を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-146-0">v0.146.0 <span class="dim">（2026-12-15）</span></h3>
   <p>粒を出す放出元を何本も束ね、時間軸で音・カメラの揺れ・光まで 1 つにまとめた「エフェクト（.vfx）」と、それを作る VFX エディタを足した版です（<a href="#vfx">エフェクト（VFX エディタで作る）</a>）。前からのパーティクルの部品・シーン・スクリプトはそのまま動きます。</p>
@@ -21769,6 +21935,7 @@ void OnHit()
           { n: "Play", s: "GameObject@ Play(const string&in path, const Vector3&in position)", t: "f", d: "位置を決めて出します。出したオブジェクトを返します（ファイルを読めなければ null）。" },
           { n: "Play", s: "GameObject@ Play(const string&in path, const Vector3&in position, const Vector3&in rotation)", t: "f", d: "位置と向き（ラジアン）を決めて出します。" },
           { n: "PlayAttached", s: "GameObject@ PlayAttached(const string&in path, GameObject@ target)", t: "f", d: "オブジェクトに付けて出します（トランスフォームの子になり、一緒に動く）。" },
+          { n: "Prewarm", s: "void Prewarm(const string&in path, int count = 1)", t: "f", d: "出す用意だけしておきます（使い回すオブジェクトを <code>count</code> 個まで作り、時間軸の音を読み込む）。最初の一発で画面が引っかかるのを防ぎます。" },
           { n: "ClearAll", s: "void ClearAll()", t: "f", d: "今のシーンの一発のエフェクトを全部止めて、粒を消します。" }
         ]
       }

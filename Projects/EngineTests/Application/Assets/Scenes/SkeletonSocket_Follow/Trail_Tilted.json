@@ -1,0 +1,53 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": {
+                    "comp": "Transform",
+                    "ref": "7f3a700000000010"
+                },
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    4.761904761904762,
+                    10.0,
+                    4.761904761904762
+                ],
+                "translate": [
+                    0.0,
+                    -6.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "b7bc8d60-2af1-4194-b1f9-bb021004f4b1",
+                    "path": "Application/Assets/Effects/Vfx_SocketTrail.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        }
+    ],
+    "id": "7f3a700000000012",
+    "name": "Trail_Tilted",
+    "order": 17
+}

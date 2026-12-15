@@ -1,0 +1,19 @@
+{
+    "collision": {
+        "pairs": [
+            [
+                "Default",
+                "Default"
+            ],
+            [
+                "Player",
+                "Default"
+            ],
+            [
+                "Player",
+                "Enemy"
+            ]
+        ]
+    },
+    "defaultGround": false
+}

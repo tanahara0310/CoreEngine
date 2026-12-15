@@ -30,6 +30,10 @@ namespace CoreEngine
         /// @return 出したエフェクト（ファイルを読めない・オブジェクトを作れなければ nullptr）
         VisualEffectComponent* PlayAttached(GameObjectManager& objects, const std::string& path, GameObject& target);
 
+        /// @brief 一発のエフェクトを出す用意をしておく（使い回すオブジェクトを作り、時間軸の音を読み込む）
+        /// @param count 用意しておく数（今ある分を含む。上限は kMaxInstancesPerEffect）
+        void Prewarm(GameObjectManager& objects, const std::string& path, size_t count = 1);
+
         /// @brief このオブジェクト管理の一発のエフェクトを全部止めて粒を消す
         void ClearAll(GameObjectManager& objects);
 

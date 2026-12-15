@@ -1,0 +1,8 @@
+{
+    "shader": {
+        "guid": "5cfcdf95-2f8e-95f6-bd4b-989a3c8fbfd0",
+        "path": "Application/Assets/Materials/Vfx/Showcase/Fx_LightPillar.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {}
+}
