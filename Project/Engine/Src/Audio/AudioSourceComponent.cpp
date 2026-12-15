@@ -2,6 +2,7 @@
 #include "Audio/AudioSourceComponent.h"
 
 #include "Audio/AudioListenerComponent.h"
+#include "Audio/AudioSpatial.h"
 #include "Audio/AudioSystem.h"
 #include "EngineSystem/EngineSystem.h"
 #include "GameObject/GameObject.h"
@@ -148,29 +149,9 @@ namespace CoreEngine
             return;
         }
 
-        const Vector3 toSource = owner->GetWorldPosition() - listener->GetWorldPosition();
-        const float distance = std::sqrt(
-            toSource.x * toSource.x + toSource.y * toSource.y + toSource.z * toSource.z);
-
-        // 減衰の始まりまでは下がらず、限界で 0 になるまで直線で下げる
-        float falloff = 1.0f;
-        const float span = maxDistance_ - minDistance_;
-        if (distance >= maxDistance_ && span > 0.0f) {
-            falloff = 0.0f;
-        }
-        else if (distance > minDistance_ && span > 0.0f) {
-            falloff = (maxDistance_ - distance) / span;
-        }
-
-        // 「距離で変える」が途中の値なら、変えない側との間を取る
-        attenuation_ = 1.0f + spatialBlend_ * (falloff - 1.0f);
-
-        pan_ = 0.0f;
-        if (distance > 0.0001f) {
-            const Vector3 right = listener->GetRightAxis();
-            const float side =
-                (toSource.x * right.x + toSource.y * right.y + toSource.z * right.z) / distance;
-            pan_ = std::clamp(side, -1.0f, 1.0f) * spatialBlend_;
-        }
+        const SpatialMix mix = ComputeSpatialMix(owner->GetWorldPosition() - listener->GetWorldPosition(),
+            listener->GetRightAxis(), minDistance_, maxDistance_, spatialBlend_);
+        attenuation_ = mix.attenuation;
+        pan_ = mix.pan;
     }
 }

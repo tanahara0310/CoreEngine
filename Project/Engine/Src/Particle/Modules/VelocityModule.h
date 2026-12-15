@@ -2,6 +2,7 @@
 
 #include "ParticleModule.h"
 #include "Math/MathCore.h"
+#include "Particle/Core/ParticleCurve.h"
 
 struct Particle;
 
@@ -17,6 +18,9 @@ struct ParticleVelocityData {
 
     // 完全ランダム方向を使用するか
     bool useRandomDirection = true;
+
+    // 速さに掛ける倍率（時間 = 寿命の割合）
+    ParticleValue speedOverLifetime = ParticleValue::MakeConstant(1.0f);
 };
 
 /// @brief パーティクルの速度モジュール

@@ -1,0 +1,39 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    0,
+                    0,
+                    3
+                ],
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VfxOneShotProbe",
+            "parameters": {
+                "effect": "Application/Assets/Effects/Vfx_Pop.vfx",
+                "interval": 0.06,
+                "spread": 5.0
+            }
+        }
+    ],
+    "id": "7f3a5d0000000004",
+    "name": "Probe",
+    "order": 3
+}

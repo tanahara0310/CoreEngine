@@ -150,7 +150,9 @@ namespace CoreEngine
         pipeline.AddPass(std::make_unique<WaterSurfacePass>(), RenderPassPhase::Water, 20);
 
         // 半透明（パーティクル・ブレンドするモデル・スプライト）は水面の後に重ねる。
-        // 水面より奥の部分は水面が書いた深度で隠れる
+        // 水面より奥の部分は水面が書いた深度で隠れる。
+        // 半透明が画面の色を読むフレームは、その前に水面まで載った色を写し直す
+        pipeline.AddPass(std::make_unique<TransparentSceneColorCopyPass>(), RenderPassPhase::Transparent, -10);
         pipeline.AddPass(std::make_unique<TransparentQueuePass>(), RenderPassPhase::Transparent, 0);
         // ラインは水面と半透明の後に重ねる
         pipeline.AddPass(std::make_unique<LineQueuePass>(), RenderPassPhase::Transparent, 10);

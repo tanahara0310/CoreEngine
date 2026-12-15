@@ -340,7 +340,7 @@ namespace CoreEngine::Editor::ShaderGraph
                     if (property->type == PropertyType::Texture2D) {
                         args.Out(0, property->name);
                     } else {
-                        args.Out(0, (Is3D(args.target) ? "gGraph." : "gMaterial.") + property->name);
+                        args.Out(0, (UsesGraphConstants(args.target) ? "gGraph." : "gMaterial.") + property->name);
                     }
                 };
                 nodes.push_back(std::move(desc));
@@ -454,10 +454,11 @@ namespace CoreEngine::Editor::ShaderGraph
                 desc.title = "Position";
                 desc.category = "Input/Geometry";
                 desc.summary = "スプライトはワールド座標、UI 画像は画面の px（左上が原点・Y は下向き）。"
-                               "3D は Space で World（ワールド）か Object（物体の空間。Fragment では頂点の関数で動かした後の値）を選ぶ。";
+                               "3D は Space で World（ワールド）か Object（物体の空間。Fragment では頂点の関数で動かした後の値）を選ぶ。"
+                               "パーティクルは板ポリのこの画素のワールド座標。";
                 desc.outputs = { Pin("Out", V3) };
                 desc.settings = { Setting3D("Space", "空間", { "World", "Object" }, "World") };
-                desc.targets = TargetBit(Target::Sprite) | k3DTargets;
+                desc.targets = TargetBit(Target::Sprite) | k3DTargets | TargetBit(Target::Particle);
                 desc.emit = [](EmitArgs& args) {
                     if (!Is3D(args.target)) {
                         args.Out(0, "IN.positionWS");
@@ -590,12 +591,92 @@ namespace CoreEngine::Editor::ShaderGraph
                 desc.type = "MainTexture";
                 desc.title = "Main Texture";
                 desc.category = "Input/Sprite";
-                desc.summary = "部品のテクスチャと、その大きさ（px）。";
+                desc.summary = "部品のテクスチャと、その大きさ（px）。パーティクルは放出元の描き方のテクスチャ。";
                 desc.outputs = { Pin("Texture", Tex), Pin("Size", V2) };
-                desc.targets = TargetBit(Target::Sprite);
+                desc.targets = TargetBit(Target::Sprite) | TargetBit(Target::Particle);
                 desc.emit = [](EmitArgs& args) {
                     args.Out(0, "gTexture");
                     args.Out(1, "IN.textureSize");
+                };
+                nodes.push_back(std::move(desc));
+            }
+
+            // ===== Input/Particle =====
+            {
+                NodeDesc desc;
+                desc.type = "ParticleColor";
+                desc.title = "Particle Color";
+                desc.category = "Input/Particle";
+                desc.summary = "粒の色（放出元の色に、寿命で変わる色を掛けた後の値）。テクスチャは掛けていません。";
+                desc.outputs = { Pin("RGBA", V4), Pin("RGB", V3), Pin("A", F) };
+                desc.targets = TargetBit(Target::Particle);
+                desc.emit = [](EmitArgs& args) {
+                    args.Out(0, "IN.particleColor");
+                    args.Out(1, "IN.particleColor.rgb");
+                    args.Out(2, "IN.particleColor.a");
+                };
+                nodes.push_back(std::move(desc));
+            }
+            {
+                NodeDesc desc;
+                desc.type = "ParticleLife";
+                desc.title = "Particle Life";
+                desc.category = "Input/Particle";
+                desc.summary = "粒の寿命。Life Ratio は生まれたとき 0・消えるとき 1、Age は生まれてからの秒。"
+                               "プレビューでは 2 秒で 0 から 1 へ繰り返します。";
+                desc.outputs = { Pin("Life Ratio", F), Pin("Age", F) };
+                desc.targets = TargetBit(Target::Particle);
+                desc.emit = [](EmitArgs& args) {
+                    args.Out(0, "IN.lifeRatio");
+                    args.Out(1, "IN.age");
+                };
+                nodes.push_back(std::move(desc));
+            }
+            {
+                NodeDesc desc;
+                desc.type = "ParticleRandom";
+                desc.title = "Particle Random";
+                desc.category = "Input/Particle";
+                desc.summary = "粒ごとの乱数（0〜1 を 4 つ）。粒が生きている間は変わりません。";
+                desc.outputs = { Pin("Out", V4), Pin("X", F), Pin("Y", F), Pin("Z", F), Pin("W", F) };
+                desc.targets = TargetBit(Target::Particle);
+                desc.emit = [](EmitArgs& args) {
+                    args.Out(0, "IN.random");
+                    args.Out(1, "IN.random.x");
+                    args.Out(2, "IN.random.y");
+                    args.Out(3, "IN.random.z");
+                    args.Out(4, "IN.random.w");
+                };
+                nodes.push_back(std::move(desc));
+            }
+            {
+                NodeDesc desc;
+                desc.type = "ParticleFlipbook";
+                desc.title = "Flipbook";
+                desc.category = "Input/Particle";
+                desc.summary = "放出元の連番の絵の、今のコマと次のコマの UV と、次のコマを混ぜる割合（0〜1）。"
+                               "連番の絵を使わない放出元では、どちらも板の UV です。";
+                desc.outputs = { Pin("UV", V2), Pin("Next UV", V2), Pin("Blend", F) };
+                desc.targets = TargetBit(Target::Particle);
+                desc.emit = [](EmitArgs& args) {
+                    args.Out(0, "IN.flipbookUV");
+                    args.Out(1, "IN.flipbookNextUV");
+                    args.Out(2, "IN.flipbookBlend");
+                };
+                nodes.push_back(std::move(desc));
+            }
+            {
+                NodeDesc desc;
+                desc.type = "ParticleCustom";
+                desc.title = "Particle Custom";
+                desc.category = "Input/Particle";
+                desc.summary = "放出元の描き方の「材質の値 1・2」の今の値（寿命で変わる曲線や乱数の幅）。"
+                               "プレビューでは寿命の割合と同じ値です。";
+                desc.outputs = { Pin("Custom 1", F), Pin("Custom 2", F) };
+                desc.targets = TargetBit(Target::Particle);
+                desc.emit = [](EmitArgs& args) {
+                    args.Out(0, "IN.custom.x");
+                    args.Out(1, "IN.custom.y");
                 };
                 nodes.push_back(std::move(desc));
             }
@@ -642,11 +723,18 @@ namespace CoreEngine::Editor::ShaderGraph
                 desc.type = "SceneColor";
                 desc.title = "Scene Color";
                 desc.category = "Input/Scene";
-                desc.summary = "前の段までの画面の色。UV をつながなければ、この画素の色をそのまま読みます。";
-                desc.inputs = { UVPin() };
+                desc.summary = "画面の色。ポストエフェクトは前の段までの色、3D とパーティクルは半透明を描く前の色"
+                               "（HDR・水を含む。半透明どうしは映らない）。UV（画面の 0〜1）をつながなければこの画素の色。"
+                               "読めるのは 3D とパーティクルの半透明（BlendMode が None 以外）。3D の不透明では白になります。";
+                desc.inputs = { Pin("UV", V2, {}, PinBinding::ScreenUV) };
                 desc.outputs = { Pin("Out", V3) };
-                desc.targets = TargetBit(Target::PostEffect);
+                desc.targets = TargetBit(Target::PostEffect) | k3DTargets | TargetBit(Target::Particle);
+                desc.stages = kStageFragment;
                 desc.emit = [](EmitArgs& args) {
+                    if (args.target != Target::PostEffect) {
+                        args.Out(0, "SceneColorSample(" + args.in[0] + ")");
+                        return;
+                    }
                     args.Out(0, args.connected[0] ? "SampleScreen(" + args.in[0] + ").rgb" : std::string("IN.sceneColor.rgb"));
                 };
                 nodes.push_back(std::move(desc));
@@ -657,14 +745,14 @@ namespace CoreEngine::Editor::ShaderGraph
                 desc.title = "Screen Position";
                 desc.category = "Input/Scene";
                 desc.summary = "画面の上の位置。Default は 0〜1（左上が 0）、Center は -1〜1（真ん中が 0）、Pixel は px。"
-                               "3D は画素の位置（px・左上が 0）だけ。";
+                               "3D とパーティクルは画素の位置（px・左上が 0）だけ。";
                 desc.outputs = { Pin("Out", V2) };
                 desc.settings = { SettingDesc{ "Mode", "形", { "Default", "Center", "Pixel" }, "Default" } };
                 desc.settings.front().targets = TargetBit(Target::PostEffect);
-                desc.targets = TargetBit(Target::PostEffect) | k3DTargets;
+                desc.targets = TargetBit(Target::PostEffect) | k3DTargets | TargetBit(Target::Particle);
                 desc.stages = kStageFragment;
                 desc.emit = [](EmitArgs& args) {
-                    if (Is3D(args.target)) {
+                    if (args.target != Target::PostEffect) {
                         args.Out(0, "IN.screenPosition");
                         return;
                     }
@@ -707,7 +795,7 @@ namespace CoreEngine::Editor::ShaderGraph
                 desc.category = "Input/Scene";
                 desc.summary = "画面の深度。Linear01 は 0〜1（目からの距離 ÷ far）、Raw は深度の値そのまま（近い所が 0）、"
                                "Eye は目からの距離（m）。UV（画面の 0〜1）をつながなければこの画素。"
-                               "読めるのはポストエフェクト・スプライト・3D の半透明（BlendMode が None 以外）。"
+                               "読めるのはポストエフェクト・スプライト・3D とパーティクルの半透明（BlendMode が None 以外）。"
                                "3D の不透明と UI 画像では、奥に何も無い（いちばん遠い）値になります。";
                 desc.inputs = { Pin("UV", V2, {}, PinBinding::ScreenUV) };
                 desc.outputs = { Pin("Out", F) };
@@ -732,14 +820,14 @@ namespace CoreEngine::Editor::ShaderGraph
                 desc.title = "Scene Depth Difference";
                 desc.category = "Input/Scene";
                 desc.summary = "奥の物とこの面の深度の差（奥の物が離れているほど大きい）。Linear01 は 0〜1、Eye は m。"
-                               "物と交わる所や水際を柔らかく消すときに使います。読めるのはスプライトと 3D の半透明。";
+                               "物と交わる所や水際を柔らかく消すときに使います。読めるのはスプライトと、3D とパーティクルの半透明。";
                 desc.inputs = { Pin("UV", V2, {}, PinBinding::ScreenUV) };
                 desc.outputs = { Pin("Out", F) };
                 desc.settings = { SettingDesc{ "Mode", "形", { "Linear01", "Eye" }, "Linear01" } };
-                desc.targets = TargetBit(Target::Sprite) | k3DTargets;
+                desc.targets = TargetBit(Target::Sprite) | k3DTargets | TargetBit(Target::Particle);
                 desc.stages = kStageFragment;
                 desc.emit = [](EmitArgs& args) {
-                    const std::string surface = Is3D(args.target) ? "IN.screenDepth" : "input.position.z";
+                    const std::string surface = args.target == Target::Sprite ? "input.position.z" : "IN.screenDepth";
                     const std::string function = args.Setting("Mode") == "Eye"
                         ? "SceneDepthDifferenceEye(" : "SceneDepthDifferenceLinear01(";
                     args.Out(0, function + args.in[0] + ", " + surface + ")");
@@ -754,7 +842,8 @@ namespace CoreEngine::Editor::ShaderGraph
                 desc.title = "Sample Texture 2D";
                 desc.category = "Input/Texture";
                 desc.summary = "テクスチャの色を読む。Texture をつながなければ、スプライトは部品のテクスチャ、"
-                               "ポストエフェクトは画面、3D はモデルのベースカラーのテクスチャを読みます。"
+                               "ポストエフェクトは画面、3D はモデルのベースカラーのテクスチャ、"
+                               "パーティクルは放出元の描き方のテクスチャを読みます。"
                                "ポストエフェクトではミップを使いません。Vertex では Sample Texture 2D LOD を使います。";
                 desc.inputs = { Pin("Texture", Tex, {}, PinBinding::MainTexture), UVPin(),
                                 Pin("Sampler", Smp, {}, PinBinding::Sampler) };

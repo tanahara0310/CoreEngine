@@ -1,0 +1,59 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    -1.5,
+                    1.8,
+                    1.0
+                ],
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "6860343f-4fcd-4337-97d7-c24636b6b12c",
+                    "path": "Application/Assets/Effects/Vfx_RibbonTile.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VfxMoverProbe",
+            "parameters": {
+                "radius": 1.1,
+                "speed": -2.6,
+                "vertical": true
+            }
+        }
+    ],
+    "id": "7f3a640000000005",
+    "name": "Ribbon_Tile",
+    "order": 4
+}

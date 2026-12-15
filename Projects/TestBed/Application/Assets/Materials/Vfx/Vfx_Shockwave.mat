@@ -1,0 +1,8 @@
+{
+    "shader": {
+        "guid": "15063450-671f-14c6-17e5-ef3ce75351fa",
+        "path": "Application/Assets/Materials/Vfx/Vfx_Shockwave.Graph.Particle.hlsl"
+    },
+    "textures": {},
+    "values": {}
+}

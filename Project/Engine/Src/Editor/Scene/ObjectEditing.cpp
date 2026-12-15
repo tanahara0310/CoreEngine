@@ -14,6 +14,7 @@
 #include "GameObject/GameObjectManager.h"
 #include "Particle/Gpu/GpuParticleSystemComponent.h"
 #include "Particle/ParticleSystemComponent.h"
+#include "Particle/Vfx/VisualEffectComponent.h"
 #include "Reflection/PropertySerializer.h"
 #include "Scene/PrefabSystem.h"
 #include "Scene/SceneHierarchy.h"
@@ -934,6 +935,26 @@ namespace CoreEngine::ObjectEditing
             });
         if (object) {
             LogCreated("パーティクルのオブジェクト", *object);
+        }
+        return object;
+    }
+
+    GameObject* CreateVisualEffect(const Context& context, const std::string& baseName, const std::string& effectPath,
+                                   const Vector3& position)
+    {
+        // トランスフォームを先頭に付ける
+        GameObject* const object = CreateObject(context, MakeUniqueName(*context.manager, baseName),
+            [&effectPath, &position](GameObject& created) {
+                AddTransform(created, position);
+                if (VisualEffectComponent* const effect = created.AddComponent<VisualEffectComponent>()) {
+                    if (!effectPath.empty()) {
+                        effect->SetEffect(effectPath);
+                    }
+                }
+            });
+        if (object) {
+            Logger::GetInstance().Logf(LogLevel::Info, LogCategory::System,
+                "ObjectEditing: エフェクトのオブジェクト \"{}\" を作りました（{}）", object->GetName(), effectPath);
         }
         return object;
     }

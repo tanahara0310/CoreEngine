@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "ModelParticleRenderer.h"
-#include "Particle/ParticleSystemComponent.h"
+#include "Particle/Emitter/CpuEmitter.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
 #include "Graphics/Model/ModelResource.h"
 #include "Camera/Camera.h"
@@ -27,7 +27,7 @@ namespace CoreEngine
             RootSlot{}, RootSlot{}, RootSlot{});
     }
 
-    void ModelParticleRenderer::Draw(ParticleSystemComponent* particle) {
+    void ModelParticleRenderer::Draw(CpuEmitter* particle) {
         // 基本的な検証
         if (!ValidateDrawCall(particle)) {
             return;

@@ -63,43 +63,47 @@ bool DrawModuleSection(const char* label, TModule& module, bool defaultOpen = fa
 // ──────────────────────────────────────────────────────────
 
 bool ParticleSystemDebugUI::ShowImGui(ParticleSystemComponent& particleSystem) {
+    return ShowEmitter(particleSystem.GetEmitter(), &particleSystem.GetPresetManager());
+}
+
+bool ParticleSystemDebugUI::ShowImGui(GpuParticleSystemComponent& particleSystem) {
+    return ShowEmitter(particleSystem.GetEmitter(), &particleSystem.GetPresetManager());
+}
+
+bool ParticleSystemDebugUI::ShowEmitter(EmitterBase& emitter, ParticlePresetManager* presets) {
     bool changed = false;
 
-    ShowStatusHeader(particleSystem, false,
-        particleSystem.GetParticleCount(), particleSystem.GetMaxParticleCount());
-
-    ShowTransport(particleSystem, &particleSystem);
-
-    UI::Separator();
-    particleSystem.GetPresetManager().ShowImGui(&particleSystem);
-    UI::Separator();
-
-    changed |= ShowModules(particleSystem);
-    // 床との衝突は CPU 版だけが持つので、共通の ShowModules ではなくここで出す
-    if (CollisionModule* const collision = particleSystem.GetCollisionModule()) {
-        changed |= DrawModuleSection("床との衝突", *collision);
+    CpuEmitter* const cpu = (emitter.GetBackend() == ParticleBackend::CPU) ? static_cast<CpuEmitter*>(&emitter) : nullptr;
+    if (cpu) {
+        ShowStatusHeader(emitter, false, cpu->GetAliveCount(), cpu->GetMaxParticleCount());
+    } else {
+        const GpuEmitter& gpu = static_cast<const GpuEmitter&>(emitter);
+        ShowStatusHeader(emitter, true, gpu.GetAliveCount(), gpu.GetEffectiveCapacity());
+        UI::HintF("GPU のバッファの容量 %u ・ 空き %u（表示は数フレーム遅れ）", gpu.GetCapacity(), gpu.GetFreeCount());
     }
-    ShowStatistics(particleSystem);
+
+    ShowTransport(emitter);
+
+    if (presets) {
+        UI::Separator();
+        presets->ShowImGui(&emitter);
+    }
+    UI::Separator();
+
+    changed |= ShowEmitterModules(emitter);
+    if (cpu) {
+        ShowStatistics(*cpu);
+    }
 
     return changed;
 }
 
-bool ParticleSystemDebugUI::ShowImGui(GpuParticleSystemComponent& particleSystem) {
-    bool changed = false;
-
-    ShowStatusHeader(particleSystem, true,
-        particleSystem.GetAliveCount(), particleSystem.GetEffectiveCapacity());
-    UI::HintF("GPUバッファ容量 %u ・ 空きスロット %u（表示は1フレーム遅延）",
-        GpuParticleSystemComponent::kMaxParticles, particleSystem.GetFreeCount());
-
-    ShowTransport(particleSystem, nullptr);
-
-    UI::Separator();
-    particleSystem.GetPresetManager().ShowImGui(&particleSystem);
-    UI::Separator();
-
-    changed |= ShowModules(particleSystem);
-
+bool ParticleSystemDebugUI::ShowEmitterModules(EmitterBase& emitter) {
+    bool changed = ShowModules(emitter);
+    // 床との衝突（CPU 版だけが持つ）
+    if (CollisionModule* const collision = emitter.GetCollisionModule()) {
+        changed |= DrawModuleSection("床との衝突", *collision);
+    }
     return changed;
 }
 
@@ -136,12 +140,12 @@ void ParticleSystemDebugUI::ShowStatusHeader(IParticleSystem& system, bool isGpu
     // 今の周期のバースト（継続時間より後の時刻は周期の終わりに出る）
     const EmissionModule& emission = system.GetEmissionModule();
     const auto& emissionData = emission.GetData();
-    if (playback.IsPlaying() && emission.IsEnabled() && emissionData.burstCount > 0) {
-        if (playback.IsBurstDone()) {
+    if (playback.IsPlaying() && emission.IsEnabled() && !emissionData.bursts.empty()) {
+        const float nextBurst = playback.GetNextBurstTime(mainData, emissionData);
+        if (nextBurst < 0.0f) {
             UI::Hint("この周期のバーストは済み");
         } else {
-            const float burstTime = (std::min)(emissionData.burstTime, mainData.duration);
-            UI::HintF("バーストまであと %.2f 秒", (std::max)(burstTime - playback.GetElapsedTime(), 0.0f));
+            UI::HintF("次のバーストまであと %.2f 秒", (std::max)(nextBurst - playback.GetElapsedTime(), 0.0f));
         }
     }
 
@@ -168,19 +172,17 @@ void ParticleSystemDebugUI::ShowStatusHeader(IParticleSystem& system, bool isGpu
 // 再生コントロール
 // ──────────────────────────────────────────────────────────
 
-void ParticleSystemDebugUI::ShowTransport(IParticleSystem& system, ParticleSystemComponent* cpuSystem) {
-    if (ImGui::Button("再生")) { system.Play(); }
+void ParticleSystemDebugUI::ShowTransport(EmitterBase& emitter) {
+    if (ImGui::Button("再生")) { emitter.Play(); }
     UI::Tooltip("再生を始めます（粒が動くのはゲームを再生している間です）");
 
     UI::SameLine();
-    if (ImGui::Button("停止")) { system.Stop(); }
+    if (ImGui::Button("停止")) { emitter.Stop(); }
     UI::Tooltip("放出を停止します。生存中のパーティクルは寿命まで残ります");
 
-    if (cpuSystem) {
-        UI::SameLine();
-        if (ImGui::Button("クリア")) { cpuSystem->Clear(); }
-        UI::Tooltip("生存中のパーティクルを即座に全て消去します");
-    }
+    UI::SameLine();
+    if (ImGui::Button("クリア")) { emitter.Clear(); }
+    UI::Tooltip("生存中のパーティクルを即座に全て消去します");
 }
 
 // ──────────────────────────────────────────────────────────
@@ -208,7 +210,7 @@ bool ParticleSystemDebugUI::ShowModules(IParticleSystem& system) {
 // 統計情報（CPU版のみ）
 // ──────────────────────────────────────────────────────────
 
-void ParticleSystemDebugUI::ShowStatistics(ParticleSystemComponent& particleSystem) {
+void ParticleSystemDebugUI::ShowStatistics(CpuEmitter& particleSystem) {
     ImGui::PushID("Stats");
     if (ImGui::CollapsingHeader("統計情報")) {
         UI::Scope::IndentScope indent;

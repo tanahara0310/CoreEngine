@@ -14,6 +14,7 @@ namespace CoreEngine
     class GraphicsCore;
     class DescriptorAllocator;
     class SceneDepth;
+    class SceneColorRead;
     class GBufferManager;
     class AccelerationStructureManager;
     class RTScene;
@@ -88,6 +89,8 @@ namespace CoreEngine
         // アクセッサ
         /// @brief メインシーンの深度（GBuffer が書き、各パスが読む。OffscreenRenderTarget の共有 DSV）
         SceneDepth* GetSceneDepth() { return sceneDepth_.get(); }
+        /// @brief 半透明のシェーダが読む画面の色（シェーダーグラフの Scene Color）
+        SceneColorRead* GetSceneColorRead() { return sceneColorRead_.get(); }
         GBufferManager* GetGBufferManager() { return gBufferManager_.get(); }
         const GBufferManager* GetGBufferManager()         const { return gBufferManager_.get(); }
         AccelerationStructureManager* GetAccelerationStructureManager() { return accelerationStructureManager_.get(); }
@@ -134,6 +137,7 @@ namespace CoreEngine
         bool waterInitialized_ = false;    ///< 水面のマネージャを作ったか
 
         std::unique_ptr<SceneDepth>                   sceneDepth_;
+        std::unique_ptr<SceneColorRead>               sceneColorRead_;
         std::unique_ptr<GBufferManager>               gBufferManager_;
         std::unique_ptr<AccelerationStructureManager> accelerationStructureManager_;
         std::unique_ptr<RTScene>                      rtScene_;  ///< TLAS に載せる物と材質の表

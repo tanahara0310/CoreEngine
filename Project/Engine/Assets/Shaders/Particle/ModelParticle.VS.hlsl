@@ -15,10 +15,15 @@ VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_Instan
     
     // モデルの頂点座標をそのまま使用（ビルボード変換なし）
     output.texcoord = input.texcoord;
+    output.nextTexcoord = input.texcoord;
+    output.frameBlend = 0.0f;
     output.position = mul(input.position, gParticle[instanceId].WVP);
     output.normal = normalize(mul(input.normal, (float32_t3x3) gParticle[instanceId].World));
     output.color = gParticle[instanceId].Color;
     output.worldPosition = mul(input.position, gParticle[instanceId].World).xyz;
+    output.quadTexcoord = input.texcoord;
+    output.life = gParticle[instanceId].Life;
+    output.custom = gParticle[instanceId].Custom.xy;
     
     return output;
 }

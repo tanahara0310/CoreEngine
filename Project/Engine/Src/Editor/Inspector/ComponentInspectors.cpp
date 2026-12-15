@@ -26,6 +26,8 @@
 #include "Editor/ImGui/ParticleSystemDebugUI.h"
 #include "Particle/Gpu/GpuParticleSystemComponent.h"
 #include "Particle/ParticleSystemComponent.h"
+#include "Particle/Vfx/VisualEffectComponent.h"
+#include "Editor/Vfx/VfxEditor.h"
 #include "Graphics/Light/LightManager.h"
 #include "Graphics/Scatter/ScatterComponent.h"
 #include "Graphics/Terrain/TerrainComponent.h"
@@ -203,10 +205,21 @@ namespace CoreEngine::Editor::ComponentInspectors
             });
 
         AddPermanent("ParticleSystem", {
-            .drawBody = [](IComponent& component) { return DrawParticleModules<ParticleSystemComponent>(component); },
+            .drawBody = [](IComponent& component) {
+                VfxEditor::Get().DrawParticleExtra(component);
+                return DrawParticleModules<ParticleSystemComponent>(component);
+            },
             });
         AddPermanent("GpuParticleSystem", {
-            .drawBody = [](IComponent& component) { return DrawParticleModules<GpuParticleSystemComponent>(component); },
+            .drawBody = [](IComponent& component) {
+                VfxEditor::Get().DrawParticleExtra(component);
+                return DrawParticleModules<GpuParticleSystemComponent>(component);
+            },
+            });
+        AddPermanent("VisualEffect", {
+            .drawExtra = [](IComponent& component) {
+                VfxEditor::Get().DrawComponentExtra(static_cast<VisualEffectComponent&>(component));
+            },
             });
 
         AddPermanent("Terrain", {

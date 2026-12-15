@@ -5,10 +5,12 @@
 #include <cstdio>
 
 #include "Math/MathCore.h"
+#include "Particle/Core/Particle.h"
 
 #ifdef CORE_EDITOR
 #include "Editor/ImGui/ImguiManager.h"
 #include "Editor/Inspector/InspectorLayout.h"
+#include "Editor/ImGui/Widgets/ParticleValueFields.h"
 #endif
 
 
@@ -22,39 +24,74 @@ MainModule::MainModule() {
     data_.maxParticles = 1000;
     data_.simulationSpace = SimulationSpace::World;
 
-    data_.startLifetime = 1.0f;
-    data_.startLifetimeRandomness = 0.0f;
-
-    data_.startSpeed = 5.0f;
-    data_.startSpeedRandomness = 0.0f;
-
-    data_.startSize = { 1.0f, 1.0f, 1.0f };
-    data_.startSizeRandomness = 0.0f;
-
     data_.startRotation = { 0.0f, 0.0f, 0.0f };
     data_.startRotationRandomness = 0.0f;
-
-    data_.startColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-    data_.startColorRandomness = 0.0f;
 
     data_.gravityModifier = 0.0f;
 }
 
-float MainModule::GenerateStartLifetime() const {
-    return ApplyRandomness(data_.startLifetime, data_.startLifetimeRandomness);
+ParticleStartRange MainModule::EvaluateStartRange(float cycleRatio) const {
+    ParticleStartRange range;
+    range.lifetimeMin = data_.startLifetime.EvaluateMin(cycleRatio);
+    range.lifetimeMax = data_.startLifetime.EvaluateMax(cycleRatio);
+    range.speedMin = data_.startSpeed.EvaluateMin(cycleRatio);
+    range.speedMax = data_.startSpeed.EvaluateMax(cycleRatio);
+    const float sizeMin = data_.startSize.EvaluateMin(cycleRatio);
+    const float sizeMax = data_.startSize.EvaluateMax(cycleRatio);
+    range.size3D = data_.startSize3D;
+    if (data_.startSize3D) {
+        range.sizeMin = { sizeMin, data_.startSizeY.EvaluateMin(cycleRatio), data_.startSizeZ.EvaluateMin(cycleRatio) };
+        range.sizeMax = { sizeMax, data_.startSizeY.EvaluateMax(cycleRatio), data_.startSizeZ.EvaluateMax(cycleRatio) };
+    } else {
+        range.sizeMin = { sizeMin, sizeMin, sizeMin };
+        range.sizeMax = { sizeMax, sizeMax, sizeMax };
+    }
+    range.colorMin = data_.startColor.EvaluateMin(cycleRatio);
+    range.colorMax = data_.startColor.EvaluateMax(cycleRatio);
+    range.colorJitter = data_.startColorRandomness;
+    return range;
 }
 
-float MainModule::GenerateStartSpeed() const {
-    return ApplyRandomness(data_.startSpeed, data_.startSpeedRandomness);
-}
-
-Vector3 MainModule::GenerateStartSize() const {
-    float randomness = data_.startSizeRandomness;
-    return {
-        ApplyRandomness(data_.startSize.x, randomness),
-     ApplyRandomness(data_.startSize.y, randomness),
-        ApplyRandomness(data_.startSize.z, randomness)
+void MainModule::ApplyStartValues(const ParticleStartRange& range, Particle& particle) const {
+    using namespace ParticleRandomChannel;
+    const uint32_t seed = particle.seed;
+    const auto pick = [seed](float a, float b, uint32_t channel) {
+        return a + (b - a) * ParticleRandom01(seed, channel);
     };
+
+    const float sizeX = pick(range.sizeMin.x, range.sizeMax.x, kStartSizeX);
+    const float sizeY = pick(range.sizeMin.y, range.sizeMax.y, range.size3D ? kStartSizeY : kStartSizeX);
+    const float sizeZ = pick(range.sizeMin.z, range.sizeMax.z, range.size3D ? kStartSizeZ : kStartSizeX);
+    particle.transform.scale = { (std::max)(sizeX, 0.0f), (std::max)(sizeY, 0.0f), (std::max)(sizeZ, 0.0f) };
+    particle.initialScale = particle.transform.scale;
+
+    particle.transform.rotate = GenerateStartRotation();
+
+    const float colorRandom = ParticleRandom01(seed, kStartColor);
+    Vector4 color = {
+        range.colorMin.x + (range.colorMax.x - range.colorMin.x) * colorRandom,
+        range.colorMin.y + (range.colorMax.y - range.colorMin.y) * colorRandom,
+        range.colorMin.z + (range.colorMax.z - range.colorMin.z) * colorRandom,
+        range.colorMin.w + (range.colorMax.w - range.colorMin.w) * colorRandom,
+    };
+    if (range.colorJitter > 0.0f) {
+        const auto jitter = [&](uint32_t channel) {
+            return (std::max)(1.0f + range.colorJitter * (2.0f * ParticleRandom01(seed, kColorJitter + channel) - 1.0f), 0.0f);
+        };
+        color.x *= jitter(0);
+        color.y *= jitter(1);
+        color.z *= jitter(2);
+        color.w *= jitter(3);
+    }
+    particle.color = color;
+    particle.initialColor = color;
+
+    particle.lifeTime = (std::max)(pick(range.lifetimeMin, range.lifetimeMax, kStartLifetime), kMinParticleLifetime);
+    particle.currentTime = 0.0f;
+}
+
+float MainModule::PickStartSpeed(const ParticleStartRange& range, uint32_t seed) {
+    return range.speedMin + (range.speedMax - range.speedMin) * ParticleRandom01(seed, ParticleRandomChannel::kStartSpeed);
 }
 
 Vector3 MainModule::GenerateStartRotation() const {
@@ -65,16 +102,6 @@ Vector3 MainModule::GenerateStartRotation() const {
  ApplyRandomness(data_.startRotation.x, randomness) * kDegToRad,
         ApplyRandomness(data_.startRotation.y, randomness) * kDegToRad,
         ApplyRandomness(data_.startRotation.z, randomness) * kDegToRad
-    };
-}
-
-Vector4 MainModule::GenerateStartColor() const {
-    float randomness = data_.startColorRandomness;
-    return {
-        ApplyRandomness(data_.startColor.x, randomness),
-  ApplyRandomness(data_.startColor.y, randomness),
-        ApplyRandomness(data_.startColor.z, randomness),
-      ApplyRandomness(data_.startColor.w, randomness)
     };
 }
 
@@ -136,24 +163,45 @@ bool MainModule::ShowImGui() {
     // ===== パーティクル初期値（Unityの Start～ に相当） =====
     UI::SectionHeader("パーティクル初期値");
 
-    changed |= UI::DragFloat("寿命（秒）", data_.startLifetime, 0.1f, 0.01f, 10.0f, "%.2f");
-    UI::SameLine();
-    UI::HelpMarker("粒1つが生成されてから消えるまでの時間。\n上の「継続時間」（エミッター全体の動作時間）とは別の設定です。");
-    changed |= UI::SliderFloat("寿命ランダム幅", data_.startLifetimeRandomness, 0.0f, 1.0f, "%.2f");
+    UI::HintF("曲線の形では、横は放出元の周期（左 = 周期の始め、右 = 終わり）");
+    {
+        UI::Widgets::ParticleValueFieldSpec spec;
+        spec.lifetimeAxis = false;
+        spec.minValue = 0.0f;
+        spec.dragSpeed = 0.05f;
+        spec.help = "粒1つが生成されてから消えるまでの時間（秒）。\n上の「継続時間」（エミッター全体の動作時間）とは別の設定です。";
+        changed |= UI::Widgets::ParticleValueField("寿命（秒）", data_.startLifetime, spec);
 
-    changed |= UI::DragFloat("速度", data_.startSpeed, 0.1f, 0.0f, 50.0f, "%.1f");
-    UI::SameLine();
-    UI::HelpMarker("放出時の速さ（大きさ）。飛ぶ方向は「初速方向」モジュールで設定します。");
-    changed |= UI::SliderFloat("速度ランダム幅", data_.startSpeedRandomness, 0.0f, 1.0f, "%.2f");
+        spec.minValue = -100.0f;
+        spec.dragSpeed = 0.1f;
+        spec.help = "放出時の速さ。飛ぶ方向は「初速方向」モジュールで設定します。";
+        changed |= UI::Widgets::ParticleValueField("速さ", data_.startSpeed, spec);
 
-    changed |= UI::DragVec3("サイズ", data_.startSize, 0.1f, 0.1f, 10.0f);
-    changed |= UI::SliderFloat("サイズランダム幅", data_.startSizeRandomness, 0.0f, 1.0f, "%.2f");
+        changed |= UI::Widgets::ToggleSwitch("大きさを軸ごとに決める", &data_.startSize3D);
+        spec.minValue = 0.0f;
+        spec.dragSpeed = 0.01f;
+        spec.help = "粒の始めの大きさ。寿命で変える倍率は「サイズ」モジュールで設定します。";
+        if (data_.startSize3D) {
+            changed |= UI::Widgets::ParticleValueField("大きさ X", data_.startSize, spec);
+            spec.help = nullptr;
+            changed |= UI::Widgets::ParticleValueField("大きさ Y", data_.startSizeY, spec);
+            changed |= UI::Widgets::ParticleValueField("大きさ Z", data_.startSizeZ, spec);
+        } else {
+            changed |= UI::Widgets::ParticleValueField("大きさ", data_.startSize, spec);
+        }
+    }
 
     changed |= UI::DragVec3("回転（度）", data_.startRotation, 1.0f, -180.0f, 180.0f);
     changed |= UI::SliderFloat("回転ランダム幅", data_.startRotationRandomness, 0.0f, 1.0f, "%.2f");
 
-    changed |= UI::ColorEdit("色", data_.startColor);
-    changed |= UI::SliderFloat("色ランダム幅", data_.startColorRandomness, 0.0f, 1.0f, "%.2f");
+    {
+        UI::Widgets::ParticleColorFieldSpec spec;
+        spec.lifetimeAxis = false;
+        spec.help = "粒の始めの色。寿命で変える色は「カラー」モジュールで設定します。";
+        changed |= UI::Widgets::ParticleColorField("色", data_.startColor, spec);
+    }
+    changed |= UI::SliderFloat("色のばらつき（チャンネルごと）", data_.startColorRandomness, 0.0f, 1.0f, "%.2f");
+    UI::Tooltip("赤・緑・青・アルファを、それぞれ別の乱数で ± この割合だけずらします");
 
     // ===== 物理 =====
     UI::SectionHeader("物理");

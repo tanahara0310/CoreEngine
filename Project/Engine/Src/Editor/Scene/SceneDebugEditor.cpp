@@ -429,6 +429,11 @@ namespace CoreEngine
             SpawnSpriteFromTexture(*droppedFilename, &normalizedDropPos);
             accepted = true;
         }
+        if (const auto droppedFilename = UI::AcceptPayload<std::string>("VFX_FILE");
+            droppedFilename && !droppedFilename->empty()) {
+            SpawnEffectFromFile(*droppedFilename, &normalizedDropPos);
+            accepted = true;
+        }
 
         ImGui::EndDragDropTarget();
         return accepted;
@@ -689,7 +694,7 @@ namespace CoreEngine
         }
 
         for (const auto& object : gameObjectManager_->GetAllObjects()) {
-            if (!object || !gameObjectManager_->IsShownInIsolation(*object)) {
+            if (!object || object->IsHiddenInHierarchy() || !gameObjectManager_->IsShownInIsolation(*object)) {
                 continue;
             }
             GameObject* const parentObject = FindHierarchyParent(*object);
@@ -998,6 +1003,41 @@ namespace CoreEngine
         }
         if (GameObject* const created = ObjectEditing::CreateSprite(MakeObjectEditingContext(),
                 kSpriteObjectName, kSquareSpriteTexture, 1.0f, ComputeSpriteDropPosition(nullptr))) {
+            objectSelector_.SelectObject(created);
+        }
+    }
+
+    void SceneDebugEditor::CreateEffectObject()
+    {
+        if (RefuseInPrefabMode()) {
+            return;
+        }
+        if (!gameObjectManager_) {
+            return;
+        }
+        if (GameObject* const created = ObjectEditing::CreateVisualEffect(
+                MakeObjectEditingContext(), "Effect", std::string(), ComputeDropPosition(nullptr))) {
+            objectSelector_.SelectObject(created);
+        }
+    }
+
+    void SceneDebugEditor::SpawnEffectFromFile(const std::string& effectFileName, const Vector2* normalizedDropPos)
+    {
+        if (RefuseInPrefabMode()) {
+            return;
+        }
+        if (!gameObjectManager_) {
+            return;
+        }
+        const AssetInfo* const info = FindAssetInfo(effectFileName, AssetType::VisualEffect);
+        if (!info) {
+            Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
+                "エフェクトが見つかりません: {}", effectFileName);
+            return;
+        }
+        const std::string name = Logger::GetInstance().PathToUtf8(info->relativePath.stem());
+        if (GameObject* const created = ObjectEditing::CreateVisualEffect(MakeObjectEditingContext(),
+                name, ToAssetPath(*info), ComputeDropPosition(normalizedDropPos))) {
             objectSelector_.SelectObject(created);
         }
     }

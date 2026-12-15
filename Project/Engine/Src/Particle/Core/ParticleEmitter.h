@@ -13,6 +13,7 @@ class EmissionModule;
 class ShapeModule;
 class VelocityModule;
 class RotationModule;
+struct ParticleStartRange;
 
 /// @brief パーティクル生成・放出クラス
 /// パーティクルの初期化と放出を担当
@@ -37,6 +38,7 @@ public:
         uint32_t count,
         const Vector3& emitterPosition,
         uint32_t maxParticles,
+        float cycleRatio,
         std::vector<Particle>& outParticles
     );
 
@@ -44,7 +46,7 @@ private:
     /// @brief 新しいパーティクルを生成
     /// @param emitterPosition 放出する位置（ワールド座標）
     /// @return 生成されたパーティクル
-    Particle CreateParticle(const Vector3& emitterPosition);
+    Particle CreateParticle(const Vector3& emitterPosition, const ParticleStartRange& range);
 
     // モジュールへの参照（ポインタ）
     MainModule* mainModule_ = nullptr;

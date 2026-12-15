@@ -3,7 +3,7 @@
 #include "GpuParticleRenderer.h"
 #include "Graphics/Pipeline/ComputePipelineUtil.h"
 
-#include "Particle/Gpu/GpuParticleSystemComponent.h"
+#include "Particle/Emitter/GpuEmitter.h"
 #include "Graphics/Shader/ShaderReflectionData.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
@@ -41,6 +41,7 @@ namespace CoreEngine
         updateCounter_ = updatePass_.GetRootSlot("gCounters");
         updateFreeList_ = updatePass_.GetRootSlot("gFreeList");
         updateParams_ = updatePass_.GetRootSlot("GpuParticleParams");
+        updateLifetimeTable_ = updatePass_.GetRootSlot("gLifetimeTable");
 
         // ExecuteIndirect 用コマンドシグネチャ（描画引数のみ・ルートシグネチャ不要）
         D3D12_INDIRECT_ARGUMENT_DESC argDesc{};
@@ -67,6 +68,7 @@ namespace CoreEngine
         config.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_NONE);
         config.SetDefaultCBVStrategy(BindingStrategy::RootDescriptor);
         config.SetDefaultSRVStrategy(BindingStrategy::DescriptorTable);
+        config.ConfigureResource("gLifetimeTable", BindingStrategy::RootDescriptor);
 
         auto buildResult = pass.rootSignatureMg->Build(device, *pass.reflectionData, config);
         if (!buildResult.success) {
@@ -81,7 +83,7 @@ namespace CoreEngine
         }
     }
 
-    void GpuParticleRenderer::DrawGpu(GpuParticleSystemComponent* system)
+    void GpuParticleRenderer::DrawGpu(GpuEmitter* system)
     {
         // テクスチャが無いまま SRV を差すと GPU が不正なアドレスを読むので描かない
         if (!cmdList_ || !system || system->GetTextureHandle().ptr == 0) {
@@ -95,13 +97,18 @@ namespace CoreEngine
         //    （BeginPass がルートシグネチャ・PSO・トポロジ・頂点バッファを再バインドする）
         BeginPass(cmdList_, system->GetBlendMode());
 
-        // 3. 描画リソースをバインドし、GPUが書き込んだ生存数で間接描画
-        BindDrawResources(system->GetInstancingSrvHandleGPU(), system->GetTextureHandle());
+        // 3. 描画リソースをバインドし、GPUが書き込んだ生存数で間接描画（材質を指していれば材質のパイプラインで描く）
+        const ParticleMaterialPipeline* const material = BeginMaterial(*system);
+        BindDrawResources(system->GetInstancingSrvHandleGPU(), system->GetTextureHandle(), system->GetDrawSettings(),
+            material);
 
         cmdList_->ExecuteIndirect(commandSignature_.Get(), 1, system->GetArgsResource(), 0, nullptr, 0);
+        if (material) {
+            EndMaterial();
+        }
     }
 
-    void GpuParticleRenderer::DispatchCompute(GpuParticleSystemComponent* system)
+    void GpuParticleRenderer::DispatchCompute(GpuEmitter* system)
     {
         const uint32_t emitCount = system->GetEmitCount();
         const bool reset = system->IsResetPending();
@@ -114,26 +121,26 @@ namespace CoreEngine
             batch.Transition(system->Args(), D3D12_RESOURCE_STATE_COPY_DEST);
         }
 
-        // 初回のみGPUバッファをコピーで初期化する
+        // 粒を消すフレーム（初回を含む）はカウンタ・間接引数・フリーリストをコピーで初期化する
         if (reset) {
             // 間接引数 {6, 0, 0, 0}
             cmdList_->CopyBufferRegion(system->GetArgsResource(), 0,
-                system->GetUploadInitResource(), GpuParticleSystemComponent::kInitArgsOffset,
+                system->GetUploadInitResource(), GpuEmitter::kInitArgsOffset,
                 sizeof(uint32_t) * 4);
-            // カウンタ {freeTop=kMaxParticles, alive=0, draw=0, 0}
+            // カウンタ {freeTop=容量, alive=0, draw=0, 0}
             cmdList_->CopyBufferRegion(system->GetCounterResource(), 0,
-                system->GetUploadInitResource(), GpuParticleSystemComponent::kInitCountersOffset,
-                sizeof(uint32_t) * GpuParticleSystemComponent::kCounterCount);
-            // フリーリスト {0, 1, ..., kMaxParticles-1}
+                system->GetUploadInitResource(), GpuEmitter::kInitCountersOffset,
+                sizeof(uint32_t) * GpuEmitter::kCounterCount);
+            // フリーリスト {0, 1, ..., 容量-1}
             Barrier::Transition(cmdList_, system->FreeList(), D3D12_RESOURCE_STATE_COPY_DEST);
             cmdList_->CopyBufferRegion(system->GetFreeListResource(), 0,
-                system->GetUploadInitResource(), GpuParticleSystemComponent::kInitFreeListOffset,
-                sizeof(uint32_t) * GpuParticleSystemComponent::kMaxParticles);
+                system->GetUploadInitResource(), GpuEmitter::kInitFreeListOffset,
+                sizeof(uint32_t) * system->GetCapacity());
             Barrier::Transition(cmdList_, system->FreeList(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         }
         // drawCount（counter[2]）を毎フレーム0クリア（アップロードバッファの0領域をコピー元に使う）
         cmdList_->CopyBufferRegion(system->GetCounterResource(),
-            sizeof(uint32_t) * GpuParticleSystemComponent::kCounterDrawIndex,
+            sizeof(uint32_t) * GpuEmitter::kCounterDrawIndex,
             system->GetUploadInitResource(), sizeof(uint32_t), sizeof(uint32_t));
 
         Barrier::Transition(cmdList_, system->Counter(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
@@ -170,9 +177,10 @@ namespace CoreEngine
             binder.Set(updateCounter_, system->GetCounterUavHandleGPU());
             binder.Set(updateFreeList_, system->GetFreeListUavHandleGPU());
             binder.Set(updateParams_, system->GetParamsGPUAddress());
+            binder.Set(updateLifetimeTable_, system->GetLifetimeTableGPUAddress());
         }
 
-        const UINT groupCount = DivRoundUp(GpuParticleSystemComponent::kMaxParticles, 64);
+        const UINT groupCount = DivRoundUp(system->GetCapacity(), 64);
         cmdList_->Dispatch(groupCount, 1, 1);
 
         // Update の書き込み完了待ち
@@ -182,10 +190,10 @@ namespace CoreEngine
         Barrier::Transition(cmdList_, system->Counter(), D3D12_RESOURCE_STATE_COPY_SOURCE);
 
         cmdList_->CopyBufferRegion(system->GetArgsResource(), sizeof(uint32_t) * 1, // InstanceCount
-            system->GetCounterResource(), sizeof(uint32_t) * GpuParticleSystemComponent::kCounterDrawIndex,
+            system->GetCounterResource(), sizeof(uint32_t) * GpuEmitter::kCounterDrawIndex,
             sizeof(uint32_t));
         cmdList_->CopyBufferRegion(system->GetReadbackResource(), 0,
-            system->GetCounterResource(), 0, sizeof(uint32_t) * GpuParticleSystemComponent::kCounterCount);
+            system->GetCounterResource(), 0, sizeof(uint32_t) * GpuEmitter::kCounterCount);
 
         // ── 5. インスタンシングバッファを頂点シェーダーから読める状態へ ──
         {

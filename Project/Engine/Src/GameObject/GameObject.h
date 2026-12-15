@@ -204,6 +204,10 @@ namespace CoreEngine
         /// @brief シーン保存の対象かを設定する
         void SetSerializeEnabled(bool enable);
 
+        /// @brief エディタのヒエラルキーに出さないか（エンジンが内部で作る物に付ける）
+        bool IsHiddenInHierarchy() const { return hiddenInHierarchy_; }
+        void SetHiddenInHierarchy(bool hidden) { hiddenInHierarchy_ = hidden; }
+
         /// @brief オブジェクトを JSON へ書き出す（SceneSaveSystem が呼ぶ唯一の入口）
         /// @return 有効・名前・タグ（Untagged のときは書かない）・コンポーネント一覧
         json Serialize() const;
@@ -229,6 +233,7 @@ namespace CoreEngine
         bool isActive_ = true;           ///< アクティブ状態（false: 更新・描画ともにスキップ）
         bool markedForDestroy_ = false;  ///< 削除マーク（true: フレーム末に破棄）
         bool shouldSerialize_ = true;    ///< シーン保存の対象か
+        bool hiddenInHierarchy_ = false; ///< エディタのヒエラルキーに出さないか
 
         std::optional<int> renderOrder_;  ///< 描画順序オーバーライド（nullopt: パス優先度に従う）
 

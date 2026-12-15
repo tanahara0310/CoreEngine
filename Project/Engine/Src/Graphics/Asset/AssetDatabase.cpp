@@ -734,6 +734,12 @@ namespace CoreEngine
             return AssetType::Scatter;
         }
 
+        // エフェクト
+        if (ext == ".vfx")
+        {
+            return AssetType::VisualEffect;
+        }
+
         // シェーダーグラフとサブグラフ
         if (ext == ".shadergraph" || ext == ".shadersubgraph")
         {

@@ -1,29 +1,21 @@
 #include "pch.h"
 #include "Particle/ParticleSystemComponentBase.h"
 
+#include "GameObject/Component/Core/ComponentService.h"
 #include "GameObject/Component/Transform/ITransformSource.h"
 #include "GameObject/Component/Transform/TransformComponent.h"
 #include "GameObject/GameObject.h"
+#include "Graphics/Model/ModelManager.h"
+#include "Graphics/Render/RenderManager.h"
+#include "Graphics/RHI/GraphicsCore.h"
 #include "Particle/ParticlePresetManager.h"
-
-namespace
-{
-    /// @brief テクスチャを指していないときに貼るテクスチャ
-    constexpr const char* kDefaultTexture = "circle.png";
-}
+#include "Utility/FrameRate/Time.h"
+#include "Utility/Logger/Logger.h"
 
 namespace CoreEngine
 {
-    ParticleSystemComponentBase::ParticleSystemComponentBase()
-        : mainModule_(std::make_unique<MainModule>())
-        , emissionModule_(std::make_unique<EmissionModule>())
-        , shapeModule_(std::make_unique<ShapeModule>())
-        , velocityModule_(std::make_unique<VelocityModule>())
-        , colorModule_(std::make_unique<ColorModule>())
-        , forceModule_(std::make_unique<ForceModule>())
-        , sizeModule_(std::make_unique<SizeModule>())
-        , rotationModule_(std::make_unique<RotationModule>())
-        , noiseModule_(std::make_unique<NoiseModule>())
+    ParticleSystemComponentBase::ParticleSystemComponentBase(std::unique_ptr<EmitterBase> emitter)
+        : emitter_(std::move(emitter))
         , presetManager_(std::make_unique<ParticlePresetManager>())
     {
     }
@@ -47,72 +39,67 @@ namespace CoreEngine
         return owner;
     }
 
-    void ParticleSystemComponentBase::FinishAwake()
+    void ParticleSystemComponentBase::Awake()
     {
-        awoken_ = true;
-        LoadTexture();
+        GameObject* const owner = EnsureEmitterTransform();
+        if (!owner) { return; }
+
+        EmitterServices services;
+        services.graphics = FindService<GraphicsCore>(*this);
+        services.renderManager = FindService<RenderManager>(*this);
+        services.models = FindService<ModelManager>(*this);
+        if (!services.graphics || !services.renderManager) { return; }
+
+        SyncEmitterTransform();
+        if (!emitter_->Initialize(services)) {
+            Logger::GetInstance().Logf(LogLevel::Error, LogCategory::Graphics,
+                "{}: \"{}\" の粒のバッファを作れませんでした", GetTypeName(), owner->GetName());
+        }
     }
 
     void ParticleSystemComponentBase::Start()
     {
-        if (mainModule_->GetData().playOnAwake) {
+        if (emitter_->GetMainModule().GetData().playOnAwake) {
             Play();
         }
     }
 
+    void ParticleSystemComponentBase::Update()
+    {
+        SyncEmitterTransform();
+        emitter_->Tick(Time::DeltaTime());
+    }
+
+    void ParticleSystemComponentBase::Render(const DrawViewInfo& view)
+    {
+        const GameObject* const owner = GetOwner();
+        if (!owner || !owner->IsActive()) { return; }
+        emitter_->Draw(view);
+    }
+
+    void ParticleSystemComponentBase::SyncEmitterTransform()
+    {
+        emitter_->SetWorldMatrix(MathCore::Matrix::Translation(GetEmitterPosition()));
+    }
+
     bool ParticleSystemComponentBase::LoadPreset(const std::string& filePath)
     {
-        return presetManager_->LoadPreset(this, filePath);
+        return presetManager_->LoadPreset(emitter_.get(), filePath);
     }
 
     bool ParticleSystemComponentBase::SavePreset(const std::string& filePath)
     {
-        return presetManager_->SavePreset(this, filePath);
-    }
-
-    void ParticleSystemComponentBase::SetTexture(const std::string& texturePath)
-    {
-        textureAsset_.SetPath(texturePath);
-        LoadTexture();
-    }
-
-    void ParticleSystemComponentBase::SetTextureAsset(const Reflection::AssetRefValue& value)
-    {
-        if (value == textureAsset_.GetValue()) { return; }
-        textureAsset_.SetValue(value);
-        LoadTexture();
-    }
-
-    void ParticleSystemComponentBase::LoadTexture()
-    {
-        // Awake より前は指す先だけを控え、Awake で読み込む
-        if (!awoken_) { return; }
-
-        texture_ = TextureManager::GetInstance().Load(
-            textureAsset_.IsSet() ? textureAsset_.GetPath() : std::string(kDefaultTexture));
+        return presetManager_->SavePreset(emitter_.get(), filePath);
     }
 
     std::string ParticleSystemComponentBase::DescribeDefaultTexture(const void*)
     {
-        return std::string(kDefaultTexture) + "（既定）";
+        return "circle.png（既定）";
     }
 
     Vector3 ParticleSystemComponentBase::GetEmitterPosition() const
     {
         const GameObject* const owner = GetOwner();
         return owner ? owner->GetWorldPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
-    }
-
-    void ParticleSystemComponentBase::SaveModulesToJson(json& parameters) const
-    {
-        json settings = ParticlePresetManager::ToJson(const_cast<ParticleSystemComponentBase&>(*this));
-        settings.erase("billboardType");
-        settings.erase("blendMode");
-        parameters.update(settings);
-    }
-
-    void ParticleSystemComponentBase::LoadModulesFromJson(const json& parameters)
-    {
-        ParticlePresetManager::FromJson(*this, parameters);
     }
 }

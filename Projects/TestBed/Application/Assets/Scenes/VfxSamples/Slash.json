@@ -1,0 +1,58 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    -1.5,
+                    1.5,
+                    1.0
+                ],
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "c0d8663b-f934-4538-bc2a-39e952269439",
+                    "path": "Application/Assets/Effects/Slash.vfx"
+                },
+                "playOnAwake": false,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VfxSampleReplay",
+            "parameters": {
+                "interval": 1.6,
+                "swing": true
+            }
+        }
+    ],
+    "id": "7f3a700000000005",
+    "name": "Slash",
+    "order": 4
+}

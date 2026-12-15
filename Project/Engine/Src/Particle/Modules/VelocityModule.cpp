@@ -2,6 +2,10 @@
 #include "VelocityModule.h"
 #include "Particle/Core/Particle.h"
 
+#ifdef CORE_EDITOR
+#include "Editor/ImGui/Widgets/ParticleValueFields.h"
+#endif
+
 namespace CoreEngine
 {
 
@@ -88,6 +92,13 @@ bool VelocityModule::ShowImGui() {
 
         Vector3 normalized = CoreEngine::Normalize(data_.startSpeed);
         UI::HintF("正規化後: (%.2f, %.2f, %.2f)", normalized.x, normalized.y, normalized.z);
+    }
+
+    {
+        UI::Widgets::ParticleValueFieldSpec spec;
+        spec.dragSpeed = 0.01f;
+        spec.help = "動く速さに掛ける倍率（向きは変えない）。\n曲線の横は寿命（左 = 生まれた時、右 = 消える時）。\n1 から 0 へ下げると、飛び出してから止まる動きになります。";
+        changed |= UI::Widgets::ParticleValueField("寿命の速さの倍率", data_.speedOverLifetime, spec);
     }
 
     return changed;

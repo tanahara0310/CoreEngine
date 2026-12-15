@@ -88,6 +88,13 @@ namespace CoreEngine
         /// @return 作ったオブジェクト（作れなければ nullptr）
         GameObject* CreateParticle(const Context& context, ParticleKind kind, const Vector3& position);
 
+        /// @brief Transform とエフェクト（VisualEffect）を持つオブジェクトを作る
+        /// @param baseName 名前（同じ名前があれば番号を足す）
+        /// @param effectPath 再生するエフェクトのアセットのパス（空なら指さない）
+        /// @return 作ったオブジェクト（作れなければ nullptr）
+        GameObject* CreateVisualEffect(const Context& context, const std::string& baseName, const std::string& effectPath,
+                                       const Vector3& position);
+
         /// @brief Transform と局所の霧（FogVolume）を持つオブジェクトを作る
         /// @param groundPosition 形の底の中心を置く所
         /// @return 作ったオブジェクト（作れなければ nullptr）

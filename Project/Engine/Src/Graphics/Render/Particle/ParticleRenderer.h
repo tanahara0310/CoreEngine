@@ -22,8 +22,8 @@ public:
     RenderPassType GetRenderPassType() const override { return RenderPassType::Particle; }
 
     /// @brief 板ポリの粒を描画
-    /// @param particle パーティクルのコンポーネント
-    void Draw(ParticleSystemComponent* particle) override;
+    /// @param particle CPU の放出元
+    void Draw(CpuEmitter* particle) override;
 
 protected:
     /// @brief パイプラインステートオブジェクトの作成（ビルボード用）

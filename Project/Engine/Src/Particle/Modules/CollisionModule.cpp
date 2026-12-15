@@ -26,11 +26,21 @@ void CollisionModule::ApplyCollision(Particle& particle, float deltaTime)
 
     const float floorY = data_.planeHeight + data_.contactOffset * scale;
     if (particle.transform.translate.y > floorY) {
+        particle.flags &= ~ParticleFlags::kOnFloor;
         return; // 床の上を飛んでいる
     }
 
     // めり込んだ分を床の上へ戻す
     particle.transform.translate.y = floorY;
+
+    // 床に乗っていなかった粒が着いたフレームだけ、当たった印を付ける
+    if ((particle.flags & ParticleFlags::kOnFloor) == 0) {
+        particle.flags |= ParticleFlags::kHitFloor;
+        if (data_.killOnHit) {
+            particle.currentTime = particle.lifeTime;
+        }
+    }
+    particle.flags |= ParticleFlags::kOnFloor;
 
     // 落下を跳ね返す。遅いものは跳ねずに着地させる
     // （反発を掛け続けると、止まりきらずに床の上で震える）
@@ -96,6 +106,9 @@ bool CollisionModule::ShowImGui() {
 
     changed |= UI::Widgets::ToggleSwitch("粒のスケールを掛ける", &data_.useParticleScale);
     UI::Tooltip("接地オフセットと転がり半径に、粒ごとのスケールYを掛けます");
+
+    changed |= UI::Widgets::ToggleSwitch("当たったら消す", &data_.killOnHit);
+    UI::Tooltip("床に当たった粒をそのフレームで消します（雨粒など）。\nエフェクトの出来事「床に当たったとき」と組み合わせると、当たった所から別の粒を出せます");
 
     return changed;
 }

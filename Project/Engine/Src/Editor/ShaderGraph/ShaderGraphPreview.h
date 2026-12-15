@@ -186,6 +186,7 @@ namespace CoreEngine::Editor::ShaderGraph
             std::vector<RootSlot> textureSlots;
             RootSlot sceneDepthSlot;
             RootSlot sceneDepthParamsSlot;
+            RootSlot sceneColorSlot;
 
             SurfacePipeline();
             ~SurfacePipeline();
@@ -213,6 +214,9 @@ namespace CoreEngine::Editor::ShaderGraph
 
         /// @brief 白・市松・板の画像を読む（読んであれば何もしない）
         void LoadTextures(Target target, const std::string& mainTexture);
+
+        /// @brief 画面の色の代わりに読ませるテクスチャ（市松模様。読み込めていなければ白）
+        D3D12_GPU_DESCRIPTOR_HANDLE SceneColorTexture(D3D12_GPU_DESCRIPTOR_HANDLE white) const;
 
         /// @brief シェーダが変わっていればパイプラインを組み直す（ノードのプレビューは組めたシェーダの印を比べる）
         bool EnsurePipeline();

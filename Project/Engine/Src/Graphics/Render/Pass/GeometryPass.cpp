@@ -98,6 +98,10 @@ namespace CoreEngine
     void TransparentQueuePass::DeclareResources(RenderGraphBuilder& builder, const RenderContext& context)
     {
         ForwardQueuePassBase::DeclareResources(builder, context);
+        // シェーダーグラフの Scene Color が読む画面の色の写し
+        if (context.sceneColorRead) {
+            builder.Read(FrameBlackboard::SceneColorSnapshot, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        }
         if (context.viewSettings.viewType == RenderViewType::GameView
             && context.fogManager && context.fogManager->IsVolumetricRequested()) {
             builder.Read(FrameBlackboard::VolumetricFog,

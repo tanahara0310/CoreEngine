@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "RenderDomainContext.h"
 #include "Graphics/RHI/GraphicsCore.h"
+#include "Graphics/Render/RenderTarget/SceneColorRead.h"
 #include "Graphics/Render/RenderTarget/SceneDepth.h"
 #include "Graphics/Render/GBuffer/GBufferManager.h"
 #include "Graphics/RayTracing/AccelerationStructureManager.h"
@@ -55,6 +56,7 @@ namespace CoreEngine
         // D24S8 固定やクリア方針はレンダラの都合なのでここで所有する
         sceneDepth_ = std::make_unique<SceneDepth>();
         sceneDepth_->Initialize(device, descriptorAllocator, width, height);
+        sceneColorRead_ = std::make_unique<SceneColorRead>();
         Logger::GetInstance().Infof(LogCategory::Graphics, "RenderDomainContext: SceneDepth 初期化完了\n");
 
         // G-Bufferの初期化
@@ -238,6 +240,7 @@ namespace CoreEngine
     void RenderDomainContext::PopulateRenderContext(RenderContext& context)
     {
         context.sceneDepth = sceneDepth_.get();
+        context.sceneColorRead = sceneColorRead_.get();
         context.gBufferManager = gBufferManager_.get();
         context.accelerationStructureManager = accelerationStructureManager_.get();
         context.rtScene = rtScene_.get();

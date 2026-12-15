@@ -39,7 +39,7 @@ namespace CoreEngine::Editor::ShaderGraph
 
     /// @brief 全部の目標
     inline constexpr uint8_t kAllTargets = TargetBit(Target::Sprite) | TargetBit(Target::PostEffect)
-        | TargetBit(Target::Lit) | TargetBit(Target::Unlit);
+        | TargetBit(Target::Lit) | TargetBit(Target::Unlit) | TargetBit(Target::Particle);
 
     /// @brief 3D の目標
     inline constexpr uint8_t k3DTargets = TargetBit(Target::Lit) | TargetBit(Target::Unlit);

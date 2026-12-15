@@ -559,6 +559,7 @@ namespace CoreEngine
             case AssetType::Prefab:  return "PREFAB_FILE";
             case AssetType::Material: return "MATERIAL_FILE";
             case AssetType::AnimatorController: return "ANIMATOR_FILE";
+            case AssetType::VisualEffect: return "VFX_FILE";
             default:                 return nullptr;
             }
         }
@@ -1061,6 +1062,13 @@ namespace CoreEngine
             Editor::EditorCommandStack::Get().Push(std::move(composite));
         }
         return true;
+    }
+
+    bool InspectorRenderer::DrawAssetRefPicker(AssetType type, Reflection::AssetRefValue& ref)
+    {
+        Reflection::PropertyDescriptor descriptor{};
+        descriptor.assetType = type;
+        return DrawAssetRef(descriptor, ref, nullptr);
     }
 
     bool InspectorRenderer::DrawAssetPathPicker(AssetType type, std::string& path)

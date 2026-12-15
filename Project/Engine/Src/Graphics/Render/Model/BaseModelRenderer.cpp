@@ -11,6 +11,7 @@
 #include "Graphics/Render/GBuffer/GBufferManager.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Render/Model/Instancing/InstanceBatchManager.h"
+#include "Graphics/Render/RenderTarget/SceneColorRead.h"
 #include "Graphics/Render/RenderTarget/SceneDepth.h"
 #include "Diagnostics/EngineStats.h"
 #include "Utility/Logger/Logger.h"
@@ -266,6 +267,13 @@ namespace CoreEngine
             }
             if (const D3D12_GPU_VIRTUAL_ADDRESS params = sceneDepth_->GetShaderParams(); params != 0) {
                 binder.Set(table[ModelBind::gSceneDepthParams], params);
+            }
+        }
+        // 画面の色は、半透明には写しを、GBuffer と合成なしには代わりのテクスチャを差す
+        if (sceneColor_) {
+            if (const RootSlot colorSlot = table[ModelBind::gSceneColorTexture]; colorSlot.IsValid()) {
+                const bool readable = !isInGBufferPass_ && currentBlendMode_ != BlendMode::kBlendModeNone;
+                binder.Set(colorSlot, readable ? sceneColor_->AcquireTransparentReadSRV() : sceneColor_->GetFallbackSRV());
             }
         }
         // RS を差し替えるとルート定数も消えるので、シーンリソースと一緒に差し直す

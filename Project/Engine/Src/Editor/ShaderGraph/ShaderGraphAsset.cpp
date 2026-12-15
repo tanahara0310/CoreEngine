@@ -9,6 +9,7 @@
 #include "Graphics/Material/ShaderMaterial.h"
 #include "Graphics/Material/ShaderMaterialLibrary.h"
 #include "Graphics/Material/SurfaceMaterialPipeline.h"
+#include "Graphics/Render/Particle/ParticleMaterialPipeline.h"
 #include "Graphics/Shader/ShaderCompiler.h"
 #include "Utility/File/ReadFileText.h"
 #include "Utility/Logger/Logger.h"
@@ -33,6 +34,7 @@ namespace CoreEngine::Editor::ShaderGraph
         constexpr const wchar_t* kGeneratedSuffix = L".Graph.PS.hlsl";
         constexpr const wchar_t* kGeneratedComputeSuffix = L".Graph.CS.hlsl";
         constexpr const wchar_t* kGeneratedSurfaceSuffix = L".Graph.Surface.hlsl";
+        constexpr const wchar_t* kGeneratedParticleSuffix = L".Graph.Particle.hlsl";
 
         std::wstring Lower(std::wstring text)
         {
@@ -183,6 +185,8 @@ namespace CoreEngine::Editor::ShaderGraph
             suffix = kGeneratedComputeSuffix;
         } else if (Is3D(target)) {
             suffix = kGeneratedSurfaceSuffix;
+        } else if (target == Target::Particle) {
+            suffix = kGeneratedParticleSuffix;
         }
         return graphFile.parent_path() / (graphFile.stem().wstring() + suffix);
     }
@@ -191,7 +195,7 @@ namespace CoreEngine::Editor::ShaderGraph
     {
         const std::wstring name = Lower(path.filename().wstring());
         return EndsWith(name, Lower(kGeneratedSuffix)) || EndsWith(name, Lower(kGeneratedComputeSuffix))
-            || EndsWith(name, Lower(kGeneratedSurfaceSuffix));
+            || EndsWith(name, Lower(kGeneratedSurfaceSuffix)) || EndsWith(name, Lower(kGeneratedParticleSuffix));
     }
 
     bool IsComputeShaderPath(const std::filesystem::path& path)
@@ -292,6 +296,8 @@ namespace CoreEngine::Editor::ShaderGraph
             suffix = ".CS.hlsl";
         } else if (Is3D(target)) {
             suffix = ".Surface.hlsl";
+        } else if (target == Target::Particle) {
+            suffix = ".Particle.hlsl";
         }
         return ProjectPaths::Intermediate("ShaderGraph") / Logger::GetInstance().Utf8ToPath(key + suffix);
     }
@@ -311,7 +317,15 @@ namespace CoreEngine::Editor::ShaderGraph
             const wchar_t* name;
         };
         std::vector<Entry> entries;
-        if (!Is3D(target)) {
+        if (target == Target::Particle) {
+            entries.push_back({ L"ps_6_0", kParticlePreviewPixelEntry });
+            entries.push_back({ L"vs_6_0", kParticlePreviewVertexEntry });
+            if (allEntries) {
+                for (const wchar_t* entry : kParticleMaterialPixelEntries) {
+                    entries.push_back({ L"ps_6_0", entry });
+                }
+            }
+        } else if (!Is3D(target)) {
             entries.push_back({ ShaderProfile(target), L"main" });
         } else {
             entries.push_back({ L"ps_6_0", kSurfacePreviewPixelEntry });
@@ -336,7 +350,7 @@ namespace CoreEngine::Editor::ShaderGraph
 
         for (const Entry& entry : entries) {
             std::string label;
-            if (Is3D(target)) {
+            if (Is3D(target) || target == Target::Particle) {
                 for (const wchar_t* c = entry.name; *c; ++c) {
                     label += static_cast<char>(*c);
                 }

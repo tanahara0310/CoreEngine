@@ -2,6 +2,7 @@
 #include "RenderManager.h"
 #include "IGBufferRenderer.h"
 #include "GameObject/GameObject.h"
+#include "GameObject/Component/Render/IRenderableComponent.h"
 #include "Camera/Camera.h"
 #include "Camera/View/ViewInfo.h"
 #include "Math/MathCore.h"
@@ -117,7 +118,11 @@ namespace CoreEngine
                 view.cmdList = cmdList;
                 view.viewType = viewType;
                 view.isGBufferPass = true;
-                cmd.object->Draw(view);
+                if (cmd.renderable) {
+                    cmd.renderable->RenderItemAt(view, cmd.renderIndex);
+                } else {
+                    cmd.object->Draw(view);
+                }
                 ++drawn;
             }
             renderer->EndPass();
@@ -293,7 +298,11 @@ namespace CoreEngine
                 view.cmdList = cmdList;
                 view.viewType = viewType;
                 view.isGBufferPass = false;
-                cmd.object->Draw(view);
+                if (cmd.renderable) {
+                    cmd.renderable->RenderItemAt(view, cmd.renderIndex);
+                } else {
+                    cmd.object->Draw(view);
+                }
             }
         }
 
@@ -388,8 +397,8 @@ namespace CoreEngine
         }
         for (RenderItem& item : queue) {
             if (item.object) {
-                item.viewDepth = MathCore::CoordinateTransform::TransformCoord(
-                    item.object->GetWorldPosition(), view->viewMatrix).z;
+                const Vector3 position = item.sortPosition ? *item.sortPosition : item.object->GetWorldPosition();
+                item.viewDepth = MathCore::CoordinateTransform::TransformCoord(position, view->viewMatrix).z;
             }
         }
     }
@@ -427,7 +436,8 @@ namespace CoreEngine
             return *item.renderOrderOverride;
         }
 
-        int renderOrder = GetPassTypePriority(item.passType);
+        int renderOrder = GetPassTypePriority(
+            item.sortPassType != RenderPassType::Invalid ? item.sortPassType : item.passType);
         if (item.blendMode != BlendMode::kBlendModeNone) {
             renderOrder += 10000;
         }

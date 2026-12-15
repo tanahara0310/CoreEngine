@@ -2,9 +2,12 @@
 
 #include "ParticleModule.h"
 #include "Math/MathCore.h"
+#include "Particle/Core/ParticleCurve.h"
 
 namespace CoreEngine
 {
+class ParticleLifetimeTable;
+
 /// @brief 回転の設定（3D 回転と簡易 2D 回転。RotationModule）
 struct ParticleRotationData {
     Vector3 rotationSpeed = {0.0f, 0.0f, 0.0f};   // 回転速度（ラジアン/秒）
@@ -25,9 +28,7 @@ struct ParticleRotationData {
     RotationDirection rotationDirection = RotationDirection::Random;
 
     // 高度な回転設定
-    bool rotationOverLifetime = false;             // ライフタイムで回転速度変化
-    float startRotationSpeedMultiplier = 1.0f;    // 開始時の回転速度倍率
-    float endRotationSpeedMultiplier = 1.0f;      // 終了時の回転速度倍率
+    ParticleValue speedOverLifetime = ParticleValue::MakeConstant(1.0f);  // 回転の速さに掛ける倍率（時間 = 寿命の割合）
 
     // 角度制限
     bool limitRotationRange = false;              // 回転角度を制限するか
@@ -56,7 +57,7 @@ public:
     /// @brief パーティクルの回転を更新
     /// @param particle 対象のパーティクル
     /// @param deltaTime フレーム時間
-    void UpdateRotation(Particle& particle, float deltaTime);
+    void UpdateRotation(Particle& particle, float deltaTime, const ParticleLifetimeTable& table);
 
 #ifdef CORE_EDITOR
     /// @brief ImGuiデバッグ表示

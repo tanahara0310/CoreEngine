@@ -228,6 +228,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Animation\BlendTree.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorLiveView.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorWidgets.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxEditor.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxEditorDocument.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxPreview.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorInspectorPanel.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorParameterPanel.cpp" />
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorCanvas.cpp" />
@@ -575,6 +578,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\BaseParticleRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\GpuParticleRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\ModelParticleRenderer.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Particle\ParticleMaterialPipeline.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\ParticleRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\BackBufferPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\DeferredLightingPass.cpp" />
@@ -662,6 +666,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Particle\Core\ParticleRenderDataBuilder.cpp" />
     <ClCompile Include="Engine\Src\Particle\Core\ParticleResourceManager.cpp" />
     <ClCompile Include="Engine\Src\Particle\Core\ParticleUpdater.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleCurve.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleDrawSettings.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleLifetimeTable.cpp" />
     <ClCompile Include="Engine\Src\Editor\ImGui\ParticleSystemDebugUI.cpp" />
     <ClCompile Include="Engine\Src\Particle\Modules\MainModule.cpp" />
     <ClCompile Include="Engine\Src\Particle\Modules\NoiseModule.cpp" />
@@ -669,6 +676,13 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Particle\ParticlePresetManager.cpp" />
     <ClCompile Include="Engine\Src\Particle\ParticleSystemComponent.cpp" />
     <ClCompile Include="Engine\Src\Particle\ParticleSystemComponentBase.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Emitter\EmitterBase.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Emitter\CpuEmitter.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Emitter\GpuEmitter.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Vfx\VisualEffectDocument.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Vfx\VisualEffectComponent.cpp" />
+    <ClCompile Include="Engine\Src\Particle\Vfx\VisualEffects.cpp" />
+    <ClCompile Include="Engine\Src\Script\Binding\VisualEffectBinding.cpp" />
     <ClCompile Include="Engine\Src\Particle\Gpu\GpuParticleSystemComponent.cpp" />
     <ClCompile Include="Engine\Src\Scene\Scene.cpp" />
     <ClCompile Include="Engine\Src\Scene\Feature\LightingFeature.cpp" />
@@ -766,6 +780,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Utility\Debug\LivePPAgent.cpp" />
     <ClCompile Include="Engine\Src\Utility\Random\RandomGenerator.cpp" />
     <ClCompile Include="Engine\Src\Utility\Session\SessionValues.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\RenderTarget\SceneColorRead.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\RenderTarget\SceneDepth.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Command\UploadContext.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Command\CommandQueue.cpp" />
@@ -805,6 +820,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\ImGui\ProjectSettingsWindow.cpp" />
     <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\PassTimingTable.cpp" />
     <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\TimingPlots.cpp" />
+    <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\CurveEditor.cpp" />
+    <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\ParticleValueFields.cpp" />
     <ClCompile Include="Engine\Src\Camera\Camera.cpp" />
     <ClCompile Include="Engine\Src\Camera\Control\OrbitFlyController.cpp" />
     <ClCompile Include="Engine\Src\Camera\Debug\DebugCameraState.cpp" />
@@ -1551,6 +1568,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\UI\TextRenderer.cpp" />
     <ClCompile Include="Engine\Src\Audio\AudioListenerComponent.cpp" />
     <ClCompile Include="Engine\Src\Audio\AudioSourceComponent.cpp" />
+    <ClCompile Include="Engine\Src\Audio\AudioSpatial.cpp" />
     <ClCompile Include="Engine\Src\Audio\AudioSystem.cpp" />
     <ClCompile Include="Engine\Src\Audio\Decoder\MediaFoundationDecoder.cpp" />
     <ClCompile Include="Engine\Src\Audio\Decoder\WavDecoder.cpp" />
@@ -1637,6 +1655,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Animation\BlendTree.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorLiveView.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorWidgets.h" />
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxEditor.h" />
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxEditorDocument.h" />
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxPreview.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorInspectorPanel.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorParameterPanel.h" />
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorCanvas.h" />
@@ -1687,6 +1708,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\ImGui\ProjectSettingsWindow.h" />
     <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\PassTimingTable.h" />
     <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\TimingPlots.h" />
+    <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\CurveEditor.h" />
+    <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\ParticleValueFields.h" />
     <ClInclude Include="Engine\Src\Utility\Path\ProjectPaths.h" />
     <ClInclude Include="Engine\Src\Utility\Path\CookedPath.h" />
     <ClInclude Include="Engine\Src\Utility\Compression\CompressedFile.h" />
@@ -1971,6 +1994,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleBindings.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\GpuParticleRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\ModelParticleRenderer.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleMaterialPipeline.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\BackBufferPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\DeferredLightingPass.h" />
@@ -2169,6 +2193,10 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Particle\Core\ParticleRenderDataBuilder.h" />
     <ClInclude Include="Engine\Src\Particle\Core\ParticleResourceManager.h" />
     <ClInclude Include="Engine\Src\Particle\Core\ParticleUpdater.h" />
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleCurve.h" />
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleDrawSettings.h" />
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleEvents.h" />
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleLifetimeTable.h" />
     <ClInclude Include="Engine\Src\Editor\ImGui\ParticleSystemDebugUI.h" />
     <ClInclude Include="Engine\Src\Particle\Modules\MainModule.h" />
     <ClInclude Include="Engine\Src\Particle\Modules\NoiseModule.h" />
@@ -2176,6 +2204,13 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Particle\ParticlePresetManager.h" />
     <ClInclude Include="Engine\Src\Particle\ParticleSystemComponent.h" />
     <ClInclude Include="Engine\Src\Particle\ParticleSystemComponentBase.h" />
+    <ClInclude Include="Engine\Src\Particle\Emitter\EmitterBase.h" />
+    <ClInclude Include="Engine\Src\Particle\Emitter\CpuEmitter.h" />
+    <ClInclude Include="Engine\Src\Particle\Emitter\GpuEmitter.h" />
+    <ClInclude Include="Engine\Src\Particle\Vfx\VisualEffectDocument.h" />
+    <ClInclude Include="Engine\Src\Particle\Vfx\VisualEffectComponent.h" />
+    <ClInclude Include="Engine\Src\Particle\Vfx\VisualEffects.h" />
+    <ClInclude Include="Engine\Src\Script\Binding\VisualEffectBinding.h" />
     <ClInclude Include="Engine\Src\Particle\ParticleBillboardNames.h" />
     <ClInclude Include="Engine\Src\Particle\Gpu\GpuParticleSystemComponent.h" />
     <ClInclude Include="Engine\Src\Particle\Core\Particle.h" />
@@ -2295,6 +2330,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\EngineSystem\Startup\SplashScreen.h" />
     <ClInclude Include="Engine\Src\EngineSystem\Startup\StartupProgress.h" />
     <ClInclude Include="Engine\Src\EngineSystem\Startup\StartupSequence.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\RenderTarget\SceneColorRead.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\RenderTarget\SceneDepth.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Command\UploadContext.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Command\CommandQueue.h" />
@@ -2483,6 +2519,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Audio\AudioBus.h" />
     <ClInclude Include="Engine\Src\Audio\AudioListenerComponent.h" />
     <ClInclude Include="Engine\Src\Audio\AudioSourceComponent.h" />
+    <ClInclude Include="Engine\Src\Audio\AudioSpatial.h" />
     <ClInclude Include="Engine\Src\Audio\AudioSystem.h" />
     <ClInclude Include="Engine\Src\Audio\Decoder\AudioData.h" />
     <ClInclude Include="Engine\Src\Audio\Decoder\IAudioDecoder.h" />

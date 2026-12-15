@@ -30,6 +30,7 @@ namespace CoreEngine::ModelBind
         gVertexColors,
         gSceneDepthTexture,
         gSceneDepthParams,
+        gSceneColorTexture,
         gSkyAmbient,
         gSkyIrradianceSH,
         gSkySpecularMap,
@@ -73,6 +74,7 @@ namespace CoreEngine::ModelBind
         { "gVertexColors",         kSRV, kOpt  },  // 頂点の色（シェーダーグラフの Vertex Color）
         { "gSceneDepthTexture",    kSRV, kOpt  },  // 画面の深度（シェーダーグラフの Scene Depth）
         { "gSceneDepthParams",     kCBV, kOpt  },  // 深度を直す値
+        { "gSceneColorTexture",    kSRV, kOpt  },  // 画面の色（シェーダーグラフの Scene Color）
         { "gSkyAmbient",           kCBV, kReq  },  // 空の環境光の有効状態と強さ（DeferredLightingPass が毎フレーム差す）
         { "gSkyIrradianceSH",      kSRV, kCond },  // 空の環境光が有効なときだけ読む
         { "gSkySpecularMap",       kSRV, kCond },  // 空の映り込みが有効なときだけ読む
@@ -109,6 +111,7 @@ namespace CoreEngine::ModelBind
         { "gVertexColors",         kSRV, kOpt  },  // 頂点の色（シェーダーグラフの Vertex Color）
         { "gSceneDepthTexture",    kSRV, kOpt  },  // 画面の深度（シェーダーグラフの Scene Depth）
         { "gSceneDepthParams",     kCBV, kOpt  },  // 深度を直す値
+        { "gSceneColorTexture",    kSRV, kOpt  },  // 画面の色（シェーダーグラフの Scene Color）
         { "gSkyAmbient",           kCBV, kOpt  },
         { "gSkyIrradianceSH",      kSRV, kOpt  },
         { "gSkySpecularMap",       kSRV, kOpt  },
@@ -144,6 +147,7 @@ namespace CoreEngine::ModelBind
         { "gVertexColors",         kSRV, kOpt  },  // 頂点の色（シェーダーグラフの Vertex Color）
         { "gSceneDepthTexture",    kSRV, kOpt  },  // 画面の深度（シェーダーグラフの Scene Depth）
         { "gSceneDepthParams",     kCBV, kOpt  },  // 深度を直す値
+        { "gSceneColorTexture",    kSRV, kOpt  },  // 画面の色（シェーダーグラフの Scene Color）
         { "gSkyAmbient",           kCBV, kReq  },  // 空の環境光の有効状態と強さ（DeferredLightingPass が毎フレーム差す）
         { "gSkyIrradianceSH",      kSRV, kCond },  // 空の環境光が有効なときだけ読む
         { "gSkySpecularMap",       kSRV, kCond },  // 空の映り込みが有効なときだけ読む
@@ -179,6 +183,7 @@ namespace CoreEngine::ModelBind
         { "gVertexColors",         kSRV, kOpt  },  // 頂点の色（シェーダーグラフの Vertex Color）
         { "gSceneDepthTexture",    kSRV, kOpt  },  // 画面の深度（シェーダーグラフの Scene Depth）
         { "gSceneDepthParams",     kCBV, kOpt  },  // 深度を直す値
+        { "gSceneColorTexture",    kSRV, kOpt  },  // 画面の色（シェーダーグラフの Scene Color）
         { "gSkyAmbient",           kCBV, kOpt  },
         { "gSkyIrradianceSH",      kSRV, kOpt  },
         { "gSkySpecularMap",       kSRV, kOpt  },
@@ -214,6 +219,7 @@ namespace CoreEngine::ModelBind
         { "gVertexColors",         kSRV, kOpt  },  // 頂点の色（シェーダーグラフの Vertex Color）
         { "gSceneDepthTexture",    kSRV, kOpt  },  // 画面の深度（シェーダーグラフの Scene Depth）
         { "gSceneDepthParams",     kCBV, kOpt  },  // 深度を直す値
+        { "gSceneColorTexture",    kSRV, kOpt  },  // 画面の色（シェーダーグラフの Scene Color）
         { "gSkyAmbient",           kCBV, kOpt  },
         { "gSkyIrradianceSH",      kSRV, kOpt  },
         { "gSkySpecularMap",       kSRV, kOpt  },

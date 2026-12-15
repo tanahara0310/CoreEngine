@@ -1,0 +1,402 @@
+{
+    "links": [
+        {
+            "from": [
+                18,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Alpha"
+            ]
+        },
+        {
+            "from": [
+                16,
+                "Out"
+            ],
+            "to": [
+                1,
+                "Base Color"
+            ]
+        },
+        {
+            "from": [
+                2,
+                "Out"
+            ],
+            "to": [
+                3,
+                "Scale"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 1"
+            ],
+            "to": [
+                5,
+                "Edge"
+            ]
+        },
+        {
+            "from": [
+                3,
+                "Out"
+            ],
+            "to": [
+                5,
+                "In"
+            ]
+        },
+        {
+            "from": [
+                4,
+                "Custom 1"
+            ],
+            "to": [
+                7,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                6,
+                "Out"
+            ],
+            "to": [
+                7,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                7,
+                "Out"
+            ],
+            "to": [
+                8,
+                "Edge"
+            ]
+        },
+        {
+            "from": [
+                3,
+                "Out"
+            ],
+            "to": [
+                8,
+                "In"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "Out"
+            ],
+            "to": [
+                9,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                8,
+                "Out"
+            ],
+            "to": [
+                9,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                10,
+                "Out"
+            ],
+            "to": [
+                11,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                9,
+                "Out"
+            ],
+            "to": [
+                11,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                12,
+                "UV"
+            ],
+            "to": [
+                13,
+                "UV"
+            ]
+        },
+        {
+            "from": [
+                13,
+                "RGBA"
+            ],
+            "to": [
+                15,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                14,
+                "RGBA"
+            ],
+            "to": [
+                15,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                15,
+                "Out"
+            ],
+            "to": [
+                16,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                11,
+                "Out"
+            ],
+            "to": [
+                16,
+                "B"
+            ]
+        },
+        {
+            "from": [
+                15,
+                "Out"
+            ],
+            "to": [
+                17,
+                "In"
+            ]
+        },
+        {
+            "from": [
+                17,
+                "A"
+            ],
+            "to": [
+                18,
+                "A"
+            ]
+        },
+        {
+            "from": [
+                5,
+                "Out"
+            ],
+            "to": [
+                18,
+                "B"
+            ]
+        }
+    ],
+    "nodes": [
+        {
+            "id": 1,
+            "pos": [
+                1400.0,
+                200.0
+            ],
+            "type": "Master"
+        },
+        {
+            "id": 2,
+            "pos": [
+                0.0,
+                0.0
+            ],
+            "property": "p3",
+            "type": "Property"
+        },
+        {
+            "id": 3,
+            "pos": [
+                180.0,
+                0.0
+            ],
+            "type": "SimpleNoise"
+        },
+        {
+            "id": 4,
+            "pos": [
+                0.0,
+                160.0
+            ],
+            "type": "ParticleCustom"
+        },
+        {
+            "id": 5,
+            "pos": [
+                420.0,
+                0.0
+            ],
+            "type": "Step"
+        },
+        {
+            "id": 6,
+            "pos": [
+                0.0,
+                300.0
+            ],
+            "property": "p2",
+            "type": "Property"
+        },
+        {
+            "id": 7,
+            "pos": [
+                240.0,
+                280.0
+            ],
+            "type": "Add"
+        },
+        {
+            "id": 8,
+            "pos": [
+                420.0,
+                200.0
+            ],
+            "type": "Step"
+        },
+        {
+            "id": 9,
+            "pos": [
+                600.0,
+                100.0
+            ],
+            "type": "Subtract"
+        },
+        {
+            "id": 10,
+            "pos": [
+                600.0,
+                260.0
+            ],
+            "property": "p1",
+            "type": "Property"
+        },
+        {
+            "id": 11,
+            "pos": [
+                800.0,
+                200.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 12,
+            "pos": [
+                0.0,
+                480.0
+            ],
+            "type": "ParticleFlipbook"
+        },
+        {
+            "id": 13,
+            "pos": [
+                200.0,
+                480.0
+            ],
+            "type": "SampleTexture2D"
+        },
+        {
+            "id": 14,
+            "pos": [
+                200.0,
+                700.0
+            ],
+            "type": "ParticleColor"
+        },
+        {
+            "id": 15,
+            "pos": [
+                480.0,
+                560.0
+            ],
+            "type": "Multiply"
+        },
+        {
+            "id": 16,
+            "pos": [
+                1000.0,
+                300.0
+            ],
+            "type": "Add"
+        },
+        {
+            "id": 17,
+            "pos": [
+                700.0,
+                560.0
+            ],
+            "type": "Split"
+        },
+        {
+            "id": 18,
+            "pos": [
+                1000.0,
+                520.0
+            ],
+            "type": "Multiply"
+        }
+    ],
+    "properties": [
+        {
+            "default": [
+                2.4,
+                0.8,
+                0.15,
+                1.0
+            ],
+            "display": "Edge Color",
+            "hdr": true,
+            "id": "p1",
+            "name": "edgeColor",
+            "type": "Color"
+        },
+        {
+            "default": [
+                0.08
+            ],
+            "display": "Edge Width",
+            "id": "p2",
+            "name": "edgeWidth",
+            "range": [
+                0.0,
+                0.3
+            ],
+            "type": "Float"
+        },
+        {
+            "default": [
+                9.0
+            ],
+            "display": "Noise Scale",
+            "id": "p3",
+            "name": "noiseScale",
+            "type": "Float"
+        }
+    ],
+    "target": "Particle",
+    "version": 1
+}

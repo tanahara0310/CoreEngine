@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.145.2">
+<meta name="engine-version" content="0.146.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7739,7 +7739,7 @@ kbd {
   </div>
   <p>3 つとも git に入れます。チームのほかの人は、グラフを開かなくても .mat とシェーダでそのまま描けます。何度も使うノードのまとまりは、<span class="path">名前.shadersubgraph</span>（サブグラフ）にして、ほかのグラフから 1 つのノードとして使えます（<a href="#sg-subgraph">サブグラフ</a>）。</p>
 
-  <h3 id="sg-targets">目標（スプライト・ポストエフェクト・3D）</h3>
+  <h3 id="sg-targets">目標（スプライト・ポストエフェクト・3D・パーティクル）</h3>
   <p>グラフは、作るときに選んだ目標のシェーダを作ります。目標は後から変えられません（3D の Lit と Unlit の間だけは、何も選んでいないときの Inspector で変えられます。作るシェーダの名前は同じなので、付けている .mat はそのまま使えます）。</p>
   <div class="table-wrap">
   <table>
@@ -7749,6 +7749,7 @@ kbd {
       <tr><td>ポストエフェクト</td><td><span class="path">.Graph.CS.hlsl</span>（コンピュートシェーダ）</td><td>.mat を Project.json の <code>postEffects</code> に入れる（<a href="#sg-posteffect">ポストエフェクトを作る</a>）</td><td>画面の色のまま</td></tr>
       <tr><td>3D（Lit）</td><td><span class="path">.Graph.Surface.hlsl</span>（3D モデルのシェーダ）</td><td>.mat をメッシュ描画の <span class="ui">マテリアル</span> 欄に付ける（<a href="#sg-3d">3D のマテリアルを作る</a>）</td><td>マテリアルを付けていないときと同じ値（モデルのテクスチャ × マテリアルの値）。シーンのライトで照らす</td></tr>
       <tr><td>3D（Unlit）</td><td>同上</td><td>同上</td><td>同上。ライトで照らさず、Base Color をそのまま出す</td></tr>
+      <tr><td>パーティクル</td><td><span class="path">.Graph.Particle.hlsl</span>（粒のピクセルシェーダ）</td><td>.mat を VFX エディタの放出元の <span class="ui">描き方</span> の <span class="ui">材質</span> に入れる（<a href="#sg-particle">粒の材質を作る</a>）</td><td>材質を付けていないときと同じ色（連番の絵のコマを混ぜたテクスチャ × 粒の色）</td></tr>
     </tbody>
   </table>
   </div>
@@ -7934,17 +7935,18 @@ kbd {
   <p>サブグラフのノードを使うグラフを v0.62.0 までのエンジンで開くと、そのノードは「知らない種類のノード」になります。</p>
 
   <h2 id="sg-nodes">ノードの一覧</h2>
-  <p>ノードを選ぶと、Inspector に説明が出ます。出口の Fragment は、<span class="ui">Base Color</span>（RGB）と <span class="ui">Alpha</span> を受け取ります。つないでいない欄は、スプライトならマテリアルを付けていないときと同じ色、ポストエフェクトなら画面の色になります。3D の出口は <a href="#sg-3d">3D のマテリアルを作る</a> を見てください。<strong>（スプライト）</strong>・<strong>（ポストエフェクト）</strong>・<strong>（3D）</strong> と書いたノードは、その目標のグラフにだけ置けます。</p>
+  <p>ノードを選ぶと、Inspector に説明が出ます。出口の Fragment は、<span class="ui">Base Color</span>（RGB）と <span class="ui">Alpha</span> を受け取ります。つないでいない欄は、スプライトならマテリアルを付けていないときと同じ色、ポストエフェクトなら画面の色になります。3D の出口は <a href="#sg-3d">3D のマテリアルを作る</a> を見てください。<strong>（スプライト）</strong>・<strong>（ポストエフェクト）</strong>・<strong>（3D）</strong>・<strong>（パーティクル）</strong> と書いたノードは、その目標のグラフにだけ置けます。パーティクルの出口は <a href="#sg-particle">粒の材質を作る</a> を見てください。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>分類</th><th>ノード</th></tr></thead>
     <tbody>
       <tr><td>Input/Basic</td><td>Float ・ Vector 2 ・ Vector 3 ・ Vector 4 ・ Color ・ Time（時間 ／ その sin・cos ／ 前のフレームからの時間 ／ 時間の倍率を掛けない時間）</td></tr>
-      <tr><td>Input/Geometry</td><td>UV（スプライトはコマ割りと反転を済ませた UV、ポストエフェクトは画面の左上 0・右下 1、3D はマテリアルの UV の変形を掛けた UV。Vertex では頂点の UV のまま）・ Position <strong>（スプライトと 3D）</strong>（スプライトはワールド座標、UI 画像は画面の px、3D は World ＝ ワールドの位置 ／ Object ＝ 物体の空間の位置）・ Normal Vector <strong>（3D）</strong>（World ／ Object ／ Tangent ＝ (0, 0, 1)）・ Tangent Vector <strong>（3D）</strong>（World ／ Object）・ View Direction <strong>（3D）</strong>（表面からカメラへの向き）・ Object <strong>（3D）</strong>（物体の原点のワールドの位置と、各軸の大きさ）・ Vertex Color <strong>（スプライトと 3D）</strong>（スプライトは部品の色、3D はモデルの頂点の色。<a href="#sg-vertex-color">頂点の色</a>）</td></tr>
+      <tr><td>Input/Geometry</td><td>UV（スプライトはコマ割りと反転を済ませた UV、ポストエフェクトは画面の左上 0・右下 1、3D はマテリアルの UV の変形を掛けた UV。Vertex では頂点の UV のまま）・ Position <strong>（スプライト・3D・パーティクル）</strong>（スプライトはワールド座標、UI 画像は画面の px、パーティクルは板のこの画素のワールド座標、3D は World ＝ ワールドの位置 ／ Object ＝ 物体の空間の位置）・ Normal Vector <strong>（3D）</strong>（World ／ Object ／ Tangent ＝ (0, 0, 1)）・ Tangent Vector <strong>（3D）</strong>（World ／ Object）・ View Direction <strong>（3D）</strong>（表面からカメラへの向き）・ Object <strong>（3D）</strong>（物体の原点のワールドの位置と、各軸の大きさ）・ Vertex Color <strong>（スプライトと 3D）</strong>（スプライトは部品の色、3D はモデルの頂点の色。<a href="#sg-vertex-color">頂点の色</a>）</td></tr>
       <tr><td>Input/Model <strong>（3D）</strong></td><td>Model Surface（マテリアルを付けていないときの値。モデルのテクスチャ × マテリアルの色・法線マップの値（接空間）・金属感・粗さ・AO・発光）</td></tr>
-      <tr><td>Input/Sprite <strong>（スプライト）</strong></td><td>Sprite Color（テクスチャ × 部品の色）・ Main Texture（部品のテクスチャとその大きさ）</td></tr>
-      <tr><td>Input/Scene</td><td>Scene Color <strong>（ポストエフェクト）</strong>（画面の色。UV をつなぐと、その場所の画面の色を読む）・ Screen Position <strong>（ポストエフェクトと 3D）</strong>（ポストエフェクトは Default ＝ 0〜1 ／ Center ＝ 真ん中が 0 で −1〜1 ／ Pixel ＝ 画素の位置、3D は画素の位置）・ Screen（画面の幅・高さ・1 画素の大きさ）・ Camera <strong>（3D）</strong>（カメラのワールドの位置）・ Scene Depth（画面の深度）・ Scene Depth Difference <strong>（スプライトと 3D）</strong>（奥の物とこの面の深度の差。どちらも <a href="#sg-scene-depth">画面の深度</a>）</td></tr>
-      <tr><td>Input/Texture</td><td>Sample Texture 2D（テクスチャの色を読む。つながなければ、スプライトは部品のテクスチャ、ポストエフェクトは画面、3D はモデルのテクスチャ）・ Sample Texture 2D LOD（細かさ（ミップ）を指して読む。Vertex でも使える）・ Sampler State（下の表）・ Triplanar <strong>（3D）</strong>（テクスチャを 3 方向から貼る。<a href="#sg-triplanar">Triplanar と Parallax</a>）</td></tr>
+      <tr><td>Input/Sprite <strong>（スプライト）</strong></td><td>Sprite Color（テクスチャ × 部品の色）・ Main Texture（部品のテクスチャとその大きさ。パーティクルでも置けて、放出元の描き方のテクスチャを読む）</td></tr>
+      <tr><td>Input/Particle <strong>（パーティクル）</strong></td><td>Particle Color（粒の色。寿命で変わる色を掛けた後で、テクスチャは掛けていない）・ Particle Life（Life Ratio ＝ 生まれたとき 0・消えるとき 1 ／ Age ＝ 生まれてからの秒）・ Particle Random（粒ごとの乱数 0〜1 を 4 つ。粒が生きている間は変わらない）・ Flipbook（連番の絵の今のコマと次のコマの UV と、混ぜる割合）・ Particle Custom（放出元の <span class="ui">材質の値 1・2</span> の今の値）</td></tr>
+      <tr><td>Input/Scene</td><td>Scene Color <strong>（ポストエフェクト・3D・パーティクル）</strong>（画面の色。ポストエフェクトは前の段までの色、3D とパーティクルは半透明を描く前の色。UV をつなぐと、その場所の画面の色を読む）・ Screen Position <strong>（ポストエフェクト・3D・パーティクル）</strong>（ポストエフェクトは Default ＝ 0〜1 ／ Center ＝ 真ん中が 0 で −1〜1 ／ Pixel ＝ 画素の位置、3D とパーティクルは画素の位置）・ Screen（画面の幅・高さ・1 画素の大きさ）・ Camera <strong>（3D）</strong>（カメラのワールドの位置）・ Scene Depth（画面の深度）・ Scene Depth Difference <strong>（スプライト・3D・パーティクル）</strong>（奥の物とこの面の深度の差。どちらも <a href="#sg-scene-depth">画面の深度</a>）</td></tr>
+      <tr><td>Input/Texture</td><td>Sample Texture 2D（テクスチャの色を読む。つながなければ、スプライトは部品のテクスチャ、ポストエフェクトは画面、3D はモデルのテクスチャ、パーティクルは放出元の描き方のテクスチャ）・ Sample Texture 2D LOD（細かさ（ミップ）を指して読む。Vertex でも使える）・ Sampler State（下の表）・ Triplanar <strong>（3D）</strong>（テクスチャを 3 方向から貼る。<a href="#sg-triplanar">Triplanar と Parallax</a>）</td></tr>
       <tr><td>Math/Basic</td><td>Add ・ Subtract ・ Multiply ・ Divide ・ Power ・ Square Root</td></tr>
       <tr><td>Math/Advanced</td><td>Absolute ・ Negate ・ Length ・ Normalize</td></tr>
       <tr><td>Math/Range</td><td>Clamp ・ Remap ・ Maximum ・ Minimum ・ One Minus ・ Saturate ・ Fraction</td></tr>
@@ -7987,6 +7989,21 @@ kbd {
     <li>並べ替えと消すのは、Project.json の <code>postEffects</code> を書き換えてください。</li>
     <li>コンピュートシェーダには画素どうしの差分が無いので、テクスチャはいつもいちばん細かい画像（ミップ 0）を読みます。</li>
   </ul>
+
+  <h2 id="sg-particle">粒の材質を作る</h2>
+  <p>パーティクルのグラフは、<a href="#vfx">エフェクト</a> の放出元の粒の色を画素ごとに決めます。粒の色・寿命・粒ごとの乱数・連番の絵のコマ・放出元から渡す 2 つの値を読めるので、寿命で溶けるディゾルブ、模様を流す斬撃、画面をゆがめる熱気のような粒を作れます。</p>
+  <ol class="steps">
+    <li>Project の右クリック <span class="ui">シェーダーグラフを作成...</span> で <span class="ui">パーティクル</span> を選んで作ります。シェーダは <span class="path">名前.Graph.Particle.hlsl</span> です。</li>
+    <li>ノードをつないで <kbd>Ctrl</kbd>+<kbd>S</kbd> で保存し、このシェーダを使う .mat を作ります。</li>
+    <li>VFX エディタで放出元を選び、<span class="ui">描き方</span> の <span class="ui">材質</span> に .mat を入れます。ブレンド・ビルボード・連番の絵・柔らかさは描き方の欄のまま効きます。</li>
+  </ol>
+  <ul>
+    <li>出口は <span class="ui">Base Color</span>（RGB。1 を超えてよい）と <span class="ui">Alpha</span> です。つながない欄は、材質を付けていないときと同じ値（連番の絵のコマを混ぜたテクスチャ × 粒の色）になります。</li>
+    <li>放出元の <span class="ui">材質の値 1・2</span> を曲線にすると、Particle Custom で寿命につれて変わる値として読めます。ディゾルブなら、値 1 を寿命で 0 から 1 に上げ、ノイズが値 1 より小さい所の Alpha を 0 にします（<code>Step</code> で切る）。</li>
+    <li>Scene Color は、半透明を描く前の画面の色です。UV を Screen Position からずらして読むと、粒の後ろがゆがみます。</li>
+    <li>プレビューでは、Particle Life の Life Ratio が 2 秒で 0 から 1 へ繰り返します。</li>
+  </ul>
+  <p>見本は、EngineTests の <span class="path">Vfx_ParticleDissolve</span>（ディゾルブ）・<span class="path">Vfx_ParticleDistort</span>（Scene Color でゆがめる）と、TestBed の <span class="path">Materials/Vfx</span> の <span class="path">Vfx_Shockwave</span>（寿命で細くなる輪）・<span class="path">Vfx_SlashFlow</span>（帯の模様を流してディゾルブ）・<span class="path">Vfx_MagicCircle</span>（Rotate と Polar Coordinates の魔法陣）です。</p>
 
   <h2 id="sg-3d">3D のマテリアルを作る</h2>
   <p>3D のグラフは、手書きの <a href="#script-material-3d">3D のマテリアル</a> と同じ <span class="path">.Surface.hlsl</span> のシェーダを作ります。光・影・フォグ・GBuffer への書き込みはエンジンが行うので、グラフで決めるのは画素の材質と、頂点の位置だけです。出口は 2 つあります。</p>
@@ -8118,6 +8135,131 @@ kbd {
     <li>グラフが作ったシェーダは、ほかのシェーダから <code>#include</code> できません。</li>
     <li><span class="ui">Tools<span class="arrow">▸</span>テスト<span class="arrow">▸</span>シェーダーグラフの全ノード検査</span> は、置ける全部のノードを、入力の幅ごとにつないだグラフにしてコンパイルし、結果を Console に出します（エンジンのノードを足したり直したりしたときの確かめ用）。</li>
   </ul>
+</article>
+
+<article class="page" id="vfx" data-group="スクリプト" data-title="エフェクト（VFX エディタで作る）" data-nav="エフェクト（VFX）" data-keywords="エフェクト vfx visual effect visualeffect visualeffects 爆発 斬撃 ヒット 魔法陣 火花 煙 閃光 衝撃波 放出元 emitter バースト burst 時間軸 タイムライン timeline 曲線 グラデーション 連番 フリップブック flipbook 柔らかい粒 ソフトパーティクル 並べ替え 速さの向き リボン 軌跡 トレイル trail 出来事 イベント 消えたとき 床に当たったとき 音 揺れ カメラシェイク 光 点光源 一発 play playattached emit 材質 particle custom ディゾルブ 歪み .vfx">
+  <h1>エフェクト（VFX エディタで作る）</h1>
+  <p class="lead">爆発・斬撃・魔法陣のように、何種類もの粒を組み合わせた演出を 1 つのファイル（<span class="path">.vfx</span>）にまとめて作ります。粒を出す「放出元」を何本も束ね、時間軸で出すタイミングをずらし、音・カメラの揺れ・光も同じ時間軸に並べます。作ったエフェクトは、シーンに置くか、スクリプトから好きな場所に出します。</p>
+
+  <h2 id="vfx-overview">仕組み</h2>
+  <ul>
+    <li><strong>エフェクト（.vfx）</strong>：放出元の並びと、長さ・ループ・時間軸の出来事を持つファイルです。Project の右クリック <span class="ui">エフェクトを作成</span> で作り、VFX エディタで直します。</li>
+    <li><strong>放出元</strong>：1 種類の粒を出すものです。中身は <a href="#api-ParticleSystem">パーティクル</a> の部品と同じモジュール（メイン・放出・形状・初速方向・色の変化・サイズの変化・回転・ノイズ・外力・床との衝突）と描き方です。1 つのエフェクトに 16 本まで持てます。</li>
+    <li><strong>部品 <a href="#api-VisualEffect">エフェクト（VisualEffect）</a></strong>：オブジェクトに付けて .vfx を再生します。大きさと向きはオブジェクトのトランスフォームに付いてきます。</li>
+    <li><strong><a href="#api-VisualEffects">VisualEffects</a></strong>：オブジェクトを置かずに、スクリプトからその場で一発出します。終わったものは次の一発に使い回します。</li>
+  </ul>
+
+  <h2 id="vfx-create">作る・開く・置く</h2>
+  <ol class="steps">
+    <li><strong>作る</strong>Project の右クリック <span class="ui">エフェクトを作成</span> で名前を入れると、<span class="path">.vfx</span> ができます。今あるパーティクルの部品からは、インスペクタの <span class="ui">エフェクトとして書き出す</span> で、同じ設定の放出元 1 本のエフェクト（<span class="path">Application/Assets/Effects/名前.vfx</span>）を作れます。</li>
+    <li><strong>開く</strong>Project で .vfx をダブルクリックするか、選んで <span class="ui">VFX エディタで開く</span> を押します。窓は <span class="ui">Window</span> の <span class="ui">VFX Editor</span> で、下段に Console と並びます。</li>
+    <li><strong>保存する</strong><kbd>Ctrl</kbd>+<kbd>S</kbd> で保存します。同じエフェクトを使っているシーンの部品も読み直します。</li>
+    <li><strong>置く</strong>.vfx をシーンビューへドラッグすると、その場所にエフェクトの部品を付けたオブジェクトを置きます。今あるオブジェクトには、部品 <span class="ui">エフェクト</span> を付けて <span class="ui">エフェクト</span> の欄に .vfx を入れます。</li>
+  </ol>
+
+  <h2 id="vfx-window">窓の見方</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>場所</th><th>中身</th></tr></thead>
+    <tbody>
+      <tr><td>上の帯</td><td>再生・一時停止・止める・初めから、プレビューのループと速さ、プレビューを出す場所（<span class="ui">カメラの前</span> ／ <span class="ui">選んだ物</span> ／ <span class="ui">原点</span>）、エフェクトの長さとループ。プレビューの進み方はエフェクトに保存しません</td></tr>
+      <tr><td>左</td><td>放出元の一覧（<span class="ui">足す</span>・<span class="ui">写す</span>・<span class="ui">消す</span>・ドラッグで並べ替え・使うかどうか）。並びは描く順です。その右が時間軸で、放出元ごとの帯をドラッグすると開始がずれ、右端をドラッグすると 1 周の長さが変わります。▼ はバーストの時刻です</td></tr>
+      <tr><td>時間軸の下</td><td><span class="ui">時間軸</span> の行。音・カメラの揺れ・光の出来事が菱形の印で並びます（<a href="#vfx-track">時間軸の出来事</a>）</td></tr>
+      <tr><td>右</td><td>選んだ放出元のモジュールと <span class="ui">描き方</span>・<span class="ui">出来事</span>。時間軸の出来事を選んでいるときは、その出来事の値</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>プレビューは今のシーンの中に出します（保存しない・ヒエラルキーに出ないオブジェクト）。停止中でも、シーンでエフェクトの部品を選んでいる間はそのエフェクトを流して見せます。</p>
+
+  <h2 id="vfx-emitter">放出元を組む</h2>
+  <ul>
+    <li><strong>計算する所</strong>：<span class="ui">CPU</span> は少ない粒・細かい動き・モデルの粒・床との衝突・リボン・出来事に向きます（1 本 1,028 粒まで）。<span class="ui">GPU</span> は数の多い単純な粒（雨・雪・火の粉）に向きます（1 本 65,536 粒まで）。</li>
+    <li><strong>開始・位置・向き</strong>：エフェクトの再生から放出を始めるまでの秒と、エフェクトの原点から見た位置と向き（度）。閃光の後に煙を出す、のようにずらします。</li>
+    <li><strong>値の決め方</strong>：大きさや速さの欄は <span class="ui">定数</span>・<span class="ui">2 つの値の間で乱数</span>・<span class="ui">曲線</span>・<span class="ui">2 本の曲線の間で乱数</span> から選べます。色は <span class="ui">1 色</span>・<span class="ui">2 色の間で乱数</span>・<span class="ui">グラデーション</span>・<span class="ui">2 本のグラデーションの間で乱数</span>。寿命で変わる値（色の変化・サイズの変化）は、曲線の横が寿命の割合（0〜1）です。</li>
+    <li><strong>重力</strong>：メインの <span class="ui">重力係数</span> の既定は 0 です。火花のように落ちる粒は 1 にします。</li>
+  </ul>
+
+  <h3 id="vfx-render">描き方</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>欄</th><th>使いどころ</th></tr></thead>
+    <tbody>
+      <tr><td>テクスチャ・モデル</td><td>粒に貼る絵。モデルを選ぶと、板の代わりにモデルを粒として描きます</td></tr>
+      <tr><td>ブレンド</td><td>アルファは煙のように下を隠し、加算は火花のように光ります</td></tr>
+      <tr><td>ビルボード</td><td><span class="ui">カメラの正面</span>・<span class="ui">Y 軸だけ回す</span>（光の柱）・<span class="ui">画面と平行</span>・<span class="ui">速さの向き</span>（火花や雨のように動く向きに立てて伸ばす）・<span class="ui">なし（粒の回転だけ）</span>（床に寝かせる輪は、これと回転の X 90 度）。板の大きさは、粒の大きさが半分の幅です（大きさ 1 で 2 m 四方）</td></tr>
+      <tr><td>形</td><td><span class="ui">粒ごとの板</span> か <span class="ui">リボン（帯）</span>。リボンは生きている粒を生まれた順につないだ帯で、粒を止めて放出元を動かすと剣の軌跡になります。帯の幅は粒の大きさ。UV は <span class="ui">帯に伸ばす</span> か <span class="ui">長さで繰り返す</span></td></tr>
+      <tr><td>連番の絵（列・行）</td><td>1 枚に並べたコマを順に見せます（火の玉・煙）。コマの進め方は <span class="ui">寿命に合わせる</span>・<span class="ui">1 秒のコマ数</span>・<span class="ui">始めに乱数で 1 コマ</span>。<span class="ui">次のコマと混ぜる</span> で切り替わりをなめらかにします</td></tr>
+      <tr><td>柔らかさ</td><td>後ろの物との距離がこの長さより近い所を薄くします。煙が床や壁と交わる所の線が消えます</td></tr>
+      <tr><td>遠い順に描く</td><td>アルファの粒をカメラから遠い順に描きます。手前の煙が奥の煙に隠れなくなります</td></tr>
+      <tr><td>伸ばす長さ</td><td>ビルボードが <span class="ui">速さの向き</span> のとき、速さ（m/秒）にこの秒数を掛けた長さだけ縦に伸ばします</td></tr>
+      <tr><td>材質・材質の値 1・2</td><td>シェーダーグラフで作った粒の材質（<a href="#sg-particle">粒の材質を作る</a>）。値 1・2 は材質の Particle Custom ノードが読む値で、曲線にすると寿命で変わります（ディゾルブの進み具合など）</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="vfx-events">出来事（消えたとき・床に当たったとき）</h3>
+  <p>放出元の <span class="ui">出来事</span> の <span class="ui">＋ 出来事を足す</span> で、この放出元の粒が <span class="ui">消えたとき</span> か <span class="ui">床に当たったとき</span> に、ほかの CPU の放出元から粒を出します。花火の 2 段目（打ち上げの粒が消えた所で火花を出す）や、雨の跳ね返りに使います。<span class="ui">速さを受け継ぐ</span> は、出来事が起きた粒の速さのこの割合を、出す粒の速さに足します。床に当たったときは、モジュールの <span class="ui">床との衝突</span> を有効にしたときだけ起きます。出す側の放出元は <span class="ui">出来事でだけ出す</span> にすると、自分では出さずに出来事でだけ粒を出します。</p>
+
+  <h2 id="vfx-track">時間軸の出来事（音・カメラの揺れ・光）</h2>
+  <p>時間軸の下の <span class="ui">時間軸</span> の行を右クリックすると、その時刻に出来事を足せます。印をドラッグすると時刻がずれ、押すと右で値を直せます。1 つのエフェクトに 32 個まで。ループするエフェクトでは周ごとに起きます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>種類</th><th>起きること</th><th>値</th></tr></thead>
+    <tbody>
+      <tr><td>音</td><td>エフェクトの位置で 1 回鳴らします。聞き手（カメラの <a href="#api-AudioListener">AudioListener</a>）から遠いほど小さく、左右にも振ります。聞き手がいなければ、そのまま鳴らします</td><td>音・音量・高さ・弱め始める距離・聞こえる限界</td></tr>
+      <tr><td>カメラの揺れ</td><td>エフェクトの位置から揺らします。カメラが遠いほど弱く、届く距離の外では揺れません。揺れるのは再生中のゲームのカメラだけです（<a href="#api-CameraShake">CameraShake</a> の爆発の揺れが強さ 1）</td><td>強さ・長さ・届く距離</td></tr>
+      <tr><td>光</td><td>持ち主の無い点光源を一時的に灯します。強さに強さの曲線（横は長さの割合 0〜1）を掛け、長さが過ぎると消します。点光源がすでに 16 個あるときは灯しません。影は落としません</td><td>色・強さ（cd。点光源の既定は 100000）・届く距離・長さ・位置・強さの曲線</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>停止中にシーンを開いただけでは、音も光も出ません。エフェクトを選んでいる間と VFX エディタのプレビューでは流れるので、出ます。</li>
+    <li>光が灯っている間は、エフェクトは終わった扱いになりません（一発のエフェクトの使い回しも、光が消えてからです）。</li>
+    <li>音のファイルは書き出しにも運ばれます（エフェクトから指している素材として）。</li>
+  </ul>
+
+  <h2 id="vfx-script">スクリプトから出す</h2>
+  <p>当たった場所に一発出すときは <code>VisualEffects::Play</code> を使います。オブジェクトを置かずに出し、終わったら同じエフェクトの次の一発に使い回します（同じエフェクトを同時に出せるのは 32 個まで。超えると古いものから止めて使い回します）。</p>
+  <script type="text/x-code" data-lang="as" data-file="Bullet.as">
+    void OnCollisionEnter(Collision@ collision)
+    {
+        // 当たった場所でヒットのエフェクトを出す
+        VisualEffects::Play("Application/Assets/Effects/Hit.vfx", owner.transform.position);
+        owner.Destroy();
+    }
+  </script>
+  <p>動く物に付いていく演出は <code>PlayAttached</code> です。エフェクトはオブジェクトのトランスフォームの子になります。</p>
+  <script type="text/x-code" data-lang="as">
+    // プレイヤーの足もとに魔法陣を出す（プレイヤーと一緒に動く）
+    VisualEffects::PlayAttached("Application/Assets/Effects/MagicCircle.vfx", owner);
+  </script>
+  <p>シーンに置いたエフェクトは <code>owner.visualEffect</code> で操作します。名前の放出元からすぐに粒を出す <code>Emit</code> もあります。</p>
+  <script type="text/x-code" data-lang="as" data-file="Cannon.as">
+    void Fire()
+    {
+        VisualEffect@ fx = owner.visualEffect;
+        fx.intensity = 2.0f;   // 色の明るさを上げる
+        fx.Restart();          // 粒を消して頭から流す
+        fx.Emit("火花", 30);   // 放出元「火花」から 30 粒すぐに出す
+    }
+  </script>
+
+  <h2 id="vfx-samples">見本</h2>
+  <p>TestBed の <span class="path">Application/Assets/Effects</span> に 4 つあり、シーン VfxSamples で並べて流します（画像と音は見本用に作ったもの）。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>エフェクト</th><th>放出元</th><th>見どころ</th></tr></thead>
+    <tbody>
+      <tr><td><span class="path">Explosion.vfx</span></td><td>閃光・煙・火の玉・火花・衝撃波</td><td>火の玉と煙は連番の絵、煙はアルファで柔らかく遠い順、火花は速さの向きで床に弾む、衝撃波は床に寝かせた板に輪の材質。時間軸に光・揺れ・音</td></tr>
+      <tr><td><span class="path">Slash.vfx</span></td><td>帯・火花</td><td>リボンに模様を流す材質。材質の値 1 を寿命で 0 から 1 にして、尻尾からディゾルブで崩す。見本のスクリプトがオブジェクトを Z 軸で振る</td></tr>
+      <tr><td><span class="path">Hit.vfx</span></td><td>閃光の板・放射状の線・火花</td><td>短い閃光と速さの向きの線。時間軸に音と小さな揺れ</td></tr>
+      <tr><td><span class="path">MagicCircle.vfx</span></td><td>魔法陣・光の粒・光の柱</td><td>陣の絵を回し、外の輪の間に文字の帯を Polar Coordinates で巡らせる材質。光の柱は Y 軸だけ回す。ループして光が灯り続ける</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="vfx-cost">重さの目安</h2>
+  <p>RTX 4060 Laptop・1920 × 1080・開発版のエディタで、見本の爆発を 20 個同時に出し続けたとき（粒 約 2,800）は、出さないときより CPU が 1.1 ms・GPU が 0.2 ms 増えました。火花を GPU の放出元にして 1 つ 1,880 粒にした爆発を 20 個（粒 約 3 万 8 千）では、CPU 0.7 ms・GPU 0.6 ms です。CPU の放出元だけで上限まで（20 個で粒 約 2 万 1 千）出すと CPU が 3.9 ms 増えるので、数の多い粒は GPU の放出元にします。</p>
 </article>
 
 <article class="page" id="script-posteffect" data-group="スクリプト" data-title="プロジェクトのポストエフェクト" data-nav="自分のポストエフェクト" data-keywords="ポストエフェクト posteffect 画面全体 フルスクリーン 自作 独自 コンピュートシェーダ compute cs hlsl project.json posteffects 段 stage scenehdr posttonemap overlay 走査線 ネオン グロー フラッシュ 遷移 setenabled getmaterial postEffectmaterial.hlsli">
@@ -11458,7 +11600,7 @@ kbd {
   <p>消えたオブジェクトを指すハンドルは残るので、使う前に <code>isAlive</code> で確かめます。</p>
 
   <h2 id="g3d-extra">演出（爆発）</h2>
-  <p>パーティクル・音・画面の揺れ・まわりの物を吹き飛ばす処理を組み合わせると、爆発になります。パーティクルは、炎や火花を作ったオブジェクトに <a href="#api-ParticleSystem">パーティクル</a> を付けて調整しておきます。</p>
+  <p>パーティクル・音・画面の揺れ・まわりの物を吹き飛ばす処理を組み合わせると、爆発になります。パーティクルは、炎や火花を作ったオブジェクトに <a href="#api-ParticleSystem">パーティクル</a> を付けて調整しておきます。閃光・火の玉・煙・火花を束ね、音・揺れ・光まで 1 つにまとめるなら、<a href="#vfx">エフェクト（VFX エディタ）</a> で作って <code>VisualEffects::Play</code> で出せます。</p>
   <script type="text/x-code" data-lang="as" data-file="Explosion3D.as">
     using namespace CoreEngine;
 
@@ -13547,7 +13689,53 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </table>
   </div>
 
-  <p>シェーダーグラフ（<span class="path">.shadergraph</span>）とサブグラフ（<span class="path">.shadersubgraph</span>）は、エディタが書く JSON です。手で直さず、シェーダーグラフの窓で直してください。グラフが作ったシェーダ（<span class="path">.Graph.PS.hlsl</span> ／ <span class="path">.Graph.CS.hlsl</span>）の先頭の行に、元のグラフの場所が入っています（<a href="#shader-graph">シェーダーグラフ</a>）。</p>
+  <p>シェーダーグラフ（<span class="path">.shadergraph</span>）とサブグラフ（<span class="path">.shadersubgraph</span>）は、エディタが書く JSON です。手で直さず、シェーダーグラフの窓で直してください。グラフが作ったシェーダ（<span class="path">.Graph.PS.hlsl</span> ／ <span class="path">.Graph.CS.hlsl</span> ／ <span class="path">.Graph.Surface.hlsl</span> ／ <span class="path">.Graph.Particle.hlsl</span>）の先頭の行に、元のグラフの場所が入っています（<a href="#shader-graph">シェーダーグラフ</a>）。</p>
+
+  <h2 id="format-vfx">エフェクト（.vfx）</h2>
+  <p>VFX エディタが書く JSON です（<a href="#vfx">エフェクト</a>）。手で直すときは、保存した後に VFX エディタで開き直して確かめてください。素材は <code>guid</code> と <code>path</code> の組で指し、ゲームの書き出しはここから指した素材（テクスチャ・モデル・材質・音）も運びます。</p>
+  <script type="text/x-code" data-lang="json" data-file="Application/Assets/Effects/Explosion.vfx">
+    {
+        "version": 1,
+        "duration": 3.0,
+        "loop": false,
+        "emitters": [
+            {
+                "name": "火花",
+                "enabled": true,
+                "backend": "cpu",
+                "start": 0.0,
+                "eventOnly": false,
+                "offset": { "position": [0.0, 0.9, 0.0], "rotation": [0.0, 0.0, 0.0] },
+                "modules": { "main": { … }, "emission": { … }, "shape": { … }, … },
+                "render": {
+                    "texture": { "guid": "…", "path": "Application/Assets/Textures/Vfx/Vfx_Spark.png" },
+                    "blendMode": 2, "billboard": 4, "mode": "billboard", "stretch": 0.035, …
+                },
+                "events": [ { "on": "death", "emitter": "煙", "count": 4, "inheritVelocity": 0.3 } ]
+            }
+        ],
+        "track": [
+            { "type": "light", "time": 0.0, "color": [1.0, 0.55, 0.25], "intensity": 1500000.0, "range": 14.0,
+              "duration": 0.9, "offset": [0.0, 1.2, 0.0], "curve": [[0.0, 1.0], [0.15, 0.7], [1.0, 0.0]] },
+            { "type": "shake", "time": 0.0, "strength": 1.0, "duration": 0.7, "radius": 40.0 },
+            { "type": "sound", "time": 0.0, "clip": { "guid": "…", "path": "Application/Assets/Sounds/Vfx/Vfx_Explosion.wav" },
+              "volume": 1.0, "pitch": 1.0, "minDistance": 3.0, "maxDistance": 60.0 }
+        ]
+    }
+  </script>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>キー</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><td><code>duration</code>・<code>loop</code></td><td>エフェクトの長さ（秒）と、長さまで来たら頭から繰り返すか</td></tr>
+      <tr><td><code>emitters</code></td><td>放出元の並び（16 本まで。並びは描く順）。<code>backend</code> は <code>cpu</code> か <code>gpu</code>、<code>start</code> は放出を始めるまでの秒、<code>offset</code> はエフェクトの原点から見た位置と向き（度）、<code>eventOnly</code> は出来事でだけ粒を出すか</td></tr>
+      <tr><td><code>modules</code></td><td>パーティクルの部品と同じモジュールの値（<code>main</code>・<code>emission</code>・<code>shape</code> など）</td></tr>
+      <tr><td><code>render</code></td><td>描き方。<code>texture</code>・<code>model</code>・<code>material</code>・<code>blendMode</code>（0 なし・1 アルファ・2 加算・3 減算・4 乗算・5 スクリーン）・<code>billboard</code>（0 なし・1 カメラの正面・2 Y 軸だけ・3 画面と平行・4 速さの向き）・<code>mode</code>（<code>billboard</code> か <code>ribbon</code>）・<code>ribbon</code>・<code>flipbook</code>・<code>softness</code>・<code>sort</code>・<code>stretch</code>・<code>custom1</code>・<code>custom2</code></td></tr>
+      <tr><td><code>events</code></td><td>粒の出来事。<code>on</code> は <code>death</code>（消えたとき）か <code>floor</code>（床に当たったとき）、<code>emitter</code> は粒を出す放出元の名前、<code>count</code> は出す数、<code>inheritVelocity</code> は速さを受け継ぐ割合</td></tr>
+      <tr><td><code>track</code></td><td>時間軸の出来事（32 個まで）。<code>type</code> は <code>sound</code>・<code>shake</code>・<code>light</code> で、種類の欄だけを書く。<code>curve</code> は光の強さの曲線（横は長さの割合 0〜1）</td></tr>
+    </tbody>
+  </table>
+  </div>
 
   <h2 id="format-saved">セーブデータ（SaveFile）</h2>
   <p><code>SaveFile("MyGame/Record.json")</code> は <span class="path">Application/Saved/MyGame/Record.json</span> を読み書きします。中身は、<code>Set…</code> で入れた名前と値の JSON です。</p>
@@ -13572,6 +13760,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td>地形</td><td><span class="path">.terrain</span>（JSON）と、作った高さの <span class="path">.terraindata</span>（<a href="#api-Terrain">地形</a> のインスペクタで作る）</td></tr>
       <tr><td>地形の材質</td><td><span class="path">.terrainmat</span>（JSON。<a href="#api-Terrain-surface">地形の地表</a> のインスペクタで作る）</td></tr>
       <tr><td>大量配置</td><td><span class="path">.scatter</span>（JSON）と、置いた記録の <span class="path">.scatterdata</span>（<a href="#api-Scatter">大量配置</a> のインスペクタで作る）</td></tr>
+      <tr><td>エフェクト</td><td><span class="path">.vfx</span>（JSON。<a href="#vfx">VFX エディタ</a> で作る。<a href="#format-vfx">書き方</a>）</td></tr>
     </tbody>
   </table>
   </div>
@@ -13642,6 +13831,23 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-146-0">v0.146.0 <span class="dim">（2026-12-15）</span></h3>
+  <p>粒を出す放出元を何本も束ね、時間軸で音・カメラの揺れ・光まで 1 つにまとめた「エフェクト（.vfx）」と、それを作る VFX エディタを足した版です（<a href="#vfx">エフェクト（VFX エディタで作る）</a>）。前からのパーティクルの部品・シーン・スクリプトはそのまま動きます。</p>
+  <ul>
+    <li><strong>エフェクトと部品</strong>：放出元（CPU・GPU）を 16 本まで持つ <span class="path">.vfx</span> と、それを再生する部品「エフェクト」（VisualEffect）を足しました。放出元ごとに開始の遅れ・位置と向き・何回ものバースト・ブレンドを決め、エフェクトの中でも奥の粒から描きます。</li>
+    <li><strong>一発で出す</strong>：スクリプトの <code>VisualEffects::Play</code>・<code>PlayAttached</code>・<code>ClearAll</code>。ヒエラルキーに出ないオブジェクトを使い回し、同じエフェクトは 32 個までです（<a href="#api-VisualEffects">VisualEffects</a>）。</li>
+    <li><strong>VFX エディタ</strong>：放出元の一覧・時間軸・モジュールの欄を 1 つの窓にまとめ、下段に Console と並べます。プレビューは今のシーンのカメラの前・選んだ物・原点に出し、停止中も流せます。Project の右クリック「エフェクトを作成」、ダブルクリックで開く、シーンへのドラッグ、パーティクルの部品の「エフェクトとして書き出す」から使えます。</li>
+    <li><strong>曲線とグラデーション</strong>：大きさ・速さ・色などの値を、定数・2 つの値の間で乱数・曲線・2 本の曲線の間で乱数（色はグラデーション）から選べます。CPU と GPU で同じ 64 点の表を引くので、同じ見た目になります。</li>
+    <li><strong>板の粒の描き方</strong>：連番の絵（コマの進め方 3 つと、次のコマとの混ぜ）・柔らかい粒（床や壁と交わる線を消す）・遠い順に描く（CPU のアルファの粒）・ビルボード「速さの向き」（動く向きに伸ばす）。</li>
+    <li><strong>粒の材質</strong>：シェーダーグラフに目標「パーティクル」と、粒の色・寿命・乱数・連番の絵のコマ・材質の値 1・2 を読むノードを足しました。Scene Color で後ろをゆがめる粒も作れます（<a href="#sg-particle">粒の材質を作る</a>）。</li>
+    <li><strong>軌跡と出来事</strong>：描き方の形「リボン（帯）」で剣の軌跡を描きます。粒が消えたとき・床に当たったときに、ほかの放出元から粒を出せます（花火の 2 段目・雨の跳ね返り）。</li>
+    <li><strong>時間軸の出来事</strong>：エフェクトの時間軸に、音（エフェクトの位置で鳴らし、聞き手からの距離で弱めて左右に振る）・カメラの揺れ（強さ・長さ・届く距離）・光（一時的な点光源。色・強さ・範囲・長さ・強さの曲線。点光源が 16 個あるときは出さない）を置けます。</li>
+    <li><strong>アルファの粒の直し</strong>：アルファのブレンドの粒が、透ける所で黒い四角になっていたのを直しました。</li>
+    <li><strong>見本</strong>：TestBed に爆発・斬撃・ヒット・魔法陣のエフェクトとシーン VfxSamples を足しました。EngineTests に試験のシーン Vfx_Emitters・Vfx_OneShot・Vfx_Curves・Vfx_Flipbook・Vfx_ParticleGraph・Vfx_RibbonEvents・Vfx_Track を足しました。</li>
+    <li><strong>重さ</strong>：RTX 4060 Laptop の 1920 × 1080 で、見本の爆発を 20 個同時に出し続けると CPU 1.1 ms・GPU 0.2 ms ほど増えます。火花を GPU の放出元にした 1 つ 1,880 粒の爆発 20 個（約 3 万 8 千粒）で CPU 0.7 ms・GPU 0.6 ms です。</li>
+    <li><strong>エンジンの C++</strong>：パーティクルの計算を放出元のクラス（<code>EmitterBase</code>・<code>CpuEmitter</code>・<code>GpuEmitter</code>）へ移し、前からの 2 つの部品はそれを 1 本持つ殻にしました。<code>AudioSystem::PlayOneShotAt</code>（位置を決めて鳴らす）と、距離による弱まりと左右の振り分けを計算する <code>ComputeSpatialMix</code> を足しました。命令の口に <code>shadergraph.save</code> を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-145-2">v0.145.2 <span class="dim">（2026-12-13）</span></h3>
   <p>光る物を動かしたときに照り返し（GI）が落ち着くまで遅いのと、動く物の足もとの暗がり（RTAO）にざらざらが残るのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
@@ -15719,6 +15925,7 @@ class Rotator : ScriptComponent
           { n: "audioListener", s: "AudioListener@ audioListener", t: "ro", d: "<a href=\"#api-AudioListener\">AudioListener</a>（音を聞く位置）" },
           { n: "particleSystem", s: "ParticleSystem@ particleSystem", t: "ro", d: "<a href=\"#api-ParticleSystem\">ParticleSystem</a>" },
           { n: "gpuParticleSystem", s: "GpuParticleSystem@ gpuParticleSystem", t: "ro", d: "<a href=\"#api-GpuParticleSystem\">GpuParticleSystem</a>" },
+          { n: "visualEffect", s: "VisualEffect@ visualEffect", t: "ro", d: "<a href=\"#api-VisualEffect\">VisualEffect</a>（エフェクト）" },
           { n: "waterSurface", s: "WaterSurface@ waterSurface", t: "ro", d: "<a href=\"#api-WaterSurface\">WaterSurface</a>（水面）" },
           { n: "waterProbe", s: "WaterProbe@ waterProbe", t: "ro", d: "<a href=\"#api-WaterProbe\">WaterProbe</a>（水面の高さを調べる）" },
           { n: "waterRippleEmitter", s: "WaterRippleEmitter@ waterRippleEmitter", t: "ro", d: "<a href=\"#api-WaterRippleEmitter\">WaterRippleEmitter</a>（波紋を起こす）" },
@@ -21505,6 +21712,81 @@ void Explode(const Vector3 &in position, int count)
     see: [["api-ParticleSystem", "パーティクル"]]
   },
 
+  {
+    id: "VisualEffect", kind: "component", cat: "エフェクト", display: "エフェクト", type: "VisualEffect",
+    accessor: "owner.visualEffect", title: "エフェクト（VisualEffect）", brief: "放出元を束ねた演出",
+    keywords: "エフェクト vfx 爆発 火花 煙 閃光 放出元 emitter 一発",
+    summary: "エフェクトのファイル（<span class=\"path\">.vfx</span>）を再生します。1 つのエフェクトに放出元を 16 本まで持ち、放出元ごとに CPU か GPU か・開始の遅れ・置き場所・ブレンドを決められます。",
+    propsText: "<p>大きさと向きは、オブジェクトのトランスフォームで決まります（放出の形・初速の向き・粒の大きさが全部付いてくる）。放出元のモジュールの「シミュレーション空間」がローカルなら、粒が持ち主と一緒に動きます。ワールドなら、粒は出た場所に残ります。</p>",
+    props: [
+      ["エフェクト", "effect", "string（エフェクト）", "なし", "再生する <span class=\"path\">.vfx</span>。シーンには指す先だけを書く。"],
+      ["最初から再生", "playOnAwake", "bool", "true", "読み込んだら再生する。"],
+      ["速さの倍率", "playRate", "float", "1", "エフェクトの時間の進み方。"],
+      ["色の倍率", "colorScale", "Vector4", "(1, 1, 1, 1)", "全部の粒の色に掛ける。"],
+      ["明るさ", "intensity", "float", "1", "色の倍率にさらに掛ける（不透明度には掛けない）。"],
+      ["数の倍率", "countScale", "float", "1", "放出の数に掛ける（品質の設定で減らすときなど）。"]
+    ],
+    sections: [
+      {
+        title: "操作（スクリプト）", members: [
+          { n: "Play", s: "void Play()", t: "m", d: "先頭から再生します（出ている粒は残します）。" },
+          { n: "Stop", s: "void Stop()", t: "m", d: "放出を止めます。出た粒は寿命まで残ります。" },
+          { n: "Clear", s: "void Clear()", t: "m", d: "出ている粒を消します。" },
+          { n: "Restart", s: "void Restart()", t: "m", d: "粒を消して先頭から再生します。" },
+          { n: "IsPlaying", s: "bool IsPlaying()", t: "m", d: "エフェクトの時間が進んでいるか。" },
+          { n: "IsFinished", s: "bool IsFinished()", t: "m", d: "全部の放出元が止まり、粒が全部消えたか（GPU の粒の数は数フレーム遅れて読む）。" },
+          { n: "Emit", s: "void Emit(const string&in emitterName, int count)", t: "m", d: "名前の放出元から、指定した数の粒をすぐに出します。" },
+          { n: "SetEffect", s: "void SetEffect(const string&in path)", t: "m", d: "再生するエフェクトを指し直します。" }
+        ]
+      }
+    ],
+    notes: "<ul><li>エフェクトの長さまで来ると、ループするエフェクトは頭から再生し直し、ループしないエフェクトは放出を止めます。開始の遅れが長さより後の放出元は出ません。</li><li>放出元のバーストは何回でも置けます（時刻・数・回数・間隔）。前からのパーティクルの 1 回のバーストは、1 つ目のバーストとして読みます。</li><li>CPU と GPU の放出元は同じ順番で並べ、エフェクトの中でも奥の物から描きます。</li><li>時間軸の出来事（音・カメラの揺れ・光）は、エフェクトの時間が進むときに起きます。停止中にシーンを開いただけでは起きません。光が灯っている間は <code>IsFinished</code> が false です（<a href=\"#vfx-track\">時間軸の出来事</a>）。</li></ul>",
+    examples: [
+      {
+        title: "例：敵に当たったら強く光らせる",
+        code: `
+void OnHit()
+{
+    VisualEffect@ fx = owner.visualEffect;
+    if (fx.exists) {
+        fx.intensity = 3.0f;
+        fx.Restart();
+    }
+}`
+      }
+    ],
+    see: [["vfx", "エフェクト（VFX エディタで作る）"], ["api-VisualEffects", "VisualEffects（一発のエフェクト）"], ["api-ParticleSystem", "パーティクル"]]
+  },
+
+  {
+    id: "VisualEffects", kind: "namespace", cat: "エフェクト", brief: "一発のエフェクト",
+    keywords: "エフェクト vfx 一発 爆発 ヒット 使い回し",
+    summary: "エフェクトを、オブジェクトを置かずにその場で出します。",
+    intro: "<p>保存しない・ヒエラルキーに出ないオブジェクトに <a href=\"#api-VisualEffect\">エフェクト</a> を付けて出し、終わったら同じエフェクトの次の一発に使い回します。同じエフェクトを同時に出せるのは 32 個までで、超えたらいちばん古いものを止めて使います。</p>",
+    sections: [
+      {
+        title: "関数", members: [
+          { n: "Play", s: "GameObject@ Play(const string&in path, const Vector3&in position)", t: "f", d: "位置を決めて出します。出したオブジェクトを返します（ファイルを読めなければ null）。" },
+          { n: "Play", s: "GameObject@ Play(const string&in path, const Vector3&in position, const Vector3&in rotation)", t: "f", d: "位置と向き（ラジアン）を決めて出します。" },
+          { n: "PlayAttached", s: "GameObject@ PlayAttached(const string&in path, GameObject@ target)", t: "f", d: "オブジェクトに付けて出します（トランスフォームの子になり、一緒に動く）。" },
+          { n: "ClearAll", s: "void ClearAll()", t: "f", d: "今のシーンの一発のエフェクトを全部止めて、粒を消します。" }
+        ]
+      }
+    ],
+    examples: [
+      {
+        title: "使用例",
+        code: `
+// 当たった所で火花を散らす
+VisualEffects::Play("Application/Assets/Effects/Hit.vfx", hit.point);
+
+// 剣の軌跡を剣に付けて出す
+VisualEffects::PlayAttached("Application/Assets/Effects/Slash.vfx", sword);`
+      }
+    ],
+    see: [["api-VisualEffect", "エフェクト"]]
+  },
+
   // =================================================================== UI
   {
     id: "RectTransform", kind: "component", cat: "UI", display: "UI トランスフォーム", type: "RectTransform",
@@ -22079,7 +22361,7 @@ class TitleMenu : ScriptComponent
     "string array dictionary Vector2 Vector3 Vector4 GameObject Transform Collider Collision RaycastHit " +
     "ScriptComponent TweenHandle TweenSequence UIText UIImage UIButton PlayParams Sound CameraShakeParams " +
     "GameCamera SaveFile RandomStream Animator AudioListener AudioSource Camera CharacterController " +
-    "GpuParticleSystem Light Material MeshRenderer ParticleSystem PhysicsMaterial RectTransform " +
+    "GpuParticleSystem Light Material MeshRenderer ParticleSystem PhysicsMaterial RectTransform VisualEffect " +
     "Rigidbody SkyBox SpriteRenderer SpriteAnimator Text3DRenderer UISlider UIToggle WaterSurface WaterProbe WaterRippleEmitter Buoyancy EaseType CollisionLayer " +
     "InputAction Key MouseButton TweenLoop TweenUpdate UIAnchor TextAlignH TextAlignV AudioBus ShakeWaveform " +
     "ShakeSpace ShakeTimeMode TweenCallback TweenProgressCallback TweenFloatSetter TweenVector2Setter " +

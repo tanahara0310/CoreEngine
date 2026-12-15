@@ -85,6 +85,15 @@
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorWidgets.cpp">
       <Filter>Engine\Src\Editor\Animation</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxEditor.cpp">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxEditorDocument.cpp">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Vfx\VfxPreview.cpp">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Animation\AnimatorInspectorPanel.cpp">
       <Filter>Engine\Src\Editor\Animation</Filter>
     </ClCompile>
@@ -1105,6 +1114,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Particle\ParticleRenderer.cpp">
       <Filter>Engine\Src\Graphics\Render\Particle</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Particle\ParticleMaterialPipeline.cpp">
+      <Filter>Engine\Src\Graphics\Render\Particle</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\BackBufferPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -1363,6 +1375,15 @@
     <ClCompile Include="Engine\Src\Particle\Core\ParticleUpdater.cpp">
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleCurve.cpp">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleDrawSettings.cpp">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Core\ParticleLifetimeTable.cpp">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\ImGui\ParticleSystemDebugUI.cpp">
       <Filter>Engine\Src\Editor\ImGui</Filter>
     </ClCompile>
@@ -1383,6 +1404,27 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Particle\ParticleSystemComponentBase.cpp">
       <Filter>Engine\Src\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Emitter\EmitterBase.cpp">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Emitter\CpuEmitter.cpp">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Emitter\GpuEmitter.cpp">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Vfx\VisualEffectDocument.cpp">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Vfx\VisualEffectComponent.cpp">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Particle\Vfx\VisualEffects.cpp">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Script\Binding\VisualEffectBinding.cpp">
+      <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Particle\Gpu\GpuParticleSystemComponent.cpp">
       <Filter>Engine\Src\Particle\Gpu</Filter>
@@ -1678,6 +1720,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\RenderTarget\SceneDepth.cpp">
       <Filter>Engine\Src\Graphics\Render\RenderTarget</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\RenderTarget\SceneColorRead.cpp">
+      <Filter>Engine\Src\Graphics\Render\RenderTarget</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RHI\Command\UploadContext.cpp">
       <Filter>Engine\Src\Graphics\RHI\Command</Filter>
     </ClCompile>
@@ -1790,6 +1835,12 @@
       <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\TimingPlots.cpp">
+      <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\CurveEditor.cpp">
+      <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\ImGui\Widgets\ParticleValueFields.cpp">
       <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Camera\Camera.cpp">
@@ -2413,6 +2464,9 @@
     <ClCompile Include="Engine\Src\Audio\AudioSourceComponent.cpp">
       <Filter>Engine\Src\Audio</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Audio\AudioSpatial.cpp">
+      <Filter>Engine\Src\Audio</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Audio\AudioSystem.cpp">
       <Filter>Engine\Src\Audio</Filter>
     </ClCompile>
@@ -2667,6 +2721,15 @@
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorWidgets.h">
       <Filter>Engine\Src\Editor\Animation</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxEditor.h">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxEditorDocument.h">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Vfx\VfxPreview.h">
+      <Filter>Engine\Src\Editor\Vfx</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Animation\AnimatorInspectorPanel.h">
       <Filter>Engine\Src\Editor\Animation</Filter>
     </ClInclude>
@@ -2815,6 +2878,12 @@
       <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\TimingPlots.h">
+      <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\CurveEditor.h">
+      <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\ImGui\Widgets\ParticleValueFields.h">
       <Filter>Engine\Src\Editor\ImGui\Widgets</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Utility\Path\ProjectPaths.h">
@@ -3576,10 +3645,10 @@
     <ClInclude Include="Engine\Src\Graphics\Render\Line\GridRenderer.h">
       <Filter>Engine\Src\Graphics\Render\Line</Filter>
     </ClInclude>
-    <ClInclude Include="Engine\Src\Graphics\Light\Light.h">
+    <ClInclude Include="Engine\Src\Graphics\Light\EmissiveSource.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
-    <ClInclude Include="Engine\Src\Graphics\Light\EmissiveSource.h">
+    <ClInclude Include="Engine\Src\Graphics\Light\Light.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Light\LightBufferManager.h">
@@ -3670,6 +3739,9 @@
       <Filter>Engine\Src\Graphics\Render\Particle</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleRenderer.h">
+      <Filter>Engine\Src\Graphics\Render\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Particle\ParticleMaterialPipeline.h">
       <Filter>Engine\Src\Graphics\Render\Particle</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\BackBufferPass.h">
@@ -4263,6 +4335,18 @@
     <ClInclude Include="Engine\Src\Particle\Core\ParticleUpdater.h">
       <Filter>Engine\Src\Particle\Core</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleCurve.h">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleDrawSettings.h">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleEvents.h">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Core\ParticleLifetimeTable.h">
+      <Filter>Engine\Src\Particle\Core</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\ImGui\ParticleSystemDebugUI.h">
       <Filter>Engine\Src\Editor\ImGui</Filter>
     </ClInclude>
@@ -4283,6 +4367,27 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Particle\ParticleSystemComponentBase.h">
       <Filter>Engine\Src\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Emitter\EmitterBase.h">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Emitter\CpuEmitter.h">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Emitter\GpuEmitter.h">
+      <Filter>Engine\Src\Particle\Emitter</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Vfx\VisualEffectDocument.h">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Vfx\VisualEffectComponent.h">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Particle\Vfx\VisualEffects.h">
+      <Filter>Engine\Src\Particle\Vfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Script\Binding\VisualEffectBinding.h">
+      <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Particle\ParticleBillboardNames.h">
       <Filter>Engine\Src\Particle</Filter>
@@ -4642,6 +4747,9 @@
       <Filter>Engine\Src\EngineSystem\Startup</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\RenderTarget\SceneDepth.h">
+      <Filter>Engine\Src\Graphics\Render\RenderTarget</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\RenderTarget\SceneColorRead.h">
       <Filter>Engine\Src\Graphics\Render\RenderTarget</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RHI\Command\UploadContext.h">
@@ -5205,6 +5313,9 @@
     <ClInclude Include="Engine\Src\Audio\AudioSourceComponent.h">
       <Filter>Engine\Src\Audio</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Audio\AudioSpatial.h">
+      <Filter>Engine\Src\Audio</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Audio\AudioSystem.h">
       <Filter>Engine\Src\Audio</Filter>
     </ClInclude>
@@ -5554,6 +5665,9 @@
     </Filter>
     <Filter Include="Engine\Src\Editor\Terrain">
       <UniqueIdentifier>{131BE307-C40B-41FF-90C0-D86032AD3511}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Editor\Vfx">
+      <UniqueIdentifier>{D01ACEB5-131B-492E-8BD1-147EF0EC7B34}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Editor\Water">
       <UniqueIdentifier>{32FE3850-C2E5-459D-A623-BB1E995134B0}</UniqueIdentifier>
@@ -5966,11 +6080,17 @@
     <Filter Include="Engine\Src\Particle\Core">
       <UniqueIdentifier>{0B5330CA-5D07-40BA-A04C-5B83D8196A96}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\Src\Particle\Emitter">
+      <UniqueIdentifier>{B6BD6E74-B283-4AED-9CF1-FAC1EBAC8F07}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Engine\Src\Particle\Gpu">
       <UniqueIdentifier>{771131E5-303E-432F-8D22-A5F52B5121E6}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Particle\Modules">
       <UniqueIdentifier>{E550DB62-CBDA-4DBB-933B-B205EE3B0311}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Particle\Vfx">
+      <UniqueIdentifier>{31663F03-A94B-4B36-8D93-13F930B0F69D}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Physics">
       <UniqueIdentifier>{28E028D4-0822-4468-90B5-F749BAA150B8}</UniqueIdentifier>

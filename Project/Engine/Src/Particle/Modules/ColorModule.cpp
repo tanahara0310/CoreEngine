@@ -1,55 +1,35 @@
 #include "pch.h"
 #include "ColorModule.h"
 #include "Particle/Core/Particle.h"
-#include "Math/MathCore.h"
-#include <algorithm>
+#include "Particle/Core/ParticleLifetimeTable.h"
 
-// コンストラクタでデフォルトパラメータを設定
+#ifdef CORE_EDITOR
+#include "Editor/ImGui/Widgets/ParticleValueFields.h"
+#endif
 
 namespace CoreEngine
 {
-    ColorModule::ColorModule() {
-        data_.endColor = { 1.0f, 1.0f, 1.0f, 0.0f };
-        data_.useGradient = true;
-    }
-
-    void ColorModule::UpdateColor(Particle& particle) {
-        if (!enabled_ || !data_.useGradient) {
+    void ColorModule::UpdateColor(Particle& particle, const ParticleLifetimeTable& table) const {
+        if (!enabled_) {
             return;
         }
-
-        // ライフタイムに基づいて色を補間
-            // MainModuleで設定された初期色（initialColor）から終了色へ補間
-        const float lifeRatio = MathCore::Saturate(particle.currentTime / particle.lifeTime);
-
-        // startRatio より手前は開始色のまま。そこから寿命の終わりまでで変化させる
-        const float start = std::clamp(data_.startRatio, 0.0f, 0.999f);
-        const float t = MathCore::Saturate((lifeRatio - start) / (1.0f - start));
-
-        // particle.initialColorを開始色として使用
-        particle.color = MathCore::Lerp(particle.initialColor, data_.endColor, t);
+        const float t = particle.lifeTime > 0.0f ? MathCore::Saturate(particle.currentTime / particle.lifeTime) : 1.0f;
+        const Vector4 tint = table.Color(t, particle.seed);
+        particle.color = {
+            particle.initialColor.x * tint.x,
+            particle.initialColor.y * tint.y,
+            particle.initialColor.z * tint.z,
+            particle.initialColor.w * tint.w,
+        };
     }
 
 #ifdef CORE_EDITOR
     bool ColorModule::ShowImGui() {
-        bool changed = false;
-
-        changed |= UI::Widgets::ToggleSwitch("寿命に応じて色を変化", &data_.useGradient);
-        UI::Tooltip("開始色（メインの「色」）から終了色へ、寿命に沿って線形補間します");
-
-        {
-            UI::Scope::DisabledScope ds(!data_.useGradient);
-            changed |= UI::ColorEdit("終了色", data_.endColor);
-            UI::SameLine();
-            UI::HelpMarker("寿命が尽きる瞬間の色。\nアルファを0にするとフェードアウトになります。\n開始色はメインモジュールの「色」です。");
-
-            changed |= UI::SliderFloat("変化を始める割合", data_.startRatio, 0.0f, 0.99f, "%.2f");
-            UI::SameLine();
-            UI::HelpMarker("寿命のどこから色を変え始めるか。\n0 で生まれた瞬間から、0.7 なら最後の 30% だけで変化します。\n消え際だけフェードさせたいときに上げます。");
-        }
-
-        return changed;
+        UI::Widgets::ParticleColorFieldSpec spec;
+        spec.help = "始めの色（メインの「色」）に掛ける色。\n"
+                    "グラデーションの横は寿命（左 = 生まれた時、右 = 消える時）。\n"
+                    "アルファを 0 にすると消えていきます。";
+        return UI::Widgets::ParticleColorField("寿命の色", data_.color, spec);
     }
 #endif
-
 }

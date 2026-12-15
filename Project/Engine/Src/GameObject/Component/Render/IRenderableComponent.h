@@ -37,5 +37,15 @@ public:
 
     /// @brief 実際の描画（カリング込み）
     virtual void Render(const DrawViewInfo& view) = 0;
+
+    /// @brief 自分で数えて出す描画の項目の数（0 ならオブジェクトが 1 個だけ積み、Render で描く）
+    /// @details 1 つの部品が、パス・ブレンド・奥行きの違う物を何個も持つときに使う。
+    virtual uint32_t GetRenderItemCount() const { return 0; }
+
+    /// @brief 番号の項目のパス・ブレンド・奥行きを測る位置を書く
+    virtual void DescribeRenderItem(uint32_t index, RenderItem& item) const { (void)index; (void)item; }
+
+    /// @brief 番号の項目を描く
+    virtual void RenderItemAt(const DrawViewInfo& view, uint32_t index) { (void)view; (void)index; }
 };
 }

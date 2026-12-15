@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Particle/Core/ParticleEvents.h"
+
 #include <vector>
 #include <cstdint>
 
@@ -7,6 +9,7 @@ namespace CoreEngine
 {
 // 前方宣言
 struct Particle;
+class ParticleLifetimeTable;
 class ForceModule;
 class ColorModule;
 class SizeModule;
@@ -35,11 +38,14 @@ public:
     /// @param particles パーティクルリスト（参照渡し、寿命切れは削除）
     /// @param deltaTime フレーム時間
     /// @param gravityModifier 重力倍率（MainModuleから取得）
+    /// @param events 消えた粒・床に当たった粒の位置と速さを書く先（空なら書かない）
     /// @return 削除されたパーティクル数
     uint32_t UpdateParticles(
         std::vector<Particle>& particles,
         float deltaTime,
-        float gravityModifier
+        float gravityModifier,
+        const ParticleLifetimeTable& table,
+        const ParticleEventSink& events = {}
     );
 
 private:
@@ -47,7 +53,7 @@ private:
     /// @param particle パーティクル
     /// @param deltaTime フレーム時間
     /// @param gravityModifier 重力倍率
-    void UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier);
+    void UpdateSingleParticle(Particle& particle, float deltaTime, float gravityModifier, const ParticleLifetimeTable& table);
 
     // モジュールへの参照（ポインタ）
     ForceModule* forceModule_ = nullptr;
