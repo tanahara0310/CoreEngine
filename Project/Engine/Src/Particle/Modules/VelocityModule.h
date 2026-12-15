@@ -67,10 +67,6 @@ public:
 #endif
 
 private:
-    /// @brief ランダムな方向ベクトルを生成
-    /// @return ランダムな方向ベクトル
-    Vector3 GenerateRandomDirection();
-
     /// @brief direction のまわりの円すい（半分の角 spreadAngle）の中から、向きを均等に選ぶ
     /// @param direction 円すいの軸（長さ 1）
     Vector3 SpreadDirection(const Vector3& direction);

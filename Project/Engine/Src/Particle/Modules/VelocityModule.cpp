@@ -29,22 +29,17 @@ void VelocityModule::ApplyInitialVelocity(Particle& particle) {
     Vector3 direction = data_.startSpeed;
 
     if (data_.useRandomDirection) {
-        direction = GenerateRandomDirection();
-        
-        // ランダム方向の場合のみ、ランダム範囲を方向に適用（方向の揺らぎ）
+        direction = random_.GetUnitVector();
+
+        // ランダム方向の場合のみ、球の中の 1 点を軸ごとの範囲で伸ばして足す（方向の揺らぎ）
         if (data_.randomSpeedRange.x > 0.0f || 
             data_.randomSpeedRange.y > 0.0f || 
             data_.randomSpeedRange.z > 0.0f) {
             
-            Vector3 randomOffset = {
-                random_.GetFloat(-data_.randomSpeedRange.x, data_.randomSpeedRange.x),
-                random_.GetFloat(-data_.randomSpeedRange.y, data_.randomSpeedRange.y),
-                random_.GetFloat(-data_.randomSpeedRange.z, data_.randomSpeedRange.z)
-            };
-
-            direction.x += randomOffset.x;
-            direction.y += randomOffset.y;
-            direction.z += randomOffset.z;
+            const Vector3 offset = random_.GetPointInUnitSphere();
+            direction.x += offset.x * data_.randomSpeedRange.x;
+            direction.y += offset.y * data_.randomSpeedRange.y;
+            direction.z += offset.z * data_.randomSpeedRange.z;
         }
     }
 
@@ -123,7 +118,7 @@ bool VelocityModule::ShowImGui() {
         // ランダムモード: 軸ごとの広がりのみ意味を持つ
         changed |= UI::DragVec3("軸ごとの広がり", data_.randomSpeedRange, 0.1f, 0.0f, 5.0f);
         UI::SameLine();
-        UI::HelpMarker("ランダム方向に各軸±この値の偏りを加えます。\n例: Yだけ大きくすると上下方向へ飛びやすくなります。\n(0,0,0) で全方向に均等。");
+        UI::HelpMarker("ランダム方向に、各軸で最大±この値のずれを加えます。\n3 つが同じ値なら全方向に均等です。\n例: Yだけ大きくすると上下方向へ飛びやすくなります。");
     } else {
         // 指定方向モード
         if (UI::DragVec3("方向", data_.startSpeed, 0.01f, -1.0f, 1.0f)) {
@@ -161,17 +156,6 @@ bool VelocityModule::ShowImGui() {
     return changed;
 }
 #endif
-
-Vector3 VelocityModule::GenerateRandomDirection() {
-    Vector3 direction = {
-        random_.GetFloatSigned(),
-        random_.GetFloatSigned(),
-        random_.GetFloatSigned()
-    };
-
-    // 正規化（MathCore関数を使用）
-    return CoreEngine::Normalize(direction);
-}
 
 Vector3 VelocityModule::SpreadDirection(const Vector3& direction) {
     // 球の面積が高さに比例するので、軸からの角は余弦を均等に選ぶ
