@@ -155,6 +155,19 @@ float32_t3 GenerateShapeOffset(inout uint32_t state)
 // Velocity: 初期速度方向（VelocityModule::ApplyInitialVelocity 移植）
 // ============================================================
 
+/// @brief axis のまわりの円すい（半分の角 gVelocitySpreadRad）の中から、向きを均等に選ぶ
+float32_t3 SpreadDirection(float32_t3 axis, inout uint32_t state)
+{
+    float32_t cosAngle = RandRange(state, cos(gVelocitySpreadRad), 1.0f);
+    float32_t sinAngle = sqrt(max(0.0f, 1.0f - cosAngle * cosAngle));
+    float32_t turn = RandRange(state, 0.0f, 2.0f * PI);
+
+    float32_t3 helper = abs(axis.y) < 0.99f ? float32_t3(0.0f, 1.0f, 0.0f) : float32_t3(1.0f, 0.0f, 0.0f);
+    float32_t3 side = normalize(cross(helper, axis));
+    float32_t3 up = cross(axis, side);
+    return axis * cosAngle + (side * cos(turn) + up * sin(turn)) * sinAngle;
+}
+
 float32_t3 GenerateVelocityDirection(inout uint32_t state)
 {
     if (gVelocityEnabled == 0u)
@@ -176,7 +189,12 @@ float32_t3 GenerateVelocityDirection(inout uint32_t state)
     }
 
     float32_t len2 = length(dir);
-    return (len2 > 0.0f) ? dir / len2 : float32_t3(0.0f, 1.0f, 0.0f);
+    dir = (len2 > 0.0f) ? dir / len2 : float32_t3(0.0f, 1.0f, 0.0f);
+    if (gVelocityUseRandomDir == 0u && gVelocitySpreadRad > 0.0f)
+    {
+        dir = SpreadDirection(dir, state);
+    }
+    return dir;
 }
 
 // ============================================================

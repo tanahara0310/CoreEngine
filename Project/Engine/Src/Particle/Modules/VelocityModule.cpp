@@ -50,6 +50,9 @@ void VelocityModule::ApplyInitialVelocity(Particle& particle) {
 
     // 方向ベクトルを正規化（MathCore関数を使用）
     direction = CoreEngine::Normalize(direction);
+    if (!data_.useRandomDirection && data_.spreadAngle > 0.0f) {
+        direction = SpreadDirection(direction);
+    }
 
     // 方向ベクトルを設定（大きさは1.0に正規化済み）
     // MainModuleのstartSpeedが後で掛けられるので、ここでは方向のみを設定
@@ -131,6 +134,10 @@ bool VelocityModule::ShowImGui() {
 
         Vector3 normalized = CoreEngine::Normalize(data_.startSpeed);
         UI::HintF("正規化後: (%.2f, %.2f, %.2f)", normalized.x, normalized.y, normalized.z);
+
+        changed |= UI::SliderFloat("広がり", data_.spreadAngle, 0.0f, 180.0f, "%.0f°");
+        UI::SameLine();
+        UI::HelpMarker("方向のまわりへ散らす円すいの半分の角。\n0 で全部まっすぐ、30 で扇のように、90 で半球、180 で全方向へ飛びます。");
     }
 
     {
@@ -164,5 +171,18 @@ Vector3 VelocityModule::GenerateRandomDirection() {
 
     // 正規化（MathCore関数を使用）
     return CoreEngine::Normalize(direction);
+}
+
+Vector3 VelocityModule::SpreadDirection(const Vector3& direction) {
+    // 球の面積が高さに比例するので、軸からの角は余弦を均等に選ぶ
+    const float cosLimit = std::cos(data_.spreadAngle * Constants::kDegToRad);
+    const float cosAngle = 1.0f - random_.GetFloat() * (1.0f - cosLimit);
+    const float sinAngle = std::sqrt((std::max)(0.0f, 1.0f - cosAngle * cosAngle));
+    const float turn = random_.GetFloat() * 2.0f * Constants::kPi;
+
+    const Vector3 helper = std::abs(direction.y) < 0.99f ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
+    const Vector3 side = CoreEngine::Normalize(Cross(helper, direction));
+    const Vector3 up = Cross(direction, side);
+    return direction * cosAngle + (side * std::cos(turn) + up * std::sin(turn)) * sinAngle;
 }
 }

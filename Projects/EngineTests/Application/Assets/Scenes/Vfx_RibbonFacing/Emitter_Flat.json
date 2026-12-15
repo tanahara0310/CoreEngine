@@ -1,0 +1,59 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    3.6,
+                    1.0,
+                    1.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "4eed173b-4535-4056-ba7a-24b5e12bb468",
+                    "path": "Application/Assets/Effects/Vfx_RibbonFacing_Emitter_Flat.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VfxMoverProbe",
+            "parameters": {
+                "radius": 1.2,
+                "speed": 4.0,
+                "vertical": false
+            }
+        }
+    ],
+    "id": "7f3a710000000006",
+    "name": "Emitter_Flat",
+    "order": 5
+}

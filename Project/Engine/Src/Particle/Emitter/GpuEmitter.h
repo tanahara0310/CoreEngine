@@ -65,7 +65,7 @@ namespace CoreEngine
 
         // ===== Velocity =====
         Vector3 velocityDirection;
-        uint32_t pad4;
+        float velocitySpreadRad;     // velocityDirection のまわりへ散らす円すいの半分の角（ラジアン）
         Vector3 velocityRandomRange;
         uint32_t pad5;
 
@@ -144,7 +144,7 @@ namespace CoreEngine
         CB_FIELD(GpuParticleParams, shapeEmissionDirection), CB_FIELD(GpuParticleParams, shapeRandomPositionRange),
         CB_FIELD(GpuParticleParams, shapeCirclePlane), CB_FIELD(GpuParticleParams, shapeEmitFromSurface),
         CB_FIELD(GpuParticleParams, pad2), CB_FIELD(GpuParticleParams, pad3),
-        CB_FIELD(GpuParticleParams, velocityDirection), CB_FIELD(GpuParticleParams, pad4),
+        CB_FIELD(GpuParticleParams, velocityDirection), CB_FIELD(GpuParticleParams, velocitySpreadRad),
         CB_FIELD(GpuParticleParams, velocityRandomRange), CB_FIELD(GpuParticleParams, pad5),
         CB_FIELD(GpuParticleParams, gravity), CB_FIELD(GpuParticleParams, drag), CB_FIELD(GpuParticleParams, wind),
         CB_FIELD(GpuParticleParams, forceEnabled), CB_FIELD(GpuParticleParams, fieldAcceleration),

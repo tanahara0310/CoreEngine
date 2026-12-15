@@ -1276,6 +1276,14 @@ namespace CoreEngine::Editor
             UI::Tooltip("リボン：生きている粒を生まれた順につないだ帯を描く。粒を止めて放出元を動かすと軌跡になる。帯の幅は粒の大きさ");
         }
         if (draw.renderMode == ParticleRenderMode::Ribbon && desc.backend == ParticleBackend::CPU) {
+            static constexpr std::array<const char*, 2> kRibbonFacingNames = { "カメラへ向ける", "放出元の Y 軸" };
+            int facing = static_cast<int>(draw.ribbon.facing);
+            ImGui::SetNextItemWidth(160.0f);
+            if (ImGui::Combo("幅の向き", &facing, kRibbonFacingNames.data(), static_cast<int>(kRibbonFacingNames.size()))) {
+                draw.ribbon.facing = static_cast<ParticleRibbonFacing>(facing);
+                document.MarkChanged("幅の向きを変える");
+            }
+            UI::Tooltip("カメラへ向ける：どこから見ても同じ幅の帯。放出元の Y 軸：粒が生まれたときの放出元の縦の向きに幅を取る。剣の刃の向きに合わせると、刃が通った面になる");
             static constexpr std::array<const char*, 2> kRibbonUVNames = { "帯に伸ばす", "長さで繰り返す" };
             int uv = static_cast<int>(draw.ribbon.uv);
             ImGui::SetNextItemWidth(160.0f);

@@ -1,0 +1,59 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    -3.6,
+                    1.0,
+                    1.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "15c0783e-20ba-4aa9-b819-8bee78e22ae0",
+                    "path": "Application/Assets/Effects/Vfx_RibbonFacing_Camera.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VfxMoverProbe",
+            "parameters": {
+                "radius": 1.2,
+                "speed": 4.0,
+                "vertical": false
+            }
+        }
+    ],
+    "id": "7f3a710000000004",
+    "name": "Camera",
+    "order": 3
+}

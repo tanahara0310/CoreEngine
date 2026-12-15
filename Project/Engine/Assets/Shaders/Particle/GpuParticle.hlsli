@@ -144,7 +144,7 @@ cbuffer GpuParticleParams : register(b0)
 
     // ===== Velocity =====
     float32_t3 gVelocityDirection;      // 固定方向（useRandomDir=0 のとき使用、非正規化可）
-    uint32_t gPad4;
+    float32_t gVelocitySpreadRad;       // gVelocityDirection のまわりへ散らす円すいの半分の角（ラジアン）
     float32_t3 gVelocityRandomRange;    // ランダム方向の揺らぎ幅
     uint32_t gPad5;
 

@@ -19,6 +19,9 @@ struct ParticleVelocityData {
     // 完全ランダム方向を使用するか
     bool useRandomDirection = true;
 
+    // 指定した方向のまわりへ散らす円すいの半分の角（度。0 で全部まっすぐ・180 で全方向）
+    float spreadAngle = 0.0f;
+
     // 速さに掛ける倍率（時間 = 寿命の割合）
     ParticleValue speedOverLifetime = ParticleValue::MakeConstant(1.0f);
 
@@ -67,5 +70,9 @@ private:
     /// @brief ランダムな方向ベクトルを生成
     /// @return ランダムな方向ベクトル
     Vector3 GenerateRandomDirection();
+
+    /// @brief direction のまわりの円すい（半分の角 spreadAngle）の中から、向きを均等に選ぶ
+    /// @param direction 円すいの軸（長さ 1）
+    Vector3 SpreadDirection(const Vector3& direction);
 };
 }

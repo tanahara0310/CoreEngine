@@ -25,5 +25,6 @@ struct Particle {
     uint32_t seed = 0;     ///< 粒の乱数（ParticleRandom01 で値ごとにずらして使う）
     float speedScale = 1.0f; ///< 今の速さの倍率（寿命で変わる速さ。速さの向きのビルボードが使う）
     uint32_t flags = 0;      ///< ParticleFlags の印
+    Vector3 ribbonSide = { 0.0f, 1.0f, 0.0f }; ///< 生まれたときの放出元の Y 軸（帯の幅の向きに使う）
 };
 }

@@ -37,6 +37,12 @@ namespace CoreEngine
             }
             return m.m[3][3] == 1.0f;
         }
+
+        /// @brief 行列の Y 軸の向き
+        Vector3 UpAxisOf(const Matrix4x4& m)
+        {
+            return Normalize(Vector3{ m.m[1][0], m.m[1][1], m.m[1][2] });
+        }
     }
 
     CpuEmitter::CpuEmitter()
@@ -104,11 +110,16 @@ namespace CoreEngine
             Emit(emitCount);
         }
         const Vector3 emitterPosition = GetEmitterPosition();
+        const Vector3 emitterSide = UpAxisOf(GetWorldMatrix());
         if (IsRibbon() && hasLastEmitterPosition_) {
-            SpreadAlongMove(firstNew, lastEmitterPosition_, emitterPosition);
+            SpreadAlongMove(firstNew, emitterPosition, emitterSide, deltaTime);
         }
-        lastEmitterPosition_ = emitterPosition;
-        hasLastEmitterPosition_ = true;
+        if (deltaTime > 0.0f) {
+            lastEmitterMove_ = hasLastEmitterPosition_ ? emitterPosition - lastEmitterPosition_ : Vector3{ 0.0f, 0.0f, 0.0f };
+            lastEmitterPosition_ = emitterPosition;
+            lastEmitterSide_ = emitterSide;
+            hasLastEmitterPosition_ = true;
+        }
 
         deathEvents_.clear();
         floorHitEvents_.clear();
@@ -154,15 +165,31 @@ namespace CoreEngine
         if (!translationOnly) {
             PlaceNewParticles(first, world);
         }
+        const Vector3 side = UpAxisOf(world);
+        for (size_t i = first; i < particles_.size(); ++i) {
+            particles_[i].ribbonSide = side;
+        }
     }
 
-    void CpuEmitter::SpreadAlongMove(size_t first, const Vector3& from, const Vector3& to)
+    void CpuEmitter::SpreadAlongMove(size_t first, const Vector3& position, const Vector3& side, float deltaTime)
     {
         const size_t count = particles_.size() > first ? particles_.size() - first : 0;
-        const Vector3 move = from - to;
+        if (count == 0) { return; }
+
+        // 始まりの向きは前の動きと今の動きの真ん中にして、今の位置で終わる 2 次の曲線
+        const Vector3 move = position - lastEmitterPosition_;
+        const float lastLength = Length(lastEmitterMove_);
+        const Vector3 start = lastLength > 1.0e-6f
+            ? (move + lastEmitterMove_ * (Length(move) / lastLength)) * 0.5f
+            : move;
+
         for (size_t i = 0; i < count; ++i) {
-            const float back = 1.0f - static_cast<float>(i + 1) / static_cast<float>(count);
-            particles_[first + i].transform.translate = particles_[first + i].transform.translate + move * back;
+            Particle& particle = particles_[first + i];
+            const float s = static_cast<float>(i + 1) / static_cast<float>(count);
+            const Vector3 along = start * s + (move - start) * (s * s);
+            particle.transform.translate = particle.transform.translate + along - move;
+            particle.ribbonSide = Normalize(MathCore::Lerp(lastEmitterSide_, side, s));
+            particle.currentTime += deltaTime * (1.0f - s);
         }
     }
 
@@ -263,6 +290,7 @@ namespace CoreEngine
         deathEvents_.clear();
         floorHitEvents_.clear();
         hasLastEmitterPosition_ = false;
+        lastEmitterMove_ = { 0.0f, 0.0f, 0.0f };
     }
 
     bool CpuEmitter::IsFinished() const

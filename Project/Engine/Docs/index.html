@@ -6918,6 +6918,21 @@ kbd {
   </ul>
   <p>スクリプトからは <code>owner.animator.applyRootMotion</code> で入れ外しできます。外すと、取っていた分は姿勢へ戻り、姿勢だけが進んでクリップの頭で元の場所へ戻ります。</p>
 
+  <h2 id="anim-socket">武器を手に持たせる（ソケット追従）</h2>
+  <p>部品 <span class="ui">ソケット追従</span> を付けたオブジェクトは、ほかのオブジェクトの骨に付いて動きます。剣のモデルを右手の骨へ、手からの炎を左手の骨へ付ける、のように使います。</p>
+  <ol class="steps">
+    <li><strong>作る</strong>剣のオブジェクト（モデル描画）に <span class="ui">ソケット追従</span> を足します。</li>
+    <li><strong>持ち主</strong><span class="ui">追従元</span> に、人型のアニメーターを持つオブジェクトを入れます。</li>
+    <li><strong>骨</strong><span class="ui">ジョイント名</span> に骨の名前（例：<code>mixamorig:RightHand</code>）を書きます。</li>
+    <li><strong>合わせる</strong>握りに合うように <span class="ui">位置のずれ</span>・<span class="ui">回転のずれ</span> を骨から見た値で直します。剣の向きがそろうように、モデルの側に持ち手の骨を足しておくと、ずれは 0 で済みます。</li>
+  </ol>
+  <ul>
+    <li>骨の位置と向きだけを使い、骨の大きさは掛けません（cm 単位の人型でも、剣の大きさは変わりません）。</li>
+    <li>ソケット追従の付いたオブジェクトの<strong>子</strong>も一緒に動きます。子に置いたエフェクトも、その骨の今のフレームの位置から粒を出します。</li>
+    <li>アニメーションの更新が済んでから追従するので、1 フレーム遅れません。</li>
+  </ul>
+  <p>剣の軌跡は、刃の中ほどに空のオブジェクトを付け（Y 軸を剣先へ向ける）、リボンの <span class="ui">幅の向き</span> を <span class="ui">放出元の Y 軸</span> にしたエフェクトを、振る間だけ <code>PlayAttached</code> で流します（<a href="#vfx-action">操作して試す：剣と魔法</a>）。</p>
+
   <h2 id="anim-sprite">スプライト（2D）を動かす</h2>
   <p>クリップに、同じオブジェクトの <a href="#api-SpriteAnimator">スプライトアニメ</a> のクリップを指すと、2D のキャラのコマもアニメーターの状態と遷移で切り替えられます。スクリプトは <code>Play("Run")</code> を呼び分けずに、速さや接地をパラメータへ書くだけになります。</p>
   <ol class="steps">
@@ -8177,6 +8192,7 @@ kbd {
     <li><strong>開始・位置・向き</strong>：エフェクトの再生から放出を始めるまでの秒と、エフェクトの原点から見た位置と向き（度）。閃光の後に煙を出す、のようにずらします。</li>
     <li><strong>値の決め方</strong>：大きさや速さの欄は <span class="ui">定数</span>・<span class="ui">2 つの値の間で乱数</span>・<span class="ui">曲線</span>・<span class="ui">2 本の曲線の間で乱数</span> から選べます。色は <span class="ui">1 色</span>・<span class="ui">2 色の間で乱数</span>・<span class="ui">グラデーション</span>・<span class="ui">2 本のグラデーションの間で乱数</span>。寿命で変わる値（色の変化・サイズの変化）は、曲線の横が寿命の割合（0〜1）です。</li>
     <li><strong>重力</strong>：メインの <span class="ui">重力係数</span> の既定は 0 です。火花のように落ちる粒は 1 にします。</li>
+    <li><strong>飛ぶ向き</strong>：速さの <span class="ui">指定方向</span> で向きを決め、<span class="ui">広がり</span>（度）でそのまわりへ散らします。0 で全部まっすぐ、30 で扇のように、90 で半球。斬った向きへ散る火花や、手の前へ吹き出す炎に使います。四方へ散らすだけなら <span class="ui">ランダム方向</span> です。</li>
   </ul>
 
   <h3 id="vfx-render">描き方</h3>
@@ -8188,6 +8204,7 @@ kbd {
       <tr><td>ブレンド</td><td>アルファは煙のように下を隠し、加算は火花のように光ります</td></tr>
       <tr><td>ビルボード</td><td><span class="ui">カメラの正面</span>・<span class="ui">Y 軸だけ回す</span>（光の柱）・<span class="ui">画面と平行</span>・<span class="ui">速さの向き</span>（火花や雨のように動く向きに立てて伸ばす）・<span class="ui">なし（粒の回転だけ）</span>（床に寝かせる輪は、これと回転の X 90 度）。板の大きさは、粒の大きさが半分の幅です（大きさ 1 で 2 m 四方）</td></tr>
       <tr><td>形</td><td><span class="ui">粒ごとの板</span> か <span class="ui">リボン（帯）</span>。リボンは生きている粒を生まれた順につないだ帯で、粒を止めて放出元を動かすと剣の軌跡になります。帯の幅は粒の大きさ。UV は <span class="ui">帯に伸ばす</span> か <span class="ui">長さで繰り返す</span></td></tr>
+      <tr><td>幅の向き（リボン）</td><td><span class="ui">カメラへ向ける</span> は、どこから見ても同じ太さの帯（煙の尾・魔法の弾の尾）。<span class="ui">放出元の Y 軸</span> は、粒が生まれたときの放出元の Y 軸を帯の幅にします。刃の中ほどに放出元を置いて Y 軸を剣先へ向けると、刃が通った面がそのまま帯になります（<a href="#anim-socket">武器を手に持たせる</a>）</td></tr>
       <tr><td>連番の絵（列・行）</td><td>1 枚に並べたコマを順に見せます（火の玉・煙）。コマの進め方は <span class="ui">寿命に合わせる</span>・<span class="ui">1 秒のコマ数</span>・<span class="ui">始めに乱数で 1 コマ</span>。<span class="ui">次のコマと混ぜる</span> で切り替わりをなめらかにします</td></tr>
       <tr><td>柔らかさ</td><td>後ろの物との距離がこの長さより近い所を薄くします。煙が床や壁と交わる所の線が消えます</td></tr>
       <tr><td>遠い順に描く</td><td>アルファの粒をカメラから遠い順に描きます。手前の煙が奥の煙に隠れなくなります</td></tr>
@@ -8261,6 +8278,14 @@ kbd {
     // プレイヤーの足もとに魔法陣を出す（プレイヤーと一緒に動く）
     VisualEffects::PlayAttached("Application/Assets/Effects/MagicCircle.vfx", owner);
   </script>
+  <p>最初の一発では、ファイルの読み込みとバッファの確保が走って画面が引っかかることがあります。よく出すエフェクトは、<code>Start</code> で <code>Prewarm</code> を呼んで先に用意しておきます。</p>
+  <script type="text/x-code" data-lang="as">
+    void Start()
+    {
+        VisualEffects::Prewarm("Application/Assets/Effects/Hit.vfx", 3);    // 続けて 3 つまで重なる
+        VisualEffects::Prewarm("Application/Assets/Effects/MagicCircle.vfx");
+    }
+  </script>
   <p>シーンに置いたエフェクトは <code>owner.visualEffect</code> で操作します。名前の放出元からすぐに粒を出す <code>Emit</code> もあります。</p>
   <script type="text/x-code" data-lang="as" data-file="Cannon.as">
     void Fire()
@@ -8299,6 +8324,42 @@ kbd {
     </tbody>
   </table>
   </div>
+
+  <h3 id="vfx-action">操作して試す：剣と魔法</h3>
+  <p>TestBed のシーン VfxAction は、剣を持った人型を操作して、技とエフェクトがどうつながるかを試す場面です。再生して Game の窓を押すと動かせます。訓練用の人形は叩くと傾いて起き上がり、火の攻撃を受けるとしばらく燃えます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>操作</th><th>キーボードとマウス</th><th>パッド</th><th>出るエフェクト（<span class="path">Effects/Action</span>・<span class="path">Effects/Showcase</span>）</th></tr></thead>
+    <tbody>
+      <tr><td>移動・速く走る</td><td>WASD・左 Shift</td><td>左スティック・左スティックを押し込む</td><td>なし</td></tr>
+      <tr><td>カメラ</td><td>右ドラッグ・矢印キー・ホイール</td><td>右スティック</td><td>なし</td></tr>
+      <tr><td>斬る（続けて押すと 3 連）</td><td>左クリック</td><td>X</td><td>SwordTrail・SwordTrailHeavy（軌跡）、HitSlash（当たった所）、3 段目は GroundSlam（地面）</td></tr>
+      <tr><td>回避</td><td>Space</td><td>A</td><td>Dash</td></tr>
+      <tr><td>火の玉</td><td>Q</td><td>Y</td><td>FireballCast（手の前）・Fireball（飛ぶ玉）・FireballHit（当たった所）</td></tr>
+      <tr><td>落雷</td><td>E</td><td>B</td><td>ThunderCast（左手）・LightningStrike（いちばん近い人形）</td></tr>
+      <tr><td>炎の剣（20 秒）</td><td>R</td><td>RB</td><td>EnchantSweep（刃をなぞる手）・EnchantBurst・SwordAura（刃）。燃えている間は軌跡と当たりが SwordTrailFire・HitSlashFire・GroundSlamFire に替わる</td></tr>
+      <tr><td>火柱</td><td>F</td><td>LB</td><td>PlungeCharge（掲げた刃）・GroundSlamFire・FlamePillar（前方へ 3 本）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>スクリプト <span class="path">Scripts/VfxAction/ActionHero.as</span> が、技ごとの時間割り（クリップの何秒目に何を出すか）を持ちます。使い分けは 3 つです。</p>
+  <ul>
+    <li><strong>体に付いて動くもの</strong>（軌跡・刃の炎・手の光）は、骨に付けた空のオブジェクトへ <code>PlayAttached</code>。</li>
+    <li><strong>その場に残るもの</strong>（当たり・叩きつけ・火柱）は、位置と向きを渡して <code>Play</code>。斬った向きを回転で渡すので、火花がその向きへ散ります。</li>
+    <li><strong>飛んでいくもの</strong>（火の玉）は、<code>Play</code> が返したオブジェクトをスクリプトで動かし、当たったら <code>visualEffect.Stop()</code> で粒を出すのをやめて残りを消えるに任せます。</li>
+  </ul>
+  <script type="text/x-code" data-lang="as" data-file="ActionHero.as（抜粋）">
+    // 技の始めから 0.10 秒を通り過ぎたフレームに、1 回だけ軌跡を出す
+    if (before < 0.10f && now >= 0.10f) {
+        VisualEffects::PlayAttached("Application/Assets/Effects/Action/SwordTrail.vfx", bladeMiddle);
+    }
+    // 当たったら、斬った向きへ火花を散らし、ごく短く時間を止める
+    if (before < 0.185f && now >= 0.185f) {
+        VisualEffects::Play("Application/Assets/Effects/Action/HitSlash.vfx", hitPosition, LookAngles(cutDirection));
+        StopTime(0.06f);
+    }
+  </script>
+  <div class="callout tip"><p>エフェクトの溜めの長さは、動きに合わせて決めます。FlamePillar は出してから 0.8 秒、LightningStrike は 0.7 秒で本番が来るので、剣を突き立てる・手を振り下ろす時刻から逆算して先に出しています。</p></div>
 
   <h2 id="vfx-cost">重さの目安</h2>
   <p>RTX 4060 Laptop・1920 × 1080・開発版のエディタで、見本の爆発を 20 個同時に出し続けたとき（粒 約 2,800）は、出さないときより CPU が 1.1 ms・GPU が 0.2 ms 増えました。火花を GPU の放出元にして 1 つ 1,880 粒にした爆発を 20 個（粒 約 3 万 8 千）では、CPU 0.7 ms・GPU 0.6 ms です。CPU の放出元だけで上限まで（20 個で粒 約 2 万 1 千）出すと CPU が 3.9 ms 増えるので、数の多い粒は GPU の放出元にします。</p>
@@ -13875,10 +13936,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <h2 id="changelog-history">更新履歴</h2>
 
   <h3 id="changelog-v0-147-0">v0.147.0 <span class="dim">（2026-12-15）</span></h3>
-  <p>エフェクトの粒を中心のまわりに回し、中心へ寄せる「軌道と放射」を足し、それを使った焚き火・詠唱・召喚の魔法陣・火柱・落雷の見本を足した版です。</p>
+  <p>エフェクトの粒を中心のまわりに回し、中心へ寄せる「軌道と放射」を足し、それを使った焚き火・詠唱・召喚の魔法陣・火柱・落雷の見本と、剣を持った人型を操作して技とエフェクトを試す場面を足した版です。</p>
   <ul>
     <li><strong>軌道と放射</strong>：放出元の <span class="ui">速さ</span> に、中心のまわりを回す <span class="ui">軌道</span>（放出元の軸ごと・ラジアン/秒）・回る中心の <span class="ui">中心のずらし</span>・中心から離れる／寄る <span class="ui">放射</span>（m/秒）を足しました。CPU と GPU の放出元で同じ動きです（<a href="#vfx-orbit">回して集める（軌道と放射）</a>）。前からの <span class="path">.vfx</span> は 0 のまま読み、動きは変わりません。</li>
     <li><strong>見本</strong>：TestBed に焚き火・詠唱・召喚の魔法陣・火柱・落雷のエフェクトと、夜の岩場で順に見せるシーン VfxShowcase を足しました（<a href="#vfx-samples">見本</a>）。EngineTests に試験のシーン Vfx_OrbitalVelocity を足しました。</li>
+    <li><strong>操作して試す場面</strong>：TestBed のシーン VfxAction。剣の 3 連・火の玉・落雷・炎の剣・火柱・回避を、キーボードとマウスかパッドで出せます（<a href="#vfx-action">操作して試す：剣と魔法</a>）。</li>
+    <li><strong>リボンの幅の向き</strong>：<span class="ui">カメラへ向ける</span>（これまでどおり）のほかに <span class="ui">放出元の Y 軸</span> を足しました。刃が通った面がそのまま帯になります。放出元が速く動いたときの帯は、前の動きからつながる曲線に沿って並べるので、角ばりません（<a href="#vfx-render">描き方</a>）。</li>
+    <li><strong>広がり</strong>：速さの <span class="ui">指定方向</span> に、向きのまわりへ散らす角度を足しました。CPU と GPU の放出元で同じです（<a href="#vfx-emitter">放出元を組む</a>）。前からの <span class="path">.vfx</span> は 0 のまま読みます。</li>
+    <li><strong>先に用意する</strong>：スクリプトの <code>VisualEffects::Prewarm</code>。使い回すオブジェクトと音を先に用意して、最初の一発の引っかかりを無くします（<a href="#vfx-script">スクリプトから出す</a>）。</li>
+    <li><strong>ソケット追従の直し</strong>：骨に付けた物の向きが、骨の向きと合わないことがあったのを直しました（回転を分解する順と組み立てる順が違っていた）。ソケットに付けた物の子が付いてこないことと、子のエフェクトが 1 フレーム遅れることも直しました（<a href="#anim-socket">武器を手に持たせる</a>）。EngineTests に試験のシーン SkeletonSocket_Follow・Vfx_RibbonFacing・Vfx_SpreadAngle を足しました。</li>
   </ul>
 
   <h3 id="changelog-v0-146-0">v0.146.0 <span class="dim">（2026-12-15）</span></h3>
@@ -21818,6 +21884,7 @@ void OnHit()
           { n: "Play", s: "GameObject@ Play(const string&in path, const Vector3&in position)", t: "f", d: "位置を決めて出します。出したオブジェクトを返します（ファイルを読めなければ null）。" },
           { n: "Play", s: "GameObject@ Play(const string&in path, const Vector3&in position, const Vector3&in rotation)", t: "f", d: "位置と向き（ラジアン）を決めて出します。" },
           { n: "PlayAttached", s: "GameObject@ PlayAttached(const string&in path, GameObject@ target)", t: "f", d: "オブジェクトに付けて出します（トランスフォームの子になり、一緒に動く）。" },
+          { n: "Prewarm", s: "void Prewarm(const string&in path, int count = 1)", t: "f", d: "出す用意だけしておきます（使い回すオブジェクトを <code>count</code> 個まで作り、時間軸の音を読み込む）。最初の一発で画面が引っかかるのを防ぎます。" },
           { n: "ClearAll", s: "void ClearAll()", t: "f", d: "今のシーンの一発のエフェクトを全部止めて、粒を消します。" }
         ]
       }

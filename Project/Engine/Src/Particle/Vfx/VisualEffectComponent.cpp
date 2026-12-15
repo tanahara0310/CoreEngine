@@ -81,7 +81,7 @@ namespace CoreEngine
         }
     }
 
-    void VisualEffectComponent::Update()
+    void VisualEffectComponent::LateUpdate()
     {
         if (!externalDrive_) {
             Advance(Time::DeltaTime());
@@ -454,6 +454,23 @@ namespace CoreEngine
             if (!trackFired_[index] && document_.track[index].time <= time_) {
                 trackFired_[index] = 1;
                 FireTrackEvent(document_.track[index]);
+            }
+        }
+    }
+
+    void VisualEffectComponent::PreloadSounds()
+    {
+        if (!audio_) {
+            audio_ = FindService<AudioSystem>(*this);
+        }
+        if (!audio_) {
+            return;
+        }
+        for (const VisualEffectTrackEvent& event : document_.track) {
+            AssetRef<AudioAsset> clip;
+            clip.SetValue(event.clip);
+            if (event.type == VisualEffectTrackType::Sound && clip.IsSet()) {
+                audio_->LoadClip(clip.GetPath());
             }
         }
     }

@@ -37,7 +37,8 @@ namespace CoreEngine
 
         void Awake() override;
         void Start() override;
-        void Update() override;
+        /// @brief 全部のオブジェクトの Update とソケット追従の後の位置で、エフェクトを進める
+        void LateUpdate() override;
         void OnDestroy() override;
         void OnPropertyChanged(const Reflection::PropertyDescriptor& property) override;
 
@@ -93,6 +94,9 @@ namespace CoreEngine
         /// @brief 全部の放出元が止まり、粒と時間軸の光が全部消えたか
         bool IsFinished() const;
 
+        /// @brief 時間軸の音を先に読み込む
+        void PreloadSounds();
+
         /// @brief 名前の放出元から、指定した数の粒をすぐに出す
         void Emit(const std::string& emitterName, int count);
 
@@ -102,7 +106,7 @@ namespace CoreEngine
         /// @brief 渡した秒数だけエフェクトを進める（速さの倍率を掛ける）
         void Advance(float deltaTime);
 
-        /// @brief 外から Advance で進めるか（true の間は Update で進めない）
+        /// @brief 外から Advance で進めるか（true の間は LateUpdate で進めない）
         void SetExternalDrive(bool external) { externalDrive_ = external; }
         bool IsExternalDrive() const { return externalDrive_; }
 

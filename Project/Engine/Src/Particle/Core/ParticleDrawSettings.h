@@ -26,8 +26,15 @@ namespace CoreEngine
         Tile,    ///< 決まった長さごとに繰り返す
     };
 
+    /// @brief リボンの幅の向き
+    enum class ParticleRibbonFacing : uint32_t {
+        Camera,  ///< 帯の面をカメラへ向ける
+        Emitter, ///< 粒が生まれたときの放出元の Y 軸に合わせる（剣の刃が通った面など）
+    };
+
     /// @brief リボンの設定
     struct ParticleRibbon {
+        ParticleRibbonFacing facing = ParticleRibbonFacing::Camera;
         ParticleRibbonUV uv = ParticleRibbonUV::Stretch;
         float tileLength = 1.0f; ///< Tile で、画像 1 枚を貼る長さ（m）
 

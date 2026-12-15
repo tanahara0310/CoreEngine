@@ -20,6 +20,9 @@ namespace CoreEngine
         /// @brief リボンの UV の JSON の名前（ParticleRibbonUV の並び）
         constexpr std::array<const char*, 2> kRibbonUVKeys = { "stretch", "tile" };
 
+        /// @brief リボンの幅の向きの JSON の名前（ParticleRibbonFacing の並び）
+        constexpr std::array<const char*, 2> kRibbonFacingKeys = { "camera", "emitter" };
+
         /// @brief JSON の名前から並びの番号の値を引く（無ければ fallback）
         template <typename Enum, size_t N>
         Enum EnumFromKey(const std::array<const char*, N>& keys, const std::string& key, Enum fallback)
@@ -44,6 +47,7 @@ namespace CoreEngine
         out = {
             { "mode", kRenderModeKeys[static_cast<size_t>(value.renderMode)] },
             { "ribbon", {
+                { "facing", kRibbonFacingKeys[static_cast<size_t>(value.ribbon.facing)] },
                 { "uv", kRibbonUVKeys[static_cast<size_t>(value.ribbon.uv)] },
                 { "tileLength", value.ribbon.tileLength },
             } },
@@ -69,6 +73,8 @@ namespace CoreEngine
         }
         value.renderMode = EnumFromKey(kRenderModeKeys, JsonManager::SafeGet(in, "mode", std::string()), value.renderMode);
         if (const auto found = in.find("ribbon"); found != in.end() && found->is_object()) {
+            value.ribbon.facing = EnumFromKey(
+                kRibbonFacingKeys, JsonManager::SafeGet(*found, "facing", std::string()), value.ribbon.facing);
             value.ribbon.uv = EnumFromKey(kRibbonUVKeys, JsonManager::SafeGet(*found, "uv", std::string()), value.ribbon.uv);
             value.ribbon.tileLength = (std::max)(JsonManager::SafeGet(*found, "tileLength", value.ribbon.tileLength), 0.01f);
         }

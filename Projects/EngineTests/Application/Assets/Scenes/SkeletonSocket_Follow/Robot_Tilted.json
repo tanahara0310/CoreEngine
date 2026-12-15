@@ -1,0 +1,43 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.35,
+                    -2.4,
+                    0.5
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    2.4,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "Animator",
+            "parameters": {
+                "clips": [
+                    {
+                        "name": "Run",
+                        "sourceName": "Run"
+                    }
+                ],
+                "model": "Application/Assets/Models/AnimRobot/AnimRobot.gltf"
+            }
+        }
+    ],
+    "id": "7f3a70000000000e",
+    "name": "Robot_Tilted",
+    "order": 13
+}

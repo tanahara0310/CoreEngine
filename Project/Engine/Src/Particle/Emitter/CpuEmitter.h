@@ -128,8 +128,10 @@ namespace CoreEngine
         /// @param first 新しく出した粒の先頭の番号
         void PlaceNewParticles(size_t first, const Matrix4x4& world);
 
-        /// @brief 新しく出した粒を、前のフレームの放出元の位置から今の位置までの間へ並べる
-        void SpreadAlongMove(size_t first, const Vector3& from, const Vector3& to);
+        /// @brief 新しく出した粒を、前のフレームの放出元から今の放出元までの間へ並べる（位置は前の動きからつながる曲線・幅の向き・年齢）
+        /// @param position 今の放出元の位置
+        /// @param side 今の放出元の Y 軸
+        void SpreadAlongMove(size_t first, const Vector3& position, const Vector3& side, float deltaTime);
 
         std::unique_ptr<CollisionModule> collisionModule_;
 
@@ -155,6 +157,8 @@ namespace CoreEngine
         std::vector<ParticleEventRecord> floorHitEvents_;
 
         Vector3 lastEmitterPosition_ = { 0.0f, 0.0f, 0.0f };
+        Vector3 lastEmitterMove_ = { 0.0f, 0.0f, 0.0f }; ///< 前のフレームに放出元が動いた量
+        Vector3 lastEmitterSide_ = { 0.0f, 1.0f, 0.0f }; ///< 前のフレームの放出元の Y 軸
         bool hasLastEmitterPosition_ = false;
 
         AssetRef<ModelAsset> modelAsset_;

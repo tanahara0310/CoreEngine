@@ -41,6 +41,7 @@ struct ParticleDrawParams
 // リボンの点の描画データ（ParticleForGPU に詰める。C++ の ParticleRenderDataBuilder::BuildRibbonData と一致させる）
 //   WVP: ビュー × 射影
 //   World[0].xyz: 帯の V = 0 の縁・World[1].xyz: V = 1 の縁
+//   World[0].w: 1 なら、この点から次の点までの面がカメラに背を向けている
 //   World[2].xyz: 面の向き・World[2].w: 長さの向きの U
 //   World[3].xyz: 点の位置
 

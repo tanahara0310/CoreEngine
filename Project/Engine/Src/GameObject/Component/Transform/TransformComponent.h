@@ -58,11 +58,19 @@ public:
     ///       後から上書きする処理（ソケット追従など）は `LateUpdate()` 側で行う。
     void Update() override { SyncWorldMatrix(); }
 
+    /// @brief 親のワールド行列がこのフレームに上書きされていたら、自分のワールド行列を作り直す
+    void LateUpdate() override;
+
     /// @brief 親を引き直してからワールド行列を計算し、GPU へ転送する
     void SyncWorldMatrix();
 
     /// @brief 計算したワールド行列を上書きして GPU へ転送する（ソケット追従など。次の SyncWorldMatrix で作り直される）
-    void SetWorldMatrix(const Matrix4x4& matrix) { transform_.SetWorldMatrix(matrix); }
+    /// @note 子は LateUpdate で、上書きした行列から作り直される
+    void SetWorldMatrix(const Matrix4x4& matrix)
+    {
+        transform_.SetWorldMatrix(matrix);
+        worldOverridden_ = true;
+    }
 
     // ===== 親子 =====
 
@@ -110,5 +118,8 @@ private:
 
     /// @brief 最後に WorldTransform へ渡した親
     const TransformComponent* appliedParent_ = nullptr;
+
+    /// @brief 今のワールド行列が、自分か親の上書きから来ているか（次の Update で戻る）
+    bool worldOverridden_ = false;
 };
 }

@@ -344,6 +344,7 @@ namespace CoreEngine
 
         // ===== Velocity =====
         p.velocityDirection = velocityData.startSpeed;
+        p.velocitySpreadRad = velocityData.spreadAngle * kDegToRad;
         p.velocityRandomRange = velocityData.randomSpeedRange;
 
         // ===== Force =====

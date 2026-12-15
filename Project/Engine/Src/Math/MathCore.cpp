@@ -187,17 +187,27 @@ namespace CoreEngine
             }
 
             void DecomposeToSRT(const Matrix4x4& matrix, Vector3& scale, Vector3& rotate, Vector3& translate) {
-                // XMMatrixDecompose は回転をクォータニオンで返すため、
-                // オイラー角(XYZ)へ落とすここの仕様は手実装のまま維持する
                 translate = matrix.GetTranslation();
 
                 scale.x = Length(matrix.GetAxisX());
                 scale.y = Length(matrix.GetAxisY());
                 scale.z = Length(matrix.GetAxisZ());
 
-                rotate.y = std::atan2(matrix.m[0][2], matrix.m[2][2]);
-                rotate.x = std::atan2(-matrix.m[1][2], std::sqrt(matrix.m[1][0] * matrix.m[1][0] + matrix.m[1][1] * matrix.m[1][1]));
-                rotate.z = std::atan2(matrix.m[1][0], matrix.m[1][1]);
+                // 行 0/1/2 は大きさを掛けたローカル X/Y/Z 軸。大きさを除いて回転だけの値にしてから角度を取り出す
+                const auto unit = [](float value, float length) { return length > 0.0f ? value / length : 0.0f; };
+
+                // 回転は MakeAffine と同じ Rx*Ry*Rz の順。m[0][2] は -sin(y)
+                const float sinY = std::clamp(-unit(matrix.m[0][2], scale.x), -1.0f, 1.0f);
+                rotate.y = std::asin(sinY);
+
+                // cos(y) が 0 に潰れると x と z を分けられないので、z を 0 にして x だけ取り出す
+                if (std::abs(std::cos(rotate.y)) < 1.0e-5f) {
+                    rotate.x = std::atan2(unit(matrix.m[1][0], scale.y) * sinY, unit(matrix.m[1][1], scale.y));
+                    rotate.z = 0.0f;
+                    return;
+                }
+                rotate.x = std::atan2(unit(matrix.m[1][2], scale.y), unit(matrix.m[2][2], scale.z));
+                rotate.z = std::atan2(matrix.m[0][1], matrix.m[0][0]);
             }
         }
 
