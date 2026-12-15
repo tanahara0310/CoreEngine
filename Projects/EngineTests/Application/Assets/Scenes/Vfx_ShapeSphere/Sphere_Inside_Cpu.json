@@ -1,0 +1,50 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ],
+                "translate": [
+                    -1.4,
+                    3.55,
+                    1.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "d86a8e3e-e8e4-46c7-b99c-3613ce028a08",
+                    "path": "Application/Assets/Effects/Vfx_Shape_Sphere_Inside_Cpu.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        }
+    ],
+    "id": "7f3a740000000006",
+    "name": "Sphere_Inside_Cpu",
+    "order": 5
+}

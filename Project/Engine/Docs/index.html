@@ -13987,12 +13987,13 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <h2 id="changelog-history">更新履歴</h2>
 
   <h3 id="changelog-v0-147-1">v0.147.1 <span class="dim">（2026-12-16）</span></h3>
-  <p>粒の速さの <span class="ui">ランダム方向</span> が、どの方向にも均等に散るように直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <p>粒の速さの <span class="ui">ランダム方向</span> と、放出の形の球体・半球・エッジが、どの方向にも均等に散るように直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
   <ul>
     <li><strong>ランダム方向</strong>：<span class="ui">軸ごとの広がり</span> を 0 にすると、斜めの 8 方向へ上下左右前後の約 3.6 倍の粒が飛び、一度に散らすと四角く見えていました（広がりが 1 なら、ほぼ均等でした）。3 つの値が同じなら、どの方向へも同じだけ飛ぶようにしました。CPU と GPU の放出元で同じです（<a href="#vfx-emitter">放出元を組む</a>）。</li>
     <li><strong>軸ごとの広がり</strong>：1 つの軸だけ大きくすると、前と同じくその軸の向きへ多く飛びます。寄り方は前より少しなだらかです。</li>
-    <li><strong>前からのエフェクト</strong>：ランダム方向を使うエフェクトは、設定を変えなくても散り方が丸くなります。飛ぶ速さと粒の数は変わりません。指定方向の粒は前と同じです。</li>
-    <li><strong>乱数の部品</strong>：エンジンの <code>RandomGenerator</code> に、均等な向きを返す <code>GetUnitVector</code> と、球の中の均等な 1 点を返す <code>GetPointInUnitSphere</code> を足しました。EngineTests に試験のシーン Vfx_RandomDirection を足しました。</li>
+    <li><strong>放出の形</strong>：<span class="ui">球体</span> と <span class="ui">エッジ</span>、GPU の放出元の <span class="ui">半球</span> も、粒の生まれる位置が同じように斜めへ寄り、球が角ばって見えていました。どの向きにも均等に生まれるようにしました。CPU の放出元の半球は、前から均等です。</li>
+    <li><strong>前からのエフェクト</strong>：ランダム方向やこれらの形を使うエフェクトは、設定を変えなくても散り方が丸くなります。飛ぶ速さと粒の数は変わりません。指定方向の粒は前と同じです。</li>
+    <li><strong>乱数の部品</strong>：エンジンの <code>RandomGenerator</code> に、均等な向きを返す <code>GetUnitVector</code> と、球の中の均等な 1 点を返す <code>GetPointInUnitSphere</code> を足しました。EngineTests に試験のシーン Vfx_RandomDirection と Vfx_ShapeSphere を足しました。</li>
   </ul>
 
   <h3 id="changelog-v0-147-0">v0.147.0 <span class="dim">（2026-12-15）</span></h3>

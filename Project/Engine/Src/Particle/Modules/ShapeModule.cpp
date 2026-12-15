@@ -107,34 +107,8 @@ namespace CoreEngine
     }
 
     Vector3 ShapeModule::GenerateSpherePosition(const Vector3& emitterPosition) {
-        // 球面上の均等分布のためのランダム点生成
-        Vector3 direction = {
-            random_.GetFloatSigned(),
-            random_.GetFloatSigned(),
-            random_.GetFloatSigned()
-        };
-
-        // 正規化
-        float length = CoreEngine::Length(direction);
-        if (length > 0.0f) {
-            direction.x /= length;
-            direction.y /= length;
-            direction.z /= length;
-        }
-
-        // 半径内の均等分布（表面のみか内部も含むか）
-        float r;
-        if (data_.emitFromSurface) {
-            r = data_.radius;
-        } else {
-            r = std::cbrt(random_.GetFloat()) * data_.radius;
-        }
-
-        return {
-            emitterPosition.x + direction.x * r,
-            emitterPosition.y + direction.y * r,
-     emitterPosition.z + direction.z * r
-        };
+        const Vector3 point = data_.emitFromSurface ? random_.GetUnitVector() : random_.GetPointInUnitSphere();
+        return emitterPosition + point * data_.radius;
     }
 
     Vector3 ShapeModule::GenerateCirclePosition(const Vector3& emitterPosition) {
@@ -184,37 +158,10 @@ namespace CoreEngine
     }
 
     Vector3 ShapeModule::GenerateHemispherePosition(const Vector3& emitterPosition) {
-        // 半球面上の均等分布のためのランダム点生成
-        Vector3 direction;
-        do {
-            direction = {
-          random_.GetFloatSigned(),
-           std::abs(random_.GetFloatSigned()), // Y成分は常に正（上半球）
-             random_.GetFloatSigned()
-            };
-        } while (CoreEngine::Length(direction) > 1.0f);
-
-        // 正規化
-        float length = CoreEngine::Length(direction);
-        if (length > 0.0f) {
-            direction.x /= length;
-            direction.y /= length;
-            direction.z /= length;
-        }
-
-        // 半径内の均等分布
-        float r;
-        if (data_.emitFromSurface) {
-            r = data_.radius;
-        } else {
-            r = std::cbrt(random_.GetFloat()) * data_.radius;
-        }
-
-        return {
-            emitterPosition.x + direction.x * r,
-            emitterPosition.y + direction.y * r,
-            emitterPosition.z + direction.z * r
-        };
+        // 球の点の下半分を上へ折り返す
+        Vector3 point = data_.emitFromSurface ? random_.GetUnitVector() : random_.GetPointInUnitSphere();
+        point.y = std::abs(point.y);
+        return emitterPosition + point * data_.radius;
     }
 
     Vector3 ShapeModule::GenerateRingPosition(const Vector3& emitterPosition) {
@@ -295,24 +242,7 @@ namespace CoreEngine
     }
 
     Vector3 ShapeModule::GenerateEdgePosition(const Vector3& emitterPosition) {
-        Vector3 direction = {
-            random_.GetFloatSigned(),
-            random_.GetFloatSigned(),
-          random_.GetFloatSigned()
-        };
-
-        float length = CoreEngine::Length(direction);
-        if (length > 0.0f) {
-            direction.x /= length;
-            direction.y /= length;
-            direction.z /= length;
-        }
-
-        return {
-            emitterPosition.x + direction.x * data_.radius,
-            emitterPosition.y + direction.y * data_.radius,
-            emitterPosition.z + direction.z * data_.radius
-        };
+        return emitterPosition + random_.GetUnitVector() * data_.radius;
     }
 
     Vector3 ShapeModule::GenerateCircleHalfPosition(const Vector3& emitterPosition) {

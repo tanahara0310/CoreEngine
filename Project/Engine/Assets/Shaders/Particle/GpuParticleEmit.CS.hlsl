@@ -38,13 +38,8 @@ float32_t3 GenerateShapeOffset(inout uint32_t state)
 
     case kShapeSphere:
     {
-        float32_t3 dir = float32_t3(RandSigned(state), RandSigned(state), RandSigned(state));
-        float32_t len = length(dir);
-        if (len > 0.0f) { dir /= len; }
-        float32_t r = (gShapeEmitFromSurface != 0u)
-            ? gShapeRadius
-            : pow(Rand01(state), 1.0f / 3.0f) * gShapeRadius;
-        return dir * r;
+        float32_t3 p = (gShapeEmitFromSurface != 0u) ? RandUnitVector(state) : RandPointInUnitSphere(state);
+        return p * gShapeRadius;
     }
 
     case kShapeCircle:
@@ -65,13 +60,10 @@ float32_t3 GenerateShapeOffset(inout uint32_t state)
 
     case kShapeHemisphere:
     {
-        float32_t3 dir = float32_t3(RandSigned(state), abs(RandSigned(state)), RandSigned(state));
-        float32_t len = length(dir);
-        if (len > 0.0f) { dir /= len; }
-        float32_t r = (gShapeEmitFromSurface != 0u)
-            ? gShapeRadius
-            : pow(Rand01(state), 1.0f / 3.0f) * gShapeRadius;
-        return dir * r;
+        // 球の点の下半分を上へ折り返す
+        float32_t3 p = (gShapeEmitFromSurface != 0u) ? RandUnitVector(state) : RandPointInUnitSphere(state);
+        p.y = abs(p.y);
+        return p * gShapeRadius;
     }
 
     case kShapeRing:
@@ -115,12 +107,7 @@ float32_t3 GenerateShapeOffset(inout uint32_t state)
     }
 
     case kShapeEdge:
-    {
-        float32_t3 dir = float32_t3(RandSigned(state), RandSigned(state), RandSigned(state));
-        float32_t len = length(dir);
-        if (len > 0.0f) { dir /= len; }
-        return dir * gShapeRadius;
-    }
+        return RandUnitVector(state) * gShapeRadius;
 
     case kShapeCircleHalf:
     {
