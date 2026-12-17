@@ -309,16 +309,31 @@ namespace CoreEngine
     {
         PreparedShaderCompile prepared = Prepare(filePath, profile, entryPoint);
 
-        // 次回のコールド起動で並列に事前コンパイルできるよう、要求を記録しておく。
-        // 事前コンパイル側（ShaderPrewarm）は CompilePrepared を直接呼ぶので、
-        // ここに記録が二重に入ることはない
-        ShaderManifest::GetInstance().Record(prepared.resolvedPath, profile, entryPoint);
+        Microsoft::WRL::ComPtr<IDxcBlob> blob = CompilePrepared(prepared, errorMessage);
 
-        return CompilePrepared(prepared, errorMessage);
+        // 次回のコールド起動で並列に事前コンパイルできるよう、コンパイルできた要求を記録しておく。
+        // 事前コンパイル側（ShaderPrewarm）は CompileToCache を直接呼ぶので、
+        // ここに記録が二重に入ることはない
+        if (blob) {
+            ShaderManifest::GetInstance().Record(prepared.resolvedPath, profile, entryPoint);
+        }
+        return blob;
     }
 
     Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompilePrepared(const PreparedShaderCompile& prepared,
         std::string* errorMessage)
+    {
+        return CompileOrLoad(prepared, errorMessage, WarningPolicy::Accept);
+    }
+
+    bool ShaderCompiler::CompileToCache(const PreparedShaderCompile& prepared)
+    {
+        std::string error;
+        return CompileOrLoad(prepared, &error, WarningPolicy::Reject) != nullptr;
+    }
+
+    Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileOrLoad(const PreparedShaderCompile& prepared,
+        std::string* errorMessage, WarningPolicy warningPolicy)
     {
         if (!prepared.IsValid()) {
             if (errorMessage) {
@@ -455,6 +470,10 @@ namespace CoreEngine
                     return nullptr;
                 }
                 Logger::GetInstance().Logf(LogLevel::WARNING, LogCategory::Shader, "{}", message);
+                if (warningPolicy == WarningPolicy::Reject) {
+                    *errorMessage = Logger::GetInstance().PathToUtf8(resolvedPath) + " に警告があります: " + message;
+                    return nullptr;
+                }
             } else {
                 Logger::GetInstance().Logf(LogLevel::Error, LogCategory::Shader, "{}", message);
                 assert(false);
