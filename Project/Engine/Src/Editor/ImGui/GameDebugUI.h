@@ -136,7 +136,7 @@ namespace CoreEngine
 
         bool showNewSceneDialog_ = false;   ///< 新しいシーンの窓の表示状態
         char newSceneName_[64] = {};        ///< 新しいシーンの名前
-        int  newSceneTemplate_ = 1;         ///< ひな形（0: 空 / 1: 基本）
+        int  newSceneTemplate_ = 1;         ///< ひな形（0: 空 / 1: 基本 / 2: 2D / 3: 機能テスト / 4: 機能テスト（エフェクト））
         std::string newSceneError_;         ///< 名前が使えないときの理由（空なら出さない）
 
         PendingSceneAction pendingSceneAction_ = PendingSceneAction::None;

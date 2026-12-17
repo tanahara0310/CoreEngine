@@ -1,0 +1,39 @@
+{
+    "shader": {
+        "guid": "138168bb-9308-5061-a0aa-38f82d0037f3",
+        "path": "Engine/Assets/Shaders/Object/TestGrid.Surface.hlsl"
+    },
+    "textures": {
+        "gDigits": {
+            "guid": "cb35ae28-8741-5602-993f-0a4f43285438",
+            "path": "Engine/Assets/Textures/Debug/TestGridDigits.png"
+        }
+    },
+    "values": {
+        "ambient": 0.15,
+        "baseColor": [
+            0.11697,
+            0.00605,
+            0.06848,
+            1.0
+        ],
+        "checker": 0.25,
+        "fadeEnd": 65.0,
+        "fadeStart": 20.0,
+        "fineStrength": 0.16,
+        "horizonColor": [
+            0.02732,
+            0.00368,
+            0.0185,
+            1.0
+        ],
+        "labels": 1.0,
+        "lineColor": [
+            0.75294,
+            0.67244,
+            0.73046,
+            1.0
+        ],
+        "lineStrength": 0.75
+    }
+}

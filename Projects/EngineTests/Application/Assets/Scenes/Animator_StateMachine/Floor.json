@@ -12,14 +12,14 @@
                     0.0
                 ],
                 "scale": [
-                    10.0,
-                    0.2,
-                    8.0
+                    240.0,
+                    2.0,
+                    240.0
                 ],
                 "translate": [
                     0.0,
-                    -0.1,
-                    1.0
+                    -1.0,
+                    0.0
                 ]
             }
         },
@@ -28,81 +28,15 @@
             "type": "MeshRenderer",
             "parameters": {
                 "blendMode": 0,
-                "materials": [
-                    {
-                        "alphaCutoff": 0.5,
-                        "color": [
-                            0.6,
-                            0.6,
-                            0.62,
-                            1.0
-                        ],
-                        "dithering": true,
-                        "ditheringScale": 1.0,
-                        "emissive": [
-                            0.0,
-                            0.0,
-                            0.0
-                        ],
-                        "lighting": true,
-                        "metallic": 0.0,
-                        "normalMap": false,
-                        "occlusionStrength": 1.0,
-                        "roughness": 0.9
-                    },
-                    {
-                        "alphaCutoff": 0.5,
-                        "color": [
-                            0.6,
-                            0.6,
-                            0.62,
-                            1.0
-                        ],
-                        "dithering": true,
-                        "ditheringScale": 1.0,
-                        "emissive": [
-                            0.0,
-                            0.0,
-                            0.0
-                        ],
-                        "lighting": true,
-                        "metallic": 0.0,
-                        "normalMap": false,
-                        "occlusionStrength": 1.0,
-                        "roughness": 0.9
-                    }
-                ],
                 "model": {
                     "guid": "e8a79191-50ea-0673-1816-c257f280ba64",
                     "path": "Engine/Assets/Models/Primitives/Box/cube.obj"
                 },
-                "texture": null
-            }
-        },
-        {
-            "enabled": true,
-            "type": "Material",
-            "parameters": {
-                "alphaCutoff": 0.5,
-                "color": [
-                    0.6,
-                    0.6,
-                    0.62,
-                    1.0
-                ],
-                "dithering": true,
-                "ditheringScale": 1.0,
-                "emissive": [
-                    0.0,
-                    0.0,
-                    0.0,
-                    1.0
-                ],
-                "lighting": true,
-                "metallic": 0.0,
-                "normalMap": false,
-                "occlusionStrength": 1.0,
-                "roughness": 0.9
+                "texture": null,
+                "material": {
+                    "guid": "6db755b8-cbff-58a9-935a-941f6fe05c86",
+                    "path": "Engine/Assets/Materials/TestGrid.mat"
+                }
             }
         }
     ],

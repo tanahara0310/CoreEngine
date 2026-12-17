@@ -4,6 +4,8 @@
 
 - 形はエンジン組み込みの立方体・球・板だけを使います。モデルは、骨のアニメーションを確かめる箱の人形（`Application/Assets/Models/AnimRobot`）と、メッシュの当たり判定を確かめる地形（`Application/Assets/Models/MeshCourse`・`MeshGround`）と、剛体のカプセルの見た目（`Application/Assets/Models/Capsule`）だけを入れています。どれも台本で作った物です。テクスチャは確かめる機能に要るときだけ、小さいものを `Application/Assets/Textures` に置きます（VolumetricFog_Shafts の穴の開いた板・VolumetricFog_Transparent の粒・Animator_Sprite の番号入りのコマ・UI_NineSlice の枠）。
 - 既定で入るもの（既定の床・空の環境光・雲・霧・自動露出・ローカル露出・ブルーム・レンズフレア）は、シーンの `_scene.json` と `_environment.json` で切ります。TAA・CAS は `Application/Config/EngineSettings/CVars.json` で切っています。AO（`r.SSAO.Enabled`）は既定のまま入れています（RTAO を確かめるため）。AO は空の環境光だけを暗くするので、空の環境光を切ったシーンには効きません。
+- 背景は、エンジンの「機能テスト」の背景（1m のマス目と数字のマゼンタの床・高さの目盛りの壁・単色の背景）にします。新しいシーンは File ▸ 新しいシーン… で「機能テスト」を選んで作ります。光るエフェクトは、暗い色の「機能テスト（エフェクト）」を選びます。線の太さは 0.1m・1m・5m の順で、物の大きさと動いた距離を画面で読めます。壁の線が見たい物に重なるとき（粒の濃さの偏り・画面の文字など）は、壁を消します。
+- 光・影・照り返し・空・霧・水・地形・UI を見るシーンと、Vfx_Track（時間軸の光が柱と床を照らす）・SelectionOutline（白と黒の壁の前で線を見る）・Collider_DebugDraw（コライダーの線の色を見る）は、床の色が判断の邪魔になるので機能テストの背景にしません。
 - カメラは固定です。
 - このプロジェクトでは組み合わせの不具合は見つかりません。確かめ終わったら、いつものシーン（アラハなど）も 1 回開いてください。
 - Battlefield だけは、地形・草・霧・雲・太陽を組み合わせた見本です（1 機能 1 シーンの例外）。雲・霧・自動露出を入れたままにしています。
@@ -819,7 +821,7 @@ DXR 1.1 に対応していない GPU では、物の影は霧に落ちません�
 
 ## Animator_StateMachine
 
-アニメーター設定（`.animator` の状態・遷移・パラメータ）と、設定を指さない Animator を確かめます。空の環境光は入れています。
+アニメーター設定（`.animator` の状態・遷移・パラメータ）と、設定を指さない Animator を確かめます。
 
 人形は `Models/AnimRobot/AnimRobot.gltf`（箱をつないだ骨 11 本の人形。クリップは Idle・Walk・Run・Jump・Attack・Fall・WalkBack・StrafeL・StrafeR・WalkForward・WalkTurn）です。設定は `Animators/Robot.animator` です。
 
@@ -1434,7 +1436,7 @@ UI 入力欄（UIInputField）を確かめます。押すと文字を打てる�
 | Aura_Local | `Vfx_AuraLocal.vfx`（シミュレーション空間がローカル）。スクリプト VfxMoverProbe で円を描いて動く。粒が持ち主と一緒に動き、輪の形のまま上へ昇る |
 | Aura_World | `Vfx_AuraWorld.vfx`（ワールド）。同じ動き。粒は出た場所に残り、後ろへ尾を引く |
 | OldSmoke_Alpha | 前からの部品 `ParticleSystem` のアルファの煙（左奥）。煙の粒が背景を暗くし、消えるときに透けていく（前は黒い四角が残った） |
-| Floor | 暗い床（アルファの粒と加算の粒の重なりを見る） |
+| Floor・HeightWall | 暗いマゼンタの床と、高さの目盛りの壁（アルファの粒と加算の粒の重なりと、粒が届く高さを見る） |
 
 確かめ方:
 

@@ -1,0 +1,53 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "atmosphereIntensity": 20.0,
+                "castShadows": false,
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "direction": [
+                    0.6,
+                    -0.5,
+                    0.6
+                ],
+                "intensity": 9000.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "type": 0
+            },
+            "type": "Light"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    12.0,
+                    2.0
+                ]
+            },
+            "type": "Transform"
+        }
+    ],
+    "id": "e5a2f7aa0cda50f2",
+    "name": "FillLight",
+    "order": 5
+}

@@ -1,4 +1,5 @@
 {
+    "r.Atmosphere.SkyAmbientEnabled": false,
     "r.AutoExposure.Enabled": false,
     "r.AutoExposure.ExposureEV": 0.0,
     "r.Bloom.Enabled": false,
