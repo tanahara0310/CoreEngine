@@ -8,18 +8,18 @@
                 "castShadows": true,
                 "color": [
                     1.0,
-                    0.95,
-                    0.88,
+                    1.0,
+                    1.0,
                     1.0
                 ],
                 "direction": [
-                    -0.35,
-                    -0.8,
+                    -0.45,
+                    -0.75,
                     0.48
                 ],
-                "intensity": 3000.0,
+                "intensity": 55000.0,
                 "isAtmosphereMoon": false,
-                "isAtmosphereSun": false,
+                "isAtmosphereSun": true,
                 "type": 0
             }
         },

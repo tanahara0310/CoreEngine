@@ -1,0 +1,46 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    20.0,
+                    5.0,
+                    0.2
+                ],
+                "translate": [
+                    0.0,
+                    2.5,
+                    6.1
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "material": {
+                    "guid": "3ad8a8b0-d25b-5e29-bc0a-e5e00469bdd6",
+                    "path": "Engine/Assets/Materials/TestGridEffects.mat"
+                },
+                "model": {
+                    "guid": "e8a79191-50ea-0673-1816-c257f280ba64",
+                    "path": "Engine/Assets/Models/Primitives/Box/cube.obj"
+                },
+                "texture": null
+            },
+            "type": "MeshRenderer"
+        }
+    ],
+    "id": "e9f3a5328db12783",
+    "name": "HeightWall",
+    "order": 10
+}

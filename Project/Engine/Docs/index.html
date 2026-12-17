@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.147.2">
+<meta name="engine-version" content="0.148.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3504,18 +3504,40 @@ kbd {
   <p>プレハブと値が違う項目は、インスペクタの左の余白に<strong>青い縦線</strong>が出ます。適用すると、同じシーンのほかのインスタンスも新しい値にそろいます（それぞれが上書きした値は保たれます）。</p>
 </article>
 
-<article class="page" id="editor-scenes" data-group="エディタ" data-title="シーンの作成と保存" data-nav="シーンの作成と保存" data-keywords="シーン 新規 保存 開く 起動シーン 最初 ステージ 画面 undo redo 元に戻す 衝突 git 探す 絞り込み 最近開いた 群 ctrl+o">
+<article class="page" id="editor-scenes" data-group="エディタ" data-title="シーンの作成と保存" data-nav="シーンの作成と保存" data-keywords="シーン 新規 保存 開く 起動シーン 最初 ステージ 画面 機能テスト マス目 メートル 格子 マゼンタ 背景 undo redo 元に戻す 衝突 git 探す 絞り込み 最近開いた 群 ctrl+o">
   <h1>シーンの作成と保存</h1>
   <p class="lead">シーンはゲームの 1 画面（タイトル・ステージ・リザルトなど）です。<span class="path">Application/Assets/Scenes/&lt;シーン名&gt;/</span> のフォルダに、オブジェクトごとの JSON として保存されます。</p>
 
   <h2 id="scenes-new">新しいシーンを作る</h2>
   <ol class="steps">
     <li><strong>メニューを開く</strong><span class="ui">File<span class="arrow">▸</span>新しいシーン…</span> を選びます。</li>
-    <li><strong>名前と中身を決める</strong>名前を入れ、<span class="ui">空</span>・<span class="ui">基本（太陽と床）</span>（既定）・<span class="ui">2D</span> のどれかを選んで <span class="ui">作成</span>。基本を選ぶと、Sun（ライト）・MainCamera・床が入ります。</li>
+    <li><strong>名前と中身を決める</strong>名前を入れ、<span class="ui">空</span>・<span class="ui">基本（太陽と床）</span>（既定）・<span class="ui">2D</span>・<span class="ui">機能テスト</span>・<span class="ui">機能テスト（エフェクト）</span> のどれかを選んで <span class="ui">作成</span>。基本を選ぶと、Sun（ライト）・MainCamera・床が入ります。</li>
   </ol>
   <p><span class="ui">2D</span> を選ぶと、2D のゲーム向けの MainCamera が入ります。カメラは (0, 0, -10) から正面（+Z）を向く平行投影で、<span class="ui">大きさ</span> 5.4・背景は単色です。1 単位 100 ピクセルの画像が、1920×1080 の画面に等倍で映ります。見た目は指定した色がそのまま出るよう、トーンカーブを「なし」にし、ローカル露出・レンズフレア・雲・床を止めます。スプライトは z = 0 の面に並べます。開くとエディタ視点は <a href="#viewport-2d">2D 表示</a> で始まります。</p>
+  <p><span class="ui">機能テスト</span> を選ぶと、作った機能を試すための背景が入ります。詳しくは <a href="#scenes-test">機能テストの背景</a> にあります。</p>
   <p>名前に <code>\ / : * ? " &lt; &gt; |</code> と、先頭の <code>_</code> は使えません。シーンの名前は <code>Scene::ChangeScene("名前")</code> でそのまま使うので、英数字にしておくと扱いやすくなります。</p>
   <p>シーンが増えてきたら、<code>Fog_Night</code>・<code>Fog_Forest</code> のように頭をそろえて <code>_</code> でつなぐと、開くメニューで 1 つの群にまとまります。</p>
+
+  <h2 id="scenes-test">機能テストの背景</h2>
+  <p>動き・当たり判定・エフェクトなどを 1 つずつ試すときは、新しいシーンで <span class="ui">機能テスト</span> を選びます。マゼンタの床と壁に白いマス目とメートルの数字が描いてあり、置いた物の大きさと距離が画面でそのまま読めます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>入る物</th><th>中身</th></tr></thead>
+    <tbody>
+      <tr><td><code>Floor</code></td><td>240m 四方の床（上の面が高さ 0m・当たり判定つき）。細い線が 0.1m（近くだけ）、普通の線が 1m、太い線が 5m。いちばん太い 2 本は X = 0 と Z = 0 で、1m ごとに数字が付く。5m の交点には X と Z の座標が出る</td></tr>
+      <tr><td><code>HeightWall</code></td><td>Z = 6m に立つ、幅 20m・高さ 5m の壁（当たり判定つき）。1m ごとに高さの数字が付く。要らなければ消すか動かす</td></tr>
+      <tr><td><code>MainCamera</code></td><td>原点を正面のやや上から見る。背景は単色で、遠くの床はこの色に溶ける</td></tr>
+      <tr><td><code>KeyLight</code>・<code>FillLight</code></td><td>影を落とす主の光と、影の側を明るくする補助の光</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>空・雲・霧・自動露出・レンズフレアは切ってあるので、物の色と明るさは時刻や画面の中身で変わりません。</p>
+  <ul>
+    <li><strong>機能テスト（エフェクト）</strong>：床と壁が暗いマゼンタで、ブルームが入ります。光るエフェクトは明るい床の上だと白っぽく見えるので、エフェクトの色を見るときはこちらを選びます。</li>
+    <li><strong>ほかのシーンや物に付ける</strong>：マス目はマテリアル <span class="path">Engine/Assets/Materials/TestGrid.mat</span>（暗いほうは <span class="path">TestGridEffects.mat</span>）です。メッシュのマテリアルに指すと、坂や台にも同じマス目が付きます。線はワールドの座標で描くので、物を動かしたり大きさを変えたりしても 1m は 1m のままです（坂の上では水平の距離になります）。</li>
+    <li><strong>向かない試し</strong>：影・照り返し・空の明るさなど、光そのものを見るときは使いません。床の色が物に映ったように見え、判断を誤ります。<span class="ui">基本（太陽と床）</span> を使います。ツールバーの <span class="ui">Collider</span> の線も、背景の色と混ざって緑と青の区別が付きにくくなります。</li>
+  </ul>
+  <div class="callout note"><p>物を出せなかったときの目印も、明るいマゼンタ（赤と青が最大の色）です。床はそれより赤みが強く暗い色なので、並べると見分けられます。</p></div>
 
   <h2 id="scenes-open">開く</h2>
   <p>開き方は 2 つです。どちらも停止中だけ使え、未保存の変更があれば確認が出ます。</p>
@@ -13985,6 +14007,14 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-148-0">v0.148.0 <span class="dim">（2026-12-18）</span></h3>
+  <p>機能を試すための背景（1m のマス目と数字を描いたマゼンタの床と、高さの目盛りの壁）を足した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>機能テストのシーン</strong>：<span class="ui">File<span class="arrow">▸</span>新しいシーン…</span> に <span class="ui">機能テスト</span> と、光るエフェクトの色を見る暗い色の <span class="ui">機能テスト（エフェクト）</span> を足しました（<a href="#scenes-test">機能テストの背景</a>）。</li>
+    <li><strong>マス目のマテリアル</strong>：<span class="path">Engine/Assets/Materials</span> の <code>TestGrid.mat</code> と <code>TestGridEffects.mat</code>。どのメッシュに付けても、ワールドの 0.1m・1m・5m の線とメートルの数字が出ます。</li>
+    <li><strong>試験のシーン</strong>：EngineTests の 24 シーン（アニメーター・コライダー・物理・プレハブ・命令の口・エフェクトなど）を、この背景にしました。光・影・空・水・地形・UI を見るシーンは前のままです。</li>
+  </ul>
 
   <h3 id="changelog-v0-147-2">v0.147.2 <span class="dim">（2026-12-18）</span></h3>
   <p>3D モデル・スプライト・UI 画像・粒のマテリアルのシェーダを、コンパイルできないまま残してエディタを閉じると、次の起動が起動画面のまま止まるのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>

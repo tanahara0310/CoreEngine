@@ -28,9 +28,9 @@
             "parameters": {
                 "background": 1,
                 "backgroundColor": [
-                    0.02,
-                    0.02,
-                    0.025,
+                    0.1804,
+                    0.0471,
+                    0.1451,
                     1.0
                 ],
                 "farClip": 200.0,

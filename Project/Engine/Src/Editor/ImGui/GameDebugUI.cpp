@@ -819,8 +819,15 @@ namespace CoreEngine
                 ImGui::RadioButton("基本（太陽と床）", &newSceneTemplate_, 1);
                 UI::SameLine();
                 ImGui::RadioButton("2D", &newSceneTemplate_, 2);
+                ImGui::RadioButton("機能テスト", &newSceneTemplate_, 3);
+                UI::SameLine();
+                ImGui::RadioButton("機能テスト（エフェクト）", &newSceneTemplate_, 4);
                 if (newSceneTemplate_ == 2) {
                     UI::Hint("平行投影のカメラを正面に置き、背景を単色にし、指定した色がそのまま出る見た目にします（床と雲もなし）。");
+                } else if (newSceneTemplate_ == 3) {
+                    UI::Hint("1m のマス目と数字を描いたマゼンタの床と、高さの目盛りの壁を置きます（空と雲はなし）。");
+                } else if (newSceneTemplate_ == 4) {
+                    UI::Hint("機能テストの床と壁を、光るエフェクトの色が分かる暗いマゼンタにします。");
                 }
                 return false;
             },
@@ -942,6 +949,10 @@ namespace CoreEngine
             kind = SceneSaveSystem::SceneTemplate::Empty;
         } else if (templateIndex == 2) {
             kind = SceneSaveSystem::SceneTemplate::Game2D;
+        } else if (templateIndex == 3) {
+            kind = SceneSaveSystem::SceneTemplate::Test;
+        } else if (templateIndex == 4) {
+            kind = SceneSaveSystem::SceneTemplate::TestEffects;
         }
 
         std::string error;

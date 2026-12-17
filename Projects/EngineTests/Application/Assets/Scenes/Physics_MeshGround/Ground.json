@@ -30,6 +30,10 @@
                 "model": {
                     "guid": "05fe1cae-a736-480f-b5ef-43fe850fd4e0",
                     "path": "Application/Assets/Models/MeshGround/MeshGround.gltf"
+                },
+                "material": {
+                    "guid": "6db755b8-cbff-58a9-935a-941f6fe05c86",
+                    "path": "Engine/Assets/Materials/TestGrid.mat"
                 }
             }
         },

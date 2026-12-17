@@ -54,6 +54,18 @@ namespace CoreEngine
             return MakeSceneDir(sceneName) + "/" + SceneSaveSystem::kManifestFileName;
         }
 
+        /// @brief ひな形のフォルダ（丸ごと写して作るひな形だけが持つ。ほかは nullptr）
+        const char* FindTemplateFolder(SceneSaveSystem::SceneTemplate templateKind) {
+            switch (templateKind) {
+            case SceneSaveSystem::SceneTemplate::Test:
+                return "Engine/Templates/Scenes/Test";
+            case SceneSaveSystem::SceneTemplate::TestEffects:
+                return "Engine/Templates/Scenes/TestEffects";
+            default:
+                return nullptr;
+            }
+        }
+
         /// @brief シーンの見た目のファイル名
         constexpr const char* kEnvironmentFileName = SceneEnvironmentIO::kFileName;
 
@@ -1006,6 +1018,18 @@ namespace CoreEngine
                 *error = "フォルダを作れませんでした";
             }
             return false;
+        }
+
+        if (const char* const templateFolder = FindTemplateFolder(templateKind)) {
+            std::error_code ec;
+            std::filesystem::copy(ProjectPaths::Resolve(templateFolder), ProjectPaths::Resolve(MakeSceneDir(sceneName)),
+                std::filesystem::copy_options::overwrite_existing, ec);
+            if (ec) {
+                return FailWith(error, std::string("ひな形を写せませんでした: ") + templateFolder);
+            }
+            Logger::GetInstance().Logf(LogLevel::Info, LogCategory::Resource,
+                "シーン {} を作りました（ひな形: {}）", sceneName, templateFolder);
+            return true;
         }
 
         json manifest = json::object();
