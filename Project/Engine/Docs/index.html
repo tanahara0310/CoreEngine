@@ -3697,7 +3697,7 @@ kbd {
     <li><code>time</code>・<code>realTime</code>・<code>progress</code> は、ロード画面を出し始めるたびに 0 から数え直します。</li>
     <li>書き出す色はリニアです。画像を <code>Load</code> で読むと、リニアに直った値が返ります。<span class="path">.meta</span> の取り込み設定を <code>"linear"</code> にした画像は、画像の値がそのまま返ります（<a href="#project-texture-color">画像の取り込み設定</a>）。</li>
     <li>シェーダの隣のフォルダの <span class="path">.hlsli</span> と、エンジンの <span class="path">ShaderMath.hlsli</span> などを <code>#include</code> できます。</li>
-    <li>シェーダが見つからない・コンパイルできないときは、Console にエラーを出してエンジンの既定のロード画面を使います。</li>
+    <li>シェーダが見つからない・コンパイルできないときは、Console に訳を出してエンジンの既定のロード画面を使います。シェーダを直して起動し直すと、そのシェーダの画面に戻ります。警告だけなら、Console に出してそのまま使います。</li>
   </ul>
 
   <h2 id="settings-layers">当たり判定のレイヤーを決める</h2>
@@ -14009,12 +14009,13 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <h2 id="changelog-history">更新履歴</h2>
 
   <h3 id="changelog-v0-148-1">v0.148.1 <span class="dim">（2026-12-18）</span></h3>
-  <p>プロジェクトのポストエフェクトのシェーダに誤りや警告があると、エディタが Assertion failed の窓で止まるのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <p>プロジェクトのポストエフェクトと、シーンを切り替えるときのロード画面のシェーダに誤りや警告があると、エディタが Assertion failed の窓で止まるのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
   <ul>
-    <li><strong>開いたまま保存したとき</strong>：誤りのあるシェーダを保存しても止まらず、前のシェーダのまま描いて、コンソールに訳を出します。直して保存すると替わります（<a href="#pe-shader">シェーダを書く</a>）。</li>
-    <li><strong>起動するとき</strong>：誤りのあるポストエフェクトは掛けずに起動が終わり、コンソールに訳を出します。ほかのポストエフェクトはそのまま掛かります。シェーダを直してから起動し直すと掛かります。</li>
-    <li><strong>警告だけのとき</strong>：コンソールに出して、そのまま使います。</li>
-    <li><strong>エンジンのポストエフェクト</strong>：エンジンのシェーダの誤りと警告は、これまでどおり止まって知らせます。</li>
+    <li><strong>ポストエフェクト（開いたまま保存したとき）</strong>：誤りのあるシェーダを保存しても止まらず、前のシェーダのまま描いて、コンソールに訳を出します。直して保存すると替わります（<a href="#pe-shader">シェーダを書く</a>）。</li>
+    <li><strong>ポストエフェクト（起動するとき）</strong>：誤りのあるものは掛けずに起動が終わり、コンソールに訳を出します。ほかのポストエフェクトはそのまま掛かります。シェーダを直してから起動し直すと掛かります。</li>
+    <li><strong>ロード画面</strong>：<code>loadingScreenShader</code> のシェーダに誤りがあるとき、ファイルが無いときは、コンソールに訳を出し、エンジンの既定のロード画面で起動します（<a href="#settings-loading-screen">シーンを切り替えるときのロード画面</a>）。</li>
+    <li><strong>警告だけのとき</strong>：どちらもコンソールに出して、そのまま使います。</li>
+    <li><strong>エンジンのシェーダ</strong>：エンジンのポストエフェクトの誤りと警告は、これまでどおり止まって知らせます。</li>
   </ul>
 
   <h3 id="changelog-v0-148-0">v0.148.0 <span class="dim">（2026-12-18）</span></h3>

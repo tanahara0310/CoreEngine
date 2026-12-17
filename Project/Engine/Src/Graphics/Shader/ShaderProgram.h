@@ -76,10 +76,11 @@ namespace CoreEngine
 
         /// @brief CS のプログラムを取得する（無ければコンパイルして作る）
         /// @param profile シェーダープロファイル（キーに含まれる）
+        /// @param errorMessage 渡すと、コンパイルできないときに止めずに訳を入れて nullptr を返す
         /// @return 失敗時は nullptr
         const ShaderProgram* GetOrCreateCompute(
             const std::wstring& csPath, const std::string& debugName,
-            const wchar_t* profile = L"cs_6_0");
+            const wchar_t* profile = L"cs_6_0", std::string* errorMessage = nullptr);
 
         /// @brief シェーダーライブラリ（lib_6_6 = DXR）のプログラムを取得する
         /// @return 失敗時は nullptr。blob は GetCS() で取れる
@@ -107,7 +108,8 @@ namespace CoreEngine
         static std::wstring MakeKey(const std::wstring& a, const std::wstring& b);
 
         /// @brief パス＋プロファイル単位で blob を使い回す
-        IDxcBlob* GetOrCompile(const std::wstring& path, const wchar_t* profile);
+        /// @param errorMessage 渡すと、コンパイルできないときに止めずに訳を入れて nullptr を返す
+        IDxcBlob* GetOrCompile(const std::wstring& path, const wchar_t* profile, std::string* errorMessage = nullptr);
 
         ShaderCompiler compiler_;
         ShaderReflectionBuilder reflectionBuilder_;

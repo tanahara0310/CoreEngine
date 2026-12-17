@@ -56,14 +56,15 @@ namespace CoreEngine
             programs_.size(), hitCount_, blobs_.size(), blobHitCount_);
     }
 
-    IDxcBlob* ShaderProgramCache::GetOrCompile(const std::wstring& path, const wchar_t* profile)
+    IDxcBlob* ShaderProgramCache::GetOrCompile(
+        const std::wstring& path, const wchar_t* profile, std::string* errorMessage)
     {
         const std::wstring key = MakeKey(path, profile);
         if (auto it = blobs_.find(key); it != blobs_.end()) {
             ++blobHitCount_;
             return it->second.Get();
         }
-        Microsoft::WRL::ComPtr<IDxcBlob> blob = compiler_.CompileShader(path, profile);
+        Microsoft::WRL::ComPtr<IDxcBlob> blob = compiler_.CompileShader(path, profile, L"main", errorMessage);
         if (!blob) {
             return nullptr;
         }
@@ -146,7 +147,7 @@ namespace CoreEngine
 
     const ShaderProgram* ShaderProgramCache::GetOrCreateCompute(
         const std::wstring& csPath, const std::string& debugName,
-        const wchar_t* profile)
+        const wchar_t* profile, std::string* errorMessage)
     {
         assert(initialized_ && "ShaderProgramCache::Initialize() を先に呼ぶこと");
 
@@ -159,7 +160,7 @@ namespace CoreEngine
             return it->second.get();
         }
 
-        IDxcBlob* cs = GetOrCompile(csPath, profile);
+        IDxcBlob* cs = GetOrCompile(csPath, profile, errorMessage);
         if (!cs) {
             Logger::GetInstance().Logf(LogLevel::Error, LogCategory::Shader,
                 "コンピュートシェーダーのコンパイルに失敗しました: name={}", debugName);
