@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.148.0">
+<meta name="engine-version" content="0.148.1">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8528,7 +8528,7 @@ kbd {
   <ul>
     <li><code>gTexture</code> のほかに <code>Texture2D</code> を書くと、.mat の <code>textures</code> で決める欄になります（指さなければ白）。</li>
     <li>1 回のディスパッチで描く効果です。縮小した画面を何段も重ねるような効果は、1 つのシェーダの中で近くの画素を読んで作ります。</li>
-    <li>シェーダを保存すると作り直します。作り直せないときは前のシェーダのまま描き、コンソールにエラーを出します。起動したときに作れなかったエフェクトは登録しません（エラーのログを見てください）。</li>
+    <li>シェーダを保存すると作り直します。作り直せないときは前のシェーダのまま描き、コンソールに訳を出します。直して保存すると新しいシェーダに替わります。起動したときに作れなかったエフェクトは掛からず、ほかのエフェクトはそのまま掛かります。コンソールの訳を見てシェーダを直し、エンジンを起動し直してください。警告だけなら、コンソールに出してそのまま使います。</li>
   </ul>
 
   <h2 id="pe-script">スクリプトから使う</h2>
@@ -14007,6 +14007,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-148-1">v0.148.1 <span class="dim">（2026-12-18）</span></h3>
+  <p>プロジェクトのポストエフェクトのシェーダに誤りや警告があると、エディタが Assertion failed の窓で止まるのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>開いたまま保存したとき</strong>：誤りのあるシェーダを保存しても止まらず、前のシェーダのまま描いて、コンソールに訳を出します。直して保存すると替わります（<a href="#pe-shader">シェーダを書く</a>）。</li>
+    <li><strong>起動するとき</strong>：誤りのあるポストエフェクトは掛けずに起動が終わり、コンソールに訳を出します。ほかのポストエフェクトはそのまま掛かります。シェーダを直してから起動し直すと掛かります。</li>
+    <li><strong>警告だけのとき</strong>：コンソールに出して、そのまま使います。</li>
+    <li><strong>エンジンのポストエフェクト</strong>：エンジンのシェーダの誤りと警告は、これまでどおり止まって知らせます。</li>
+  </ul>
 
   <h3 id="changelog-v0-148-0">v0.148.0 <span class="dim">（2026-12-18）</span></h3>
   <p>機能を試すための背景（1m のマス目と数字を描いたマゼンタの床と、高さの目盛りの壁）を足した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
