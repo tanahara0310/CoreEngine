@@ -70,6 +70,7 @@ namespace CoreEngine
         CVar<bool>* GetEnabledCVar() const override;
         std::string  GetEffectName() const override { return "ProjectLoadingScreen"; }
         std::wstring GetComputeShaderPath() const override;
+        bool IsProjectShader() const override { return true; }
         /// @brief 設定の画像を読み込む（無い枠には白い 1×1 を入れる）
         void OnCreateResources() override;
 

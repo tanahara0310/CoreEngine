@@ -47,10 +47,12 @@ namespace CoreEngine
             && "SetShaderProgramCache() を Initialize() の前に呼ぶこと（Manager が行う）");
 
         // コンパイルとリフレクションはキャッシュが担当する
+        std::string error;
         shaderProgram_ = shaderProgramCache_->GetOrCreateCompute(
-            GetComputeShaderPath(), GetEffectName());
+            GetComputeShaderPath(), GetEffectName(), L"cs_6_0", IsProjectShader() ? &error : nullptr);
         if (!shaderProgram_) {
-            throw std::runtime_error(GetEffectName() + ": Failed to compile compute shader");
+            throw std::runtime_error(GetEffectName() + ": Failed to compile compute shader"
+                + (error.empty() ? std::string() : ": " + error));
         }
         reflectionData_ = &shaderProgram_->GetReflection();
 

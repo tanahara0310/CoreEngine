@@ -111,10 +111,12 @@ namespace CoreEngine
         }
 
         ShaderCompiler& compiler = shaderProgramCache_->GetCompiler();
-        const Microsoft::WRL::ComPtr<IDxcBlob> blob = compiler.CompileShader(log.Utf8ToPath(shaderPath).wstring(), L"cs_6_0");
+        std::string error;
+        const Microsoft::WRL::ComPtr<IDxcBlob> blob =
+            compiler.CompileShader(log.Utf8ToPath(shaderPath).wstring(), L"cs_6_0", L"main", &error);
         if (!blob) {
             log.Logf(LogLevel::Error, LogCategory::Graphics,
-                "[PostEffect] {} のシェーダ {} をコンパイルできません", settings_.name, shaderPath);
+                "[PostEffect] {} のシェーダ {} をコンパイルできません: {}", settings_.name, shaderPath, error);
             return false;
         }
         std::unique_ptr<ShaderReflectionData> reflection =

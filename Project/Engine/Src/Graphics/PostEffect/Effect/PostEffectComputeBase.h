@@ -20,6 +20,7 @@ namespace CoreEngine {
     class PostEffectComputeBase : public PostEffectBase {
     public:
         /// @brief CS パイプラインによる初期化
+        /// @note シェーダーを組めなければ例外を投げる
         void Initialize(GraphicsCore* dxCommon) override;
 
         PostEffectExecutionType GetExecutionType() const override {
@@ -44,6 +45,10 @@ namespace CoreEngine {
     protected:
         /// @brief CS シェーダーのファイルパスを返す（派生クラスで必ずオーバーライドする）
         virtual std::wstring GetComputeShaderPath() const = 0;
+
+        /// @brief CS がプロジェクトのシェーダーか
+        /// @return true なら、コンパイルできないときに止めず、Initialize が訳を入れた例外を投げる
+        virtual bool IsProjectShader() const { return false; }
 
         /// @brief エフェクト固有のリソース（追加のパイプライン・テクスチャなど）を作るフック（Initialize の最後に呼ばれる）
         /// @note 毎フレーム変わる定数はここで作らず、記録時に UploadConstants で置く
