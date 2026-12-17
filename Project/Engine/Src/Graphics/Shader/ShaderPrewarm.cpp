@@ -123,11 +123,15 @@ namespace CoreEngine::ShaderPrewarm
                     // 本来の PSO 生成コードが同じシェーダを要求したときに
                     // 通常経路でコンパイルされるので、ここでは記録して先へ進む
                     try {
-                        // 欲しいのはキャッシュへの副作用だけなので、結果はすぐ捨てる
-                        if (GetThreadLocalCompiler().CompilePrepared(request)) {
+                        if (GetThreadLocalCompiler().CompileToCache(request)) {
                             succeeded.fetch_add(1, std::memory_order_relaxed);
                         } else {
                             failed.fetch_add(1, std::memory_order_relaxed);
+                            Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::Shader,
+                                "[ShaderPrewarm] 事前コンパイルを飛ばしました（使うときに通常の経路でコンパイルし直します）: {} ({} {})",
+                                Logger::GetInstance().PathToUtf8(request.resolvedPath),
+                                Logger::GetInstance().WideToUtf8(request.profile),
+                                Logger::GetInstance().WideToUtf8(request.entryPoint));
                         }
                     }
                     catch (...) {

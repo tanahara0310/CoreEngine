@@ -73,6 +73,11 @@ namespace CoreEngine
         Microsoft::WRL::ComPtr<IDxcBlob> CompilePrepared(const PreparedShaderCompile& prepared,
             std::string* errorMessage = nullptr);
 
+        /// @brief 準備済み要求をコンパイルしてキャッシュへ載せる（事前コンパイル用・任意のスレッドから呼べる）
+        /// @return 載せたら true。エラーか警告が出たら、ログに残して何も載せずに false
+        /// @warning ShaderCompiler のインスタンスはスレッドごとに 1 つ用意すること
+        bool CompileToCache(const PreparedShaderCompile& prepared);
+
         /// @brief ゲームの書き出し用にコンパイルする（キャッシュを使わず、出力からデバッグ情報を外す）
         /// @param filePath シェーダの綴りかパス
         /// @param profile コンパイルプロファイル（例: L"ps_6_0"）
@@ -101,6 +106,18 @@ namespace CoreEngine
             const wchar_t* profile,
             const wchar_t* entryPoint,
             std::string* errorMessage = nullptr);
+
+        /// @brief 警告だけが出たときの結果の扱い
+        enum class WarningPolicy {
+            Accept,  ///< 結果を使い、キャッシュへ載せる
+            Reject,  ///< エラーと同じ扱いにする（errorMessage を渡したときだけ）
+        };
+
+        /// @brief キャッシュを照会し、無ければ DXC でコンパイルする（CompilePrepared と CompileToCache の中身）
+        Microsoft::WRL::ComPtr<IDxcBlob> CompileOrLoad(
+            const PreparedShaderCompile& prepared,
+            std::string* errorMessage,
+            WarningPolicy warningPolicy);
 
         /// @brief AssetDatabaseからシェーダーインクルードディレクトリを収集し引数リストを構築する
         std::vector<std::wstring> BuildIncludeArgs() const;

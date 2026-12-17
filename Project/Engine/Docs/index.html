@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.147.1">
+<meta name="engine-version" content="0.147.2">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7345,7 +7345,7 @@ kbd {
 
   <h2 id="material3d-notes">描けないときと注意</h2>
   <ul>
-    <li>シェーダをコンパイルできないとき、.mat を読めないとき、.mat が <span class="path">.Surface.hlsl</span> でないシェーダを指しているときは、そのモデルをマゼンタで描き、コンソールに訳を出します。描けていたシェーダを書き換えてコンパイルできなくなったときも、直して保存するまでマゼンタで描きます。</li>
+    <li>シェーダをコンパイルできないとき、.mat を読めないとき、.mat が <span class="path">.Surface.hlsl</span> でないシェーダを指しているときは、そのモデルをマゼンタで描き、コンソールに訳を出します。描けていたシェーダを書き換えてコンパイルできなくなったときも、直して保存するまでマゼンタで描きます。誤りを残したままエディタを閉じても、次の起動は止まらず、同じようにマゼンタで描きます。</li>
     <li><span class="path">.Surface.hlsl</span> のシェーダは、スプライト描画と UI 画像には付けられません。</li>
     <li>水面のように C++ のシェーダを持つメッシュ描画では、マテリアルの欄を使いません。</li>
     <li>水面の映り込み・屈折は、<code>Surface()</code> と <code>SurfaceVertex()</code> の結果を使いません。レイトレーシングの影は、<code>SurfaceVertex()</code> で動かした形を使い、色と透け方は <code>Surface()</code> を使いません（モデルのテクスチャとマテリアルの値で決まります）。</li>
@@ -13985,6 +13985,14 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-147-2">v0.147.2 <span class="dim">（2026-12-18）</span></h3>
+  <p>3D モデル・スプライト・UI 画像・粒のマテリアルのシェーダを、コンパイルできないまま残してエディタを閉じると、次の起動が起動画面のまま止まるのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>起動で止まる</strong>：起動のときの事前コンパイルが、前に使ったシェーダの誤りや警告で止まり、Assertion failed の窓を出していました。誤りはログに残して先へ進み、起動が終わるようにしました。誤りのあるマテリアルを付けた物はマゼンタで描き、コンソールに訳を出します（<a href="#material3d-notes">描けないときと注意</a>）。エディタを閉じている間に外のエディタでシェーダを書き換えて誤りが入ったときも同じです。</li>
+    <li><strong>シェーダの記録</strong>：事前コンパイルに使う一覧（<span class="path">Project/Intermediate/ShaderManifest.txt</span>）には、コンパイルできたシェーダだけを足すようにしました。</li>
+    <li><strong>エンジンの C++</strong>：<code>ShaderCompiler</code> に、エラーも警告も無い結果だけをキャッシュへ載せる <code>CompileToCache</code> を足し、事前コンパイルが使います。エンジンのシェーダの誤りと警告は、これまでどおり使うときに止まって知らせます。</li>
+  </ul>
 
   <h3 id="changelog-v0-147-1">v0.147.1 <span class="dim">（2026-12-16）</span></h3>
   <p>粒の速さの <span class="ui">ランダム方向</span> と、放出の形の球体・半球・エッジが、どの方向にも均等に散るように直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
