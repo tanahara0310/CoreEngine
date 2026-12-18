@@ -1677,3 +1677,20 @@ VFX エディタ（停止中に確かめる）:
 2. ヒエラルキーにエフェクトのオブジェクトは出ない。停止して保存しても、シーンのファイルは増えない。
 3. 同じエフェクトを同時に出せるのは 32 個まで。Probe の「interval」を 0.005 にしても（命令の口からは `script.call` で `SetInterval(0.005)`）、古いものから止めて使い回すので、数は 32 個より増えない（Console の「出した … 回」は増え続け、「出せなかった」は 0 のまま）。
 4. 間隔を 1 にすると、終わったものを使い回し、新しいオブジェクトを作らない。
+
+## Camera_Forward
+
+スクリプトで読むカメラの `forward`（`Scene::GetGameCamera().forward`）が、カメラの見ている向きを返すかを確かめます。`Project/Tools/RemoteControl/Invoke-CoreEngineSceneTests.ps1` で回すと「合格」になるシーンです。
+
+| 物 | 見るところ |
+|---|---|
+| MainCamera | 少し見下ろし（回転 x 0.35）、左右に回した（回転 y 0.6）カメラ |
+| Marker | 橙の箱。スクリプトが毎フレーム、カメラの位置から `forward` の向きへ 5m 先に置く |
+| Status | 左上の文字。`forward`・回転から求めた向き・`forward` の先の点の画面の位置 |
+| Probe | 試験のスクリプト（CameraForwardProbe）。再生して 60 フレーム目に `Test::Check` を 5 つと `Test::Done()` を出す |
+
+確かめ方:
+
+1. 再生すると、橙の箱が画面の真ん中に出る（`forward` が後ろを向いていると、箱はカメラの後ろに置かれて見えない）。
+2. 左上の `camera.forward` と「回転から求めた向き」が同じ値になる。
+3. Console の Script/Test に PASS が 5 つと DONE が出る。

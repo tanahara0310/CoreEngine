@@ -185,11 +185,12 @@ namespace CoreEngine::Script
                 }
             }
 
-            /// @brief 前の向き（正規化済み）
+            /// @brief カメラの見ている向き（正規化済み）
             Vector3 GetForward() const
             {
                 const Camera* const camera = FindOrWarn("前の向きの読み取り");
-                return camera ? camera->GetForward() : Vector3{ 0.0f, 0.0f, 1.0f };
+                // Camera::GetForward はカメラ行列の Z 軸の逆なので、反転して見ている向きにする
+                return camera ? -camera->GetForward() : Vector3{ 0.0f, 0.0f, 1.0f };
             }
 
             /// @brief 右の向き（正規化済み）
