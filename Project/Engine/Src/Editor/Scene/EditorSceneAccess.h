@@ -63,6 +63,14 @@ namespace CoreEngine::Editor
         IComponent* Resolve() const;
     };
 
+    /// @brief オブジェクトの ID を ImGui の ID スタックへ 1 つ積む（ImGui::PopID で外す）
+    /// @details シーンを組み直しても同じ ID になり、行や見出しの開閉が引き継がれる。ID の無いオブジェクトはアドレスで積む。
+    void PushImGuiId(const GameObject& object);
+
+    /// @brief コンポーネントの型名と、同じ型の中での順番を ImGui の ID スタックへ 1 つ積む（ImGui::PopID で外す）
+    /// @details 持ち主のオブジェクトの ID の下で使う。持ち主の無いコンポーネントはアドレスで積む。
+    void PushImGuiId(const IComponent& component);
+
     /// @brief オブジェクトの前と後の値を持ち、ID で今のシーンから引き直して書き込むコマンドを作る
     /// @param apply 引いたオブジェクトと値を受けて書き込む処理（GameObject&, const T& を受ける）
     /// @note シーンの保存対象を変え、シーンを組み直した後も使える操作になる

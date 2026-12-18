@@ -234,7 +234,7 @@ namespace CoreEngine::Editor::ObjectInspector
                                   const PrefabBase& base)
         {
             bool changed = false;
-            ImGui::PushID(&component);
+            PushImGuiId(component);
 
             ComponentFactory& factory = ComponentFactory::Get();
             const std::string typeName = component.GetTypeName();
@@ -379,7 +379,7 @@ namespace CoreEngine::Editor::ObjectInspector
     bool Draw(GameObject& object, const Callbacks& callbacks)
     {
         bool changed = false;
-        ImGui::PushID(&object);
+        PushImGuiId(object);
 
         // 破棄待ちのオブジェクトは赤で出す
         const bool marked = object.IsMarkedForDestroy();
