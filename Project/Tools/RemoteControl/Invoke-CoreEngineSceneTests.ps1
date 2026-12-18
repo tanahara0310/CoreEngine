@@ -74,7 +74,8 @@ if (-not (Test-EditorListening $Project)) {
         throw "The editor is not open with $Project and the exe was not found: $Exe"
     }
     # Started through WMI so the new window does not take the foreground.
-    $commandLine = "`"$Exe`" --project `"$Project`""
+    # --default-window: opens maximized on the primary monitor and leaves the saved window state alone.
+    $commandLine = "`"$Exe`" --project `"$Project`" --default-window"
     $created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
         CommandLine = $commandLine; CurrentDirectory = (Join-Path $repoRoot 'Project')
     }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.149.1">
+<meta name="engine-version" content="0.149.2">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2446,6 +2446,7 @@ kbd {
     <tbody>
       <tr><td><code>--project &lt;フォルダ&gt;</code></td><td>そのプロジェクトを開きます（選ぶ画面を出さない）</td></tr>
       <tr><td><code>--launcher</code></td><td>「前回のプロジェクトを自動で開く」にしていても、選ぶ画面を出します</td></tr>
+      <tr><td><code>--default-window</code></td><td>前回閉じたときの窓の形を使わず、主モニターで最大化して開きます。閉じても窓の形を覚えません（試験の台本で使う）</td></tr>
       <tr><td><code>--resave-scenes</code></td><td>すべてのシーンと設定を今の形式で保存し直して終了します</td></tr>
       <tr><td><code>--workers &lt;数&gt;</code></td><td>読み込みなどに使うスレッドを、1 つの仕事あたりこの本数までにします。<code>1</code> にすると全部 1 本で動くので、順番に頼る不具合かどうかを切り分けられます。ゲームの書き出しの変換にも効きます</td></tr>
     </tbody>
@@ -2786,11 +2787,12 @@ kbd {
     <thead><tr><th>操作</th><th>結果</th></tr></thead>
     <tbody>
       <tr><td><kbd>F11</kbd></td><td>エディタの UI（メニュー・パネル）をすべて隠し、ゲームの映像だけを全面に出します。もう一度押すと戻ります。</td></tr>
-      <tr><td><kbd>Alt</kbd>+<kbd>Enter</kbd></td><td>全画面と通常のウィンドウを切り替えます（エディタは全画面で起動します）。</td></tr>
+      <tr><td><kbd>Alt</kbd>+<kbd>Enter</kbd></td><td>全画面と通常のウィンドウを切り替えます。</td></tr>
       <tr><td><span class="ui">Window<span class="arrow">▸</span>Layout<span class="arrow">▸</span>ゲーム画面のみのウィンドウ</span></td><td>エディタの UI を含まない別ウィンドウ（「CoreEngine - Game」）を開きます。書き出したゲームと同じ見た目を確かめられます。</td></tr>
     </tbody>
   </table>
   </div>
+  <p>エディタは、前回閉じたときの窓の形（位置と大きさ・最大化・通常の窓・全画面）で開きます。初めての起動と、前回のモニターが外れているときは、主モニターで最大化して開きます。窓の形は、エンジンの <span class="path">Project/Saved/EditorWindow.json</span>（PC ごと・git の外）に入ります。プロジェクトを選ぶ画面も同じ形で開きます。書き出したゲームは全画面で始まります。</p>
 
   <h2 id="editor-layout-status">状態の表示</h2>
   <p>ツールバーの右端とステータスバーで、次の状態が一目でわかります。</p>
@@ -14010,6 +14012,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-149-2">v0.149.2 <span class="dim">（2026-12-19）</span></h3>
+  <p>エディタが起動のたびに全画面になっていたのを直し、前回閉じたときの窓の状態で開くようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>前回の窓で開く</strong>：閉じたときの窓の位置と大きさ、最大化か通常の窓か全画面か、を覚えて、次の起動で同じ形で開きます。2 枚目のモニターで閉じれば、次も 2 枚目で開きます（<a href="#editor-layout-fullscreen">全画面とゲーム画面だけの表示</a>）。</li>
+    <li><strong>初めての起動</strong>：全画面ではなく、主モニターで最大化した窓で開きます。前回のモニターが外れているときも同じです。</li>
+    <li><strong>起動の引数</strong>：<code>--default-window</code> を付けると、覚えた状態を使わずに主モニターで最大化して開き、閉じても覚えません（<a href="#setup-cmdline">コマンドラインのオプション</a>）。試験の台本 <span class="path">Invoke-CoreEngineSceneTests.ps1</span> はこれを付けて起動します。</li>
+    <li><strong>書き出したゲーム</strong>：今までどおり全画面で始まります。</li>
+  </ul>
 
   <h3 id="changelog-v0-149-1">v0.149.1 <span class="dim">（2026-12-18）</span></h3>
   <p>再生を止めると、Inspector で畳んだコンポーネントの見出しが全部開き、Hierarchy で開いた親が閉じていたのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
