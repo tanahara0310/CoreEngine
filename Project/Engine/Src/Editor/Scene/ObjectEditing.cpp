@@ -12,6 +12,7 @@
 #include "GameObject/Component/Transform/TransformComponent.h"
 #include "GameObject/GameObject.h"
 #include "GameObject/GameObjectManager.h"
+#include "Math/MathCore.h"
 #include "Particle/Gpu/GpuParticleSystemComponent.h"
 #include "Particle/ParticleSystemComponent.h"
 #include "Particle/Vfx/VisualEffectComponent.h"
@@ -1092,6 +1093,92 @@ namespace CoreEngine::ObjectEditing
         Editor::EditorCommandStack::Get().Push(
             std::make_unique<Editor::ComponentStateCommand<RectTransformComponent, ParentState>>(
                 label, *rect, std::move(before), capture, restore));
+        Logger::GetInstance().Logf(LogLevel::Info, LogCategory::System, "ObjectEditing: {}", label);
+        return true;
+    }
+
+    bool CanSetTransformParent(const GameObject& child, const GameObject* parent)
+    {
+        const TransformComponent* const transform = child.GetComponent<TransformComponent>();
+        if (!transform || child.IsMarkedForDestroy()) {
+            return false;
+        }
+        // プレハブの中の親子は、置いた物では付け替えない
+        if (IsLivePrefabChild(child)) {
+            return false;
+        }
+        if (!parent) {
+            return transform->GetParent() != nullptr;
+        }
+        if (parent == &child || parent->IsMarkedForDestroy()) {
+            return false;
+        }
+        const TransformComponent* const parentTransform = parent->GetComponent<TransformComponent>();
+        if (!parentTransform || transform->GetParent() == parentTransform) {
+            return false;
+        }
+        return !SceneHierarchy::IsDescendantOf(*parent, child);
+    }
+
+    bool SetTransformParent(GameObject& child, GameObject* parent)
+    {
+        if (!CanSetTransformParent(child, parent)) {
+            return false;
+        }
+        TransformComponent* const transform = child.GetComponent<TransformComponent>();
+        TransformComponent* const parentTransform = parent ? parent->GetComponent<TransformComponent>() : nullptr;
+
+        // 親とローカルの位置・回転・大きさをまとめて控え、まとめて戻す
+        struct ParentState
+        {
+            Vector3 translate;
+            Quaternion rotation;
+            Vector3 scale;
+            ObjectId parent;
+        };
+        const auto capture = [](TransformComponent& target) {
+            const TransformComponent* const current = target.GetParent();
+            const GameObject* const owner = current ? current->GetOwner() : nullptr;
+            return ParentState{ target.GetTranslate(), target.GetRotation(), target.GetScale(),
+                                owner ? owner->GetObjectId() : ObjectId{} };
+        };
+        const auto restore = [](TransformComponent& target, const ParentState& state) {
+            const GameObject* const owner = target.GetOwner();
+            GameObjectManager* const manager = owner ? owner->GetObjectManager() : nullptr;
+            GameObject* const parentObject =
+                (manager && state.parent.IsValid()) ? manager->FindObject(state.parent) : nullptr;
+            target.SetParent(parentObject ? parentObject->GetComponent<TransformComponent>() : nullptr);
+            target.SetTranslate(state.translate);
+            target.SetRotation(state.rotation);
+            target.SetScale(state.scale);
+            target.SyncWorldMatrix();
+        };
+
+        // 今のワールド行列を、新しい親から見たローカルの値へ分け直す
+        Matrix4x4 localMatrix = transform->Get().GetWorldMatrix();
+        if (parentTransform) {
+            localMatrix = localMatrix * MathCore::Matrix::Inverse(parentTransform->Get().GetWorldMatrix());
+        }
+        Vector3 scale;
+        Vector3 rotate;
+        Vector3 translate;
+        MathCore::Matrix::DecomposeToSRT(localMatrix, scale, rotate, translate);
+
+        ParentState before = capture(*transform);
+        if (!transform->SetParent(parentTransform)) {
+            return false;
+        }
+        transform->SetTranslate(translate);
+        transform->SetRotate(rotate);
+        transform->SetScale(scale);
+        transform->SyncWorldMatrix();
+
+        const std::string label = parent
+            ? child.GetName() + " を " + parent->GetName() + " の子にする"
+            : child.GetName() + " の親を外す";
+        Editor::EditorCommandStack::Get().Push(
+            std::make_unique<Editor::ComponentStateCommand<TransformComponent, ParentState>>(
+                label, *transform, std::move(before), capture, restore));
         Logger::GetInstance().Logf(LogLevel::Info, LogCategory::System, "ObjectEditing: {}", label);
         return true;
     }

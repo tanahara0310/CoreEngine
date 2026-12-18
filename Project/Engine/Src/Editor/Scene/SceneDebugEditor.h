@@ -229,7 +229,15 @@ namespace CoreEngine
 
         /// @brief Hierarchy の 1 行（種類の記号・名前・Prefab と AS の札）を描く
         /// @details 子を持つ行は折りたためる。子は続けてここから描く。
-        void DrawHierarchyRow(GameObject& object);
+        /// @param flat true なら子を描かず、折りたたみの矢印も出さない（検索の結果の行）
+        void DrawHierarchyRow(GameObject& object, bool flat = false);
+
+        /// @brief Hierarchy の検索欄（Ctrl+F で移り、Esc で消す）
+        /// @details 検索をやめたら、選んでいるオブジェクトの行まで送る。
+        void DrawHierarchySearchBar();
+
+        /// @brief 名前に検索の文字を含むオブジェクトを、木の順に平らに並べる
+        void DrawHierarchySearchResults();
 
         /// @brief 親子の対応をこのフレーム分だけ作る
         /// @details Transform と UI トランスフォームの親を逆に辿れるようにする。親を持たないものが根になる。
@@ -244,8 +252,15 @@ namespace CoreEngine
         /// @brief Hierarchy の行から運んでいるオブジェクト（ID の荷物から引く。無ければ nullptr）
         GameObject* FindDraggedObject(const void* payloadData, int payloadSize) const;
 
-        /// @brief 直前の項目へ落とした UI を parent の子にする（nullptr なら親を外す）
-        void AcceptUIParentDrop(GameObject* parent);
+        /// @brief 直前の項目へ落としたオブジェクトを parent の子にする（nullptr なら親を外す）
+        void AcceptParentDrop(GameObject* parent);
+
+        /// @brief 一覧の下の空きへ落としたオブジェクトの親を外す
+        void AcceptUnparentDropOnEmptyArea();
+
+        /// @brief 開いているドラッグの荷物を parent の子にする（受け口を開いた後に呼ぶ）
+        /// @details Transform を持てば 3D の親、持たずに UI トランスフォームを持てば UI の親を付け替える。
+        void AcceptDroppedChild(GameObject* parent);
 
         /// @brief 選んでいるオブジェクトへエディタのカメラを寄せる
         /// @details 大きさが分かるものはそれが収まる距離まで、分からないものは既定の距離。
@@ -283,6 +298,9 @@ namespace CoreEngine
         // ヒエラルキーの親子（毎フレーム作り直す）
         std::unordered_map<const GameObject*, std::vector<GameObject*>> hierarchyChildren_;
         std::vector<GameObject*> hierarchyRoots_;
+
+        // ヒエラルキーの検索欄の文字（空なら木を出す）
+        char hierarchySearch_[128] = {};
 
         // ビューポートで選び直したとき、その行まで送る相手
         ObjectId scrollTargetId_{};

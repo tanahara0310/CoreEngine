@@ -122,6 +122,15 @@ namespace CoreEngine
         /// @return 付け替えたら true
         bool SetUIParent(GameObject& child, GameObject* parent);
 
+        /// @brief child を parent の Transform の子にできるか（parent が nullptr なら親を外せるか）
+        /// @details どちらかが Transform を持たない・自分か自分の子孫を親にする・今と同じ・プレハブの中の子なら false。
+        bool CanSetTransformParent(const GameObject& child, const GameObject* parent);
+
+        /// @brief Transform の親を付け替えて Undo に積む（ワールドの位置・回転・大きさは保つ）
+        /// @param parent 新しい親（nullptr で親を外す）
+        /// @return 付け替えたら true
+        bool SetTransformParent(GameObject& child, GameObject* parent);
+
         /// @brief オブジェクトを、Transform と UI トランスフォームの子孫ごと複製する（1 回の Undo で消える）
         /// @details 名前は「名前 (1)」にし、位置は 3D なら X へ 1、UI なら右下へ 10px ずらす。
         ///          複製の中で互いを指す参照は複製どうしへ付け替える。プレハブの根は同じプレハブの根として、

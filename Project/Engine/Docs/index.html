@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.148.2">
+<meta name="engine-version" content="0.149.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3065,7 +3065,7 @@ kbd {
   <p>Edit Mode をオフにすると、ボタンにカーソルを乗せたり押したりして、実際の動きを試せます。</p>
 </article>
 
-<article class="page" id="editor-hierarchy" data-group="エディタ" data-title="Hierarchy" data-keywords="ヒエラルキー オブジェクト 一覧 ツリー 親子 階層 複製 削除 名前">
+<article class="page" id="editor-hierarchy" data-group="エディタ" data-title="Hierarchy" data-keywords="ヒエラルキー オブジェクト 一覧 ツリー 親子 階層 複製 削除 名前 検索 絞り込み ドラッグ 親を外す">
   <h1>Hierarchy</h1>
   <p class="lead">今のシーンにあるオブジェクトを、親子のツリーで一覧します。オブジェクトを選ぶ・複製する・削除する・プレハブにするのはここからです。</p>
 
@@ -3091,17 +3091,19 @@ kbd {
     <thead><tr><th>したいこと</th><th>やり方</th></tr></thead>
     <tbody>
       <tr><td>選ぶ</td><td>行をクリック（矢印のクリックは開閉だけ）</td></tr>
+      <tr><td>名前で探す</td><td>上の検索欄に名前の一部を打つと、名前にその文字を含むオブジェクトだけを、親子をほどいて並べます（英字の大文字と小文字は区別しません）。<kbd>Ctrl</kbd>+<kbd>F</kbd>（Hierarchy を選んでいるとき）で欄へ移り、<kbd>Esc</kbd> で消します。消すと、選んでいるオブジェクトの行まで親を開いて送ります</td></tr>
       <tr><td>作る</td><td><span class="ui">GameObject</span> メニュー、または Project からモデル・プレハブを Game ビューへドラッグ</td></tr>
       <tr><td>名前を変える</td><td><strong>Inspector の一番上の名前欄</strong>で変えます</td></tr>
       <tr><td>複製</td><td>行を右クリック <span class="ui">複製</span>、または <kbd>Ctrl</kbd>+<kbd>D</kbd>（Hierarchy か Game を選んでいるとき）。子と孫も一緒に複製し、複製の中で互いを指す欄は複製どうしへ付け替えます</td></tr>
       <tr><td>削除</td><td>行を右クリック <span class="ui">削除</span>、<kbd>Delete</kbd>、または <span class="ui">GameObject<span class="arrow">▸</span>削除</span>。子と孫も一緒に消え、<kbd>Ctrl</kbd>+<kbd>Z</kbd> 1 回でまとめて戻ります。消すと画面の上に「〜を削除しました」と出ます。置いた物の中のプレハブの子は消せません</td></tr>
-      <tr><td>親子にする</td><td>子にしたいものを選び、Inspector の <span class="ui">トランスフォーム</span> の <span class="ui">親</span> 欄で親を選ぶ（Hierarchy の行を <span class="ui">親</span> 欄へドラッグしても設定できます）。UI は、子にしたい行を親の行へドラッグしても親子にでき、シーンの名前の行へ落とすと親を外します（<a href="#ui-parent">UI の親子</a>）</td></tr>
+      <tr><td>親子にする</td><td>子にしたい行を、親にしたい行へドラッグします。3D のオブジェクトは 3D の行の上、UI は UI の行の上でだけ受けます（<a href="#ui-parent">UI の親子</a>）。画面の上の位置・回転・大きさはそのままで付け替わり、<kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます。置いた物の中のプレハブの子は付け替えられません</td></tr>
+      <tr><td>親を外す</td><td>行を、シーンの名前の行か、一覧の下の空いた所へドラッグします。画面の上の位置・回転・大きさはそのままです</td></tr>
       <tr><td>プレハブにする</td><td>行を右クリック <span class="ui">プレハブとして保存</span>。<a href="#editor-prefab">詳しく</a></td></tr>
     </tbody>
   </table>
   </div>
   <div class="callout note"><p>コードが作ったオブジェクト（大気や既定の床など、Feature やスクリプトが作るもの）と、シーンに保存しないオブジェクトは、エディタから複製・削除できません。右クリックのメニューでは <span class="ui">複製</span> と <span class="ui">削除</span> が灰色になり、マウスを載せると訳が出ます。消すときは、作っているコードの側で止めます。</p></div>
-  <div class="callout note"><p>Hierarchy の中でのドラッグによる親子付けは UI だけで、3D のオブジェクトの親子は Inspector の <span class="ui">親</span> 欄で決めます。名前での絞り込みはありません。</p></div>
+  <div class="callout note"><p>3D のオブジェクトの親は、Inspector の <span class="ui">トランスフォーム</span> の <span class="ui">親</span> 欄でも選べます（Hierarchy の行を <span class="ui">親</span> 欄へドラッグしても設定できます）。この欄で選ぶと位置・回転・大きさの値はそのまま残るので、画面の上では親の位置の分だけ動きます。ドラッグで変えられるのは親だけで、同じ親の中の並びの順は変えられません。</p></div>
   <div class="callout warn"><p><kbd>Ctrl</kbd>+<kbd>C</kbd> も、文字を入力しているとき以外は<strong>選んでいるオブジェクトの複製</strong>になります。コピーのつもりで押すと複製が増えるので注意してください。</p></div>
 </article>
 
@@ -5960,7 +5962,7 @@ kbd {
   <div class="callout warn" data-title="文字と画像は別のオブジェクトにする"><p>描くコンポーネントは 1 つのオブジェクトに 1 つまでです。UI テキストと UI 画像は同じオブジェクトに付けられません。ボタンの文字は、ボタン（画像）の子のテキストにします。<span class="ui">ボタン（文字付き）</span> で作ると、最初からこの形になります。</p></div>
 
   <h2 id="ui-parent">親子にしてまとめる</h2>
-  <p>UI の要素は、ほかの UI の子にできます。<a href="#editor-hierarchy">Hierarchy</a> で、子にしたい行を親にしたい行へドラッグします。シーンの名前の行へ落とすと親を外します。どちらも画面の上の見た目は変わらず、<kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます。</p>
+  <p>UI の要素は、ほかの UI の子にできます。<a href="#editor-hierarchy">Hierarchy</a> で、子にしたい行を親にしたい行へドラッグします。シーンの名前の行か、一覧の下の空いた所へ落とすと親を外します。どちらも画面の上の見た目は変わらず、<kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます。</p>
   <ul>
     <li><strong>子は親と一緒に動く</strong>：子の位置は親の四角から測ります。親を動かす・回す・拡大すると子も付いてきます。親を止める（<code>active = false</code>）と、子も消えて押せなくなります。</li>
     <li><strong>描く順</strong>：子は親のすぐ後（手前）に描きます。兄弟の間は <span class="ui">描画順</span> の大きいほうが手前です。</li>
@@ -14007,6 +14009,14 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-149-0">v0.149.0 <span class="dim">（2026-12-18）</span></h3>
+  <p>Hierarchy に名前の検索を足し、3D のオブジェクトもドラッグで親子にできるようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>名前で探す</strong>：Hierarchy の上の検索欄に名前の一部を打つと、名前にその文字を含むオブジェクトだけを並べます。<kbd>Ctrl</kbd>+<kbd>F</kbd> で欄へ移り、<kbd>Esc</kbd> で消します。消すと、選んでいるオブジェクトの行まで親を開いて送ります（<a href="#editor-hierarchy">Hierarchy</a>）。</li>
+    <li><strong>3D の親子をドラッグで</strong>：子にしたい行を親にしたい行へドラッグすると親子になります。画面の上の位置・回転・大きさはそのままで、<kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます。</li>
+    <li><strong>親を外す</strong>：シーンの名前の行のほかに、一覧の下の空いた所へ落としても親を外せます（3D も UI も）。</li>
+  </ul>
 
   <h3 id="changelog-v0-148-2">v0.148.2 <span class="dim">（2026-12-18）</span></h3>
   <p>スクリプトで読むカメラの <code>forward</code> が、カメラの後ろの向きを返していたのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
