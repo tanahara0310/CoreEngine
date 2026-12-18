@@ -1694,3 +1694,23 @@ VFX エディタ（停止中に確かめる）:
 1. 再生すると、橙の箱が画面の真ん中に出る（`forward` が後ろを向いていると、箱はカメラの後ろに置かれて見えない）。
 2. 左上の `camera.forward` と「回転から求めた向き」が同じ値になる。
 3. Console の Script/Test に PASS が 5 つと DONE が出る。
+
+## Hierarchy_SearchParent
+
+Hierarchy の検索欄と、行のドラッグでの親子づけ（3D と UI）を確かめます。再生はしません。
+
+| 物 | 見るところ |
+|---|---|
+| Pillar | 青い箱。回して（Y 0.6）1.5 倍にした、親にする側 |
+| Lamp | 橙の球。Pillar の子にする側 |
+| Crate_01〜05・Rock_01〜03 | 検索で絞り込む相手 |
+| Panel・Label | 左上の UI の文字。UI の親子づけと、3D と UI を混ぜて落とせないことを見る |
+
+確かめ方:
+
+1. Hierarchy の上の検索欄に `crate` と打つと、Crate_01〜05 の 5 行だけが並ぶ（大文字と小文字は区別しない）。`zzz` と打つと「…を名前に含むオブジェクトはありません」と出る。
+2. Lamp を選んでから、検索欄で <kbd>Esc</kbd> を押すと木に戻り、Lamp の行が選ばれたまま見える。一覧をクリックしてから <kbd>Ctrl</kbd>+<kbd>F</kbd> で検索欄へ移る。
+3. Lamp の行を Pillar の行へドラッグすると、Lamp が Pillar の子になる。Game ビューの Lamp は動かない。Inspector の Lamp の位置・回転・大きさは Pillar から見た値に変わる。
+4. <kbd>Ctrl</kbd>+<kbd>Z</kbd> で親が外れ、位置が (2, 0.6, 0) に戻る。
+5. もう一度 Pillar の子にしてから、Lamp の行を一覧の下の空いた所へドラッグすると親が外れる。Lamp は動かない。
+6. Label の行を Panel の行へドラッグすると、Label が Panel の子になる。Crate_01 の行を Panel の行へ落としても何も起きない（3D と UI は混ぜない）。

@@ -41,9 +41,11 @@
 #include "Editor/ImGui/Gizmo.h"
 #include "Math/Geometry/RayCast.h"
 #include "Utility/Logger/Logger.h"
+#include "Utility/String/ContainsIgnoreCase.h"
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
+#include <imgui_internal.h>
 
 namespace
 {
@@ -654,25 +656,32 @@ namespace CoreEngine
             return;
         }
 
+        DrawHierarchySearchBar();
+
         if (auto child = UI::Scope::ChildScope("##HierarchyObjectList")) {
-            // シーンの名前の枝（保存していない変更があれば * を付ける）
-            std::string sceneLabel = GetSceneName();
-            if (sceneLabel.empty()) {
-                sceneLabel = "Scene";
-            }
-            if (IsSceneDirty()) {
-                sceneLabel += " *";
-            }
-            const bool sceneOpen = ImGui::TreeNodeEx("##sceneRoot",
-                ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth, "%s", sceneLabel.c_str());
-            // シーンの枝へ落とした UI は親を外す
-            AcceptUIParentDrop(nullptr);
-            if (sceneOpen) {
-                for (GameObject* const root : hierarchyRoots_) {
-                    DrawHierarchyRow(*root);
+            if (hierarchySearch_[0] != '\0') {
+                DrawHierarchySearchResults();
+            } else {
+                // シーンの名前の枝（保存していない変更があれば * を付ける）
+                std::string sceneLabel = GetSceneName();
+                if (sceneLabel.empty()) {
+                    sceneLabel = "Scene";
                 }
-                ImGui::TreePop();
+                if (IsSceneDirty()) {
+                    sceneLabel += " *";
+                }
+                const bool sceneOpen = ImGui::TreeNodeEx("##sceneRoot",
+                    ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth, "%s", sceneLabel.c_str());
+                // シーンの枝へ落とした物は親を外す
+                AcceptParentDrop(nullptr);
+                if (sceneOpen) {
+                    for (GameObject* const root : hierarchyRoots_) {
+                        DrawHierarchyRow(*root);
+                    }
+                    ImGui::TreePop();
+                }
             }
+            AcceptUnparentDropOnEmptyArea();
         }
 
         // 送り終えたら手放す。見つからなかったとき（消えた・親が無効など）も持ち越さない
@@ -739,24 +748,107 @@ namespace CoreEngine
         return gameObjectManager_->FindObject(ObjectId{ idValue });
     }
 
-    void SceneDebugEditor::AcceptUIParentDrop(GameObject* parent)
+    void SceneDebugEditor::AcceptParentDrop(GameObject* parent)
     {
         if (prefabMode_.IsOpen() || !ImGui::BeginDragDropTarget()) {
             return;
         }
-        // UI を UI の上へ落としたときだけ受ける（自分や自分の子孫の上は受けない）
-        if (const ImGuiPayload* const peek = ImGui::AcceptDragDropPayload(
-                InspectorRenderer::kObjectDragPayload, ImGuiDragDropFlags_AcceptPeekOnly)) {
-            GameObject* const dragged = FindDraggedObject(peek->Data, peek->DataSize);
-            if (dragged && ObjectEditing::CanSetUIParent(*dragged, parent)
-                && ImGui::AcceptDragDropPayload(InspectorRenderer::kObjectDragPayload)) {
-                ObjectEditing::SetUIParent(*dragged, parent);
-            }
-        }
+        AcceptDroppedChild(parent);
         ImGui::EndDragDropTarget();
     }
 
-    void SceneDebugEditor::DrawHierarchyRow(GameObject& object)
+    void SceneDebugEditor::AcceptUnparentDropOnEmptyArea()
+    {
+        if (prefabMode_.IsOpen() || !ImGui::GetDragDropPayload()) {
+            return;
+        }
+        const ImVec2 min = ImGui::GetCursorScreenPos();
+        const ImVec2 available = ImGui::GetContentRegionAvail();
+        if (available.x <= 0.0f || available.y <= 0.0f) {
+            return;
+        }
+        const ImRect area(min, ImVec2(min.x + available.x, min.y + available.y));
+        if (!ImGui::BeginDragDropTargetCustom(area, ImGui::GetID("##HierarchyEmptyDrop"))) {
+            return;
+        }
+        AcceptDroppedChild(nullptr);
+        ImGui::EndDragDropTarget();
+    }
+
+    void SceneDebugEditor::AcceptDroppedChild(GameObject* parent)
+    {
+        // 付け替えられるときだけ受ける（3D は 3D、UI は UI の上だけ。自分や自分の子孫の上は受けない）
+        const ImGuiPayload* const peek = ImGui::AcceptDragDropPayload(
+            InspectorRenderer::kObjectDragPayload, ImGuiDragDropFlags_AcceptPeekOnly);
+        GameObject* const dragged = peek ? FindDraggedObject(peek->Data, peek->DataSize) : nullptr;
+        if (!dragged) {
+            return;
+        }
+        const bool is3D = dragged->GetComponent<TransformComponent>() != nullptr;
+        const bool canDrop = is3D
+            ? ObjectEditing::CanSetTransformParent(*dragged, parent)
+            : ObjectEditing::CanSetUIParent(*dragged, parent);
+        if (!canDrop || !ImGui::AcceptDragDropPayload(InspectorRenderer::kObjectDragPayload)) {
+            return;
+        }
+        const bool changed = is3D
+            ? ObjectEditing::SetTransformParent(*dragged, parent)
+            : ObjectEditing::SetUIParent(*dragged, parent);
+        // 付け替えた物の行まで送る（新しい親を開く）
+        if (changed) {
+            scrollTargetId_ = dragged->GetObjectId();
+            scrollFramesLeft_ = kScrollFrames;
+        }
+    }
+
+    void SceneDebugEditor::DrawHierarchySearchBar()
+    {
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)
+            && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F)) {
+            ImGui::SetKeyboardFocusHere();
+        }
+        const bool wasSearching = hierarchySearch_[0] != '\0';
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::InputTextWithHint("##hierarchySearch", "名前で検索（Ctrl+F）", hierarchySearch_,
+            sizeof(hierarchySearch_), ImGuiInputTextFlags_EscapeClearsAll);
+
+        // 検索をやめたら、選んでいる物の行まで送る（親を開く）
+        if (wasSearching && hierarchySearch_[0] == '\0') {
+            if (const GameObject* const selected = objectSelector_.GetSelectedObject()) {
+                scrollTargetId_ = selected->GetObjectId();
+                scrollFramesLeft_ = kScrollFrames;
+            }
+        }
+    }
+
+    void SceneDebugEditor::DrawHierarchySearchResults()
+    {
+        int matches = 0;
+        // 木の順（親が子より先）にたどり、名前に当たる物だけを平らに描く
+        const auto visit = [this, &matches](const auto& self, GameObject& object) -> void {
+            if (ContainsIgnoreCase(object.GetDisplayName(), hierarchySearch_)) {
+                DrawHierarchyRow(object, true);
+                ++matches;
+            }
+            const auto found = hierarchyChildren_.find(&object);
+            if (found == hierarchyChildren_.end()) {
+                return;
+            }
+            for (GameObject* const child : found->second) {
+                if (child) {
+                    self(self, *child);
+                }
+            }
+        };
+        for (GameObject* const root : hierarchyRoots_) {
+            visit(visit, *root);
+        }
+        if (matches == 0) {
+            UI::HintF("「%s」を名前に含むオブジェクトはありません", hierarchySearch_);
+        }
+    }
+
+    void SceneDebugEditor::DrawHierarchyRow(GameObject& object, bool flat)
     {
         namespace Theme = Editor::Theme;
 
@@ -771,7 +863,7 @@ namespace CoreEngine
             });
 
         const auto found = hierarchyChildren_.find(&object);
-        const bool hasChildren = (found != hierarchyChildren_.end()) && !found->second.empty();
+        const bool hasChildren = !flat && (found != hierarchyChildren_.end()) && !found->second.empty();
 
         ImGui::PushID(&object);
 
@@ -805,14 +897,14 @@ namespace CoreEngine
             ImGui::SetScrollHereY(0.5f);
         }
 
-        // インスペクタの ObjectRef 欄へ落とせるように ID を運ぶ
+        // インスペクタの ObjectRef 欄と、ほかの行（親にする）へ落とせるように ID を運ぶ
         if (ImGui::BeginDragDropSource()) {
             const std::uint64_t idValue = object.GetObjectId().value;
             ImGui::SetDragDropPayload(InspectorRenderer::kObjectDragPayload, &idValue, sizeof(idValue));
             ImGui::TextUnformatted(object.GetDisplayName());
             ImGui::EndDragDropSource();
         }
-        AcceptUIParentDrop(&object);
+        AcceptParentDrop(&object);
         DrawObjectContextMenu(object);
 
         // 状態に応じた色（破棄待ちは赤、非アクティブは淡く）
