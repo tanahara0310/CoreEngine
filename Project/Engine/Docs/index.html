@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.148.1">
+<meta name="engine-version" content="0.148.2">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14008,6 +14008,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
 
   <h2 id="changelog-history">更新履歴</h2>
 
+  <h3 id="changelog-v0-148-2">v0.148.2 <span class="dim">（2026-12-18）</span></h3>
+  <p>スクリプトで読むカメラの <code>forward</code> が、カメラの後ろの向きを返していたのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>ゲームのカメラ</strong>：<a href="#api-GameCamera">GameCamera</a> の <code>forward</code> は、カメラが見ている向き（画面の奥）を返します。<code>LookAt</code> で向けた先とも合います。</li>
+    <li><strong>エディタの拡張</strong>：<a href="#api-SceneView">SceneView</a> の <code>cameraForward</code> も、シーンビューのカメラが見ている向きを返します。</li>
+    <li><strong>前の版から移すとき</strong>：<code>forward</code> の符号を反転して（<code>-camera.forward</code> などで）使っていたスクリプトは、反転を外してください。そのままだと後ろを向きます。</li>
+    <li><strong>ドキュメントの見本</strong>：<a href="#g3d-move-character">キャラクターを歩かせる</a> と <a href="#g3d-move-rigidbody">剛体で動かす</a> の見本は、書いてあるとおり前へ歩き、前へ投げます。</li>
+  </ul>
+
   <h3 id="changelog-v0-148-1">v0.148.1 <span class="dim">（2026-12-18）</span></h3>
   <p>プロジェクトのポストエフェクトと、シーンを切り替えるときのロード画面のシェーダに誤りや警告があると、エディタが Assertion failed の窓で止まるのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
   <ul>
@@ -17332,7 +17341,7 @@ void OnGameOver()
           { n: "exists", s: "bool exists", t: "ro", d: "今のシーンにゲーム用カメラがあるか。" },
           { n: "position", s: "Vector3 position", t: "rw", d: "位置。" },
           { n: "rotation", s: "Vector3 rotation", t: "rw", d: "回転（オイラー角・ラジアン）。" },
-          { n: "forward", s: "Vector3 forward", t: "ro", d: "前の向き（長さ 1）。" },
+          { n: "forward", s: "Vector3 forward", t: "ro", d: "カメラが見ている向き（画面の奥・長さ 1）。" },
           { n: "right", s: "Vector3 right", t: "ro", d: "右の向き（長さ 1）。" },
           { n: "up", s: "Vector3 up", t: "ro", d: "上の向き（長さ 1）。" },
           { n: "WorldToScreenPoint", s: "Vector3 WorldToScreenPoint(const Vector3&in world) const", t: "m", d: "ワールドの位置を、UI と同じ画面の位置へ写します。x・y は左上を原点とした 1920×1080 基準のピクセルで、UI の <code>anchor</code> を <code>TopLeft</code> にした <code>anchoredPosition</code> にそのまま使えます。z はカメラの前方への距離（m）で、0 以下ならカメラの後ろです（そのときの x・y は使えません）。画面の中なら x が 0〜1920、y が 0〜1080 に入ります。<code>Update</code> で呼ぶと、前のフレームに映したカメラで写します（TAA の細かいずれは含めません）。" },
@@ -18308,7 +18317,7 @@ class PatrolRouteInspector : ComponentEditor
       {
         title: "カメラ", members: [
           { n: "cameraPosition", s: "Vector3 cameraPosition", t: "ro", d: "シーンビューを映しているカメラの位置。" },
-          { n: "cameraForward", s: "Vector3 cameraForward", t: "ro", d: "カメラの前の向き。" }
+          { n: "cameraForward", s: "Vector3 cameraForward", t: "ro", d: "シーンビューのカメラが見ている向き（長さ 1）。" }
         ]
       }
     ],

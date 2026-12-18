@@ -137,7 +137,8 @@ namespace CoreEngine::Editor::ScriptBinding
         Vector3 GetCameraForward()
         {
             const SceneViewContext* const context = RequireSceneView("cameraForward");
-            return context ? context->camera->GetForward() : Vector3{ 0.0f, 0.0f, 1.0f };
+            // Camera::GetForward はカメラ行列の Z 軸の逆なので、反転して見ている向きにする
+            return context ? -context->camera->GetForward() : Vector3{ 0.0f, 0.0f, 1.0f };
         }
 
         bool GetMouseRay(Vector3& origin, Vector3& direction)
