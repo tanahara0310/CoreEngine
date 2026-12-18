@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.149.0">
+<meta name="engine-version" content="0.149.1">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3123,6 +3123,7 @@ kbd {
 
   <h2 id="inspector-components">コンポーネントのセクション</h2>
   <p>付いているコンポーネントが見出しごとに並びます（Transform 系が先頭）。見出しの丸が<strong>青</strong>ならエンジンのコンポーネント、<strong>紫</strong>ならスクリプトです。スクリプトの見出しの右端にはファイル名が出ます。</p>
+  <p>見出しを押すと中身を畳めます。畳んだかどうかはオブジェクトのコンポーネントごとにエディタを閉じるまで覚えていて、再生して止めても、シーンを開き直しても残ります。</p>
   <p>見出しの <span class="ui">⋮</span>（または右クリック）で次のメニューが開きます。</p>
   <ul>
     <li><span class="ui">既定値へ戻す</span>：すべての値を既定に戻します。</li>
@@ -14009,6 +14010,13 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-149-1">v0.149.1 <span class="dim">（2026-12-18）</span></h3>
+  <p>再生を止めると、Inspector で畳んだコンポーネントの見出しが全部開き、Hierarchy で開いた親が閉じていたのを直した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>Inspector</strong>：畳んだかどうかを、オブジェクトの ID とコンポーネントの型（同じ型が 2 つ以上あれば順番も）で覚えます。再生して止めても、シーンを開き直しても、畳んだままです（<a href="#editor-inspector">Inspector</a>）。</li>
+    <li><strong>Hierarchy</strong>：開いた親も同じく、再生して止めても開いたままです。</li>
+  </ul>
 
   <h3 id="changelog-v0-149-0">v0.149.0 <span class="dim">（2026-12-18）</span></h3>
   <p>Hierarchy に名前の検索を足し、3D のオブジェクトもドラッグで親子にできるようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>

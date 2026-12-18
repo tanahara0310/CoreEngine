@@ -865,7 +865,7 @@ namespace CoreEngine
         const auto found = hierarchyChildren_.find(&object);
         const bool hasChildren = !flat && (found != hierarchyChildren_.end()) && !found->second.empty();
 
-        ImGui::PushID(&object);
+        Editor::PushImGuiId(object);
 
         // 送り先が閉じた親の中にいると行そのものが描かれない。先に道を開けておく
         if (hasChildren && scrollTarget_ && IsAncestorOf(object, *scrollTarget_)) {

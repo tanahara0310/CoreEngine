@@ -14,6 +14,11 @@
 #include "UI/RectTransformComponent.h"
 #include "UI/UILayoutPass.h"
 
+#include <imgui.h>
+
+#include <cstdint>
+#include <string>
+
 namespace CoreEngine::Editor
 {
     namespace
@@ -117,6 +122,28 @@ namespace CoreEngine::Editor
             }
         }
         return nullptr;
+    }
+
+    void PushImGuiId(const GameObject& object)
+    {
+        const ObjectId id = object.GetObjectId();
+        if (!id.IsValid()) {
+            ImGui::PushID(&object);
+            return;
+        }
+        static_assert(sizeof(std::uintptr_t) >= sizeof(id.value));
+        ImGui::PushID(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(id.value)));
+    }
+
+    void PushImGuiId(const IComponent& component)
+    {
+        const ComponentHandle handle = ComponentHandle::Of(component);
+        if (!handle.object.IsValid()) {
+            ImGui::PushID(&component);
+            return;
+        }
+        const std::string key = handle.type + "#" + std::to_string(handle.ordinal);
+        ImGui::PushID(key.c_str());
     }
 }
 
