@@ -7,6 +7,7 @@
 #include "Math/MathCore.h"
 #include "Camera/Camera.h"
 #include "WorldTransform/WorldTransform.h"
+#include "Utility/CVar/CVar.h"
 #include <algorithm>
 #include <numbers>
 
@@ -21,6 +22,25 @@ namespace CoreEngine
     constexpr float kDegToRad = static_cast<float>(std::numbers::pi) / 180.0f;
     // ラジアンから度数への変換
     constexpr float kRadToDeg = 180.0f / static_cast<float>(std::numbers::pi);
+
+    namespace
+    {
+        // CVar はファイルスコープの static で定義する（レジストリへの登録が起動時に済む）
+        CVar<bool> cvWorldSpace{
+            "d.Gizmo.WorldSpace", false,
+            "シーンビューの移動と回転のギズモを、オブジェクトの向きでなくワールドの X・Y・Z に合わせる（拡縮はいつもオブジェクトの向き）",
+            CVarRange{}, CVarFlags::NoUI };
+    }
+
+    bool Gizmo::IsWorldSpace()
+    {
+        return cvWorldSpace.Get();
+    }
+
+    void Gizmo::SetWorldSpace(bool worldSpace)
+    {
+        cvWorldSpace.Set(worldSpace);
+    }
 
     void Gizmo::Prepare(const ImVec2& viewportPos, const ImVec2& viewportSize)
     {
@@ -76,14 +96,15 @@ namespace CoreEngine
                 source->GetScale(), source->GetRotate(), source->GetTranslate());
         }
 
-        // ImGuizmoで操作
+        // ImGuizmoで操作（拡縮は ImGuizmo がどちらの向きでもオブジェクトの向きで行う）
         ImGuizmo::SetOrthographic(camera->IsOrthographic());
+        const ImGuizmo::MODE space = IsWorldSpace() ? ImGuizmo::WORLD : ImGuizmo::LOCAL;
 
         bool changed = ImGuizmo::Manipulate(
             &viewMatrix.m[0][0],
             &projectionMatrix.m[0][0],
             operation,
-            ImGuizmo::LOCAL,
+            space,
             &worldMatrix.m[0][0]
         );
         RememberOver();

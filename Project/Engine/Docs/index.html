@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.149.2">
+<meta name="engine-version" content="0.150.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2764,7 +2764,7 @@ kbd {
     <thead><tr><th>番号</th><th>パネル</th><th>役割</th><th>詳しく</th></tr></thead>
     <tbody>
       <tr><td class="num">1</td><td>メニューバー</td><td>ファイル操作、オブジェクトやコンポーネントの作成など。右端にプロジェクト名・シーン名・ビルド構成（例：<span class="ui">Editor · Debug</span>）が出ます。</td><td><a href="#editor-menus">メニュー</a></td></tr>
-      <tr><td class="num">2</td><td>ツールバー</td><td>再生・一時停止・コマ送り、ギズモの種類、2D 表示の切り替え、グリッドと当たり判定の表示。右端にスクリプトのコンパイル状態と保存状態。</td><td><a href="#editor-playmode">再生モード</a></td></tr>
+      <tr><td class="num">2</td><td>ツールバー</td><td>再生・一時停止・コマ送り、ギズモの種類と向き（ローカル ／ ワールド）、2D 表示の切り替え、グリッドと当たり判定の表示。右端にスクリプトのコンパイル状態と保存状態。</td><td><a href="#editor-playmode">再生モード</a></td></tr>
       <tr><td class="num">3</td><td>Hierarchy</td><td>シーンにあるオブジェクトのツリー。</td><td><a href="#editor-hierarchy">Hierarchy</a></td></tr>
       <tr><td class="num">4</td><td>Game ／ Canvas</td><td>シーンを見て編集する場所。<strong>「Scene」ビューはなく、Game ビューがシーンビューを兼ねます</strong>。Canvas タブでは UI の配置を編集します。</td><td><a href="#editor-viewport">Game ビュー</a></td></tr>
       <tr><td class="num">5</td><td>Project</td><td>プロジェクトのファイル（モデル・テクスチャ・スクリプト・プレハブなど）。</td><td><a href="#editor-project">Project</a></td></tr>
@@ -2919,7 +2919,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="editor-viewport" data-group="エディタ" data-title="Game ビューとカメラ操作" data-nav="Game ビューとカメラ" data-keywords="シーンビュー ビューポート カメラ 視点 操作 移動 回転 ズーム ギズモ 選択 クリック フォーカス wasd 中ボタン 2d 平行投影 正面 スプライト ライト アイコン 範囲 届く距離 点光源 スポット エリア 平行光源 d.light.visualize 縁取り アウトライン 輪郭 選択 オレンジ 枠 d.selectionoutline">
+<article class="page" id="editor-viewport" data-group="エディタ" data-title="Game ビューとカメラ操作" data-nav="Game ビューとカメラ" data-keywords="シーンビュー ビューポート カメラ 視点 操作 移動 回転 ズーム ギズモ 選択 クリック フォーカス wasd 中ボタン 2d 平行投影 正面 スプライト ライト アイコン 範囲 届く距離 点光源 スポット エリア 平行光源 d.light.visualize 縁取り アウトライン 輪郭 選択 オレンジ 枠 d.selectionoutline ローカル ワールド グローバル 向き 軸 d.gizmo.worldspace">
   <h1>Game ビューとカメラ操作</h1>
   <p class="lead">中央の <span class="ui">Game</span> ビューで、シーンを見て、オブジェクトを選び、ギズモで動かします。エディタ用の視点とゲームのカメラの視点を、キー 1 つで切り替えられます。</p>
 
@@ -3047,7 +3047,10 @@ kbd {
   </table>
   </div>
   <ul>
-    <li>ギズモは常にオブジェクト自身の向き（ローカル）で出ます。スナップ（決まった刻みで動かす）はありません。細かい値はインスペクタで入れます。</li>
+    <li>ツールバーの <span class="ui">ローカル</span> ／ <span class="ui">ワールド</span> で、移動と回転のギズモの向きを選びます。ローカルはオブジェクト自身の向き（親が回っていれば、その分も含みます）、ワールドはシーンの <span class="axis-x">X</span>・<span class="axis-y">Y</span>・<span class="axis-z">Z</span> です。斜めに置いた物を床のマス目に沿ってずらす・真上へ持ち上げるときは、ワールドにします。</li>
+    <li>拡縮は、ローカルでもワールドでもオブジェクト自身の向きで伸びます。</li>
+    <li>選んだ向きは次の起動でもそのままです（エディタの設定の CVar <code>d.Gizmo.WorldSpace</code>。既定はローカル）。切り替えは Undo に積みません。</li>
+    <li>スナップ（決まった刻みで動かす）はありません。細かい値はインスペクタで入れます。</li>
     <li>親のあるオブジェクトを動かすと、トランスフォームには親から見た位置・回転・拡大が入ります。</li>
     <li>動かし終えるたびに Undo に積まれます（<kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます）。</li>
     <li>W・E・R・F の割り当ては Key Config で変えられます。</li>
@@ -14012,6 +14015,13 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-150-0">v0.150.0 <span class="dim">（2026-12-19）</span></h3>
+  <p>ギズモの向きを、ローカルとワールドで切り替えられるようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>ギズモの向き</strong>：ツールバーの「ローカル」「ワールド」で、移動と回転のギズモの向きを選べます。ワールドでは、回した物でも矢印と輪がシーンの X・Y・Z を向くので、床に沿ってずらす・真上へ持ち上げることができます。拡縮はどちらでもオブジェクトの向きです（<a href="#viewport-gizmo">ギズモで動かす</a>）。</li>
+    <li><strong>既定と保存</strong>：既定は今までと同じローカルです。選んだ方は次の起動でもそのままです（CVar <code>d.Gizmo.WorldSpace</code>）。</li>
+  </ul>
 
   <h3 id="changelog-v0-149-2">v0.149.2 <span class="dim">（2026-12-19）</span></h3>
   <p>エディタが起動のたびに全画面になっていたのを直し、前回閉じたときの窓の状態で開くようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>

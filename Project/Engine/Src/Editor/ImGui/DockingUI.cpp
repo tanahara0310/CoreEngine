@@ -393,6 +393,20 @@ namespace CoreEngine
         modeButton("⟳ 回転", Gizmo::Mode::Rotate, "回転 [E]");
         ImGui::SameLine();
         modeButton("⤢ 拡縮", Gizmo::Mode::Scale, "拡縮 [R]");
+
+        // 移動と回転のギズモの向き
+        ImGui::SameLine(0.0f, 10.0f);
+        const bool worldSpace = Gizmo::IsWorldSpace();
+        if (UI::Bar::Button("ローカル", !worldSpace,
+            "ローカル\n移動と回転の矢印と輪を、オブジェクトの向きに合わせます")) {
+            Gizmo::SetWorldSpace(false);
+        }
+        ImGui::SameLine();
+        if (UI::Bar::Button("ワールド", worldSpace,
+            "ワールド\n移動と回転の矢印と輪を、シーンの X・Y・Z に合わせます。\n"
+            "拡縮はいつもオブジェクトの向きで行います")) {
+            Gizmo::SetWorldSpace(true);
+        }
 #endif
 }
 

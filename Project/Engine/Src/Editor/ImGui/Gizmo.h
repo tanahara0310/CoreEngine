@@ -29,6 +29,13 @@ namespace CoreEngine
             Scale       // スケール
         };
 
+        /// @brief 移動と回転のギズモをワールドの軸に合わせるか（CVar d.Gizmo.WorldSpace）
+        /// @return true ならワールドの X・Y・Z、false ならオブジェクトの向き（拡縮はどちらでもオブジェクトの向き）
+        static bool IsWorldSpace();
+
+        /// @brief 移動と回転のギズモの向きを変える（Undo には積まない）
+        static void SetWorldSpace(bool worldSpace);
+
         /// @brief フレーム開始時の準備
         /// @param viewportPos ビューポートの位置
         /// @param viewportSize ビューポートのサイズ
