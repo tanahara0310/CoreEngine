@@ -4,6 +4,6 @@ namespace CoreEngine
 {
 
     /// @brief エンジンのバージョン（主.副.修正）
-    inline constexpr const char* kEngineVersion = "0.150.0";
+    inline constexpr const char* kEngineVersion = "0.151.0";
 
 }

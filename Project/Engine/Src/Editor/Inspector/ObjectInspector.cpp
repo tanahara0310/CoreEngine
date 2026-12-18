@@ -227,10 +227,26 @@ namespace CoreEngine::Editor::ObjectInspector
             return changed;
         }
 
+        /// @brief コンポーネントのメニューで選ばれ、全部のセクションを描き終えてから行う操作
+        struct ComponentRequests
+        {
+            IComponent* remove = nullptr;      ///< 外すコンポーネント
+            IComponent* pasteValues = nullptr; ///< コピーした値を貼り付けるコンポーネント
+            bool pasteAsNew = false;           ///< コピーしたコンポーネントを新しく足すか
+        };
+
+        /// @brief メニューの項目にカーソルがあれば説明を出す（選べない項目でも出す）
+        void MenuItemTooltip(const std::string& text)
+        {
+            if (!text.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+                ImGui::SetTooltip("%s", text.c_str());
+            }
+        }
+
         /// @brief コンポーネント 1 個のセクション（見出しと中身）を描く
-        /// @param removeRequest 「外す」が選ばれたら、そのコンポーネントを書く先（選ばれなければ書かない）
+        /// @param requests メニューで選ばれた操作を書く先
         /// @return 値が変更されたら true
-        bool DrawComponentSection(GameObject& object, IComponent& component, IComponent*& removeRequest,
+        bool DrawComponentSection(GameObject& object, IComponent& component, ComponentRequests& requests,
                                   const PrefabBase& base)
         {
             bool changed = false;
@@ -318,14 +334,32 @@ namespace CoreEngine::Editor::ObjectInspector
                     OpenInCodeEditor(sourceFile);
                 }
                 ImGui::Separator();
+                if (ImGui::MenuItem("コンポーネントをコピー")) {
+                    ComponentEditing::Copy(object, component);
+                }
+                const std::string copied = ComponentEditing::DescribeCopied();
+                std::string pasteReason;
+                const bool canPasteValues = ComponentEditing::CanPasteValues(component, &pasteReason);
+                if (ImGui::MenuItem("値を貼り付け", nullptr, false, canPasteValues)) {
+                    requests.pasteValues = &component;
+                }
+                MenuItemTooltip(canPasteValues
+                    ? "「" + copied + "」の値で上書きします。\n有効・無効と親子は今のままです"
+                    : pasteReason);
+                const bool canPasteAsNew = ComponentEditing::CanPasteAsNew(object, &pasteReason);
+                if (ImGui::MenuItem("新しいコンポーネントとして貼り付け", nullptr, false, canPasteAsNew)) {
+                    requests.pasteAsNew = true;
+                }
+                MenuItemTooltip(canPasteAsNew
+                    ? "「" + copied + "」を、値ごとこのオブジェクトに足します"
+                    : pasteReason);
+                ImGui::Separator();
                 std::string reason;
                 const bool removable = ComponentEditing::CanRemove(object, component, &reason);
                 if (ImGui::MenuItem("外す", nullptr, false, removable)) {
-                    removeRequest = &component;
+                    requests.remove = &component;
                 }
-                if (!removable && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-                    ImGui::SetTooltip("%s", reason.c_str());
-                }
+                MenuItemTooltip(removable ? std::string{} : reason);
                 ImGui::EndPopup();
             }
 
@@ -394,19 +428,25 @@ namespace CoreEngine::Editor::ObjectInspector
         changed |= DrawHeader(object, callbacks, prefabBase);
         ImGui::Spacing();
 
-        // コンポーネントのセクション（トランスフォーム系を先頭に並べる。外すのは全部を描き終えてから行う）
-        IComponent* removeRequest = nullptr;
+        // コンポーネントのセクション（トランスフォーム系を先頭に並べる。外す・貼り付けるのは全部を描き終えてから行う）
+        ComponentRequests requests;
         for (const bool firstPass : { true, false }) {
             for (const auto& component : object.GetAllComponents()) {
                 if (!component || !ComponentInspectors::IsShown(*component)) {
                     continue;
                 }
                 if (ComponentInspectors::IsShownFirst(*component) == firstPass) {
-                    changed |= DrawComponentSection(object, *component, removeRequest, prefabBase);
+                    changed |= DrawComponentSection(object, *component, requests, prefabBase);
                 }
             }
         }
-        if (removeRequest && ComponentEditing::Remove(object, *removeRequest)) {
+        if (requests.remove && ComponentEditing::Remove(object, *requests.remove)) {
+            changed = true;
+        }
+        if (requests.pasteValues && ComponentEditing::PasteValues(object, *requests.pasteValues)) {
+            changed = true;
+        }
+        if (requests.pasteAsNew && ComponentEditing::PasteAsNew(object) != nullptr) {
             changed = true;
         }
 

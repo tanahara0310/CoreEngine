@@ -13,6 +13,8 @@
 #include "GameObject/Component/Core/ComponentFactory.h"
 #include "GameObject/GameObject.h"
 #include "GameObject/GameObjectManager.h"
+#include "Reflection/PropertySerializer.h"
+#include "Reflection/TypeDescriptor.h"
 #include "Scene/PrefabSystem.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/String/ContainsIgnoreCase.h"
@@ -142,6 +144,57 @@ namespace CoreEngine::ComponentEditing
             std::vector<Slot> slots_;
             bool attachOnRedo_ = true;
         };
+
+        /// @brief 足す操作で付いたコンポーネント（firstSlot から後ろ）を、1 回の Undo で外せるように積む
+        void PushAttachment(GameObject& object, std::size_t firstSlot, std::string label)
+        {
+            std::vector<Slot> slots;
+            const auto& components = object.GetAllComponents();
+            for (std::size_t i = firstSlot; i < components.size(); ++i) {
+                IComponent* component = components[i].get();
+                if (!component) {
+                    continue;
+                }
+                if (const std::optional<std::size_t> position = object.FindComponentPosition(component)) {
+                    slots.push_back(MakeSlot(*component, *position));
+                }
+            }
+            if (GameObjectManager* manager = object.GetObjectManager()) {
+                manager->InvalidateReferences();
+                Editor::EditorCommandStack::Get().Push(std::make_unique<AttachmentCommand>(
+                    std::move(label), object.GetObjectId(), std::move(slots), true));
+            }
+        }
+
+        /// @brief コピーしたコンポーネントの保存形（コピーしていなければ空）
+        std::optional<json> sCopiedEntry;
+
+        /// @brief コピーした元の説明（「オブジェクト名 の表示名」）
+        std::string sCopiedSource;
+
+        /// @brief 親子を決めるプロパティか（トランスフォームの parent）
+        bool IsParentProperty(const Reflection::PropertyDescriptor& property)
+        {
+            return property.type == Reflection::PropertyType::ObjectRef && property.name == "parent";
+        }
+
+        /// @brief 保存形の値をコンポーネントへ流し、値から作るもの（行列・読み込んだ資源など）を作り直させる
+        void LoadValues(IComponent& component, const json& entry)
+        {
+            ComponentHost::LoadComponentEntry(component, entry);
+            if (const Reflection::TypeDescriptor* const descriptor = component.GetTypeDescriptor()) {
+                for (const Reflection::PropertyDescriptor& property : descriptor->properties) {
+                    component.OnPropertyChanged(property);
+                }
+            }
+        }
+
+        /// @brief コピーしたコンポーネントの型名
+        std::string CopiedType()
+        {
+            const auto type = sCopiedEntry->find("type");
+            return (type != sCopiedEntry->end() && type->is_string()) ? type->get<std::string>() : std::string{};
+        }
 
         /// @brief 追加の一覧の分類 1 つ
         struct Category
@@ -296,26 +349,8 @@ namespace CoreEngine::ComponentEditing
         if (!added) {
             return nullptr;
         }
-
-        std::vector<Slot> slots;
-        const auto& components = object.GetAllComponents();
-        for (std::size_t i = firstSlot; i < components.size(); ++i) {
-            IComponent* component = components[i].get();
-            if (!component) {
-                continue;
-            }
-            if (const std::optional<std::size_t> position = object.FindComponentPosition(component)) {
-                slots.push_back(MakeSlot(*component, *position));
-            }
-        }
-
         const std::string displayName = Editor::ComponentInspectors::DisplayNameOf(*added);
-        if (GameObjectManager* manager = object.GetObjectManager()) {
-            manager->InvalidateReferences();
-            Editor::EditorCommandStack::Get().Push(std::make_unique<AttachmentCommand>(
-                object.GetName() + " に" + displayName + "を追加", object.GetObjectId(),
-                std::move(slots), true));
-        }
+        PushAttachment(object, firstSlot, object.GetName() + " に" + displayName + "を追加");
 
         Logger::GetInstance().Logf(LogLevel::Info, LogCategory::System,
             "ComponentEditing: \"{}\" に {}（{}）を足しました", object.GetName(), displayName, typeName);
@@ -397,6 +432,117 @@ namespace CoreEngine::ComponentEditing
             Editor::ComponentHandle::Of(component), !enabled, enabled,
             [](IComponent& target, bool value) { target.SetEnabled(value); }));
         return true;
+    }
+
+    void Copy(const GameObject& object, const IComponent& component)
+    {
+        sCopiedEntry = ComponentHost::SerializeComponent(component);
+        sCopiedSource = object.GetName() + " の" + Editor::ComponentInspectors::DisplayNameOf(component);
+        Logger::GetInstance().Logf(LogLevel::Info, LogCategory::System,
+            "ComponentEditing: {}（{}）をコピーしました", sCopiedSource, component.GetTypeName());
+    }
+
+    std::string DescribeCopied()
+    {
+        return sCopiedEntry ? sCopiedSource : std::string{};
+    }
+
+    bool CanPasteValues(const IComponent& component, std::string* reason)
+    {
+        if (!sCopiedEntry) {
+            return FailWith(reason, "コンポーネントをコピーしていません");
+        }
+        if (CopiedType() != component.GetTypeName()) {
+            return FailWith(reason, "コピーしたのは「" + sCopiedSource + "」です。同じ型のコンポーネントにだけ値を貼り付けられます");
+        }
+        return true;
+    }
+
+    bool PasteValues(GameObject& object, IComponent& component)
+    {
+        std::string reason;
+        if (!CanPasteValues(component, &reason)) {
+            Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
+                "ComponentEditing: \"{}\" の {} に値を貼り付けられません: {}", object.GetName(),
+                component.GetTypeName(), reason);
+            return false;
+        }
+
+        // 有効・無効と親は、貼り付ける側の今のまま残す
+        json before = ComponentHost::SerializeComponent(component);
+        json entry = *sCopiedEntry;
+        entry["enabled"] = component.IsEnabled();
+        if (const Reflection::TypeDescriptor* const descriptor = component.GetTypeDescriptor();
+            descriptor && entry.contains("parameters") && entry["parameters"].is_object()) {
+            void* const instance = component.GetReflectionInstance();
+            for (const Reflection::PropertyDescriptor& property : descriptor->properties) {
+                if (IsParentProperty(property)) {
+                    entry["parameters"][property.name] = Reflection::PropertySerializer::PropertyToJson(property, instance);
+                }
+            }
+        }
+        if (entry == before) {
+            return false;
+        }
+
+        LoadValues(component, entry);
+        if (GameObjectManager* manager = object.GetObjectManager()) {
+            manager->InvalidateReferences();
+        }
+        const std::string displayName = Editor::ComponentInspectors::DisplayNameOf(component);
+        Editor::EditorCommandStack::Get().Push(std::make_unique<Editor::ComponentStateCommand<IComponent, json>>(
+            object.GetName() + " の" + displayName + "に値を貼り付け", component, std::move(before),
+            [](IComponent& target) { return ComponentHost::SerializeComponent(target); },
+            [](IComponent& target, const json& state) { LoadValues(target, state); }));
+        Logger::GetInstance().Logf(LogLevel::Info, LogCategory::System,
+            "ComponentEditing: \"{}\" の {} に {} の値を貼り付けました", object.GetName(), displayName, sCopiedSource);
+        return true;
+    }
+
+    bool CanPasteAsNew(const GameObject& object, std::string* reason)
+    {
+        if (!sCopiedEntry) {
+            return FailWith(reason, "コンポーネントをコピーしていません");
+        }
+        return CanAdd(object, CopiedType(), reason);
+    }
+
+    IComponent* PasteAsNew(GameObject& object)
+    {
+        std::string reason;
+        if (!CanPasteAsNew(object, &reason)) {
+            Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
+                "ComponentEditing: \"{}\" に {} を貼り付けられません: {}", object.GetName(), sCopiedSource, reason);
+            return nullptr;
+        }
+
+        // 親は写さない（貼り付けた先が、コピーした元の親の子にならないように）
+        json entry = *sCopiedEntry;
+        const std::string type = CopiedType();
+        if (const Reflection::TypeDescriptor* const descriptor = ComponentFactory::Get().FindDescriptor(type);
+            descriptor && entry.contains("parameters") && entry["parameters"].is_object()) {
+            for (const Reflection::PropertyDescriptor& property : descriptor->properties) {
+                if (IsParentProperty(property)) {
+                    entry["parameters"].erase(property.name);
+                }
+            }
+        }
+
+        // Awake の中で足されるものも含めて、この操作で付いたものを末尾から拾う
+        const std::size_t firstSlot = object.GetAllComponents().size();
+        IComponent* added = nullptr;
+        {
+            ComponentHost::DataAttachScope dataScope(object);
+            added = object.RestoreComponent(entry, firstSlot);
+        }
+        if (!added) {
+            return nullptr;
+        }
+        const std::string displayName = Editor::ComponentInspectors::DisplayNameOf(*added);
+        PushAttachment(object, firstSlot, object.GetName() + " に" + displayName + "を貼り付け");
+        Logger::GetInstance().Logf(LogLevel::Info, LogCategory::System,
+            "ComponentEditing: \"{}\" に {} を新しいコンポーネントとして貼り付けました", object.GetName(), sCopiedSource);
+        return added;
     }
 
     std::string DrawAddButton(const GameObject& object)

@@ -1,0 +1,46 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    240.0,
+                    2.0,
+                    240.0
+                ],
+                "translate": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "model": {
+                    "guid": "e8a79191-50ea-0673-1816-c257f280ba64",
+                    "path": "Engine/Assets/Models/Primitives/Box/cube.obj"
+                },
+                "texture": null,
+                "material": {
+                    "guid": "6db755b8-cbff-58a9-935a-941f6fe05c86",
+                    "path": "Engine/Assets/Materials/TestGrid.mat"
+                }
+            },
+            "type": "MeshRenderer"
+        }
+    ],
+    "id": "e0a2ae13aeb1022c",
+    "name": "Floor",
+    "order": 2
+}

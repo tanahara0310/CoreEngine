@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.150.0">
+<meta name="engine-version" content="0.151.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3112,7 +3112,7 @@ kbd {
   <div class="callout warn"><p><kbd>Ctrl</kbd>+<kbd>C</kbd> も、文字を入力しているとき以外は<strong>選んでいるオブジェクトの複製</strong>になります。コピーのつもりで押すと複製が増えるので注意してください。</p></div>
 </article>
 
-<article class="page" id="editor-inspector" data-group="エディタ" data-title="Inspector" data-keywords="インスペクタ コンポーネント 追加 外す 値 編集 プロパティ 既定値 右クリック 参照 アセット">
+<article class="page" id="editor-inspector" data-group="エディタ" data-title="Inspector" data-keywords="インスペクタ コンポーネント 追加 外す 値 編集 プロパティ 既定値 右クリック 参照 アセット コピー 貼り付け ペースト 写す 同じ値">
   <h1>Inspector</h1>
   <p class="lead">選んだオブジェクトの名前・有効・コンポーネントと、その値を編集します。スクリプトの公開メンバ変数もここに出ます。</p>
 
@@ -3133,8 +3133,12 @@ kbd {
   <ul>
     <li><span class="ui">既定値へ戻す</span>：すべての値を既定に戻します。</li>
     <li><span class="ui">スクリプトを開く</span>：スクリプトのファイルを VS Code で開きます（スクリプトだけ）。</li>
+    <li><span class="ui">コンポーネントをコピー</span>：今の値（有効・無効を含む）を控えます。控えはエディタを閉じるまで残り、ほかのオブジェクトや、ほかのシーンへも貼り付けられます。</li>
+    <li><span class="ui">値を貼り付け</span>：控えた値で、このコンポーネントの値を上書きします。控えたものと同じ型のコンポーネントにだけ使えます。有効・無効と、Transform の親は今のままです。</li>
+    <li><span class="ui">新しいコンポーネントとして貼り付け</span>：控えたコンポーネントを、値ごとこのオブジェクトに足します。足せる条件は <span class="ui">＋ コンポーネント追加</span> と同じで、同じ型が付いていれば足せません。Transform の親は写しません。</li>
     <li><span class="ui">外す</span>：コンポーネントを外します。ほかのコンポーネントが使っているものは外せません。</li>
   </ul>
+  <p>貼り付けは <kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます。選べない項目にカーソルを乗せると、理由が出ます。選べる貼り付けの項目では、何をコピーしたか（「Source のトランスフォーム」など）が出ます。</p>
 
   <h2 id="inspector-add">コンポーネントを足す</h2>
   <ol class="steps">
@@ -3570,7 +3574,7 @@ kbd {
   </ul>
 
   <h2 id="scenes-undo">元に戻す（Undo）</h2>
-  <p><kbd>Ctrl</kbd>+<kbd>Z</kbd> ／ <kbd>Ctrl</kbd>+<kbd>Y</kbd> で、エディタの操作を最大 128 回まで戻せます。戻せる主な操作：ギズモでの移動、オブジェクトの作成・複製・削除、コンポーネントの追加・削除、インスペクタの値の変更、プレハブの操作、CVar の変更。シーンを切り替えると履歴は消えます。</p>
+  <p><kbd>Ctrl</kbd>+<kbd>Z</kbd> ／ <kbd>Ctrl</kbd>+<kbd>Y</kbd> で、エディタの操作を最大 128 回まで戻せます。戻せる主な操作：ギズモでの移動、オブジェクトの作成・複製・削除、コンポーネントの追加・削除・貼り付け、インスペクタの値の変更、プレハブの操作、CVar の変更。シーンを切り替えると履歴は消えます。</p>
 </article>
 
 <article class="page" id="editor-settings" data-group="エディタ" data-title="プロジェクト設定" data-keywords="project settings 設定 cvar レイヤー 当たり判定 衝突 組み合わせ 入力 アクション キーコンフィグ 起動シーン 物理 重力 ローディング スプラッシュ 起動画面 画像 ロード画面 シーン切り替え シェーダ">
@@ -14015,6 +14019,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-151-0">v0.151.0 <span class="dim">（2026-12-19）</span></h3>
+  <p>インスペクタでコンポーネントをコピーして、ほかのオブジェクトへ貼り付けられるようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>コンポーネントをコピー</strong>：コンポーネントの見出しの <span class="ui">⋮</span>（右クリック）から、今の値を控えます。当たり判定の形やマテリアルの並びのような、専用の欄で直す値も控えます（<a href="#inspector-components">コンポーネントのセクション</a>）。</li>
+    <li><strong>値を貼り付け</strong>：同じ型のコンポーネントの値を、控えた値で上書きします。有効・無効と、Transform の親は今のままです。</li>
+    <li><strong>新しいコンポーネントとして貼り付け</strong>：控えたコンポーネントを、値ごとほかのオブジェクトに足します。</li>
+    <li>どちらの貼り付けも <kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます。</li>
+  </ul>
 
   <h3 id="changelog-v0-150-0">v0.150.0 <span class="dim">（2026-12-19）</span></h3>
   <p>ギズモの向きを、ローカルとワールドで切り替えられるようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
