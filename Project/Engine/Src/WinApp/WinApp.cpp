@@ -6,6 +6,16 @@
 #include "Utility/CVar/CVar.h"
 #include "Utility/Profiler/ProfileZone.h"
 
+#ifdef CORE_EDITOR
+#include "Utility/CommandLine/CommandLine.h"
+#include "Utility/Path/ProjectPaths.h"
+#include "externals/nlohmann/single_include/nlohmann/json.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <optional>
+#endif // CORE_EDITOR
+
 #include <algorithm>
 
 #pragma comment(lib, "user32.lib")
@@ -32,6 +42,85 @@ namespace
         SendMessage(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(LoadAppIcon(false)));
         SendMessage(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(LoadAppIcon(true)));
     }
+
+#ifdef CORE_EDITOR
+    /// @brief エディタの窓を閉じたときの状態
+    struct EditorWindowState
+    {
+        RECT normal{};           ///< 通常の窓のときの位置と大きさ（WINDOWPLACEMENT の rcNormalPosition）
+        bool maximized = false;  ///< 最大化していたか
+        bool fullscreen = false; ///< 全画面だったか
+    };
+
+    /// @brief 覚えた窓の状態を読み書きするか（起動の引数 --default-window があれば、どちらもしない）
+    bool UsesSavedWindowState()
+    {
+        return !CommandLine::HasOption(L"--default-window");
+    }
+
+    std::filesystem::path EditorWindowStatePath()
+    {
+        return ProjectPaths::EngineRoot() / "Saved" / "EditorWindow.json";
+    }
+
+    /// @brief 覚えた窓の状態を読む
+    /// @return ファイルが無い・形が違う・通常の窓の四角がどのモニターにも掛からないときは nullopt
+    std::optional<EditorWindowState> LoadEditorWindowState()
+    {
+        std::ifstream file(EditorWindowStatePath());
+        if (!file) {
+            return std::nullopt;
+        }
+        const nlohmann::json data = nlohmann::json::parse(file, nullptr, false);
+        if (data.is_discarded() || !data.is_object()) {
+            return std::nullopt;
+        }
+
+        const auto normal = data.find("normal");
+        if (normal == data.end() || !normal->is_array() || normal->size() != 4) {
+            return std::nullopt;
+        }
+        for (const nlohmann::json& value : *normal) {
+            if (!value.is_number_integer()) {
+                return std::nullopt;
+            }
+        }
+        const auto flag = [&data](const char* key) {
+            const auto found = data.find(key);
+            return found != data.end() && found->is_boolean() && found->get<bool>();
+            };
+
+        EditorWindowState state;
+        state.normal = { (*normal)[0].get<LONG>(), (*normal)[1].get<LONG>(),
+                         (*normal)[2].get<LONG>(), (*normal)[3].get<LONG>() };
+        state.maximized = flag("maximized");
+        state.fullscreen = flag("fullscreen");
+        if (state.normal.right <= state.normal.left || state.normal.bottom <= state.normal.top) {
+            return std::nullopt;
+        }
+        if (!MonitorFromRect(&state.normal, MONITOR_DEFAULTTONULL)) {
+            return std::nullopt;
+        }
+        return state;
+    }
+
+    /// @brief 窓の状態を書く（書けなければ何もしない）
+    void WriteEditorWindowState(const EditorWindowState& state)
+    {
+        const nlohmann::json data = {
+            { "normal", { state.normal.left, state.normal.top, state.normal.right, state.normal.bottom } },
+            { "maximized", state.maximized },
+            { "fullscreen", state.fullscreen },
+        };
+        const std::filesystem::path path = EditorWindowStatePath();
+        std::error_code error;
+        std::filesystem::create_directories(path.parent_path(), error);
+        std::ofstream file(path, std::ios::trunc);
+        if (file) {
+            file << data.dump(4) << '\n';
+        }
+    }
+#endif // CORE_EDITOR
 }
 
 bool WinApp::QuitsOnEscape()
@@ -131,12 +220,67 @@ void WinApp::CreateAppWindow(const wchar_t* title)
 
     SetWindowIcons(hwnd_);
 
+#ifdef CORE_EDITOR
+    // エディタは前回閉じたときの状態で開く（覚えた状態が無ければ、主モニターで最大化する）
+    RestoreWindowState();
+#else
     // 起動時はボーダーレス全画面。ただしこの時点では表示しない。
     // SW_SHOWMAXIMIZED ではタイトルバーとタスクバーが残るので「全画面」にはならない。
     // ここでジオメトリだけ先に適用するのはクライアントサイズを確定させるため
     // （遅らせると RT を 1280x720 で作った直後にモニタ解像度で作り直すことになる）。
     SetFullscreen(true);
+#endif // CORE_EDITOR
 }
+
+#ifdef CORE_EDITOR
+void WinApp::RestoreWindowState()
+{
+    if (!UsesSavedWindowState()) {
+        return;
+    }
+    const std::optional<EditorWindowState> saved = LoadEditorWindowState();
+    if (!saved) {
+        return;
+    }
+
+    // 非表示のまま、通常の窓の位置と大きさだけを当てる
+    WINDOWPLACEMENT placement{};
+    placement.length = sizeof(WINDOWPLACEMENT);
+    GetWindowPlacement(hwnd_, &placement);
+    placement.flags = 0;
+    placement.showCmd = SW_HIDE;
+    placement.rcNormalPosition = saved->normal;
+    SetWindowPlacement(hwnd_, &placement);
+
+    startShowCommand_ = saved->maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
+    if (saved->fullscreen) {
+        SetFullscreen(true);
+    }
+}
+
+void WinApp::SaveWindowState() const
+{
+    if (!hwnd_ || !isMainWindowShown_ || !UsesSavedWindowState()) {
+        return;
+    }
+
+    // 全画面のときは、通常の窓へ戻すための退避情報を書く
+    WINDOWPLACEMENT placement = windowedPlacement_;
+    if (!isFullscreen_) {
+        placement.length = sizeof(WINDOWPLACEMENT);
+        if (!GetWindowPlacement(hwnd_, &placement)) {
+            return;
+        }
+    }
+
+    EditorWindowState state;
+    state.normal = placement.rcNormalPosition;
+    state.maximized = placement.showCmd == SW_SHOWMAXIMIZED
+        || (placement.showCmd == SW_SHOWMINIMIZED && (placement.flags & WPF_RESTORETOMAXIMIZED) != 0);
+    state.fullscreen = isFullscreen_;
+    WriteEditorWindowState(state);
+}
+#endif // CORE_EDITOR
 
 void WinApp::ShowMainWindow()
 {
@@ -148,7 +292,7 @@ void WinApp::ShowMainWindow()
     // 通常どおり ShowWindow を伴う
     isMainWindowShown_ = true;
 
-    ShowWindow(hwnd_, SW_SHOW);
+    ShowWindow(hwnd_, GetStartupShowCommand());
     SetForegroundWindow(hwnd_);
     SetFocus(hwnd_);
 }
@@ -167,9 +311,9 @@ void WinApp::SetFullscreen(bool fullscreen)
 
         // 起動時（非表示のまま全画面化する経路）では showCmd が SW_HIDE になる。
         // そのまま復元すると Alt+Enter でウィンドウモードへ戻した瞬間に消えるので、
-        // 従来と同じ「最大化ウィンドウ」へ矯正しておく
+        // 全画面でないときに見せる形（最大化か通常の窓）へ直しておく
         if (windowedPlacement_.showCmd == SW_HIDE) {
-            windowedPlacement_.showCmd = SW_SHOWMAXIMIZED;
+            windowedPlacement_.showCmd = startShowCommand_;
         }
 
         HMONITOR monitor = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
@@ -272,6 +416,11 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM l
 
         // ウィンドウが破棄された時
     case WM_DESTROY:
+#ifdef CORE_EDITOR
+        if (instance_ != nullptr && hwnd == instance_->hwnd_) {
+            instance_->SaveWindowState();
+        }
+#endif // CORE_EDITOR
         // OSに対して、アプリの終了を伝える
         PostQuitMessage(0);
         return 0;

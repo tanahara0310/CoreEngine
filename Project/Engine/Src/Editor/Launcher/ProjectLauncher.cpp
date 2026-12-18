@@ -132,7 +132,7 @@ namespace CoreEngine::Editor
         ImGui_ImplDX12_CreateDeviceObjects();
 
         ::SetWindowTextW(hwnd, L"CoreEngine — プロジェクトを開く");
-        ::ShowWindow(hwnd, SW_SHOW);
+        ::ShowWindow(hwnd, winApp.GetStartupShowCommand());
         ::SetForegroundWindow(hwnd);
 
         std::optional<ProjectThumbnails> thumbnails;

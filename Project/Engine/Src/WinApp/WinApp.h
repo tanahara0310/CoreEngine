@@ -67,6 +67,10 @@ namespace CoreEngine
         ///          メッセージポンプが回らない全画面ウィンドウが「応答なし」と判定されるため。
         void ShowMainWindow();
 
+        /// @brief 起動で最初に窓を見せるときの ShowWindow の引数
+        /// @return 全画面なら SW_SHOW、それ以外は SW_SHOWMAXIMIZED か SW_SHOWNORMAL
+        int GetStartupShowCommand() const { return isFullscreen_ ? SW_SHOW : startShowCommand_; }
+
         /// @brief メッセージ処理
         /// @return 終了ならtrue
         bool ProcessMessage();
@@ -122,6 +126,13 @@ namespace CoreEngine
         // ウィンドウの生成
         void CreateAppWindow(const wchar_t* title);
 
+#ifdef CORE_EDITOR
+        // 前回閉じたときの窓の状態を、非表示のまま当てる
+        void RestoreWindowState();
+        // 今の窓の状態をエンジンの Saved/EditorWindow.json へ書く
+        void SaveWindowState() const;
+#endif // CORE_EDITOR
+
         // ウィンドウハンドル
         HWND hwnd_;
         // ウィンドウクラス
@@ -137,6 +148,8 @@ namespace CoreEngine
         // メインウィンドウを ShowMainWindow() で表示済みか。
         // 起動シーケンス中は false で、この間 SetFullscreen は ShowWindow を呼ばない
         bool isMainWindowShown_ = false;
+        // 全画面でないときに、最初に見せる形（SW_SHOWMAXIMIZED か SW_SHOWNORMAL）
+        int startShowCommand_ = SW_SHOWMAXIMIZED;
 
         // 全画面表示の状態と、通常ウィンドウへ戻すための退避情報
         bool isFullscreen_ = false;
