@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.151.0">
+<meta name="engine-version" content="0.152.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2919,7 +2919,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="editor-viewport" data-group="エディタ" data-title="Game ビューとカメラ操作" data-nav="Game ビューとカメラ" data-keywords="シーンビュー ビューポート カメラ 視点 操作 移動 回転 ズーム ギズモ 選択 クリック フォーカス wasd 中ボタン 2d 平行投影 正面 スプライト ライト アイコン 範囲 届く距離 点光源 スポット エリア 平行光源 d.light.visualize 縁取り アウトライン 輪郭 選択 オレンジ 枠 d.selectionoutline ローカル ワールド グローバル 向き 軸 d.gizmo.worldspace">
+<article class="page" id="editor-viewport" data-group="エディタ" data-title="Game ビューとカメラ操作" data-nav="Game ビューとカメラ" data-keywords="シーンビュー ビューポート カメラ 視点 操作 移動 回転 ズーム ギズモ 選択 クリック フォーカス wasd 中ボタン 2d 平行投影 正面 スプライト ライト アイコン 範囲 届く距離 点光源 スポット エリア 平行光源 d.light.visualize 縁取り アウトライン 輪郭 選択 オレンジ 枠 d.selectionoutline ローカル ワールド グローバル 向き 軸 d.gizmo.worldspace 軸の印 視点を合わせる 真上 真横 上から 横から 右から 正面から ビューキューブ">
   <h1>Game ビューとカメラ操作</h1>
   <p class="lead">中央の <span class="ui">Game</span> ビューで、シーンを見て、オブジェクトを選び、ギズモで動かします。エディタ用の視点とゲームのカメラの視点を、キー 1 つで切り替えられます。</p>
 
@@ -2953,6 +2953,17 @@ kbd {
   </table>
   </div>
   <div class="callout tip"><p>感度・速さ・Y 軸の反転などは <span class="ui">Window<span class="arrow">▸</span>Editor<span class="arrow">▸</span>Camera Editor</span> の <span class="ui">カメラ操作</span> タブで変えられます。移動のキーが効かないときは、いったん Game ビューをクリックしてから試してください。</p></div>
+
+  <h3 id="viewport-axis">軸の印で向きを合わせる</h3>
+  <p>エディタ視点のとき、Game ビューの右上に X（赤）・Y（緑）・Z（青）の軸の印が出ます。印は今のカメラの向きに合わせて回ります。字の入った丸が + の向き、縁取りだけの丸が − の向きです。</p>
+  <ul>
+    <li>軸の先の丸を押すと、その軸の側から注視点を見る向きへカメラが回ります。注視点と距離は変わりません。</li>
+    <li>向きを合わせている間は、印の下にどちらから見ているか（右・左・上・下・背面・正面）が出ます。右は +X の側、上は +Y の側、背面は +Z の側、正面は −Z の側から見る向きです。</li>
+    <li>合わせている軸の先をもう一度押すと、反対の側から見ます。</li>
+    <li>丸にカーソルを乗せると、押したときにどちらから見るかが出ます。丸の上のクリックではオブジェクトを選びません。</li>
+    <li>合わせた後も、中ボタンのドラッグでそこから回せます。</li>
+    <li>ゲーム視点と 2D 表示では出ません。</li>
+  </ul>
 
   <h2 id="viewport-2d">2D 表示</h2>
   <p>ツールバーの <span class="ui">2D</span> を押すと、エディタ視点が XY 面を正面（-Z の側から +Z の向き）から映す平行投影になります。2D のゲームのスプライトを並べるときに使います。押したときにゲーム視点だったら、エディタ視点へ切り替わります。もう一度押すと 3D の視点へ戻ります。</p>
@@ -3975,6 +3986,7 @@ kbd {
       <tr><td class="nowrap"><kbd>F</kbd></td><td>選んだオブジェクトに寄る（割り当て変更可）</td></tr>
       <tr><td class="nowrap">中ボタンドラッグ</td><td>注視点のまわりを回る</td></tr>
       <tr><td class="nowrap"><kbd>Shift</kbd>+中ボタンドラッグ</td><td>パン</td></tr>
+      <tr><td class="nowrap">右上の軸の印の丸を押す</td><td>その軸の側から見る（<a href="#viewport-axis">軸の印</a>）</td></tr>
       <tr><td class="nowrap">ホイール</td><td>前後</td></tr>
       <tr><td class="nowrap"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ・ <kbd>Q</kbd><kbd>E</kbd></td><td>移動 ・ 下／上（<kbd>Shift</kbd> で 4 倍速）</td></tr>
       <tr><td class="nowrap">中ボタンドラッグ（2D 表示）</td><td>移動（<a href="#viewport-2d">2D 表示</a>）</td></tr>
@@ -14019,6 +14031,14 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-152-0">v0.152.0 <span class="dim">（2026-12-19）</span></h3>
+  <p>Game ビューの右上に軸の印を出し、軸を押してエディタ視点の向きを合わせられるようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>軸の印</strong>：エディタ視点のとき、Game ビューの右上に X・Y・Z の軸の印が出ます。軸の先の丸を押すと、その軸の側から見る向き（右・左・上・下・背面・正面）へカメラが回ります。注視点と距離はそのままです（<a href="#viewport-axis">軸の印で向きを合わせる</a>）。</li>
+    <li>合わせている軸の先をもう一度押すと、反対の側から見ます。</li>
+    <li>上・下から見た向きからも、中ボタンのドラッグで跳ばずに回し始められます。</li>
+  </ul>
 
   <h3 id="changelog-v0-151-0">v0.151.0 <span class="dim">（2026-12-19）</span></h3>
   <p>インスペクタでコンポーネントをコピーして、ほかのオブジェクトへ貼り付けられるようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
