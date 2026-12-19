@@ -8,68 +8,82 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;family=Zen+Kaku+Gothic+New:wght@700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;family=Michroma&amp;display=swap">
 <style>
 /* CoreEngine ドキュメント
-   レイアウト：エディタのドック配置になぞらえた 3 ペイン。
-   左 = ヒエラルキー風の目次ツリー / 中央 = 本文 / 右 = インスペクタ風の「このページの内容」。
-   色はエディタのテーマ（Editor/ImGui/EditorTheme.h）の面・アクセント・意味色から取る。 */
+   上の帯に区分（はじめる・マニュアル・作り方と見本・スクリプト API・リリースノート）のタブを置き、
+   左に開いている区分の目次、中央に本文、右に「このページの内容」を並べる。
+   上の帯とコードの地は、明るい表示でも暗い表示でもロゴの紺にする。 */
 
 :root {
-  /* 面（明るいテーマ。エディタの寒色寄りの灰をそのまま明るくした階調） */
-  --bg: #fcfcfd;
-  --panel: #f1f1f4;
+  /* 面 */
+  --bg: #ffffff;
+  --panel: #f6f7f9;
   --raised: #ffffff;
-  --sunken: #f4f4f7;
-  --line: #dedee5;
-  --line-strong: #c8c8d2;
+  --sunken: #f1f3f6;
+  --line: #e2e6eb;
+  --line-strong: #cdd4dc;
 
   /* 文字 */
-  --fg: #1c1c21;
-  --fg-dim: #4c4c58;
-  --fg-mute: #72727e;
+  --fg: #0e1620;
+  --fg-dim: #465161;
+  --fg-mute: #687382;
 
-  /* アクセント（エディタの選択色 61,126,200 を明るい地で読める濃さへ） */
-  --accent: #2e6cb4;
-  --accent-hover: #235894;
-  --accent-soft: #e3edf8;
+  /* アクセント */
+  --accent: #2f50cc;
+  --accent-hover: #213b9e;
+  --accent-soft: #eaf0ff;
+  --lagoon: #127c8c;
 
   /* ロゴの水中側（青・シアン・重なり） */
   --logo-prism: #3b5bdb;
   --logo-lagoon: #1b9aae;
   --logo-spark: #2b7bc5;
 
-  /* 意味色（エディタの kScript / kOk / kWarn / kError / kWarm） */
+  /* 意味色 */
+  --note: #3b5bdb;
+  --note-soft: #f2f5fe;
   --script: #7446bf;
-  --script-soft: #f1eafb;
-  --ok: #1d7f47;
-  --ok-soft: #e2f3e9;
-  --warn: #8f5b00;
-  --warn-soft: #fbf0d9;
-  --err: #bb3327;
-  --err-soft: #fbe6e3;
-  --warm: #c46a06;
+  --script-soft: #f4effc;
+  --ok: #12775a;
+  --ok-soft: #eff8f3;
+  --warn: #985800;
+  --warn-soft: #fdf6e8;
+  --err: #b5322a;
+  --err-soft: #fdf0ee;
+  --warm: #b0600a;
+  --feat: #3b5bdb;
+  --fix: #127c8c;
 
   /* 軸（X 赤・Y 緑・Z 青） */
   --axis-x: #d04a3f;
   --axis-y: #2e9e5b;
   --axis-z: #3d7ec8;
 
-  /* コード（どちらのテーマでもエディタのパネルと同じ暗い面に載せる） */
-  --code-bg: #1e1e21;
-  --code-line: #34343b;
-  --code-fg: #e6e6ec;
-  --code-dim: #8a8a96;
-  --tk-comment: #7f8898;
-  --tk-keyword: #bf93ee;
-  --tk-type: #6aabee;
-  --tk-string: #e8b36e;
-  --tk-number: #f28b74;
+  /* 本文の地に置く宣言の色分け */
+  --sig-keyword: #7438c0;
+  --sig-type: #0d6e7d;
+  --sig-func: #2443b8;
+  --sig-string: #8c5200;
+  --sig-number: #b13f27;
+  --sig-comment: #6b7684;
+  --sig-attr: #1d7f47;
+
+  /* コード（どちらの表示でも紺の地） */
+  --code-bg: #0f1722;
+  --code-line: #1f2b3a;
+  --code-fg: #e3eaf2;
+  --code-dim: #8291a4;
+  --tk-comment: #7d8ca0;
+  --tk-keyword: #c6a6ff;
+  --tk-type: #76d6e3;
+  --tk-string: #f0c77a;
+  --tk-number: #ff9f86;
   --tk-attr: #58c886;
-  --tk-func: #8fd6cc;
+  --tk-func: #a5b8ff;
   --tk-ns: #a3acbc;
 
-  /* エディタ画面の模式図（エディタ自体が暗いテーマなので、どちらのテーマでも同じ暗い面） */
+  /* エディタ画面の模式図（エディタ自体が暗いテーマなので、どちらの表示でも同じ暗い面） */
   --em-frame: #0f0f10;
   --em-panel: #242428;
   --em-bar: #2c2c30;
@@ -78,97 +92,116 @@
   --em-strong: #ffffff;
   --em-badge: #3d7ec8;
 
-  --shadow: 0 12px 40px rgba(22, 24, 33, 0.16), 0 2px 6px rgba(22, 24, 33, 0.08);
-  --overlay: rgba(20, 20, 24, 0.42);
+  /* 上の帯 */
+  --abyss: #0b1118;
+  --foam: #f2f5f7;
+
+  --shadow: 0 24px 70px rgba(10, 16, 24, 0.22), 0 2px 8px rgba(10, 16, 24, 0.08);
+  --overlay: rgba(6, 10, 15, 0.5);
 
   /* 文字組み */
-  --font-display: "Zen Kaku Gothic New", "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-display: "IBM Plex Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
   --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
   --font-mono: "JetBrains Mono", Consolas, "BIZ UDGothic", "MS Gothic", monospace;
+  --font-brand: "Michroma", "IBM Plex Sans JP", sans-serif;
 
-  /* 文字の大きさ（1.2 倍刻み） */
   --fs-xs: 0.75rem;
   --fs-sm: 0.8125rem;
-  --fs-base: 0.96875rem;
+  --fs-base: 1rem;
   --fs-md: 1.0625rem;
-  --fs-lg: 1.3125rem;
-  --fs-xl: 1.625rem;
-  --fs-2xl: 2.125rem;
 
-  --topbar-h: 3.5rem;
-  --sidebar-w: 17.5rem;
-  --toc-w: 14rem;
-  --radius: 6px;
+  --top: 56px;
+  --radius: 8px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1e1e21;
-    --panel: #242428;
-    --raised: #2c2c30;
-    --sunken: #1a1a1c;
-    --line: #35353c;
-    --line-strong: #46464f;
-    --fg: #eeeef2;
-    --fg-dim: #b4b4c0;
-    --fg-mute: #8a8a95;
-    --accent: #5596de;
-    --accent-hover: #7aaee9;
-    --accent-soft: #2a3f55;
+    --bg: #0b1118;
+    --panel: #0e151d;
+    --raised: #111a24;
+    --sunken: #16202b;
+    --line: #1d2833;
+    --line-strong: #2b3847;
+    --fg: #e7ecf1;
+    --fg-dim: #a8b3c0;
+    --fg-mute: #7c8999;
+    --accent: #97aaff;
+    --accent-hover: #bac8ff;
+    --accent-soft: #17213a;
+    --lagoon: #6fd3e0;
     --logo-prism: #5b7cff;
     --logo-lagoon: #6fd3e0;
     --logo-spark: #a2e8ff;
-    --script: #b88ee8;
-    --script-soft: #33294a;
-    --ok: #4ec27a;
-    --ok-soft: #1d3527;
-    --warn: #f0b429;
-    --warn-soft: #3a2f16;
-    --err: #e8685e;
-    --err-soft: #43231f;
+    --note: #93a6ff;
+    --note-soft: #121a30;
+    --script: #c6a6ff;
+    --script-soft: #1d1731;
+    --ok: #62d3a8;
+    --ok-soft: #0e241d;
+    --warn: #f1b65f;
+    --warn-soft: #271d0e;
+    --err: #ff9086;
+    --err-soft: #2b1513;
     --warm: #f29c31;
+    --feat: #93a6ff;
+    --fix: #6fd3e0;
     --axis-x: #e0574c;
     --axis-y: #4ec27a;
     --axis-z: #5596de;
-    --code-bg: #141415;
-    --code-line: #2c2c30;
-    --shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --sig-keyword: #c6a6ff;
+    --sig-type: #76d6e3;
+    --sig-func: #a5b8ff;
+    --sig-string: #f0c77a;
+    --sig-number: #ff9f86;
+    --sig-comment: #7d8ca0;
+    --sig-attr: #58c886;
+    --shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
     --overlay: rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #1e1e21;
-  --panel: #242428;
-  --raised: #2c2c30;
-  --sunken: #1a1a1c;
-  --line: #35353c;
-  --line-strong: #46464f;
-  --fg: #eeeef2;
-  --fg-dim: #b4b4c0;
-  --fg-mute: #8a8a95;
-  --accent: #5596de;
-  --accent-hover: #7aaee9;
-  --accent-soft: #2a3f55;
+  --bg: #0b1118;
+  --panel: #0e151d;
+  --raised: #111a24;
+  --sunken: #16202b;
+  --line: #1d2833;
+  --line-strong: #2b3847;
+  --fg: #e7ecf1;
+  --fg-dim: #a8b3c0;
+  --fg-mute: #7c8999;
+  --accent: #97aaff;
+  --accent-hover: #bac8ff;
+  --accent-soft: #17213a;
+  --lagoon: #6fd3e0;
   --logo-prism: #5b7cff;
   --logo-lagoon: #6fd3e0;
   --logo-spark: #a2e8ff;
-  --script: #b88ee8;
-  --script-soft: #33294a;
-  --ok: #4ec27a;
-  --ok-soft: #1d3527;
-  --warn: #f0b429;
-  --warn-soft: #3a2f16;
-  --err: #e8685e;
-  --err-soft: #43231f;
+  --note: #93a6ff;
+  --note-soft: #121a30;
+  --script: #c6a6ff;
+  --script-soft: #1d1731;
+  --ok: #62d3a8;
+  --ok-soft: #0e241d;
+  --warn: #f1b65f;
+  --warn-soft: #271d0e;
+  --err: #ff9086;
+  --err-soft: #2b1513;
   --warm: #f29c31;
+  --feat: #93a6ff;
+  --fix: #6fd3e0;
   --axis-x: #e0574c;
   --axis-y: #4ec27a;
   --axis-z: #5596de;
-  --code-bg: #141415;
-  --code-line: #2c2c30;
-  --shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --sig-keyword: #c6a6ff;
+  --sig-type: #76d6e3;
+  --sig-func: #a5b8ff;
+  --sig-string: #f0c77a;
+  --sig-number: #ff9f86;
+  --sig-comment: #7d8ca0;
+  --sig-attr: #58c886;
+  --shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
   --overlay: rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
@@ -182,7 +215,7 @@
 }
 
 html {
-  scroll-padding-top: calc(var(--topbar-h) + 1rem);
+  scroll-padding-top: calc(var(--top) + 20px);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -192,9 +225,10 @@ body {
   color: var(--fg);
   font-family: var(--font-body);
   font-size: var(--fs-base);
-  line-height: 1.85;
-  font-feature-settings: "palt" 0;
+  line-height: 1.75;
+  overflow-x: clip;
   overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
@@ -205,11 +239,11 @@ a {
 a:hover {
   color: var(--accent-hover);
   text-decoration: underline;
-  text-underline-offset: 0.18em;
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--lagoon);
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -236,394 +270,629 @@ img {
   white-space: nowrap;
 }
 
-/* ------------------------------------------------------------------ 上のバー */
-
-.topbar {
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  height: var(--topbar-h);
-  padding-inline: 1rem;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  color: var(--fg);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
-.brand:hover {
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.brand-mark {
-  width: 1.57rem;
-  height: 1.6rem;
-  flex: none;
-}
-
-.brand-mark .logo-prism { fill: var(--logo-prism); }
-.brand-mark .logo-lagoon { fill: var(--logo-lagoon); }
-.brand-mark .logo-spark { fill: var(--logo-spark); }
-
-.brand small {
-  font-family: var(--font-body);
-  font-weight: 500;
-  font-size: var(--fs-xs);
-  color: var(--fg-mute);
-  letter-spacing: 0.04em;
-}
-
-.topbar-spacer {
-  flex: 1;
-}
-
-.search-trigger {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: min(26rem, 46vw);
-  height: 2.25rem;
-  padding-inline: 0.75rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--fg-mute);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-  text-align: left;
-}
-
-.search-trigger:hover {
-  border-color: var(--accent);
-  color: var(--fg-dim);
-}
-
-.search-trigger svg {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-}
-
-.search-trigger span {
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.icon-button {
-  display: inline-grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  flex: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--fg-dim);
-  cursor: pointer;
-}
-
-.icon-button:hover {
-  background: var(--sunken);
-  border-color: var(--line);
-  color: var(--fg);
-}
-
-.icon-button svg {
-  width: 1.15rem;
-  height: 1.15rem;
-}
-
-.menu-button {
-  display: none;
-}
-
 kbd {
   display: inline-block;
-  min-width: 1.6em;
-  padding: 0.05em 0.45em;
+  padding: 3px 5px;
   border: 1px solid var(--line-strong);
   border-bottom-width: 2px;
   border-radius: 4px;
   background: var(--raised);
   color: var(--fg-dim);
   font-family: var(--font-mono);
-  font-size: 0.8em;
-  line-height: 1.5;
-  text-align: center;
-  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1;
+  vertical-align: 1px;
 }
 
-/* ------------------------------------------------------------------ 3 ペイン */
+/* ------------------------------------------------------------------ 上の帯 */
 
-.layout {
-  display: grid;
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-  align-items: start;
-}
-
-.sidebar {
+.top {
   position: sticky;
-  top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
-  height: calc(100vh - var(--topbar-h) - env(safe-area-inset-top, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-block: 1rem 3rem;
-  padding-inline: 0.75rem;
-  background: var(--panel);
-  border-right: 1px solid var(--line);
-  scrollbar-width: thin;
+  top: 0;
+  z-index: 40;
+  background: var(--abyss);
+  color: var(--foam);
+  border-bottom: 1px solid #1b2632;
 }
 
-.nav-group {
-  margin-bottom: 0.35rem;
+.top-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  min-height: var(--top);
+  padding: 0 max(16px, 2vw);
 }
 
-.nav-group-toggle {
+.top button {
+  color: var(--foam);
+}
+
+.menu-button {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.menu-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: var(--top);
+  color: var(--foam);
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: #fff;
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 28px;
+  height: 28px;
+}
+
+.wordmark {
+  font-family: var(--font-brand);
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.brand small {
+  color: #93a3b4;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.tabs {
+  display: flex;
+  align-self: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 2px solid transparent;
+  color: #b3c0cd;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: #fff;
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  border-bottom-color: #6fd3e0;
+  color: #fff;
+}
+
+.tools {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  width: 100%;
-  padding: 0.4rem 0.5rem;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--fg-mute);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: clamp(200px, 22vw, 300px);
+  height: 36px;
+  padding: 0 8px 0 10px;
+  border: 1px solid #243140;
+  border-radius: 6px;
+  background: #121c27;
+  color: #8b9aab !important;
+  font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
 
-.nav-group-toggle:hover {
-  color: var(--fg);
+.search-trigger:hover {
+  border-color: #36506a;
 }
 
-.nav-group-toggle .chev {
-  width: 0.7rem;
-  height: 0.7rem;
-  transition: transform 0.15s ease;
+.search-trigger svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
-.nav-group.collapsed .chev {
-  transform: rotate(-90deg);
+.search-trigger span {
+  flex: 1;
 }
 
-/* 分類のページ数（畳んでいても中の多さが分かるように） */
-.nav-count {
-  margin-left: auto;
-  padding: 0 0.4rem;
-  border: 1px solid var(--line);
+.search-trigger kbd {
+  border-color: #2a3746;
+  background: var(--abyss);
+  color: #8b9aab;
+}
+
+.theme-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #243140;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.theme-button:hover {
+  border-color: #36506a;
+}
+
+.theme-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ver {
+  padding: 5px 10px;
+  border: 1px solid #23404a;
   border-radius: 999px;
-  color: var(--fg-mute);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.nav-group.collapsed .nav-list {
-  display: none;
-}
-
-.nav-list {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0.25rem;
-}
-
-.nav-list a {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  padding: 0.28rem 0.6rem 0.28rem 1.35rem;
-  border-radius: 4px;
-  color: var(--fg-dim);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-}
-
-.nav-list a:hover {
-  background: var(--sunken);
-  color: var(--fg);
+  color: #8fe1ec;
+  font: 600 12px var(--font-mono);
+  white-space: nowrap;
   text-decoration: none;
 }
 
-.nav-list a.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
+.ver:hover {
+  border-color: #6fd3e0;
+  color: #8fe1ec;
+  text-decoration: none;
 }
 
-.nav-list .nav-kind {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 600;
-  color: var(--fg-mute);
-  width: 1.1rem;
-  text-align: center;
-}
+/* ------------------------------------------------------------------ 3 列（目次・本文・このページの内容） */
 
-.nav-list a.active .nav-kind {
-  color: inherit;
-}
-
-.nav-sub {
-  margin: 0.4rem 0 0.1rem 1.35rem;
-  color: var(--fg-mute);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-.content {
-  min-width: 0;
+.lay {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 272px minmax(0, 1fr) 236px;
+  min-height: calc(100vh - var(--top));
 }
 
-@media (min-width: 1280px) {
-  .content.has-toc {
-    grid-template-columns: minmax(0, 1fr) var(--toc-w);
-  }
-}
-
-.page-wrap {
-  min-width: 0;
-  padding-block: 2.25rem 5rem;
-  padding-inline: clamp(1rem, 4vw, 3.5rem);
-}
-
-.page {
-  max-width: 52rem;
-  margin-inline: auto;
-}
-
-/* ------------------------------------------------------------------ 右の目次 */
-
-.toc {
-  display: none;
+.nav {
   position: sticky;
-  top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
-  max-height: calc(100vh - var(--topbar-h));
-  overflow-y: auto;
-  padding-block: 2.5rem 2rem;
-  padding-inline: 0.5rem 1rem;
-  font-size: var(--fs-sm);
+  top: var(--top);
+  height: calc(100vh - var(--top));
+  overflow: auto;
+  padding: 14px 10px 48px;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 14px;
+  line-height: 1.45;
   scrollbar-width: thin;
 }
 
-@media (min-width: 1280px) {
-  .content.has-toc .toc {
-    display: block;
-  }
+.nav-top {
+  position: sticky;
+  top: -14px;
+  z-index: 1;
+  margin: 0 -4px;
+  padding: 0 4px 10px;
+  background: var(--panel);
 }
 
-.toc-title {
-  margin: 0 0 0.6rem;
-  color: var(--fg-mute);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.toc ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-left: 1px solid var(--line);
-}
-
-.toc li a {
+.nav-hub {
   display: block;
-  margin-left: -1px;
-  padding: 0.22rem 0 0.22rem 0.8rem;
-  border-left: 2px solid transparent;
-  color: var(--fg-mute);
-  line-height: 1.45;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.toc li.depth-3 a {
-  padding-left: 1.6rem;
-  font-size: var(--fs-xs);
-}
-
-.toc li a:hover {
+.nav-hub:hover,
+.nav-hub.on {
+  background: var(--accent-soft);
   color: var(--fg);
   text-decoration: none;
 }
 
-.toc li a.active {
-  border-left-color: var(--accent);
-  color: var(--accent);
+.nav-filter {
+  width: 100%;
+  height: 36px;
+  margin-top: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--fg);
+  font: 16px var(--font-body);
+}
+
+.nav-filter::placeholder {
+  color: var(--fg-mute);
+  font-size: 14px;
+}
+
+.ng {
+  margin: 2px 0;
+}
+
+.ng summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--fg);
+  font-size: 13.5px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ng summary::-webkit-details-marker {
+  display: none;
+}
+
+.ng summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 0 2px;
+  border-right: 1.6px solid var(--fg-mute);
+  border-bottom: 1.6px solid var(--fg-mute);
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.ng[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.ng summary:hover {
+  background: var(--accent-soft);
+}
+
+.ng-count {
+  margin-left: auto;
+  color: var(--fg-mute);
+  font: 12px var(--font-mono);
+}
+
+.ng a {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 10px 5px 28px;
+  border-radius: 6px;
+  color: var(--fg-dim);
+}
+
+.ng a:hover {
+  background: var(--accent-soft);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.ng a.on {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--lagoon);
+  color: var(--fg);
   font-weight: 600;
 }
 
-/* ------------------------------------------------------------------ 本文の文字組み */
+.ng a code {
+  flex: none;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 
-.breadcrumb {
+.ng a small {
+  overflow: hidden;
+  color: var(--fg-mute);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 種類の印（コンポーネント・クラス・値の型・名前空間・列挙・グローバル関数・関数の型） */
+.k {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 16px;
+  border-radius: 3px;
+  color: #fff;
+  font: 600 10px/1 var(--font-mono);
+  transform: translateY(2px);
+}
+
+.k-component { background: #127c8c; }
+.k-class { background: #3b5bdb; }
+.k-value { background: #6a4fc4; }
+.k-namespace { background: #5d6b7c; }
+.k-enum { background: #a0621a; }
+.k-global { background: #2f7d4f; }
+.k-funcdef { background: #8a3f7a; }
+
+.vdot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+}
+
+.vdot.feat { background: var(--feat); }
+.vdot.fix { background: var(--fix); }
+
+.scrim {
+  display: none;
+}
+
+.main {
+  min-width: 0;
+  padding: 26px clamp(16px, 4vw, 56px) 96px;
+}
+
+#pages {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+body.is-wide #pages {
+  max-width: 1080px;
+}
+
+/* ホームは帯から下を全幅で使う */
+body.is-home .lay {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.is-home .nav,
+body.is-home .toc,
+body.is-home .menu-button {
+  display: none !important;
+}
+
+body.is-home .main {
+  padding: 0;
+}
+
+body.is-home #pages {
+  max-width: none;
+}
+
+/* ------------------------------------------------------------------ このページの内容（右） */
+
+.toc {
+  position: sticky;
+  top: var(--top);
+  height: calc(100vh - var(--top));
+  overflow: auto;
+  padding: 30px 18px 40px 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  scrollbar-width: thin;
+}
+
+.toc-title,
+.mtoc summary {
+  margin: 0 0 10px;
+  color: var(--fg-mute);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.toc a,
+.mtoc a {
+  display: block;
+  padding: 5px 10px;
+  border-left: 1px solid var(--line);
+  color: var(--fg-dim);
+}
+
+.toc a:hover,
+.mtoc a:hover {
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.toc a.h3,
+.mtoc a.h3 {
+  padding-left: 22px;
+}
+
+.toc a.active {
+  padding-left: 9px;
+  border-left: 2px solid var(--lagoon);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.toc a.h3.active {
+  padding-left: 21px;
+}
+
+.mtoc-slot {
+  display: none;
+}
+
+.mtoc {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.mtoc summary {
+  margin: 0;
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+
+.mtoc[open] summary {
+  margin-bottom: 8px;
+}
+
+/* ------------------------------------------------------------------ ページの頭 */
+
+.crumb {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
-  margin: 0 0 0.75rem;
+  gap: 4px 8px;
+  margin: 0 0 14px;
   color: var(--fg-mute);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.03em;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-.breadcrumb .sep {
-  opacity: 0.6;
+.crumb a {
+  color: var(--fg-dim);
+}
+
+.crumb a:hover {
+  color: var(--accent);
+}
+
+.crumb .sep {
+  color: var(--line-strong);
 }
 
 .page h1 {
-  margin: 0 0 0.9rem;
+  margin: 0 0 12px;
   font-family: var(--font-display);
-  font-size: clamp(1.6rem, 1.2rem + 1.6vw, var(--fs-2xl));
+  font-size: clamp(28px, 3.4vw, 40px);
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.2;
   letter-spacing: 0.01em;
   text-wrap: balance;
 }
 
-.page h2 {
-  margin: 3rem 0 1rem;
-  padding-bottom: 0.45rem;
+.lead {
+  margin: 0 0 18px !important;
+  color: var(--fg-dim);
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 0 0 20px;
   border-bottom: 1px solid var(--line);
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  font-weight: 700;
+}
+
+.mver {
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--lagoon) 40%, transparent);
+  border-radius: 999px;
+  color: var(--lagoon);
+  font: 600 12px var(--font-mono);
+  white-space: nowrap;
+}
+
+.meta-label {
+  margin-left: 6px;
+  color: var(--fg-mute);
+  font-size: 12.5px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--fg);
+  font-size: 13px;
   line-height: 1.4;
+}
+
+a.chip:hover {
+  border-color: var(--note);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.page .chip code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12.5px;
+}
+
+.chip small {
+  color: var(--fg-mute);
+  font-size: 12px;
+}
+
+.chip .k {
+  align-self: center;
+  transform: none;
+}
+
+/* ------------------------------------------------------------------ 本文の文字組み */
+
+.page h2 {
+  margin: 52px 0 14px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
   text-wrap: balance;
 }
 
 .page h3 {
-  margin: 2.2rem 0 0.75rem;
-  font-size: var(--fs-lg);
+  margin: 36px 0 10px;
+  font-size: 18.5px;
   font-weight: 700;
   line-height: 1.45;
   text-wrap: balance;
 }
 
+.page h2 + h3 {
+  margin-top: 18px;
+}
+
 .page h4 {
-  margin: 1.6rem 0 0.5rem;
+  margin: 26px 0 8px;
   font-size: var(--fs-md);
   font-weight: 700;
   line-height: 1.5;
@@ -645,10 +914,43 @@ kbd {
 }
 
 .page p,
+.page li {
+  line-height: 1.85;
+}
+
+.page p,
 .page ul,
 .page ol,
 .page dl {
-  margin: 0 0 1rem;
+  margin: 0 0 14px;
+}
+
+.page ul,
+.page ol {
+  padding-left: 1.4em;
+}
+
+.page li {
+  margin: 4px 0;
+}
+
+.page li > ul,
+.page li > ol {
+  margin: 4px 0 6px;
+}
+
+.page strong {
+  font-weight: 700;
+}
+
+.page hr {
+  margin: 40px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.page a {
+  text-decoration-thickness: 1px;
 }
 
 /* 用語集：左に言葉、右に説明（狭い画面では縦に積む） */
@@ -661,12 +963,12 @@ kbd {
 .glossary dt,
 .glossary dd {
   margin: 0;
-  padding: 0.6rem 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
 
 .glossary dt {
-  padding-right: 1rem;
+  padding-right: 16px;
   font-weight: 700;
 }
 
@@ -675,59 +977,13 @@ kbd {
   color: var(--fg-dim);
 }
 
-@media (max-width: 40rem) {
-  .glossary {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .glossary dt {
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
-
-  .glossary dd {
-    padding-top: 0.2rem;
-  }
-}
-
-.page ul,
-.page ol {
-  padding-left: 1.4rem;
-}
-
-.page li {
-  margin: 0.2rem 0;
-}
-
-.page li > ul,
-.page li > ol {
-  margin: 0.25rem 0 0.4rem;
-}
-
-.lead {
-  margin-bottom: 1.75rem !important;
-  color: var(--fg-dim);
-  font-size: var(--fs-md);
-  line-height: 1.9;
-}
-
-.page strong {
-  font-weight: 700;
-}
-
-.page hr {
-  margin: 2.5rem 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-}
-
 /* インラインのコード・画面の文言・キー */
 
 .page code {
-  padding: 0.1em 0.38em;
+  padding: 0.08em 0.36em;
+  border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--sunken);
-  border: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.86em;
   overflow-wrap: anywhere;
@@ -740,11 +996,12 @@ kbd {
 /* エディタの画面に出る文言（メニューやボタン） */
 .ui {
   display: inline;
-  padding: 0.08em 0.4em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
-  background: var(--accent-soft);
+  background: var(--panel);
   color: var(--fg);
-  font-size: 0.92em;
+  font-size: 0.94em;
   font-weight: 600;
   white-space: normal;
 }
@@ -756,33 +1013,64 @@ kbd {
 }
 
 .path {
+  color: var(--fg-dim);
   font-family: var(--font-mono);
   font-size: 0.86em;
-  color: var(--fg-dim);
   overflow-wrap: anywhere;
+}
+
+.dim {
+  color: var(--fg-mute);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.flash {
+  animation: flash 1.8s ease-out;
+}
+
+@keyframes flash {
+  0% { background: var(--accent-soft); }
+  100% { background: transparent; }
 }
 
 /* ------------------------------------------------------------------ 囲み */
 
 .callout {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.2rem 0.75rem;
-  margin: 1.4rem 0;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--raised);
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 20px 0;
+  padding: 14px 18px 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--note) 24%, transparent);
+  border-radius: 8px;
+  background: var(--note-soft);
+  font-size: 15.5px;
 }
 
 .callout-icon {
   grid-row: span 2;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-top: 0.2rem;
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  color: var(--note);
+}
+
+.callout-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .callout-title {
+  color: var(--note);
+  font-size: 14.5px;
   font-weight: 700;
   line-height: 1.6;
 }
@@ -791,19 +1079,9 @@ kbd {
   margin-bottom: 0;
 }
 
-.callout.note {
-  background: var(--accent-soft);
-  border-color: transparent;
-}
-
-.callout.note .callout-icon,
-.callout.note .callout-title {
-  color: var(--accent);
-}
-
 .callout.tip {
+  border-color: color-mix(in srgb, var(--ok) 26%, transparent);
   background: var(--ok-soft);
-  border-color: transparent;
 }
 
 .callout.tip .callout-icon,
@@ -812,8 +1090,8 @@ kbd {
 }
 
 .callout.warn {
+  border-color: color-mix(in srgb, var(--warn) 28%, transparent);
   background: var(--warn-soft);
-  border-color: transparent;
 }
 
 .callout.warn .callout-icon,
@@ -822,8 +1100,8 @@ kbd {
 }
 
 .callout.danger {
+  border-color: color-mix(in srgb, var(--err) 28%, transparent);
   background: var(--err-soft);
-  border-color: transparent;
 }
 
 .callout.danger .callout-icon,
@@ -832,8 +1110,8 @@ kbd {
 }
 
 .callout.script {
+  border-color: color-mix(in srgb, var(--script) 26%, transparent);
   background: var(--script-soft);
-  border-color: transparent;
 }
 
 .callout.script .callout-icon,
@@ -844,75 +1122,72 @@ kbd {
 /* ------------------------------------------------------------------ コード */
 
 .codeblock {
-  margin: 1.25rem 0 1.5rem;
-  border: 1px solid var(--code-line);
-  border-radius: var(--radius);
-  background: var(--code-bg);
+  margin: 18px 0 22px;
   overflow: hidden;
+  border: 1px solid var(--code-line);
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--code-fg);
 }
 
 .codeblock-head {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  min-height: 2.1rem;
-  padding: 0.2rem 0.4rem 0.2rem 0.85rem;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 6px 0 14px;
   border-bottom: 1px solid var(--code-line);
   color: var(--code-dim);
   font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-}
-
-.codeblock-head .lang {
-  padding: 0.05rem 0.4rem;
-  border-radius: 3px;
-  background: var(--code-line);
-  color: var(--code-fg);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-size: 12.5px;
 }
 
 .codeblock-head .file {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
+  color: #d5dfea;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+.codeblock-head .lang {
+  flex: none;
+}
+
 .copy-button {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 0.35rem;
+  gap: 6px;
+  height: 30px;
   margin-left: auto;
-  padding: 0.25rem 0.55rem;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--code-dim);
+  padding: 0 10px;
+  border: 1px solid #2a394a;
+  border-radius: 5px;
+  background: #152030;
+  color: #b9c6d4;
   font-family: var(--font-body);
-  font-size: var(--fs-xs);
+  font-size: 12.5px;
   cursor: pointer;
 }
 
 .copy-button:hover {
-  border-color: var(--code-line);
-  color: var(--code-fg);
+  border-color: #47627d;
+  color: #fff;
 }
 
 .copy-button svg {
-  width: 0.9rem;
-  height: 0.9rem;
+  width: 14px;
+  height: 14px;
 }
 
 .codeblock pre {
   margin: 0;
-  padding: 0.9rem 1rem 1rem;
+  padding: 14px 16px;
   overflow-x: auto;
   color: var(--code-fg);
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 13.5px;
   line-height: 1.7;
   tab-size: 4;
   scrollbar-width: thin;
@@ -942,101 +1217,115 @@ kbd {
 .tk-ns { color: var(--tk-ns); }
 .tk-key { color: var(--tk-type); }
 
+/* 本文の地に置く宣言（API の宣言とメンバー） */
+.sigl .tk-comment,
+.api-decl .tk-comment { color: var(--sig-comment); }
+.sigl .tk-keyword,
+.api-decl .tk-keyword { color: var(--sig-keyword); }
+.sigl .tk-type,
+.api-decl .tk-type { color: var(--sig-type); }
+.sigl .tk-string,
+.api-decl .tk-string { color: var(--sig-string); }
+.sigl .tk-number,
+.api-decl .tk-number { color: var(--sig-number); }
+.sigl .tk-attr,
+.api-decl .tk-attr { color: var(--sig-attr); }
+.sigl .tk-ns,
+.api-decl .tk-ns { color: var(--fg-mute); }
+.sigl .tk-func,
+.api-decl .tk-func { color: var(--sig-func); font-weight: 600; }
+
 /* ------------------------------------------------------------------ 表 */
 
 .table-wrap {
-  margin: 1.1rem 0 1.5rem;
+  margin: 18px 0 22px;
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 8px;
 }
 
 .page table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-sm);
-  line-height: 1.65;
+  font-size: 14.5px;
+  line-height: 1.7;
 }
 
 .page th,
 .page td {
-  padding: 0.55rem 0.8rem;
-  border-bottom: 1px solid var(--line);
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
 }
 
 .page th {
-  background: var(--sunken);
+  padding-block: 10px;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
   color: var(--fg-dim);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.page tr:last-child td {
-  border-bottom: 0;
+.page tbody tr:first-child td {
+  border-top: 0;
 }
 
 .page td code {
   white-space: nowrap;
 }
 
-.page td.wrap code,
-.page td .sig code {
+.page td.wrap code {
   white-space: normal;
-}
-
-.nowrap {
-  white-space: nowrap;
-}
-
-.num {
-  font-variant-numeric: tabular-nums;
 }
 
 /* ------------------------------------------------------------------ 手順 */
 
 .steps {
+  margin: 20px 0 24px;
+  padding: 0 !important;
   list-style: none;
   counter-reset: step;
-  margin: 1.25rem 0 1.75rem;
-  padding: 0 !important;
 }
 
 .steps > li {
   position: relative;
-  counter-increment: step;
   margin: 0 !important;
-  padding: 0 0 1.25rem 2.75rem;
+  padding: 0 0 18px 46px;
+  counter-increment: step;
 }
 
 .steps > li::before {
   content: counter(step);
   position: absolute;
+  top: 1px;
   left: 0;
-  top: 0.1rem;
   display: grid;
   place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--bg);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--note);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--note);
+  font: 700 14px/1 var(--font-mono);
 }
 
 .steps > li::after {
   content: "";
   position: absolute;
-  left: 0.93rem;
-  top: 2.2rem;
-  bottom: 0.3rem;
-  width: 2px;
+  top: 34px;
+  bottom: 6px;
+  left: 14px;
+  width: 1.5px;
   background: var(--line);
+}
+
+.steps > li:last-child {
+  padding-bottom: 0;
 }
 
 .steps > li:last-child::after {
@@ -1045,132 +1334,8 @@ kbd {
 
 .steps > li > strong:first-child {
   display: block;
-  margin-bottom: 0.2rem;
-  font-size: var(--fs-md);
-}
-
-/* ------------------------------------------------------------------ カード */
-
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 0.9rem;
-  margin: 1.25rem 0 2rem;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: 0;
-  padding: 1rem 1.1rem 1.05rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--fg);
-}
-
-.card:hover {
-  border-color: var(--accent);
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.card .card-kicker {
-  color: var(--fg-mute);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.card .card-title {
-  font-family: var(--font-display);
-  font-size: var(--fs-md);
-  font-weight: 700;
-  line-height: 1.45;
-}
-
-.card .card-text {
-  color: var(--fg-dim);
-  font-size: var(--fs-sm);
-  line-height: 1.7;
-}
-
-.card .card-go {
-  margin-top: auto;
-  padding-top: 0.35rem;
-  color: var(--accent);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-/* ------------------------------------------------------------------ ホーム */
-
-.home-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  margin: 0.5rem 0 2rem;
-}
-
-.home-head h1 {
-  margin: 0 !important;
-}
-
-.home-search {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  min-width: 0;
-  max-width: 40rem;
-  height: 3rem;
-  padding-inline: 1rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--fg-mute);
-  font-size: var(--fs-base);
-  text-align: left;
-  cursor: pointer;
-}
-
-.home-search:hover {
-  border-color: var(--accent);
-}
-
-.home-search svg {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex: none;
-}
-
-.home-search span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.quick-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0.15rem 1.25rem;
-  margin: 0.5rem 0 1.5rem;
-  padding: 0 !important;
-  list-style: none;
-}
-
-.quick-links li {
-  margin: 0 !important;
-}
-
-.quick-links a {
-  display: block;
-  padding: 0.3rem 0;
-  border-bottom: 1px dashed var(--line);
-  font-size: var(--fs-sm);
+  margin-bottom: 2px;
+  font-size: 16.5px;
 }
 
 /* ------------------------------------------------------------------ 図 */
@@ -1480,71 +1645,200 @@ kbd {
 
 /* ------------------------------------------------------------------ API リファレンス */
 
-.api-kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0 0 0.6rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: 999px;
-  background: var(--script-soft);
-  color: var(--script);
-  font-size: var(--fs-xs);
+.api-h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+
+.page .api-h1 code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.92em;
   font-weight: 700;
-  letter-spacing: 0.06em;
+}
+
+.api-h1 span {
+  color: var(--fg-mute);
+  font-size: 0.55em;
+  font-weight: 600;
 }
 
 .api-decl {
-  margin: 0 0 1.25rem;
-  padding: 0.6rem 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--sunken);
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  margin: 0 0 16px;
+  padding: 10px 14px;
   overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--sunken);
+  font: 13.5px/1.6 var(--font-mono);
   white-space: pre;
 }
 
-/* 関数ごとの使い方（API の表の下） */
+.meta + .api-decl {
+  margin-top: 20px;
+}
+
+.req {
+  display: flex;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.req b {
+  flex: none;
+  padding-top: 2px;
+  color: var(--fg-dim);
+  font-size: 13.5px;
+}
+
+.mems {
+  margin: 8px 0 20px;
+  border-top: 1px solid var(--line);
+}
+
+.mem {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: 6px 22px;
+  padding: 13px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.mem:target {
+  background: var(--accent-soft);
+}
+
+.mn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.page .mn code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.mt {
+  color: var(--fg-mute);
+  font: 12.5px var(--font-mono);
+}
+
+.io {
+  color: var(--fg-mute);
+  font-size: 12.5px;
+}
+
+.md b {
+  display: block;
+  font-size: 14.5px;
+}
+
+.md p {
+  margin: 0;
+}
+
+.md > :last-child {
+  margin-bottom: 0;
+}
+
+.def {
+  display: inline-block;
+  margin-top: 2px;
+  color: var(--fg-mute);
+  font-size: 12.5px;
+}
+
+.mem.sig {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sigl {
+  font: 13.5px/1.6 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--fg-dim);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.badge.ro {
+  color: var(--warm);
+}
+
+.badge.fn {
+  color: var(--note);
+}
+
+.use-link {
+  margin-left: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* 関数ごとの使い方（メンバーの並びの下） */
 .member-uses {
-  margin: 0 0 2rem;
+  margin: 0 0 32px;
 }
 
 .member-use {
   margin: 0;
-  padding: 1rem 0 0.5rem;
+  padding: 16px 0 8px;
   border-top: 1px solid var(--line);
 }
 
-.member-use:target,
-.member-use.flash {
+.member-use:target {
   background: var(--accent-soft);
 }
 
 .member-use h4 {
-  margin: 0 0 0.5rem;
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  margin: 0 0 8px;
   color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 14px;
 }
 
 .member-use .api-decl {
-  margin-bottom: 0.75rem;
+  margin-bottom: 12px;
   white-space: pre-wrap;
 }
 
 .member-params {
-  margin: 0.5rem 0;
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
-  font-size: var(--fs-sm);
+  gap: 4px 16px;
+  margin: 8px 0;
+  font-size: 14.5px;
 }
 
 .member-params dt {
-  font-weight: 700;
   color: var(--fg-mute);
+  font-weight: 700;
 }
 
 .member-params dd {
@@ -1556,193 +1850,558 @@ kbd {
   padding-left: 1.1rem;
 }
 
-.use-link {
-  display: inline-block;
-  margin-top: 0.2rem;
-  font-size: var(--fs-xs);
-}
-
-/* コンポーネントの概要（エディタでの名前・型名・スクリプトから・必要なもの） */
-.comp-meta {
+.see {
   display: flex;
   flex-wrap: wrap;
-  gap: 1px;
-  margin: 0 0 1.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--line);
-  overflow: hidden;
+  gap: 8px;
 }
 
-.comp-meta > div {
-  flex: 1 1 11rem;
-  min-width: 0;
-  padding: 0.6rem 0.85rem;
-  background: var(--raised);
-}
+/* ------------------------------------------------------------------ まとめのページ（区分の頭・一覧） */
 
-.comp-meta dt {
-  margin: 0 0 0.2rem;
+.hub-count {
+  margin: 0 0 6px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
   color: var(--fg-mute);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font: 13px var(--font-mono);
 }
 
-.comp-meta dd {
-  margin: 0;
-  font-size: var(--fs-sm);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.dim {
-  color: var(--fg-mute);
-}
-
-.member-table td:first-child {
-  width: 42%;
-}
-
-.prop-table td:first-child {
-  width: auto;
-  white-space: nowrap;
-}
-
-.member-table .sig {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.member-table .sig .m-name {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.member-table tr:target td,
-.member-table tr.flash td {
-  background: var(--accent-soft);
-}
-
-.badge {
-  display: inline-block;
-  margin: 0 0.3rem 0.2rem 0;
-  padding: 0 0.4rem;
-  border-radius: 3px;
-  background: var(--sunken);
-  border: 1px solid var(--line);
-  color: var(--fg-mute);
-  font-family: var(--font-body);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.6;
-  white-space: nowrap;
-  vertical-align: 0.1em;
-}
-
-.badge.ro {
-  color: var(--warm);
-  border-color: currentColor;
-  background: transparent;
-}
-
-.badge.fn {
-  color: var(--script);
-  border-color: currentColor;
-  background: transparent;
-}
-
-.api-index {
+.hl {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
-  gap: 0.35rem 1rem;
-  margin: 0.75rem 0 1.75rem;
-  padding: 0 !important;
-  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
 }
 
-.api-index li {
-  margin: 0 !important;
-}
-
-.api-index a {
-  display: flex;
-  flex-direction: column;
-  padding: 0.45rem 0.65rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--raised);
+.hl a {
+  display: block;
+  padding: 14px 2px;
+  border-bottom: 1px solid var(--line);
   color: var(--fg);
 }
 
-.api-index a:hover {
-  border-color: var(--accent);
+.hl a:hover {
   text-decoration: none;
 }
 
-.api-index .ai-name {
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+.hl a:hover b {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.hl b {
+  display: block;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+
+.hl a > span {
+  display: -webkit-box;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--fg-dim);
+  font-size: 14px;
+  line-height: 1.65;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.hl.api {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hl.api b {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 600 14px var(--font-mono);
+}
+
+.hl.api b small {
+  overflow: hidden;
+  color: var(--fg-mute);
+  font: 400 12.5px var(--font-body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------------ リリースノート */
+
+.rlist {
+  border-top: 1px solid var(--line);
+}
+
+.rrow {
+  display: grid;
+  grid-template-columns: 88px 92px 52px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 11px 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.rrow:hover {
+  background: var(--accent-soft);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.rv {
+  color: var(--accent);
+  font: 600 13.5px var(--font-mono);
+}
+
+.rd {
+  color: var(--fg-mute);
+  font: 12.5px var(--font-mono);
+}
+
+.rk {
+  padding: 1px 0;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.rk.feat {
+  background: color-mix(in srgb, var(--feat) 12%, transparent);
+  color: var(--feat);
+}
+
+.rk.fix {
+  background: color-mix(in srgb, var(--fix) 14%, transparent);
+  color: var(--fix);
+}
+
+.rs {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--fg-dim);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.chg h2 {
+  margin-top: 64px;
+}
+
+.chg-lead {
+  color: var(--fg-mute);
+  font-size: 14px;
+}
+
+.more summary {
+  padding: 10px 6px;
+  color: var(--accent);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 4px 0 0;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+}
+
+.stats b {
+  font: 600 26px/1.2 var(--font-mono);
+}
+
+.stats span {
+  color: var(--fg-mute);
+  font-size: 12.5px;
+}
+
+.latest-v {
+  margin: 26px 0 8px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.vh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+
+.vno {
+  font: 700 28px var(--font-mono);
+  letter-spacing: -0.01em;
+}
+
+.tag {
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--fg-dim);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tag.feat {
+  border-color: color-mix(in srgb, var(--feat) 40%, transparent);
+  color: var(--feat);
+}
+
+.tag.fix {
+  border-color: color-mix(in srgb, var(--fix) 45%, transparent);
+  color: var(--fix);
+}
+
+.tag.same {
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+  color: var(--ok);
+}
+
+.page .version-lead {
+  margin-top: 18px !important;
+}
+
+.latest-sum {
+  font-size: 16.5px;
+}
+
+.page .latest-open {
+  margin: 14px 0 0;
+}
+
+.vbody > ul {
+  margin: 10px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.vbody > ul > li {
+  margin: 0;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.vbody li.kvli {
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+  gap: 4px 20px;
+}
+
+.filt {
+  position: sticky;
+  top: var(--top);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 34px 0 4px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.seg {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+}
+
+.seg button {
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--fg-dim);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.seg button + button {
+  border-left: 1px solid var(--line-strong);
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--fg);
   font-weight: 600;
 }
 
-.api-index .ai-desc {
+.rel-query {
+  flex: 1 1 220px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--raised);
+  color: var(--fg);
+  font: 16px var(--font-body);
+}
+
+.rel-count {
   color: var(--fg-mute);
-  font-size: var(--fs-xs);
-  line-height: 1.55;
+  font-size: 13px;
+}
+
+.page .rmon h2 {
+  margin: 30px 0 8px;
+  padding: 0;
+  border: 0;
+  font-size: 18px;
+  scroll-margin-top: calc(var(--top) + 76px);
 }
 
 /* ------------------------------------------------------------------ 前後のページ */
 
 .pager {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-  margin-top: 3.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 56px;
 }
 
 .pager a {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-  padding: 0.75rem 1rem;
+  display: block;
+  padding: 14px 18px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 8px;
   color: var(--fg);
 }
 
 .pager a:hover {
-  border-color: var(--accent);
+  border-color: var(--note);
   text-decoration: none;
 }
 
-.pager a.next {
+.pager small {
+  display: block;
+  color: var(--fg-mute);
+  font-size: 12.5px;
+}
+
+.pager b {
+  color: var(--accent);
+  font-size: 15.5px;
+}
+
+.pager .next {
   grid-column: 2;
   text-align: right;
 }
 
-.pager small {
-  color: var(--fg-mute);
-  font-size: var(--fs-xs);
+/* ------------------------------------------------------------------ ホーム */
+
+.page.home h1 {
+  margin: 0 0 18px;
+  color: #fff;
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.08;
 }
 
-.pager span {
-  color: var(--accent);
-  font-weight: 600;
+.hero {
+  position: relative;
   overflow: hidden;
-  text-overflow: ellipsis;
+  padding: clamp(48px, 8vw, 108px) max(5vw, 16px) clamp(56px, 8vw, 116px);
+  background: var(--abyss);
+  color: var(--foam);
 }
 
-.page-meta {
-  margin-top: 1.25rem;
+.hero-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hero-in {
+  position: relative;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.page .hero p {
+  max-width: 31em;
+  margin: 0 0 28px;
+  color: #b6c3d0;
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+.home-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(560px, 100%);
+  height: 54px;
+  padding: 0 14px 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: #5b6675 !important;
+  font-size: 16px;
+  text-align: left;
+  cursor: text;
+}
+
+.home-search svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  color: #3b5bdb;
+}
+
+.home-search span {
+  flex: 1;
+}
+
+.home-search kbd {
+  border-color: #d6dbe2;
+  background: #f2f4f7;
+  color: #5b6675;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.quick a {
+  padding: 6px 12px;
+  border: 1px solid #2a3a4b;
+  border-radius: 999px;
+  background: rgba(11, 17, 24, 0.55);
+  color: #d5dee8;
+  font-size: 13.5px;
+}
+
+.quick a:hover {
+  border-color: #6fd3e0;
+  color: #fff;
+  text-decoration: none;
+}
+
+.ents {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 max(5vw, 16px);
+}
+
+.ent {
+  padding: 30px 22px;
+  border-right: 1px solid var(--line);
+}
+
+.ent:first-child {
+  padding-left: 0;
+}
+
+.ent:last-child {
+  border-right: 0;
+}
+
+.ent-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ent-h:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.ent-h svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--note);
+}
+
+.page .ent p {
+  margin: 8px 0 12px;
+  color: var(--fg-dim);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.page .ent ul {
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 14px;
+  list-style: none;
+}
+
+.page .ent li {
+  margin: 0;
+  padding: 3px 0;
+  line-height: 1.6;
+}
+
+.ent .count {
   color: var(--fg-mute);
-  font-size: var(--fs-xs);
+  font: 12.5px var(--font-mono);
+}
+
+.band {
+  border-top: 1px solid var(--line);
+}
+
+.latest {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  gap: 24px 56px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 44px max(5vw, 16px) 64px;
+}
+
+.page .latest h2 {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  font-size: 26px;
+  line-height: 1.3;
+}
+
+.page .latest p {
+  margin: 0 0 14px;
+  color: var(--fg-dim);
+  font-size: 15px;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 22px max(5vw, 16px);
+  border-top: 1px solid var(--line);
+  color: var(--fg-mute);
+  font-size: 13px;
 }
 
 /* ------------------------------------------------------------------ 検索 */
@@ -1750,71 +2409,64 @@ kbd {
 .search-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 60;
   display: flex;
-  justify-content: center;
   align-items: flex-start;
-  padding-top: max(8vh, env(safe-area-inset-top, 0px));
-  padding-inline: 1rem;
+  justify-content: center;
+  padding: min(12vh, 96px) 16px 16px;
   background: var(--overlay);
 }
 
 .search-panel {
   display: flex;
   flex-direction: column;
-  width: min(44rem, 100%);
-  max-height: 80vh;
+  width: min(680px, 100%);
+  max-height: min(640px, 80vh);
+  overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--raised);
   box-shadow: var(--shadow);
-  overflow: hidden;
 }
 
 .search-field {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0 0.9rem;
+  gap: 10px;
+  padding: 0 16px;
   border-bottom: 1px solid var(--line);
 }
 
 .search-field svg {
-  width: 1.15rem;
-  height: 1.15rem;
   flex: none;
+  width: 19px;
+  height: 19px;
   color: var(--fg-mute);
 }
 
 .search-field input {
   flex: 1;
-  min-width: 0;
-  height: 3.25rem;
+  height: 56px;
   border: 0;
   outline: none;
-  background: transparent;
+  background: none;
   color: var(--fg);
-  font: inherit;
-  font-size: var(--fs-md);
+  font: 17px var(--font-body);
 }
 
 .search-results {
   margin: 0;
-  padding: 0.4rem;
-  overflow-y: auto;
+  padding: 6px;
+  overflow: auto;
   list-style: none;
-}
-
-.search-results li {
-  margin: 0;
 }
 
 .search-results a {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.1rem 0.7rem;
-  padding: 0.55rem 0.7rem;
-  border-radius: 5px;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 9px 12px;
+  border-radius: 7px;
   color: var(--fg);
 }
 
@@ -1826,150 +2478,224 @@ kbd {
   background: var(--accent-soft);
 }
 
-.search-results .sr-kind {
+.sr-kind {
   grid-row: span 2;
-  align-self: start;
-  min-width: 3.1rem;
-  margin-top: 0.15rem;
-  padding: 0.05rem 0.35rem;
-  border-radius: 3px;
-  background: var(--sunken);
-  border: 1px solid var(--line);
+  padding-top: 3px;
   color: var(--fg-mute);
-  font-size: 0.66rem;
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
+  font-size: 11.5px;
 }
 
-.search-results .sr-kind.api {
-  color: var(--script);
-  border-color: currentColor;
-  background: transparent;
-}
-
-.search-results .sr-title {
+.sr-title {
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.5;
 }
 
-.search-results .sr-path {
+.sr-path {
+  margin-left: 6px;
   color: var(--fg-mute);
-  font-size: var(--fs-xs);
+  font-size: 12.5px;
   font-weight: 400;
 }
 
-.search-results .sr-snippet {
-  color: var(--fg-dim);
-  font-size: var(--fs-xs);
-  line-height: 1.6;
+.sr-snippet {
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  color: var(--fg-mute);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .search-results mark {
-  padding: 0 0.1em;
   border-radius: 2px;
-  background: var(--warn-soft);
+  background: color-mix(in srgb, var(--lagoon) 26%, transparent);
   color: inherit;
 }
 
 .search-empty {
-  padding: 1.25rem 1rem;
+  padding: 22px;
   color: var(--fg-mute);
-  font-size: var(--fs-sm);
+  font-size: 14px;
 }
 
 .search-foot {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1rem;
-  padding: 0.5rem 0.9rem;
+  gap: 16px;
+  padding: 9px 16px;
   border-top: 1px solid var(--line);
-  background: var(--sunken);
   color: var(--fg-mute);
-  font-size: var(--fs-xs);
+  font-size: 12px;
 }
 
 /* ------------------------------------------------------------------ 狭い画面 */
 
-.scrim {
-  display: none;
+@media (max-width: 1240px) {
+  .lay {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+
+  .toc {
+    display: none;
+  }
+
+  .mtoc-slot {
+    display: block;
+  }
+
+  .ents {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ent {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ent:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .ent:nth-child(3n + 1) {
+    padding-left: 0;
+  }
 }
 
-@media (max-width: 960px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 900px) {
+  :root {
+    --top: 100px;
+  }
+
+  body.is-home {
+    --top: 56px;
+  }
+
+  .top-in {
+    gap: 0 10px;
   }
 
   .menu-button {
-    display: inline-grid;
+    display: grid;
   }
 
-  .sidebar {
-    position: fixed;
-    top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
-    left: 0;
-    bottom: 0;
-    z-index: 30;
-    width: min(20rem, 86vw);
-    height: auto;
-    transform: translateX(-102%);
-    transition: transform 0.2s ease;
-    box-shadow: var(--shadow);
+  .brand {
+    height: 56px;
   }
 
-  body.nav-open .sidebar {
-    transform: translateX(0);
+  .tabs {
+    order: 5;
+    flex-basis: 100%;
+    height: 44px;
+    border-top: 1px solid #1b2632;
   }
 
-  body.nav-open .scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 25;
-    background: var(--overlay);
-  }
-
-  .brand small {
+  body.is-home .tabs {
     display: none;
   }
-}
 
-@media (max-width: 640px) {
   .search-trigger {
     width: auto;
-    flex: 1;
   }
 
+  .search-trigger span,
   .search-trigger kbd {
     display: none;
   }
 
-  .topbar-spacer {
+  .lay {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 50;
+    width: min(320px, 86vw);
+    height: 100%;
+    box-shadow: var(--shadow);
+    transform: translateX(-102%);
+    transition: transform 0.2s ease;
+  }
+
+  body.nav-open .nav {
+    transform: none;
+  }
+
+  body.nav-open .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: block;
+    background: var(--overlay);
+  }
+
+  .hl,
+  .hl.api,
+  .latest {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-art {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 640px) {
+  .brand small {
     display: none;
   }
 
-  .brand-text {
+  .ver {
     display: none;
   }
 
-  .page-wrap {
-    padding-inline: 1rem;
+  .ents {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ent,
+  .ent:nth-child(3n + 1) {
+    padding: 22px 0;
+    border-right: 0;
+  }
+
+  .rrow {
+    grid-template-columns: auto auto auto;
+    justify-content: start;
+  }
+
+  .rs {
+    grid-column: 1 / -1;
+  }
+
+  .mem,
+  .vbody li.kvli,
+  .glossary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .glossary dt {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .glossary dd {
+    padding-top: 2px;
   }
 
   .pager {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .pager a.next {
+  .pager .next {
     grid-column: 1;
   }
 
-  .member-table td:first-child {
-    width: auto;
+  .filt {
+    position: static;
+  }
+
+  .page table {
+    font-size: 13px;
   }
 }
 
@@ -1980,23 +2706,6 @@ kbd {
     transition: none !important;
     animation: none !important;
     scroll-behavior: auto !important;
-  }
-}
-
-.brand-version {
-  padding: 0 0.45rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--fg-mute);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0;
-}
-
-@media (max-width: 640px) {
-  .brand-version {
-    display: none;
   }
 }
 
@@ -2194,107 +2903,166 @@ kbd {
 </style>
 </head>
 <body>
-<header class="topbar">
-  <button type="button" class="icon-button menu-button" id="menu-toggle" aria-label="目次を開く">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke-linecap="round"/></svg>
-  </button>
-  <a class="brand" href="#home" aria-label="CoreEngine ドキュメントのホーム">
-    <svg class="brand-mark" viewBox="15 12 94 96" aria-hidden="true">
-      <defs><clipPath id="brand-mark-under"><path d="M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z" transform="translate(-1 2)"/></clipPath></defs>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="mark-under"><path d="M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z" transform="translate(-1 2)"/></clipPath>
+    <symbol id="mark" viewBox="15 12 94 96">
       <g transform="translate(5 0)">
-        <path d="M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z" fill="currentColor" transform="translate(-4 -2)"/>
-        <path class="logo-prism" d="M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z" transform="translate(-1 2)"/>
-        <path class="logo-lagoon" d="M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z" transform="translate(8 2)"/>
-        <g clip-path="url(#brand-mark-under)"><path class="logo-spark" d="M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z" transform="translate(8 2)"/></g>
+        <path d="M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z" fill="#F2F5F7" transform="translate(-4 -2)"/>
+        <path d="M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z" fill="#5B7CFF" transform="translate(-1 2)"/>
+        <path d="M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z" fill="#6FD3E0" transform="translate(8 2)"/>
+        <g clip-path="url(#mark-under)"><path d="M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z" fill="#A2E8FF" transform="translate(8 2)"/></g>
       </g>
-    </svg>
-    <span class="brand-text">CoreEngine <small>ドキュメント</small></span>
-    <span class="brand-version" data-engine-version></span>
-  </a>
-  <span class="topbar-spacer"></span>
-  <button type="button" class="search-trigger" data-open-search aria-label="ドキュメントを検索">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.7 12.7 4.3 4.3" stroke-linecap="round"/></svg>
-    <span>ドキュメントを検索…</span>
-    <kbd>Ctrl</kbd><kbd>K</kbd>
-  </button>
-  <button type="button" class="icon-button" id="theme-toggle" aria-label="明るい表示と暗い表示を切り替える" title="表示の明るさを切り替える">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg>
-  </button>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <button type="button" class="menu-button" id="menu-toggle" aria-label="目次を開く">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke-linecap="round"/></svg>
+    </button>
+    <a class="brand" href="#home" aria-label="CoreEngine ドキュメントのホーム">
+      <svg aria-hidden="true"><use href="#mark"/></svg>
+      <span class="wordmark">COREENGINE</span>
+      <small>ドキュメント</small>
+    </a>
+    <nav class="tabs" id="tabs" aria-label="ドキュメントの区分"></nav>
+    <div class="tools">
+      <button type="button" class="search-trigger" data-open-search aria-label="ドキュメントを検索">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.7 12.7 4.3 4.3" stroke-linecap="round"/></svg>
+        <span>検索</span>
+        <kbd>Ctrl</kbd><kbd>K</kbd>
+      </button>
+      <button type="button" class="theme-button" id="theme-toggle" aria-label="明るい表示と暗い表示を切り替える" title="表示の明るさを切り替える">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg>
+      </button>
+      <a class="ver" href="#release-notes" title="リリースノート" data-engine-version></a>
+    </div>
+  </div>
 </header>
 
-<div class="layout">
-  <nav class="sidebar" id="sidebar" aria-label="ドキュメントの目次">
+<div class="lay">
+  <nav class="nav" id="sidebar" aria-label="目次">
     <div id="nav"></div>
   </nav>
   <div class="scrim" id="scrim"></div>
 
-  <div class="content" id="content">
-    <div class="page-wrap">
+  <div class="main" id="content">
       <main id="pages">
 
 <!-- ================================================================== ホーム -->
 
-<article class="page" id="home" data-group="はじめに" data-title="ホーム" data-keywords="トップ ホーム 目次 はじめ">
-  <div class="home-head">
-    <h1>CoreEngine ドキュメント</h1>
-    <p class="lead">CoreEngine でゲームを作るためのマニュアルです。エディタの操作、AngelScript によるスクリプトの書き方と文法、スクリプト API のリファレンス、実際にゲームを 1 本作るチュートリアルをまとめています。</p>
-    <button type="button" class="home-search" data-open-search>
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.7 12.7 4.3 4.3" stroke-linecap="round"/></svg>
-      <span>調べたいことを入力（例：当たり判定・Tween・GetComponent）</span>
-      <kbd>Ctrl</kbd><kbd>K</kbd>
-    </button>
-  </div>
+<article class="page home" id="home" data-group="ホーム" data-title="ホーム" data-nav="hide" data-keywords="トップ ホーム 目次 はじめ">
+  <section class="hero">
+    <svg class="hero-art" viewBox="0 0 1200 560" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="hero-deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#112131"/><stop offset="1" stop-color="#0b1118"/></linearGradient>
+        <radialGradient id="hero-glow" cx=".83" cy=".54" r=".45"><stop offset="0" stop-color="#6FD3E0" stop-opacity=".16"/><stop offset="1" stop-color="#6FD3E0" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect y="300" width="1200" height="260" fill="url(#hero-deep)"/>
+      <rect width="1200" height="560" fill="url(#hero-glow)"/>
+      <g stroke-width="1.2">
+        <path d="M0 330H1200" stroke="#5B7CFF" stroke-opacity=".28"/>
+        <path d="M0 352H1200" stroke="#6FD3E0" stroke-opacity=".2"/>
+        <path d="M0 384H1200" stroke="#5B7CFF" stroke-opacity=".13"/>
+        <path d="M0 428H1200" stroke="#6FD3E0" stroke-opacity=".08"/>
+        <path d="M0 488H1200" stroke="#5B7CFF" stroke-opacity=".05"/>
+      </g>
+      <path d="M0 300H1200" stroke="#A2E8FF" stroke-opacity=".5" stroke-width="1.5"/>
+      <use href="#mark" x="770" y="80" width="430" height="439"/>
+    </svg>
+    <div class="hero-in">
+      <h1>CoreEngine ドキュメント</h1>
+      <p>CoreEngine でゲームを作るためのマニュアルです。エディタの操作、AngelScript によるスクリプトの書き方と文法、スクリプト API のリファレンス、ゲームの作り方と見本をまとめています。</p>
+      <button type="button" class="home-search" data-open-search>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.7 12.7 4.3 4.3" stroke-linecap="round"/></svg>
+        <span>ページ・API・Ver を探す</span>
+        <kbd>Ctrl</kbd><kbd>K</kbd>
+      </button>
+      <div class="quick">
+        <a href="#first-project">最初のプロジェクト</a>
+        <a href="#script-overview">スクリプトの仕組み</a>
+        <a href="#script-physics">当たり判定と物理</a>
+        <a href="#api-index">スクリプト API</a>
+        <a href="#release-notes" data-latest-link>最新の変更</a>
+      </div>
+    </div>
+  </section>
 
-  <h2 id="home-goals">目的から探す</h2>
-  <div class="card-grid">
-    <a class="card" href="#first-project"><span class="card-kicker">はじめる</span><span class="card-title">最初のプロジェクトを作る</span><span class="card-text">エンジンを起動し、テンプレートからプロジェクトを作って動かすまで。</span><span class="card-go">読む →</span></a>
-    <a class="card" href="#editor-layout"><span class="card-kicker">エディタ</span><span class="card-title">画面構成と操作</span><span class="card-text">パネルの役割、カメラの動かし方、オブジェクトの置き方。</span><span class="card-go">読む →</span></a>
-    <a class="card" href="#script-first"><span class="card-kicker">スクリプト</span><span class="card-title">最初のスクリプトを書く</span><span class="card-text">スクリプトを作り、オブジェクトに付けて、再生中に直すまで。</span><span class="card-go">読む →</span></a>
-    <a class="card" href="#lang-basics"><span class="card-kicker">文法</span><span class="card-title">AngelScript の文法</span><span class="card-text">変数・制御構文・ハンドル・クラス。C# との違いの早見表も。</span><span class="card-go">読む →</span></a>
-    <a class="card" href="#api-index"><span class="card-kicker">リファレンス</span><span class="card-title">スクリプト API</span><span class="card-text">スクリプトから使えるすべての型・関数・列挙。</span><span class="card-go">読む →</span></a>
-    <a class="card" href="#tutorial-coin"><span class="card-kicker">チュートリアル</span><span class="card-title">コイン集めゲームを作る</span><span class="card-text">移動・当たり判定・プレハブ・UI・やり直しまで、小さなゲームを 1 本通して作る。</span><span class="card-go">読む →</span></a>
-    <a class="card" href="#recipes"><span class="card-kicker">レシピ</span><span class="card-title">よくある処理の書き方</span><span class="card-text">「〇〇したい」から、そのまま使えるコードを探す。</span><span class="card-go">読む →</span></a>
-    <a class="card" href="#troubleshooting"><span class="card-kicker">困ったとき</span><span class="card-title">トラブルシューティング</span><span class="card-text">スクリプトが出ない・当たらない・動かないときの確かめ方。</span><span class="card-go">読む →</span></a>
-  </div>
+  <section class="ents">
+    <div class="ent">
+      <a class="ent-h" href="#start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" stroke-linejoin="round"/></svg>はじめる</a>
+      <p>ビルドと起動、最初のプロジェクト、フォルダの決まり。</p>
+      <ul>
+        <li><a href="#first-project">最初のプロジェクトを作る</a></li>
+        <li><a href="#setup">エンジンのビルドと起動</a></li>
+        <li><a href="#project-structure">プロジェクトのフォルダ構成</a></li>
+        <li><a href="#concepts">基本の用語</a></li>
+      </ul>
+      <a class="count" href="#start" data-count="start"></a>
+    </div>
+    <div class="ent">
+      <a class="ent-h" href="#manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" stroke-linejoin="round"/><path d="M4 20.5V5.5M8 7.5h8M8 11h6"/></svg>マニュアル</a>
+      <p>エディタの操作と、物理・描画・UI・音などの機能ごとの使い方。</p>
+      <ul>
+        <li><a href="#editor-layout">エディタの画面構成</a></li>
+        <li><a href="#script-lifecycle">イベント関数とライフサイクル</a></li>
+        <li><a href="#script-physics">当たり判定と物理</a></li>
+        <li><a href="#script-ui">UI を作る</a></li>
+      </ul>
+      <a class="count" href="#manual" data-count="manual"></a>
+    </div>
+    <div class="ent">
+      <a class="ent-h" href="#guides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3 21 8l-9 5-9-5z" stroke-linejoin="round"/><path d="m3 12.5 9 5 9-5M3 17l9 5 9-5" stroke-linejoin="round"/></svg>作り方と見本</a>
+      <p>2D・3D で使うもの、レシピ集、見本のプロジェクト。</p>
+      <ul>
+        <li><a href="#guide-3d">3D ゲームの作り方</a></li>
+        <li><a href="#guide-2d">2D ゲームの作り方</a></li>
+        <li><a href="#recipes">レシピ集</a></li>
+        <li><a href="#tutorial-coin">コインを集めるゲームを作る</a></li>
+      </ul>
+      <a class="count" href="#guides" data-count="guides"></a>
+    </div>
+    <div class="ent">
+      <a class="ent-h" href="#api-index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 3.5c-2.2 0-3 1-3 3v2.6c0 1.5-.9 2.4-2.3 2.9 1.4.5 2.3 1.4 2.3 2.9v2.6c0 2 .8 3 3 3M15 3.5c2.2 0 3 1 3 3v2.6c0 1.5.9 2.4 2.3 2.9-1.4.5-2.3 1.4-2.3 2.9v2.6c0 2-.8 3-3 3"/></svg>スクリプト API</a>
+      <p>コンポーネント・クラス・名前空間の全メンバーと、AngelScript の文法。</p>
+      <ul>
+        <li><a href="#api-GameObject">GameObject</a></li>
+        <li><a href="#api-Transform">Transform</a></li>
+        <li><a href="#api-Rigidbody">Rigidbody</a></li>
+        <li><a href="#api-Input">Input</a></li>
+      </ul>
+      <a class="count" href="#api-index" data-count="api"></a>
+    </div>
+    <div class="ent">
+      <a class="ent-h" href="#release-notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 11.5V4h7.5l10 10-7.5 7.5z" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.6"/></svg>リリースノート</a>
+      <p>Ver ごとの変更点と、バージョン番号の付け方。</p>
+      <ul data-latest-versions="4"></ul>
+      <a class="count" href="#release-notes" data-count="release"></a>
+    </div>
+  </section>
 
-  <h2 id="home-flow">ゲームづくりの流れ</h2>
-  <div class="flow">
-    <a class="flow-node" href="#first-project"><b>プロジェクトを作る</b><small>テンプレートから</small></a>
-    <div class="flow-arrow" aria-hidden="true">→</div>
-    <a class="flow-node" href="#editor-viewport"><b>シーンを組む</b><small>モデル・カメラ・ライトを置く</small></a>
-    <div class="flow-arrow" aria-hidden="true">→</div>
-    <a class="flow-node script" href="#script-first"><b>スクリプトを書く</b><small>動き・ルール・UI</small></a>
-    <div class="flow-arrow" aria-hidden="true">→</div>
-    <a class="flow-node" href="#editor-playmode"><b>再生して確かめる</b><small>Ctrl+P で動かし、値を詰める</small></a>
-    <div class="flow-arrow" aria-hidden="true">→</div>
-    <a class="flow-node accent" href="#editor-export"><b>書き出す</b><small>配布できるフォルダを作る</small></a>
-  </div>
+  <section class="band">
+    <div class="latest">
+      <div>
+        <h2 id="home-latest">最近の変更</h2>
+        <p data-latest-text></p>
+        <a href="#release-notes">リリースノートをすべて見る →</a>
+      </div>
+      <div class="rlist" id="home-latest-list"></div>
+    </div>
+  </section>
 
-  <h2 id="home-popular">よく見るページ</h2>
-  <ul class="quick-links">
-    <li><a href="#script-lifecycle">イベント関数とライフサイクル</a></li>
-    <li><a href="#script-inspector">インスペクタに値を出す（属性）</a></li>
-    <li><a href="#script-physics">当たり判定と物理</a></li>
-    <li><a href="#script-input">入力を読む</a></li>
-    <li><a href="#script-spawn">生成と破棄（プレハブ）</a></li>
-    <li><a href="#script-scenes">シーン遷移とデータの保存</a></li>
-    <li><a href="#script-time-tween">時間と Tween</a></li>
-    <li><a href="#script-ui">UI を作る</a></li>
-    <li><a href="#tutorial-sokoban">見本の倉庫番を読む</a></li>
-    <li><a href="#guide-2d">2D ゲームの作り方</a></li>
-    <li><a href="#guide-3d">3D ゲームの作り方</a></li>
-    <li><a href="#editor-shortcuts">ショートカット一覧</a></li>
-    <li><a href="#api-GameObject">GameObject</a></li>
-    <li><a href="#api-Input">Input</a></li>
-    <li><a href="#components-index">コンポーネント一覧</a></li>
-  </ul>
-
-  <div class="callout note" data-title="このドキュメントについて"><p>対象は Windows・DirectX 12 で動く CoreEngine <span data-engine-version></span> と、同梱の AngelScript 2.38 です。変更点は <a href="#changelog">更新履歴とバージョン</a> にあります。左の目次から順に読むことも、上の検索（<kbd>Ctrl</kbd>+<kbd>K</kbd> か <kbd>/</kbd>）でページ名・見出し・API 名・本文から探すこともできます。</p></div>
+  <footer class="foot">
+    <span>対象は Windows・DirectX 12 で動く CoreEngine <span data-engine-version></span> と、同梱の AngelScript 2.38 です。</span>
+    <span>検索は <kbd>Ctrl</kbd>+<kbd>K</kbd> か <kbd>/</kbd> で開きます。</span>
+  </footer>
 </article>
 
 <!-- ================================================================== はじめに -->
 
-<article class="page" id="intro" data-group="はじめに" data-title="CoreEngine の概要" data-nav="CoreEngine とは" data-keywords="概要 特徴 機能 できること エンジン directx12 angelscript">
+<article class="page" id="intro" data-group="はじめる" data-title="CoreEngine の概要" data-nav="CoreEngine とは" data-keywords="概要 特徴 機能 できること エンジン directx12 angelscript">
   <h1>CoreEngine の概要</h1>
   <p class="lead">CoreEngine は DirectX 12 で動く自作のゲームエンジンです。エディタでシーンを組み、ゲームの動きを AngelScript で書いて、そのまま Windows のゲームとして書き出せます。</p>
 
@@ -2356,7 +3124,7 @@ kbd {
   </div>
 </article>
 
-<article class="page" id="setup" data-group="はじめに" data-title="エンジンのビルドと起動" data-nav="ビルドと起動" data-keywords="インストール 環境 visual studio ビルド 起動 必要 要件 debug development release 構成 コマンドライン slnx nuget">
+<article class="page" id="setup" data-group="はじめる" data-title="エンジンのビルドと起動" data-nav="ビルドと起動" data-keywords="インストール 環境 visual studio ビルド 起動 必要 要件 debug development release 構成 コマンドライン slnx nuget">
   <h1>エンジンのビルドと起動</h1>
   <p class="lead">CoreEngine はソースからビルドして使います。Visual Studio でソリューションを開き、ビルド構成を選んで実行すると、エディタが起動します。</p>
 
@@ -2455,7 +3223,7 @@ kbd {
   <p>読み込みのスレッドは、起動時に CPU のスレッド数から決めます（モデル 4 割・テクスチャ 4 割・文字 2 割）。本数は起動のログの <code>[Threads]</code> の行に出ます。<code>--workers</code> を毎回付ける代わりに、<span class="path">Engine/Config/config_*.json</span> の <code>"threads": { "workerLimit": 1 }</code> でも決められます（起動の引数が優先）。</p>
 </article>
 
-<article class="page" id="own-repo" data-group="はじめに" data-title="自分のリポジトリでゲームを作る" data-nav="自分のリポジトリで作る" data-keywords="サブモジュール submodule git github リポジトリ 自分 ゲーム クローン 取り込み 更新 版 バージョン プル pull エンジンを使う 固定 gitignore .vs recurse-submodules CoreEngine1 名前 改名 url set-url sync depth shallow 浅い 軽く">
+<article class="page" id="own-repo" data-group="はじめる" data-title="自分のリポジトリでゲームを作る" data-nav="自分のリポジトリで作る" data-keywords="サブモジュール submodule git github リポジトリ 自分 ゲーム クローン 取り込み 更新 版 バージョン プル pull エンジンを使う 固定 gitignore .vs recurse-submodules CoreEngine1 名前 改名 url set-url sync depth shallow 浅い 軽く">
   <h1>自分のリポジトリでゲームを作る</h1>
   <p class="lead">ゲームは自分の git リポジトリに置き、エンジンはその中にサブモジュールとして入れます。どの版のエンジンを使うかはゲームのリポジトリが覚えているので、エンジンが更新されても、自分で取り込むまで手元のエンジンは変わりません。</p>
 
@@ -2552,7 +3320,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="first-project" data-group="はじめに" data-title="最初のプロジェクトを作る" data-nav="最初のプロジェクト" data-keywords="新規 プロジェクト 作成 作る 開く ランチャー テンプレート 3d の基本 空のプロジェクト 削除 消す ごみ箱">
+<article class="page" id="first-project" data-group="はじめる" data-title="最初のプロジェクトを作る" data-nav="最初のプロジェクト" data-keywords="新規 プロジェクト 作成 作る 開く ランチャー テンプレート 3d の基本 空のプロジェクト 削除 消す ごみ箱">
   <h1>最初のプロジェクトを作る</h1>
   <p class="lead">エディタを起動すると、プロジェクトを選ぶ画面（「CoreEngine — プロジェクトを開く」）が出ます。ここでテンプレートから新しいプロジェクトを作り、開いて動かしてみます。</p>
 
@@ -2628,7 +3396,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="project-structure" data-group="はじめに" data-title="プロジェクトのフォルダ構成" data-nav="フォルダ構成" data-keywords="フォルダ 構成 ディレクトリ 階層 assets config saved intermediate build scenes scripts prefabs git コミット 置き場所">
+<article class="page" id="project-structure" data-group="はじめる" data-title="プロジェクトのフォルダ構成" data-nav="フォルダ構成" data-keywords="フォルダ 構成 ディレクトリ 階層 assets config saved intermediate build scenes scripts prefabs git コミット 置き場所">
   <h1>プロジェクトのフォルダ構成</h1>
   <p class="lead">プロジェクトは 1 つのフォルダです。どこに何を置くかと、git にコミットするものをまとめます。</p>
 
@@ -2693,7 +3461,7 @@ kbd {
   <div class="callout warn"><p><span class="path">.meta</span> ファイルには、アセットを見分ける GUID が入っています。消したりコミットし忘れたりすると、シーンやプレハブからの参照が切れることがあります。</p></div>
 </article>
 
-<article class="page" id="concepts" data-group="はじめに" data-title="基本の用語" data-keywords="用語 概念 gameobject コンポーネント シーン プレハブ アセット guid 座標系 単位 ラジアン メートル 左手系">
+<article class="page" id="concepts" data-group="言葉" data-title="基本の用語" data-keywords="用語 概念 gameobject コンポーネント シーン プレハブ アセット guid 座標系 単位 ラジアン メートル 左手系">
   <h1>基本の用語</h1>
   <p class="lead">CoreEngine でゲームを作るときに出てくる言葉と、座標や単位の決まりです。</p>
 
@@ -3441,7 +4209,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="editor-prefab" data-group="エディタ" data-title="プレハブ" data-keywords="プレハブ prefab 雛形 再利用 複製 生成 適用 上書き オーバーライド つながり">
+<article class="page" id="editor-prefab" data-group="シーンとプレハブ" data-title="プレハブ" data-keywords="プレハブ prefab 雛形 再利用 複製 生成 適用 上書き オーバーライド つながり">
   <h1>プレハブ</h1>
   <p class="lead">プレハブは、オブジェクトと、その子や孫の、コンポーネントと値の組み合わせを持った雛形です。弾や敵のように何度も出すものをプレハブにしておき、エディタで置いたり、スクリプトの <code>InstantiatePrefab</code> で出したりします。</p>
 
@@ -3540,7 +4308,7 @@ kbd {
   <p>プレハブと値が違う項目は、インスペクタの左の余白に<strong>青い縦線</strong>が出ます。適用すると、同じシーンのほかのインスタンスも新しい値にそろいます（それぞれが上書きした値は保たれます）。</p>
 </article>
 
-<article class="page" id="editor-scenes" data-group="エディタ" data-title="シーンの作成と保存" data-nav="シーンの作成と保存" data-keywords="シーン 新規 保存 開く 起動シーン 最初 ステージ 画面 機能テスト マス目 メートル 格子 マゼンタ 背景 undo redo 元に戻す 衝突 git 探す 絞り込み 最近開いた 群 ctrl+o">
+<article class="page" id="editor-scenes" data-group="シーンとプレハブ" data-title="シーンの作成と保存" data-nav="シーンの作成と保存" data-keywords="シーン 新規 保存 開く 起動シーン 最初 ステージ 画面 機能テスト マス目 メートル 格子 マゼンタ 背景 undo redo 元に戻す 衝突 git 探す 絞り込み 最近開いた 群 ctrl+o">
   <h1>シーンの作成と保存</h1>
   <p class="lead">シーンはゲームの 1 画面（タイトル・ステージ・リザルトなど）です。<span class="path">Application/Assets/Scenes/&lt;シーン名&gt;/</span> のフォルダに、オブジェクトごとの JSON として保存されます。</p>
 
@@ -3601,7 +4369,7 @@ kbd {
   <p><kbd>Ctrl</kbd>+<kbd>Z</kbd> ／ <kbd>Ctrl</kbd>+<kbd>Y</kbd> で、エディタの操作を最大 128 回まで戻せます。戻せる主な操作：ギズモでの移動、オブジェクトの作成・複製・削除、コンポーネントの追加・削除・貼り付け、インスペクタの値の変更、プレハブの操作、CVar の変更。シーンを切り替えると履歴は消えます。</p>
 </article>
 
-<article class="page" id="editor-settings" data-group="エディタ" data-title="プロジェクト設定" data-keywords="project settings 設定 cvar レイヤー 当たり判定 衝突 組み合わせ 入力 アクション キーコンフィグ 起動シーン 物理 重力 ローディング スプラッシュ 起動画面 画像 ロード画面 シーン切り替え シェーダ">
+<article class="page" id="editor-settings" data-group="シーンとプレハブ" data-title="プロジェクト設定" data-keywords="project settings 設定 cvar レイヤー 当たり判定 衝突 組み合わせ 入力 アクション キーコンフィグ 起動シーン 物理 重力 ローディング スプラッシュ 起動画面 画像 ロード画面 シーン切り替え シェーダ">
   <h1>プロジェクト設定</h1>
   <p class="lead"><span class="ui">Edit<span class="arrow">▸</span>Project Settings…</span> で開くウィンドウで、プロジェクト全体とシーンの設定を変えます。入力アクションの割り当ては <span class="ui">Key Config</span> で扱います。</p>
 
@@ -3789,7 +4557,7 @@ kbd {
   <p>Key Config では、割り当てのボタンを押してから新しいキーを押すと割り当てが変わります。<span class="ui">x</span> で削除、<span class="ui">追加</span> で足し、同じ場面のほかのアクションと重なると赤く表示されます。<span class="ui">初期値に戻す</span> で InputActions.json の既定に戻ります。</p>
 </article>
 
-<article class="page" id="editor-export" data-group="エディタ" data-title="ゲームを書き出す" data-nav="ゲームの書き出し" data-keywords="書き出し 書き出す export ビルド release 配布 exe 完成 build windows 全画面 フルスクリーン 終了 esc 起動シーン テクスチャ dds 変換 クック cooked シェーダ dxil コンパイル モデル cmesh 並列 スレッド 失敗 json messagepack バイナリ シーン 選ぶ 外す 除く 大きさ 容量 exportExcludedScenes ライセンス license 表記 THIRD_PARTY_NOTICES 外部ライブラリ">
+<article class="page" id="editor-export" data-group="書き出しとチーム" data-title="ゲームを書き出す" data-nav="ゲームの書き出し" data-keywords="書き出し 書き出す export ビルド release 配布 exe 完成 build windows 全画面 フルスクリーン 終了 esc 起動シーン テクスチャ dds 変換 クック cooked シェーダ dxil コンパイル モデル cmesh 並列 スレッド 失敗 json messagepack バイナリ シーン 選ぶ 外す 除く 大きさ 容量 exportExcludedScenes ライセンス license 表記 THIRD_PARTY_NOTICES 外部ライブラリ">
   <h1>ゲームを書き出す</h1>
   <p class="lead">完成したゲームを、エディタの無い PC でも遊べるフォルダにまとめます。できたフォルダを丸ごと渡せば、そのまま遊べます。</p>
 
@@ -4885,7 +5653,7 @@ kbd {
   </script>
 </article>
 
-<article class="page" id="script-input" data-group="スクリプト" data-title="入力を読む" data-keywords="入力 キー キーボード マウス ゲームパッド コントローラー アクション 押した 移動 ジャンプ 振動 スティック input action keyconfig">
+<article class="page" id="script-input" data-group="入力" data-title="入力を読む" data-keywords="入力 キー キーボード マウス ゲームパッド コントローラー アクション 押した 移動 ジャンプ 振動 スティック input action keyconfig">
   <h1>入力を読む</h1>
   <p class="lead">キーボード・マウス・ゲームパッドの入力は <a href="#api-Input">Input</a> で読みます。ゲームの操作は<strong>アクション</strong>で読むと、キーボードとパッドの両方と、プレイヤーのキーコンフィグに自動で対応します。</p>
 
@@ -5399,7 +6167,7 @@ kbd {
   </ul>
   <p>決まりと流れは <a href="#team">チームで作る（git）</a> にまとめています。</p>
 </article>
-<article class="page" id="script-physics" data-group="スクリプト" data-title="当たり判定と物理" data-nav="当たり判定と物理" data-keywords="コライダー collider 当たり判定 衝突 ぶつかる トリガー trigger ontriggerenter oncollisionenter レイヤー layer 組み合わせ 剛体 rigidbody 重力 力 addforce addimpulse キャラクタコントローラ charactercontroller simplemove jump 接地 レイキャスト raycast 光線 overlapsphere 範囲 物理 浮力 buoyancy 浮く 浮かべる 水 水面 waterprobe 水面の高さ 泳ぐ 沈む 船 ボート メッシュ mesh meshcollider 地形 階段 坂 三角形 片面 足場">
+<article class="page" id="script-physics" data-group="物理" data-title="当たり判定と物理" data-nav="当たり判定と物理" data-keywords="コライダー collider 当たり判定 衝突 ぶつかる トリガー trigger ontriggerenter oncollisionenter レイヤー layer 組み合わせ 剛体 rigidbody 重力 力 addforce addimpulse キャラクタコントローラ charactercontroller simplemove jump 接地 レイキャスト raycast 光線 overlapsphere 範囲 物理 浮力 buoyancy 浮く 浮かべる 水 水面 waterprobe 水面の高さ 泳ぐ 沈む 船 ボート メッシュ mesh meshcollider 地形 階段 坂 三角形 片面 足場">
   <h1>当たり判定と物理</h1>
   <p class="lead">ぶつかったことを知る（当たり判定）、重力や力で動かす（剛体）、歩くキャラクターを動かす（キャラクタコントローラ）、水に浮かべる（浮力）、光線や範囲で相手を探す（レイキャスト）を説明します。</p>
 
@@ -5795,7 +6563,7 @@ kbd {
   </div>
 </article>
 
-<article class="page" id="script-layers" data-group="スクリプト" data-title="当たり判定のレイヤー" data-nav="レイヤー" data-keywords="レイヤー layer collisionlayer collision layers 当たり判定 グループ 組み合わせ 表 マトリクス matrix マスク layermask setlayercollision getlayercollision selflayer 当たらない すり抜ける タグ tag 違い 使い分け ソートレイヤー unity culling mask チャンネル channel">
+<article class="page" id="script-layers" data-group="物理" data-title="当たり判定のレイヤー" data-nav="レイヤー" data-keywords="レイヤー layer collisionlayer collision layers 当たり判定 グループ 組み合わせ 表 マトリクス matrix マスク layermask setlayercollision getlayercollision selflayer 当たらない すり抜ける タグ tag 違い 使い分け ソートレイヤー unity culling mask チャンネル channel">
   <h1>当たり判定のレイヤー</h1>
   <p class="lead">レイヤーは当たり判定のグループです。「自機の弾は敵にだけ当たる」「敵どうしは重なってもよい」のように、どのグループとどのグループがぶつかるかを決めます。このページでは、レイヤーが何に効くか、どこで決めるか、どう組むか、タグとどう使い分けるかをまとめます。</p>
 
@@ -5946,7 +6714,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="script-ui" data-group="スクリプト" data-title="UI を作る" data-nav="UI" data-keywords="ui hud 画面 文字 テキスト uitext 画像 uiimage ボタン uibutton スライダー uislider トグル uitoggle アンカー anchor ピボット pivot recttransform フォーカス focus clearfocus メニュー タイトル スコア フォント font 親子 parent setparent findchild 伸ばす stretch 余白 9 スライス sliced ゲージ fill fillamount マスク uimask 切り抜き パネル 並べる レイアウト layout uilayoutgroup 格子 grid 余白 間隔 uilayoutelement uicontentsizefitter 大きさ合わせ スクロール uiscrollview 一覧 リスト ドロップダウン uidropdown 選択肢 プルダウン スクロールバー 入力欄 uiinputfield 文字入力 名前入力 テキストボックス 日本語 ime 変換 パスワード 伏せ字 コピー 貼り付け">
+<article class="page" id="script-ui" data-group="UI と音" data-title="UI を作る" data-nav="UI" data-keywords="ui hud 画面 文字 テキスト uitext 画像 uiimage ボタン uibutton スライダー uislider トグル uitoggle アンカー anchor ピボット pivot recttransform フォーカス focus clearfocus メニュー タイトル スコア フォント font 親子 parent setparent findchild 伸ばす stretch 余白 9 スライス sliced ゲージ fill fillamount マスク uimask 切り抜き パネル 並べる レイアウト layout uilayoutgroup 格子 grid 余白 間隔 uilayoutelement uicontentsizefitter 大きさ合わせ スクロール uiscrollview 一覧 リスト ドロップダウン uidropdown 選択肢 プルダウン スクロールバー 入力欄 uiinputfield 文字入力 名前入力 テキストボックス 日本語 ime 変換 パスワード 伏せ字 コピー 貼り付け">
   <h1>UI を作る</h1>
   <p class="lead">スコアや体力ゲージのような HUD、タイトル画面やポーズメニューのボタンを作ります。UI は 3D の世界とは別の、画面に重ねる平面に置きます。</p>
 
@@ -6459,7 +7227,7 @@ kbd {
   <p>インスペクタの <span class="ui">フォント</span> には、フォントのファイル名や、PC に入っているフォント名を直接入れることもできます。詳しくは <a href="#api-Font">Font</a> を見てください。</p>
 </article>
 
-<article class="page" id="script-audio" data-group="スクリプト" data-title="音を鳴らす" data-nav="音" data-keywords="音 サウンド sound audio 効果音 se bgm 鳴らす 再生 playoneshot playscoped 音量 volume バス bus フェード fade audiosource 3d 距離 audiolistener wav mp3">
+<article class="page" id="script-audio" data-group="UI と音" data-title="音を鳴らす" data-nav="音" data-keywords="音 サウンド sound audio 効果音 se bgm 鳴らす 再生 playoneshot playscoped 音量 volume バス bus フェード fade audiosource 3d 距離 audiolistener wav mp3">
   <h1>音を鳴らす</h1>
   <p class="lead">効果音と BGM を鳴らし、音量を設定できるようにします。スクリプトから直接鳴らす方法と、オブジェクトに音のコンポーネントを付ける方法があります。</p>
 
@@ -6573,7 +7341,7 @@ kbd {
   </div>
 </article>
 
-<article class="page" id="script-camera" data-group="スクリプト" data-title="カメラと画面の演出" data-nav="カメラと演出" data-keywords="カメラ camera 視点 追いかける 追従 follow 向ける lookat 画角 fov ズーム 揺らす シェイク camerashake 振動 フェード 暗転 setfadealpha 演出 maincamera リグ rig camerarig 構図 切り替え 画面座標 スクリーン座標 worldtoscreenpoint 画面外 アイコン">
+<article class="page" id="script-camera" data-group="カメラと描画" data-title="カメラと画面の演出" data-nav="カメラと演出" data-keywords="カメラ camera 視点 追いかける 追従 follow 向ける lookat 画角 fov ズーム 揺らす シェイク camerashake 振動 フェード 暗転 setfadealpha 演出 maincamera リグ rig camerarig 構図 切り替え 画面座標 スクリーン座標 worldtoscreenpoint 画面外 アイコン">
   <h1>カメラと画面の演出</h1>
   <p class="lead">ゲームの視点を動かしてプレイヤーを追いかけ、揺れや暗転で手応えを出します。</p>
 
@@ -6738,7 +7506,7 @@ kbd {
   <p><code>Scene::ChangeScene</code> 自体にも、短い読み込みの暗転が入ります（<a href="#script-scenes">シーンの切り替え</a>）。</p>
 </article>
 
-<article class="page" id="script-animator" data-group="スクリプト" data-title="アニメーター（状態でアニメーションを切り替える）" data-nav="アニメーター" data-keywords="アニメーター animator animator controller アニメーター設定 .animator 状態 ステートマシン state machine 遷移 transition 矢印 条件 パラメータ parameter float int bool trigger トリガー setfloat setint setbool settrigger resettrigger play crossfade isinstate currentstate normalizedtime isintransition 終わりの時刻 exit time どこからでも any state 混ぜる ブレンド 待機 歩き 走り 攻撃 ジャンプ 落下 クリップ clip 骨 スケルトン 再生中 光る ブレンドツリー blend tree 1d 2d 横歩き 後ろ歩き 混ぜ方 アニメーションのイベント animation event onanimationevent animationevent 足音 効果音 シーンで見る プレビュー preview 停止中 レイヤー layer 重み weight マスク mask 上半身 体の一部 setlayerweight getlayerweight getlayerstate isinlayerstate playinlayer crossfadeinlayer getlayernormalizedtime ルートモーション root motion クリップの移動 applyrootmotion 移動を取る骨 足が滑る スプライト sprite 2d コマ スプライトアニメ spriteanimator ドット絵 スプライトのクリップ">
+<article class="page" id="script-animator" data-group="エフェクトとアニメーション" data-title="アニメーター（状態でアニメーションを切り替える）" data-nav="アニメーター" data-keywords="アニメーター animator animator controller アニメーター設定 .animator 状態 ステートマシン state machine 遷移 transition 矢印 条件 パラメータ parameter float int bool trigger トリガー setfloat setint setbool settrigger resettrigger play crossfade isinstate currentstate normalizedtime isintransition 終わりの時刻 exit time どこからでも any state 混ぜる ブレンド 待機 歩き 走り 攻撃 ジャンプ 落下 クリップ clip 骨 スケルトン 再生中 光る ブレンドツリー blend tree 1d 2d 横歩き 後ろ歩き 混ぜ方 アニメーションのイベント animation event onanimationevent animationevent 足音 効果音 シーンで見る プレビュー preview 停止中 レイヤー layer 重み weight マスク mask 上半身 体の一部 setlayerweight getlayerweight getlayerstate isinlayerstate playinlayer crossfadeinlayer getlayernormalizedtime ルートモーション root motion クリップの移動 applyrootmotion 移動を取る骨 足が滑る スプライト sprite 2d コマ スプライトアニメ spriteanimator ドット絵 スプライトのクリップ">
   <h1>アニメーター</h1>
   <p class="lead">骨の入ったモデルのアニメーションと、2D のスプライトのコマのアニメを、「状態」と「遷移」の表で切り替えます。スクリプトは速さやボタンの値（パラメータ）を書くだけで、どのアニメーションへいつ移るかはアニメーターの窓で組みます。</p>
 
@@ -7070,7 +7838,7 @@ kbd {
   </div>
 </article>
 
-<article class="page" id="script-material" data-group="スクリプト" data-title="マテリアルとシェーダ（スプライト・UI 画像）" data-nav="マテリアルとシェーダ" data-keywords="マテリアル material mat シェーダ shader hlsl ピクセルシェーダ 独自 自作 光る 点滅 グロー ディゾルブ 効果 shadermaterial setmaterialfloat setmaterialvector 上書き 共有 スプライト ui 画像 定数バッファ cbuffer constantbuffer spritematerial.hlsli コマ割り">
+<article class="page" id="script-material" data-group="カメラと描画" data-title="マテリアルとシェーダ（スプライト・UI 画像）" data-nav="マテリアルとシェーダ" data-keywords="マテリアル material mat シェーダ shader hlsl ピクセルシェーダ 独自 自作 光る 点滅 グロー ディゾルブ 効果 shadermaterial setmaterialfloat setmaterialvector 上書き 共有 スプライト ui 画像 定数バッファ cbuffer constantbuffer spritematerial.hlsli コマ割り">
   <h1>マテリアルとシェーダ（スプライト・UI 画像）</h1>
   <p class="lead"><a href="#api-SpriteRenderer">スプライト描画</a> と <a href="#api-UIImage">UI 画像</a> の描き方を、自分で書いたピクセルシェーダで決めます。シェーダと、シェーダへ渡す値をまとめたファイルが<strong>マテリアル（.mat）</strong>です。3D モデルのマテリアルは <a href="#script-material-3d">マテリアルとシェーダ（3D モデル）</a> にあります。</p>
 
@@ -7213,7 +7981,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="script-material-3d" data-group="スクリプト" data-title="マテリアルとシェーダ（3D モデル）" data-nav="3D のマテリアル" data-keywords="マテリアル material mat シェーダ shader hlsl 3d モデル メッシュ meshrenderer surface サーフェス surface.hlsl modelsurface.hlsli 自作 光る 発光 エミッシブ 縁 リム 帯 スキャン 溶ける ディゾルブ 法線 setmaterialfloat 上書き 共有 gbuffer 前方描画 スキン マゼンタ 頂点 vertex surface_vertex surfacevertex 揺らす 波打つ 膨らむ surface_lit surface_unlit unlit 境界の余白 surface_object_space 物体の空間 object surface_vertex_color 頂点の色 vertex color scenedepth.hlsli 深度 scene depth 半透明">
+<article class="page" id="script-material-3d" data-group="カメラと描画" data-title="マテリアルとシェーダ（3D モデル）" data-nav="3D のマテリアル" data-keywords="マテリアル material mat シェーダ shader hlsl 3d モデル メッシュ meshrenderer surface サーフェス surface.hlsl modelsurface.hlsli 自作 光る 発光 エミッシブ 縁 リム 帯 スキャン 溶ける ディゾルブ 法線 setmaterialfloat 上書き 共有 gbuffer 前方描画 スキン マゼンタ 頂点 vertex surface_vertex surfacevertex 揺らす 波打つ 膨らむ surface_lit surface_unlit unlit 境界の余白 surface_object_space 物体の空間 object surface_vertex_color 頂点の色 vertex color scenedepth.hlsli 深度 scene depth 半透明">
   <h1>マテリアルとシェーダ（3D モデル）</h1>
   <p class="lead"><a href="#api-MeshRenderer">メッシュ描画</a> の見た目を、自分で書いた関数 <code>Surface()</code> で決めます。光・影・フォグ・GBuffer への書き込みはエンジンが行うので、書くのは「この画素の色・法線・金属感・粗さ・発光」だけです（Unity の Surface Shader に近い作りです）。</p>
 
@@ -7413,7 +8181,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="shader-graph-guide" data-group="スクリプト" data-title="シェーダーグラフの使い方（はじめの 1 本と作例）" data-nav="シェーダーグラフの使い方" data-keywords="シェーダーグラフ shader graph 使い方 はじめて 入門 考え方 作例 レシピ 例 点滅 白く光る ヒット ダメージ 流す スクロール ゲージ hp バー 縁 リム rim 光る 膨らむ 頂点 呼吸 柔らかく 水際 交わる 霧 フォグ 遠く ビネット 縁を暗く 白黒 グレー モノクロ uv time sine remap lerp step smoothstep saturate 困ったとき 動かない 変わらない 真っ白 マゼンタ 透けない">
+<article class="page" id="shader-graph-guide" data-group="カメラと描画" data-title="シェーダーグラフの使い方（はじめの 1 本と作例）" data-nav="シェーダーグラフの使い方" data-keywords="シェーダーグラフ shader graph 使い方 はじめて 入門 考え方 作例 レシピ 例 点滅 白く光る ヒット ダメージ 流す スクロール ゲージ hp バー 縁 リム rim 光る 膨らむ 頂点 呼吸 柔らかく 水際 交わる 霧 フォグ 遠く ビネット 縁を暗く 白黒 グレー モノクロ uv time sine remap lerp step smoothstep saturate 困ったとき 動かない 変わらない 真っ白 マゼンタ 透けない">
   <h1>シェーダーグラフの使い方</h1>
   <p class="lead">シェーダーグラフを初めて使う人向けに、考え方・最初の 1 本・よく使う作例・困ったときの直し方をまとめます。窓の操作、ノードの一覧、目標ごとの決まりは <a href="#shader-graph">シェーダーグラフ</a> にあります。</p>
 
@@ -7795,7 +8563,7 @@ kbd {
   </div>
 </article>
 
-<article class="page" id="shader-graph" data-group="スクリプト" data-title="シェーダーグラフ（ノードでシェーダを作る）" data-nav="シェーダーグラフ" data-keywords="シェーダーグラフ shader graph shadergraph ノード node つなぐ hlsl を書かない ビジュアル ディゾルブ dissolve 溶ける 光る 光の帯 シャイン shine ノイズ noise プロパティ property blackboard プレビュー preview マテリアル mat スプライト ui 画像 graph.ps.hlsl graph.cs.hlsl graph.surface.hlsl ポストエフェクト posteffect 画面全体 scene color screen position custom function カスタム関数 関数 _float hlsl を書く 3d モデル meshrenderer lit unlit 頂点 vertex 揺らす 波打つ 法線 normal フレネル fresnel 縁 view direction transform ノードのプレビュー node preview グループ group 付箋 sticky note メモ redirect 中継点 hlsl を見る hlsl を書き出す export 手書きへ移す カテゴリの色 サブグラフ sub graph subgraph shadersubgraph 部品 使い回す 再利用 まとめる サブグラフにする 物体の空間 object space object 頂点の色 vertex color triplanar 3 方向 parallax 視差 凹凸 高さ heightmap parallax occlusion mapping scene depth 深度 scene depth difference 水際 柔らかく消す screen">
+<article class="page" id="shader-graph" data-group="カメラと描画" data-title="シェーダーグラフ（ノードでシェーダを作る）" data-nav="シェーダーグラフ" data-keywords="シェーダーグラフ shader graph shadergraph ノード node つなぐ hlsl を書かない ビジュアル ディゾルブ dissolve 溶ける 光る 光の帯 シャイン shine ノイズ noise プロパティ property blackboard プレビュー preview マテリアル mat スプライト ui 画像 graph.ps.hlsl graph.cs.hlsl graph.surface.hlsl ポストエフェクト posteffect 画面全体 scene color screen position custom function カスタム関数 関数 _float hlsl を書く 3d モデル meshrenderer lit unlit 頂点 vertex 揺らす 波打つ 法線 normal フレネル fresnel 縁 view direction transform ノードのプレビュー node preview グループ group 付箋 sticky note メモ redirect 中継点 hlsl を見る hlsl を書き出す export 手書きへ移す カテゴリの色 サブグラフ sub graph subgraph shadersubgraph 部品 使い回す 再利用 まとめる サブグラフにする 物体の空間 object space object 頂点の色 vertex color triplanar 3 方向 parallax 視差 凹凸 高さ heightmap parallax occlusion mapping scene depth 深度 scene depth difference 水際 柔らかく消す screen">
   <h1>シェーダーグラフ（ノードでシェーダを作る）</h1>
   <p class="lead">ノードを線でつないで、<a href="#api-SpriteRenderer">スプライト描画</a> と <a href="#api-UIImage">UI 画像</a> のピクセルシェーダ、画面全体に掛ける <a href="#script-posteffect">ポストエフェクト</a> のコンピュートシェーダ、<a href="#api-MeshRenderer">メッシュ描画</a> の 3D モデルのシェーダを作ります。HLSL を書かずに、光る・溶けて消える・模様が流れる・画面がゆがむ・頂点が波打つ、といった見た目を作れます。Unity の Shader Graph に近い作りです。初めて使うときは、考え方と作例をまとめた <a href="#shader-graph-guide">シェーダーグラフの使い方</a> から読んでください。</p>
 
@@ -8211,7 +8979,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="vfx" data-group="スクリプト" data-title="エフェクト（VFX エディタで作る）" data-nav="エフェクト（VFX）" data-keywords="エフェクト vfx visual effect visualeffect visualeffects 爆発 斬撃 ヒット 魔法陣 火花 煙 閃光 衝撃波 放出元 emitter バースト burst 時間軸 タイムライン timeline 曲線 グラデーション 連番 フリップブック flipbook 柔らかい粒 ソフトパーティクル 並べ替え 速さの向き リボン 軌跡 トレイル trail 出来事 イベント 消えたとき 床に当たったとき 音 揺れ カメラシェイク 光 点光源 一発 play playattached emit 材質 particle custom ディゾルブ 歪み 軌道 渦 竜巻 らせん 放射 集める orbital radial 焚き火 火柱 詠唱 召喚 落雷 雷 氷 水柱 竜巻 ブラックホール 隕石 ビーム 回復 盾 シールド 門 ポータル 桜 花火 アニメ調 トゥーン 描く順 .vfx">
+<article class="page" id="vfx" data-group="エフェクトとアニメーション" data-title="エフェクト（VFX エディタで作る）" data-nav="エフェクト（VFX）" data-keywords="エフェクト vfx visual effect visualeffect visualeffects 爆発 斬撃 ヒット 魔法陣 火花 煙 閃光 衝撃波 放出元 emitter バースト burst 時間軸 タイムライン timeline 曲線 グラデーション 連番 フリップブック flipbook 柔らかい粒 ソフトパーティクル 並べ替え 速さの向き リボン 軌跡 トレイル trail 出来事 イベント 消えたとき 床に当たったとき 音 揺れ カメラシェイク 光 点光源 一発 play playattached emit 材質 particle custom ディゾルブ 歪み 軌道 渦 竜巻 らせん 放射 集める orbital radial 焚き火 火柱 詠唱 召喚 落雷 雷 氷 水柱 竜巻 ブラックホール 隕石 ビーム 回復 盾 シールド 門 ポータル 桜 花火 アニメ調 トゥーン 描く順 .vfx">
   <h1>エフェクト（VFX エディタで作る）</h1>
   <p class="lead">爆発・斬撃・魔法陣のように、何種類もの粒を組み合わせた演出を 1 つのファイル（<span class="path">.vfx</span>）にまとめて作ります。粒を出す「放出元」を何本も束ね、時間軸で出すタイミングをずらし、音・カメラの揺れ・光も同じ時間軸に並べます。作ったエフェクトは、シーンに置くか、スクリプトから好きな場所に出します。</p>
 
@@ -8475,7 +9243,7 @@ kbd {
   <p>RTX 4060 Laptop・1920 × 1080・開発版のエディタで、見本の爆発を 20 個同時に出し続けたとき（粒 約 2,800）は、出さないときより CPU が 1.1 ms・GPU が 0.2 ms 増えました。火花を GPU の放出元にして 1 つ 1,880 粒にした爆発を 20 個（粒 約 3 万 8 千）では、CPU 0.7 ms・GPU 0.6 ms です。CPU の放出元だけで上限まで（20 個で粒 約 2 万 1 千）出すと CPU が 3.9 ms 増えるので、数の多い粒は GPU の放出元にします。</p>
 </article>
 
-<article class="page" id="script-posteffect" data-group="スクリプト" data-title="プロジェクトのポストエフェクト" data-nav="自分のポストエフェクト" data-keywords="ポストエフェクト posteffect 画面全体 フルスクリーン 自作 独自 コンピュートシェーダ compute cs hlsl project.json posteffects 段 stage scenehdr posttonemap overlay 走査線 ネオン グロー フラッシュ 遷移 setenabled getmaterial postEffectmaterial.hlsli">
+<article class="page" id="script-posteffect" data-group="カメラと描画" data-title="プロジェクトのポストエフェクト" data-nav="自分のポストエフェクト" data-keywords="ポストエフェクト posteffect 画面全体 フルスクリーン 自作 独自 コンピュートシェーダ compute cs hlsl project.json posteffects 段 stage scenehdr posttonemap overlay 走査線 ネオン グロー フラッシュ 遷移 setenabled getmaterial postEffectmaterial.hlsli">
   <h1>プロジェクトのポストエフェクト</h1>
   <p class="lead">画面全体にかける効果を、自分で書いたコンピュートシェーダで足します。シェーダと値は <a href="#script-material">マテリアル（.mat）</a> に持たせ、<span class="path">Project.json</span> の <code>postEffects</code> に掛ける順に並べます。HLSL を書かずにノードで作るときは、<a href="#sg-posteffect">シェーダーグラフ</a> を使います。</p>
 
@@ -11928,7 +12696,7 @@ kbd {
   </div>
 </article>
 
-<article class="page" id="tutorial-coin" data-group="チュートリアル" data-title="コインを集めるゲームを作る" data-nav="コイン集めを作る" data-keywords="チュートリアル はじめて 作り方 ゲームを作る コイン 集める 当たり判定 スコア 表示 クリア プレハブ 手順">
+<article class="page" id="tutorial-coin" data-group="見本とチュートリアル" data-title="コインを集めるゲームを作る" data-nav="コイン集めを作る" data-keywords="チュートリアル はじめて 作り方 ゲームを作る コイン 集める 当たり判定 スコア 表示 クリア プレハブ 手順">
   <h1>コインを集めるゲームを作る</h1>
   <p class="lead">箱を動かして、置いてあるコインを全部拾うとクリアになる小さなゲームを、最初から最後まで作ります。エディタでの配置、スクリプト、当たり判定、UI、プレハブ、シーンの読み直しまで、ゲーム作りの基本がひと通り入っています。</p>
 
@@ -12155,7 +12923,7 @@ kbd {
   </div>
 </article>
 
-<article class="page" id="tutorial-sokoban" data-group="チュートリアル" data-title="見本の倉庫番を読む" data-nav="倉庫番を読む" data-keywords="サンプル 見本 倉庫番 sokoban 解説 読む 盤面 マス 文字 ステージ プレハブ イージング tween パーティクル 紙吹雪 読み直し hidden 完成品">
+<article class="page" id="tutorial-sokoban" data-group="見本とチュートリアル" data-title="見本の倉庫番を読む" data-nav="倉庫番を読む" data-keywords="サンプル 見本 倉庫番 sokoban 解説 読む 盤面 マス 文字 ステージ プレハブ イージング tween パーティクル 紙吹雪 読み直し hidden 完成品">
   <h1>見本の倉庫番を読む</h1>
   <p class="lead"><span class="path">Projects/Sokoban</span> は、スクリプト 1 本（<span class="path">SokobanBoard.as</span>）とプレハブ 5 つで作った倉庫番です。文字で書いた盤面からステージを組み立て、動けるかどうかをマスの表で決めています。</p>
 
@@ -12321,7 +13089,7 @@ kbd {
     <li>クラス名には機能の名前を頭に付けて、ぶつからないようにする</li>
   </ul>
 </article>
-<article class="page" id="tutorial-beach-player" data-group="チュートリアル" data-title="沖縄の海辺をプレイヤーで歩く" data-nav="海辺を歩く" data-keywords="サンプル 見本 プレイヤー キャラクター 人型 操作 歩く 走る 待機 アニメーション アニメーター クリップ mixamo x bot blender fbx gltf 骨 スキン 高さ 地面 足元 コライダー 桟橋 カメラ 追う 沖縄 OkinawaBeachScene BeachPlayer">
+<article class="page" id="tutorial-beach-player" data-group="見本とチュートリアル" data-title="沖縄の海辺をプレイヤーで歩く" data-nav="海辺を歩く" data-keywords="サンプル 見本 プレイヤー キャラクター 人型 操作 歩く 走る 待機 アニメーション アニメーター クリップ mixamo x bot blender fbx gltf 骨 スキン 高さ 地面 足元 コライダー 桟橋 カメラ 追う 沖縄 OkinawaBeachScene BeachPlayer">
   <h1>沖縄の海辺をプレイヤーで歩く</h1>
   <p class="lead"><a href="#intro-samples-games">CoreEngineGames</a> の Sandbox にある <code>OkinawaBeachScene</code> には、操作できる人型（Mixamo の X Bot）がいます。待機・歩き・走りのアニメーションを 1 つの glTF に入れ、スクリプト <span class="path">BeachPlayer.as</span> が進んだ速さに合わせて切り替えます。</p>
 
@@ -12434,7 +13202,7 @@ python Tools/OkinawaBeach/export_araha_scene.py
 python Tools/OkinawaBeach/bake_araha_walk.py
   </script>
 </article>
-<article class="page" id="recipes" data-group="困ったとき・資料" data-title="レシピ集（よくある処理の書き方）" data-nav="レシピ集" data-keywords="レシピ サンプル コード 書き方 したい タイマー 一定間隔 遅らせる 向く 追いかける 点滅 無敵 ポーズ 一時停止 ハイスコア 保存 ランダム 乱数 ゼロ埋め 振動 マウス 視点 ゆっくり 近づける 画面外 消す">
+<article class="page" id="recipes" data-group="ゲームの作り方" data-title="レシピ集（よくある処理の書き方）" data-nav="レシピ集" data-keywords="レシピ サンプル コード 書き方 したい タイマー 一定間隔 遅らせる 向く 追いかける 点滅 無敵 ポーズ 一時停止 ハイスコア 保存 ランダム 乱数 ゼロ埋め 振動 マウス 視点 ゆっくり 近づける 画面外 消す">
   <h1>レシピ集</h1>
   <p class="lead">「〇〇したい」から、そのまま使えるコードを探せます。どれも <code>class … : ScriptComponent</code> の中に書く前提です。</p>
 
@@ -12682,7 +13450,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   </script>
 </article>
 
-<article class="page" id="profiling-stats" data-group="困ったとき・資料" data-title="Profiler パネルと Engine Stats で時間を見る" data-nav="Profiler パネル" data-keywords="engine stats 統計 パフォーマンス フレーム時間 fps gpu 内訳 積み上げ グラフ 重い 遅い 60fps 16.7ms implot 計測 profiler パネル プロファイラ cpu スクリプト 凡例 gc コンテキスト メモリ csv 書き出し">
+<article class="page" id="profiling-stats" data-group="性能と困ったとき" data-title="Profiler パネルと Engine Stats で時間を見る" data-nav="Profiler パネル" data-keywords="engine stats 統計 パフォーマンス フレーム時間 fps gpu 内訳 積み上げ グラフ 重い 遅い 60fps 16.7ms implot 計測 profiler パネル プロファイラ cpu スクリプト 凡例 gc コンテキスト メモリ csv 書き出し">
   <h1>Profiler パネルと Engine Stats で時間を見る</h1>
   <p class="lead">エディタの下の Profiler パネルには、直近 180 フレームの時間のグラフと、いちばん新しいフレームの大まかな内訳が出ます。エディタを動かしたまま、いつ重くなったかと、CPU と GPU のどちらが重いかを見られます。GPU のどの処理が重いかは、Engine Stats の <span class="ui">パフォーマンス</span> タブで見ます。1 フレームの中の処理の並びや、どのスクリプトの関数が長いかまで見たいときはプロファイラーを使います（<a href="#profiling-tracy">プロファイラーで処理の時間を見る</a>）。</p>
 
@@ -12746,7 +13514,7 @@ python Tools/OkinawaBeach/bake_araha_walk.py
   </ul>
 </article>
 
-<article class="page" id="profiling-tracy" data-group="困ったとき・資料" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング 出来事 イベント 数 資源 pso 記録の情報 createbuffer createtexture copytoupload gpustagescope エディタ 引っかかり スパイク spike 自動記録 跳ねた 止まる カクつく saved/profiling/spikes d.spike 数える範囲 範囲 読み込み中 読み込みの後 p99 根 render 出たフレーム 重いフレーム 比べる 比較 前後 差 効き目 診断 診断の帯 gpu が重い 集計 書き出し markdown .md クリップボード コマンド コマンドライン 端末 --report --capture --compare --whole --from --to --include-loading 熱">
+<article class="page" id="profiling-tracy" data-group="性能と困ったとき" data-title="プロファイラーで処理の時間を見る" data-nav="プロファイラー" data-keywords="tracy プロファイラ プロファイラー profiler 計測 処理時間 重い 遅い fps フレーム gpu cpu 時間軸 タイムライン スレッド ボトルネック tracy-capture csv coreengine profiler coreengineprofiler 日本語 区間の統計 回数 合計 平均 最大 ばらつき 標準偏差 保存 開く .tracy update の内訳 内訳 段 feature 再生中 停止中 推移 分布 中央値 区間の説明 zonedescriptions 開き方 ctrl+7 詳しく見る 記録を開く 起動を待つ 起動 ログ 警告 エラー 平均の数え方 元の tracy サンプリング 出来事 イベント 数 資源 pso 記録の情報 createbuffer createtexture copytoupload gpustagescope エディタ 引っかかり スパイク spike 自動記録 跳ねた 止まる カクつく saved/profiling/spikes d.spike 数える範囲 範囲 読み込み中 読み込みの後 p99 根 render 出たフレーム 重いフレーム 比べる 比較 前後 差 効き目 診断 診断の帯 gpu が重い 集計 書き出し markdown .md クリップボード コマンド コマンドライン 端末 --report --capture --compare --whole --from --to --include-loading 熱">
   <h1>プロファイラーで処理の時間を見る</h1>
   <p class="lead">CoreEngine Profiler は、CPU と GPU の処理が「どのスレッドで・いつ・何 ms かかったか」を見る、エンジンに付いている道具です。エディタとは別の exe で、<code>Debug</code> と <code>Development</code> のエディタにつないで記録を受け取ります。エディタの Profiler パネルが直近のフレームの大まかな時間を出すのに対して、こちらは 1 フレームずつの中身と、記録の全体の数字を出します。たまにだけ重くなるフレームや、スレッドどうしの待ち合わせを調べるときに使います。記録の受け取りと保存には Tracy の部品を使っているので、保存した <span class="path">.tracy</span> は元の Tracy の画面（英語）でも開けます。</p>
 
@@ -13286,7 +14054,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </ul>
 </article>
 
-<article class="page" id="remote-control" data-group="困ったとき・資料" data-title="外からエディタを動かす（命令の口）" data-nav="命令の口" data-keywords="命令の口 リモート remote control 外部 自動 自動化 台本 powershell tcp 27980 remotecontrol.json cvar 一時的 撮影 試験 テスト ログ 待つ 再生 停止 シーンを開く 閉じる quit --no-remote --remote-port content-length json 入力 差し込み input.action input.key input.clear アクション キー capture 撮る 写真 スクリーンショット png object.find object.get オブジェクト 位置 コンポーネント script.call 関数を呼ぶ 戻り値 ui.items ui.click ui.drag ui.type エディタの画面 ボタンを押す 文字を打つ imgui test 合否 試験シーン 順に回す invoke-coreenginescenetests report unsaved">
+<article class="page" id="remote-control" data-group="性能と困ったとき" data-title="外からエディタを動かす（命令の口）" data-nav="命令の口" data-keywords="命令の口 リモート remote control 外部 自動 自動化 台本 powershell tcp 27980 remotecontrol.json cvar 一時的 撮影 試験 テスト ログ 待つ 再生 停止 シーンを開く 閉じる quit --no-remote --remote-port content-length json 入力 差し込み input.action input.key input.clear アクション キー capture 撮る 写真 スクリーンショット png object.find object.get オブジェクト 位置 コンポーネント script.call 関数を呼ぶ 戻り値 ui.items ui.click ui.drag ui.type エディタの画面 ボタンを押す 文字を打つ imgui test 合否 試験シーン 順に回す invoke-coreenginescenetests report unsaved">
   <h1>外からエディタを動かす（命令の口）</h1>
   <p class="lead">動いているエディタを、同じ PC の中の別のプログラム（PowerShell の台本など）から命令で動かせます。シーンを開く・再生する・CVar を一時的に変える・ゲームの入力を押したことにする・スクリプトの関数を呼ぶ・エディタの画面のボタンを押す・画面を撮る・オブジェクトの位置を読む・ログに行が出るのを待つ・閉じる、を手で触らずに順に行えるので、試験や撮影を自動にするときに使います。試験シーンを順に回して結果を HTML にまとめる台本もあります。</p>
 
@@ -13547,7 +14315,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p>断られたときは <code>success</code> が <code>false</code> になり、<code>message</code> に理由が入ります。</p>
 </article>
 
-<article class="page" id="troubleshooting" data-group="困ったとき・資料" data-title="トラブルシューティング" data-keywords="トラブル 困った 動かない 出ない 表示されない 当たらない 反応しない 落ちる クラッシュ ダンプ dmp 呼び出しの列 スタックトレース コールスタック cpptrace PDB すり抜ける 真っ暗 エラー 直し方 原因 faq よくある質問">
+<article class="page" id="troubleshooting" data-group="性能と困ったとき" data-title="トラブルシューティング" data-keywords="トラブル 困った 動かない 出ない 表示されない 当たらない 反応しない 落ちる クラッシュ ダンプ dmp 呼び出しの列 スタックトレース コールスタック cpptrace PDB すり抜ける 真っ暗 エラー 直し方 原因 faq よくある質問">
   <h1>トラブルシューティング</h1>
   <p class="lead">よくある「動かない」を、症状から原因と直し方へ引けるようにまとめました。まず Console にエラーや警告が出ていないかを見るのが近道です。</p>
 
@@ -13678,7 +14446,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <div class="callout note" data-title="記録が残らないとき"><p>次のときは <span class="path">Dumps</span> に何も残りません。Visual Studio のデバッガーで動かしているとき（デバッガーが落ちた場所で止まります）。<code>noexcept</code> の関数の外へ C++ の例外が抜けたとき（<code>std::thread</code> で作ったスレッドの外へ抜けたときも同じで、その場でプロセスが終わります）。Windows がその場でプロセスを止める種類の失敗（<code>__fastfail</code>）のとき。2 つのスレッドが同時に落ちたときは、先に落ちた方だけを書きます。</p></div>
 </article>
 
-<article class="page" id="team" data-group="困ったとき・資料" data-title="チームで作る（git）" data-nav="チームで作る" data-keywords="チーム 共同 開発 git pull push commit 衝突 コンフリクト マージ 担当 共有 gitignore 名前 ぶつかる 保存し直す resave">
+<article class="page" id="team" data-group="書き出しとチーム" data-title="チームで作る（git）" data-nav="チームで作る" data-keywords="チーム 共同 開発 git pull push commit 衝突 コンフリクト マージ 担当 共有 gitignore 名前 ぶつかる 保存し直す resave">
   <h1>チームで作る（git）</h1>
   <p class="lead">プロジェクトは git で共有して、何人かで同時に作れます。ファイルの分け方がそのためにできているので、この決まりを守れば、同じシーンを触っていてもほとんど衝突しません。</p>
 
@@ -13796,7 +14564,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </ul>
 </article>
 
-<article class="page" id="file-formats" data-group="困ったとき・資料" data-title="ファイルの形式" data-keywords="ファイル 形式 フォーマット json scene _scene.json _environment.json プレハブ prefab meta guid project.json layers.json inputactions.json cvars.json savefile physmat mat マテリアル 対応形式 拡張子">
+<article class="page" id="file-formats" data-group="書き出しとチーム" data-title="ファイルの形式" data-keywords="ファイル 形式 フォーマット json scene _scene.json _environment.json プレハブ prefab meta guid project.json layers.json inputactions.json cvars.json savefile physmat mat マテリアル 対応形式 拡張子">
   <h1>ファイルの形式</h1>
   <p class="lead">エディタが書くファイルの中身です。ふだんはエディタから編集しますが、git の差分を読むときや、手で直すときの参考にしてください。</p>
 
@@ -14029,7 +14797,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p>テクスチャなど、そのほかの形式は <a href="#editor-project">Project（アセット）</a> を見てください。</p>
 </article>
 
-<article class="page" id="glossary" data-group="困ったとき・資料" data-title="用語集" data-keywords="用語 意味 とは 辞書 言葉 説明 アンカー イージング コライダー デルタタイム トリガー ハンドル プレハブ レイヤー cvar guid">
+<article class="page" id="glossary" data-group="言葉" data-title="用語集" data-keywords="用語 意味 とは 辞書 言葉 説明 アンカー イージング コライダー デルタタイム トリガー ハンドル プレハブ レイヤー cvar guid">
   <h1>用語集</h1>
   <p class="lead">このドキュメントとエディタに出てくる言葉を、五十音順に並べました。</p>
 
@@ -14088,7 +14856,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
     <dt>PBR</dt><dd>物理ベースの質感の表し方（ベースカラー・メタリック・ラフネス）。</dd>
   </dl>
 </article>
-<article class="page" id="changelog" data-group="困ったとき・資料" data-title="更新履歴とバージョン" data-nav="更新履歴" data-keywords="更新履歴 バージョン 版 リリース 変更点 changelog タグ v0 セマンティックバージョニング 互換 pre-refactor">
+<article class="page" id="changelog" data-group="リリースノート" data-title="更新履歴とバージョン" data-nav="更新履歴" data-keywords="更新履歴 バージョン 版 リリース 変更点 changelog タグ v0 セマンティックバージョニング 互換 pre-refactor">
   <h1>更新履歴とバージョン</h1>
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
@@ -16114,7 +16882,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </script>
 </article>
 
-<article class="page" id="components-index" data-group="コンポーネント" data-title="コンポーネント一覧" data-nav="一覧" data-keywords="コンポーネント 一覧 リファレンス 部品 インスペクタ 項目 エンジン 付けられるもの">
+<article class="page" id="components-index" data-group="はじめに" data-title="コンポーネント一覧" data-nav="コンポーネント一覧" data-keywords="コンポーネント 一覧 リファレンス 部品 インスペクタ 項目 エンジン 付けられるもの">
   <h1>コンポーネント一覧</h1>
   <p class="lead">エンジンに入っているコンポーネントです。各ページに、インスペクタの項目、スクリプトから使えるメンバー、気をつけること、使用例をまとめています。</p>
   <div class="table-wrap">
@@ -16139,7 +16907,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <div id="components-index-list"></div>
 </article>
 
-<article class="page" id="api-index" data-group="API リファレンス" data-title="スクリプト API 一覧" data-nav="一覧" data-keywords="api リファレンス 一覧 クラス 名前空間 関数 列挙 型 スクリプト">
+<article class="page" id="api-index" data-group="はじめに" data-title="スクリプト API 一覧" data-nav="API の一覧" data-keywords="api リファレンス 一覧 クラス 名前空間 関数 列挙 型 スクリプト">
   <h1>スクリプト API</h1>
   <p class="lead">スクリプトから使える型・名前空間・列挙の一覧です。エンジンのコンポーネントの型（<code>Rigidbody</code> など）は <a href="#components-index">コンポーネント一覧</a> にあります。</p>
   <p>エンジンの型と関数はすべて名前空間 <code>CoreEngine</code> の中にあり、この一覧では頭の <code>CoreEngine::</code> を省いて書いています。ファイルの先頭に <code>using namespace CoreEngine;</code> を書けば、そのまま使えます（<a href="#script-overview-namespace">エンジンの機能は CoreEngine の中にある</a>）。「言語の標準」の文字列の関数と、数学関数のうち三角関数などは、名前空間の外にあります。</p>
@@ -16147,6 +16915,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <table>
     <thead><tr><th>目次の印</th><th>種類</th><th>使い方</th></tr></thead>
     <tbody>
+      <tr><td class="nowrap"><code>CP</code></td><td>コンポーネント</td><td>オブジェクトに付けて使う（<code>owner.rigidbody</code> や <code>GetComponent</code> で取る）。一覧は <a href="#components-index">コンポーネント一覧</a></td></tr>
       <tr><td class="nowrap"><code>C</code></td><td>クラス</td><td>ハンドル（<code>GameObject@</code>）で受け取って使う</td></tr>
       <tr><td class="nowrap"><code>V</code></td><td>値の型</td><td><code>Vector3 v;</code> のように変数に直接持つ。代入するとコピーになる</td></tr>
       <tr><td class="nowrap"><code>N</code></td><td>名前空間</td><td><code>Input::IsActionPressed(…)</code> のように <code>::</code> で呼ぶ</td></tr>
@@ -16156,22 +16925,21 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
     </tbody>
   </table>
   </div>
-  <p>メンバーの表の <span class="badge ro">読み取り専用</span> は値を読むだけのプロパティ、<span class="badge fn">メソッド</span> ・<span class="badge fn">関数</span> は呼び出すものです。VS Code では、プロジェクトの <span class="path">Scripts/as.predefined</span> を読んで補完が出ます。</p>
+  <p>メンバーの並びの <span class="badge ro">読み取り専用</span> は値を読むだけのプロパティ、<span class="badge fn">メソッド</span> ・<span class="badge fn">関数</span> は呼び出すものです。VS Code では、プロジェクトの <span class="path">Scripts/as.predefined</span> を読んで補完が出ます。</p>
   <div id="api-index-list"></div>
 </article>
 
 <div id="api-pages"></div>
       </main>
-    </div>
-    <aside class="toc" id="toc" aria-label="このページの内容"></aside>
   </div>
+  <aside class="toc" id="toc" aria-label="このページの内容"></aside>
 </div>
 
 <div class="search-overlay" id="search" hidden>
   <div class="search-panel" role="dialog" aria-modal="true" aria-label="ドキュメントを検索">
     <label class="search-field">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.7 12.7 4.3 4.3" stroke-linecap="round"/></svg>
-      <input type="search" id="search-input" placeholder="調べたいことを入力（例：当たり判定・Tween・GetComponent）" autocomplete="off" spellcheck="false" aria-label="検索する言葉">
+      <input type="search" id="search-input" placeholder="ページ・API・見出し・Ver を探す（例：剛体 AddForce）" autocomplete="off" spellcheck="false" aria-label="検索する言葉">
     </label>
     <ul class="search-results" id="search-results"></ul>
     <div class="search-foot">
@@ -22634,26 +23402,116 @@ class TitleMenu : ScriptComponent
 
 <script>
 /* CoreEngine ドキュメントの動き
-   - 目次（左）を <article class="page"> の data 属性から組み立てる
+   - 上の帯のタブ（区分）と、区分の中の目次（左）を <article class="page"> の data-group から組み立てる
    - #ページID / #見出しID でページを切り替える（1 つの HTML の中に全ページがある）
+   - スクリプト API のページを window.CE_API から作り、更新履歴を Ver ごとのページに分ける
    - 全文検索（Ctrl+K / "/"）、コードの色分けとコピー、このページの内容（右）
-   ファイルを直接開いても（file://）動くよう、外部への読み込みはしない。 */
+   ファイルを直接開いても（file://）動くよう、字体のほかは外部から読み込まない。 */
 (function () {
   "use strict";
 
   const SITE_NAME = "CoreEngine ドキュメント";
   const STORAGE_THEME = "ce-docs-theme";
-  const STORAGE_GROUPS = "ce-docs-nav-groups";
 
   const main = document.getElementById("pages");
   const navRoot = document.getElementById("nav");
   const tocRoot = document.getElementById("toc");
-  const contentRoot = document.getElementById("content");
+  const tabsRoot = document.getElementById("tabs");
+  const sidebar = document.getElementById("sidebar");
 
   const engineVersionMeta = document.querySelector('meta[name="engine-version"]');
+  const ENGINE_VERSION = engineVersionMeta ? "v" + engineVersionMeta.content : "";
   document.querySelectorAll("[data-engine-version]").forEach(function (element) {
-    element.textContent = engineVersionMeta ? "v" + engineVersionMeta.content : "";
+    element.textContent = ENGINE_VERSION;
   });
+
+  // ------------------------------------------------------------------ 区分と分類
+
+  // スクリプト API の目次の分類（並べる順）
+  const API_CATEGORIES = [
+    "基本", "数学", "入力", "物理", "時間と Tween", "シーンとカメラ", "描画", "環境",
+    "エフェクト", "アニメーション", "UI", "サウンド", "データと保存", "言語の標準", "エディタの拡張"
+  ];
+
+  // CE_API の cat の名前 → 目次の分類
+  const API_CATEGORY_ALIASES = {
+    "物理・当たり判定": "物理",
+    "時間・Tween": "時間と Tween",
+    "シーン・カメラ": "シーンとカメラ",
+    "データ・乱数・設定": "データと保存"
+  };
+
+  // 型ごとに分類を決め直すもの
+  const API_CATEGORY_OF = {
+    Camera: "シーンとカメラ",
+    Light: "描画"
+  };
+
+  // 区分（上のタブ）。groups は目次に並べる分類（記事の data-group の値）の順
+  const TABS = [
+    {
+      id: "start",
+      hub: "start",
+      label: "はじめる",
+      lead: "エンジンをビルドして起動し、最初のプロジェクトを作るまでと、ドキュメントに出てくる言葉です。",
+      desc: "ビルドと起動、最初のプロジェクト、フォルダの決まり。",
+      groups: ["はじめる", "言葉"]
+    },
+    {
+      id: "manual",
+      hub: "manual",
+      label: "マニュアル",
+      lead: "エディタとエンジンの機能を、分野ごとに説明します。",
+      desc: "エディタの操作と、物理・描画・UI・音などの機能ごとの使い方。",
+      groups: ["エディタ", "シーンとプレハブ", "スクリプト", "入力", "物理", "カメラと描画", "エフェクトとアニメーション", "UI と音", "エディタの拡張", "書き出しとチーム", "性能と困ったとき"]
+    },
+    {
+      id: "guides",
+      hub: "guides",
+      label: "作り方と見本",
+      lead: "2D・3D のゲームで何を使うかを機能ごとのサンプルコードで引けるページと、すぐ使えるレシピ、見本のプロジェクトの読み方です。",
+      desc: "2D・3D で使うもの、レシピ集、見本のプロジェクト。",
+      groups: ["ゲームの作り方", "見本とチュートリアル"]
+    },
+    {
+      id: "api",
+      hub: "api-index",
+      label: "スクリプト API",
+      desc: "コンポーネント・クラス・名前空間の全メンバーと、AngelScript の文法。",
+      groups: ["はじめに"].concat(API_CATEGORIES, ["AngelScript の文法"])
+    },
+    {
+      id: "release",
+      hub: "release-notes",
+      label: "リリースノート",
+      desc: "Ver ごとの変更点と、バージョン番号の付け方。",
+      groups: ["リリースノート"]
+    }
+  ];
+
+  const TAB_BY_ID = {};
+  TABS.forEach(function (tab) {
+    TAB_BY_ID[tab.id] = tab;
+  });
+
+  // 記事の分類 → 区分（API のページと Ver のページは、分類の名前によらず区分が決まる）
+  const TAB_OF_GROUP = {};
+  TABS.forEach(function (tab) {
+    const names = tab.id === "api" ? ["はじめに", "AngelScript の文法"] : tab.groups;
+    names.forEach(function (name) {
+      TAB_OF_GROUP[name] = tab;
+    });
+  });
+
+  // 前のドキュメントのページ → 今のページ
+  const ALIASES = {
+    "changelog": "release-notes",
+    "changelog-history": "release-notes"
+  };
+
+  function apiCategory(entry) {
+    return API_CATEGORY_OF[entry.id] || API_CATEGORY_ALIASES[entry.cat] || entry.cat || "その他";
+  }
 
   // ------------------------------------------------------------------ 小道具
 
@@ -22663,6 +23521,12 @@ class TitleMenu : ScriptComponent
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function plainText(html) {
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    return box.textContent.replace(/\s+/g, " ").trim();
   }
 
   function storageGet(key) {
@@ -22688,8 +23552,7 @@ class TitleMenu : ScriptComponent
     danger: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m7 7 6 6M13 7l-6 6" stroke-linecap="round"/></svg>',
     script: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 6-4 4 4 4M13 6l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     copy: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg>',
-    check: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m4 10.5 4 4 8-9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    chevron: '<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 4.5 3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    check: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m4 10.5 4 4 8-9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
   const CALLOUT_TITLES = {
@@ -22892,8 +23755,8 @@ class TitleMenu : ScriptComponent
     const label = LANG_LABELS[lang] || lang || "";
     figure.innerHTML =
       '<div class="codeblock-head">' +
-      (label ? '<span class="lang">' + escapeHtml(label) + "</span>" : "") +
-      '<span class="file">' + (file ? escapeHtml(file) : "") + "</span>" +
+      '<span class="file">' + escapeHtml(file || label || "コード") + "</span>" +
+      (file && label ? '<span class="lang">' + escapeHtml(label) + "</span>" : "") +
       '<button type="button" class="copy-button" aria-label="コードをコピー">' + ICONS.copy + "<span>コピー</span></button>" +
       "</div><pre><code></code></pre>";
     const codeElement = figure.querySelector("code");
@@ -23047,14 +23910,14 @@ class TitleMenu : ScriptComponent
     });
   }
 
-  // ------------------------------------------------------------------ 本文の仕上げ
-
   function slugify(text) {
     return String(text).trim().toLowerCase()
       .replace(/[\s　]+/g, "-")
       .replace(/[^\w\-\u3040-\u30ff\u3400-\u9fff]/g, "")
       .slice(0, 40);
   }
+
+  // ------------------------------------------------------------------ 本文の仕上げ
 
   function enhancePage(page) {
     enhanceCode(page);
@@ -23112,12 +23975,12 @@ class TitleMenu : ScriptComponent
     });
   }
 
-  // ------------------------------------------------------------------ API リファレンス（docs-api.js のデータから作る）
+  // ------------------------------------------------------------------ API リファレンス（window.CE_API から作る）
 
   const KIND_LABELS = {
+    component: "コンポーネント",
     class: "クラス",
     value: "値の型",
-    component: "コンポーネント",
     namespace: "名前空間",
     enum: "列挙",
     global: "グローバル関数",
@@ -23125,9 +23988,9 @@ class TitleMenu : ScriptComponent
   };
 
   const KIND_LETTERS = {
+    component: "CP",
     class: "C",
     value: "V",
-    component: "C",
     namespace: "N",
     enum: "E",
     global: "F",
@@ -23135,7 +23998,7 @@ class TitleMenu : ScriptComponent
   };
 
   const MEMBER_BADGES = {
-    rw: ["取得 / 設定", ""],
+    rw: ["取得・設定", ""],
     ro: ["読み取り専用", "ro"],
     m: ["メソッド", "fn"],
     f: ["関数", "fn"],
@@ -23146,13 +24009,22 @@ class TitleMenu : ScriptComponent
     def: ["関数の型", "fn"]
   };
 
-  function signatureHtml(sig, name) {
-    let html = escapeHtml(sig);
-    if (name) {
-      const pattern = new RegExp("(^|[^\\w])(" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?=\\s*(\\(|$|\\s|;|=|\\{))");
-      html = html.replace(pattern, '$1<span class="m-name">$2</span>');
+  const API_BY_ID = {};
+
+  function kindMark(kind) {
+    return '<span class="k k-' + escapeHtml(kind) + '" title="' + escapeHtml(KIND_LABELS[kind] || kind) + '">' +
+      escapeHtml(KIND_LETTERS[kind] || "?") + "</span>";
+  }
+
+  // 型名の横に添える日本語の名前（エディタでの名前、無ければ題から型名の括弧を除いたもの）
+  function apiSubtitle(entry) {
+    if (entry.display) {
+      return entry.display;
     }
-    return html;
+    if (entry.title && entry.title !== entry.id) {
+      return entry.title.replace(/（[^（）]*）$/, "");
+    }
+    return "";
   }
 
   function renderApiPage(entry) {
@@ -23160,35 +24032,41 @@ class TitleMenu : ScriptComponent
     const article = document.createElement("article");
     article.className = "page";
     article.id = "api-" + entry.id;
-    article.dataset.group = entry.group || (isComponent ? "コンポーネント" : "API リファレンス");
+    article.dataset.group = apiCategory(entry);
     article.dataset.title = entry.title || entry.id;
-    article.dataset.nav = entry.nav || entry.title || entry.id;
-    article.dataset.sub = entry.cat || "";
-    article.dataset.kind = isComponent ? "" : (KIND_LETTERS[entry.kind] || "");
-    article.dataset.keywords = (entry.keywords || "") + " " + (entry.title || entry.id) + " " + (entry.display || "");
+    article.dataset.nav = entry.id;
+    article.dataset.kind = entry.kind;
+    article.dataset.keywords = (entry.keywords || "") + " " + entry.id + " " + (entry.title || "") + " " + (entry.display || "");
     article.dataset.api = "1";
+    article.dataset.apiId = entry.id;
 
-    let html = '<div class="api-kind">' + escapeHtml(KIND_LABELS[entry.kind] || entry.kind) + "</div>";
-    html += "<h1>" + escapeHtml(entry.title || entry.id) + "</h1>";
+    const subtitle = apiSubtitle(entry);
+    let html = '<h1 class="api-h1"><code>' + escapeHtml(entry.id) + "</code>" + (subtitle ? "<span>" + escapeHtml(subtitle) + "</span>" : "") + "</h1>";
     if (entry.summary) {
       html += '<p class="lead">' + entry.summary + "</p>";
     }
+    html += '<div class="meta"><span class="chip">' + kindMark(entry.kind) + escapeHtml(KIND_LABELS[entry.kind] || entry.kind) + "</span>";
     if (isComponent) {
-      html += '<dl class="comp-meta">' +
-        "<div><dt>エディタでの名前</dt><dd>" + (entry.display ? '<span class="ui">' + escapeHtml(entry.display) + "</span>" : "—") + "</dd></div>" +
-        "<div><dt>型名</dt><dd><code>" + escapeHtml(entry.type || entry.id) + "</code></dd></div>" +
-        "<div><dt>スクリプトから</dt><dd>" + (entry.accessor ? "<code>" + escapeHtml(entry.accessor) + "</code>" : "使えない") + "</dd></div>" +
-        (entry.requires ? "<div><dt>必要なもの</dt><dd>" + entry.requires + "</dd></div>" : "") +
-        "</dl>";
+      if (entry.display) {
+        html += '<span class="chip"><small>エディタでの名前</small>' + escapeHtml(entry.display) + "</span>";
+      }
+      if (entry.type && entry.type !== entry.id) {
+        html += '<span class="chip"><small>型名</small><code>' + escapeHtml(entry.type) + "</code></span>";
+      }
+      html += '<span class="chip"><small>スクリプトから</small>' + (entry.accessor ? "<code>" + escapeHtml(entry.accessor) + "</code>" : "使えない") + "</span>";
     }
+    html += '<span class="mver">' + ENGINE_VERSION + "</span></div>";
     if (entry.decl) {
-      html += '<div class="api-decl">' + escapeHtml(entry.decl) + "</div>";
+      html += '<div class="api-decl">' + highlightAngelScript(entry.decl) + "</div>";
+    }
+    if (entry.requires) {
+      html += '<div class="req"><b>必要なもの</b><span>' + entry.requires + "</span></div>";
     }
     if (entry.intro) {
       html += entry.intro;
     }
 
-    // 同じ名前がインスペクタの表とメンバーの表の両方に出るので、アンカーは重ならないよう番号を足す
+    // 同じ名前がインスペクタの項目とメンバーの両方に出るので、アンカーは重ならないよう番号を足す
     const usedAnchors = {};
     const uniqueAnchor = function (raw) {
       // 「minValue ／ maxValue」「SetParent()」のような名前も、空白や記号の無い ID にする
@@ -23206,30 +24084,31 @@ class TitleMenu : ScriptComponent
       if (entry.propsText) {
         html += entry.propsText;
       }
-      html += '<table class="member-table prop-table"><thead><tr><th>項目</th><th>スクリプト</th><th>型</th><th>既定値</th><th>説明</th></tr></thead><tbody>';
+      html += '<div class="mems">';
       entry.props.forEach(function (prop) {
         const label = prop[0];
         const script = prop[1];
         const anchor = uniqueAnchor("api-" + entry.id + "--" + (script || "p-" + label));
-        html += '<tr id="' + escapeHtml(anchor) + '"' + (script ? ' data-member="' + escapeHtml(entry.id + "." + script) + '"' : "") + ">" +
-          "<td><strong>" + escapeHtml(label) + "</strong></td>" +
-          "<td>" + (script ? "<code>" + escapeHtml(script) + "</code>" : '<span class="dim">—</span>') + "</td>" +
-          '<td class="nowrap"><code>' + escapeHtml(prop[2] || "") + "</code></td>" +
-          '<td class="nowrap">' + (prop[3] !== undefined && prop[3] !== "" ? escapeHtml(prop[3]) : "") + "</td>" +
-          "<td>" + (prop[4] || "") + "</td></tr>";
+        const names = script ? script.split(/\s*／\s*/).map(function (name) {
+          return "<code>" + escapeHtml(name) + "</code>";
+        }).join("") : '<span class="io">インスペクタだけ</span>';
+        const fallback = prop[3] !== undefined && prop[3] !== "" ? '<span class="def">既定 ' + escapeHtml(prop[3]) + "</span>" : "";
+        html += '<div class="mem" id="' + escapeHtml(anchor) + '"' + (script ? ' data-member="' + escapeHtml(entry.id + "." + script) + '"' : "") + ">" +
+          '<div class="mn">' + names + (prop[2] ? '<span class="mt">' + escapeHtml(prop[2]) + "</span>" : "") + "</div>" +
+          '<div class="md"><b>' + escapeHtml(label) + "</b>" + (prop[4] ? "<p>" + prop[4] + "</p>" : "") + fallback + "</div></div>";
       });
-      html += "</tbody></table>";
+      html += "</div>";
     }
 
     if (entry.values) {
-      html += "<h2 id=\"api-" + entry.id + "-values\">値</h2><table class=\"member-table\"><thead><tr><th>名前</th><th class=\"nowrap\">数値</th><th>意味</th></tr></thead><tbody>";
+      html += '<h2 id="api-' + entry.id + '-values">値</h2><div class="mems">';
       entry.values.forEach(function (value) {
         const anchor = uniqueAnchor("api-" + entry.id + "--" + value[0]);
-        html += '<tr id="' + escapeHtml(anchor) + '" data-member="' + escapeHtml(entry.id + "::" + value[0]) + '"><td><code>' +
-          escapeHtml(entry.id + "::" + value[0]) + '</code></td><td class="num">' + escapeHtml(String(value[1])) +
-          "</td><td>" + (value[2] || "") + "</td></tr>";
+        html += '<div class="mem" id="' + escapeHtml(anchor) + '" data-member="' + escapeHtml(entry.id + "::" + value[0]) + '">' +
+          '<div class="mn"><code>' + escapeHtml(entry.id + "::" + value[0]) + '</code><span class="mt">= ' + escapeHtml(String(value[1])) + "</span></div>" +
+          '<div class="md">' + (value[2] || "") + "</div></div>";
       });
-      html += "</tbody></table>";
+      html += "</div>";
     }
 
     const usages = (window.CE_API_USAGE || {})[entry.id] || {};
@@ -23238,23 +24117,22 @@ class TitleMenu : ScriptComponent
       if (section.text) {
         html += section.text;
       }
-      html += '<table class="member-table"><thead><tr><th>宣言</th><th>説明</th></tr></thead><tbody>';
+      html += '<div class="mems">';
       let details = "";
       section.members.forEach(function (member) {
         const anchor = uniqueAnchor("api-" + entry.id + "--" + member.n);
         const badge = MEMBER_BADGES[member.t] || ["", ""];
         const qualified = (entry.kind === "namespace" ? entry.id + "::" : entry.kind === "global" ? "" : entry.id + ".") + member.n;
         const usage = usages[member.s];
-        html += '<tr id="' + escapeHtml(anchor) + '" data-member="' + escapeHtml(qualified) + '">' +
-          '<td><div class="sig">' + signatureHtml(member.s, member.n) + "</div>" +
-          (badge[0] ? '<span class="badge ' + badge[1] + '">' + badge[0] + "</span>" : "") +
-          (usage ? '<a class="use-link" href="#' + escapeHtml(anchor) + '-use">使い方</a>' : "") +
-          "</td><td>" + (member.d || "") + "</td></tr>";
+        html += '<div class="mem sig" id="' + escapeHtml(anchor) + '" data-member="' + escapeHtml(qualified) + '">' +
+          '<div class="sigl">' + highlightAngelScript(member.s) + "</div>" +
+          '<div class="md">' + (badge[0] ? '<span class="badge ' + badge[1] + '">' + badge[0] + "</span>" : "") + (member.d || "") +
+          (usage ? '<a class="use-link" href="#' + escapeHtml(anchor) + '-use">使い方</a>' : "") + "</div></div>";
         if (usage) {
           details += memberUsageHtml(anchor + "-use", qualified, member, usage);
         }
       });
-      html += "</tbody></table>";
+      html += "</div>";
       if (details) {
         html += '<div class="member-uses">' + details + "</div>";
       }
@@ -23274,11 +24152,11 @@ class TitleMenu : ScriptComponent
     });
 
     if (entry.see && entry.see.length) {
-      html += '<h2 id="api-' + entry.id + '-see">関連項目</h2><ul>';
+      html += '<h2 id="api-' + entry.id + '-see">関連項目</h2><p class="see">';
       entry.see.forEach(function (target) {
-        html += '<li><a href="#' + escapeHtml(target[0]) + '">' + escapeHtml(target[1]) + "</a></li>";
+        html += '<a class="chip" href="#' + escapeHtml(target[0]) + '">' + escapeHtml(target[1]) + "</a>";
       });
-      html += "</ul>";
+      html += "</p>";
     }
 
     article.innerHTML = html;
@@ -23289,7 +24167,7 @@ class TitleMenu : ScriptComponent
   function memberUsageHtml(id, qualified, member, usage) {
     let html = '<div class="member-use" id="' + escapeHtml(id) + '">' +
       "<h4>" + escapeHtml(qualified) + "</h4>" +
-      '<div class="api-decl">' + escapeHtml(member.s) + "</div>";
+      '<div class="api-decl">' + highlightAngelScript(member.s) + "</div>";
     if (usage.d || member.d) {
       html += "<p>" + (usage.d || member.d) + "</p>";
     }
@@ -23326,7 +24204,7 @@ class TitleMenu : ScriptComponent
     let html = "";
     ids.forEach(function (id) {
       const page = document.getElementById("api-" + id);
-      const entry = (window.CE_API || []).find(function (item) { return item.id === id; });
+      const entry = API_BY_ID[id];
       if (!page || !entry) {
         return;
       }
@@ -23337,10 +24215,15 @@ class TitleMenu : ScriptComponent
       html += '<table class="member-table"><thead><tr><th>宣言</th><th>説明</th></tr></thead><tbody>';
       page.querySelectorAll(".member-use").forEach(function (use) {
         const row = document.getElementById(use.id.replace(/-use$/, ""));
-        const cell = row ? row.querySelector("td:last-child") : null;
+        const description = row ? row.querySelector(".md").cloneNode(true) : null;
+        if (description) {
+          description.querySelectorAll(".badge, .use-link").forEach(function (element) {
+            element.remove();
+          });
+        }
         const decl = use.querySelector(".api-decl");
         html += '<tr><td><a href="#' + escapeHtml(use.id) + '"><code>' + escapeHtml(decl ? decl.textContent : use.id) + "</code></a></td>" +
-          "<td>" + (cell ? cell.innerHTML : "") + "</td></tr>";
+          "<td>" + (description ? description.innerHTML : "") + "</td></tr>";
       });
       html += "</tbody></table>";
     });
@@ -23349,6 +24232,9 @@ class TitleMenu : ScriptComponent
 
   function renderApiPages() {
     const data = window.CE_API || [];
+    data.forEach(function (entry) {
+      API_BY_ID[entry.id] = entry;
+    });
     const anchor = document.getElementById("api-pages");
     if (!anchor) {
       return;
@@ -23358,47 +24244,147 @@ class TitleMenu : ScriptComponent
       fragment.appendChild(renderApiPage(entry));
     });
     anchor.replaceWith(fragment);
-
-    // 一覧ページに、分類ごとのカードを並べる（API とコンポーネントで別の一覧）
-    const fillIndex = function (targetId, prefix, entries, nameOf) {
-      const index = document.getElementById(targetId);
-      if (!index) {
-        return;
-      }
-      let html = "";
-      let currentCat = null;
-      entries.forEach(function (entry) {
-        if (entry.cat !== currentCat) {
-          if (currentCat !== null) {
-            html += "</ul>";
-          }
-          currentCat = entry.cat;
-          html += '<h2 id="' + prefix + "-" + slugify(entry.cat || "misc") + '">' + escapeHtml(entry.cat || "その他") + '</h2><ul class="api-index">';
-        }
-        html += '<li><a href="#api-' + escapeHtml(entry.id) + '"><span class="ai-name">' + escapeHtml(nameOf(entry)) +
-          '</span><span class="ai-desc">' + escapeHtml(entry.brief || KIND_LABELS[entry.kind] || "") + "</span></a></li>";
-      });
-      if (currentCat !== null) {
-        html += "</ul>";
-      }
-      index.innerHTML = html;
-    };
-    fillIndex("api-index-list", "api-index", data.filter(function (entry) {
-      return entry.kind !== "component";
-    }), function (entry) {
-      return entry.title || entry.id;
-    });
-    fillIndex("components-index-list", "components-index", data.filter(function (entry) {
-      return entry.kind === "component";
-    }), function (entry) {
-      return (entry.display ? entry.display + "（" + (entry.type || entry.id) + "）" : entry.type || entry.id);
-    });
   }
 
-  // ------------------------------------------------------------------ 目次（左）
+  // ------------------------------------------------------------------ 更新履歴を Ver ごとのページへ分ける
+
+  const SAME_FORMAT = /シーンとプロジェクトの保存の形[はも]、?前の ?(?:版|Ver) ?と同じです。/;
+  const VERSION_KINDS = { feat: "機能", fix: "修正" };
+
+  // 新しい順
+  const versions = [];
+  const versionById = {};
+
+  function monthName(month) {
+    return Number(month.slice(0, 4)) + " 年 " + Number(month.slice(5, 7)) + " 月";
+  }
+
+  function versionTagsHtml(info) {
+    return (info.kind === "feat" ? '<span class="tag feat">機能を足した Ver</span>' : '<span class="tag fix">直した Ver</span>') +
+      (info.badge ? '<span class="tag">' + escapeHtml(info.badge) + "</span>" : "") +
+      (info.same ? '<span class="tag same">保存の形は前の Ver と同じ</span>' : "");
+  }
+
+  // 「<strong>見出し</strong>：本文」の箇条書きを、見出しと本文の 2 列に組む
+  function splitLabelItem(item) {
+    const label = item.firstElementChild;
+    if (!label || label.tagName !== "STRONG" || item.firstChild !== label) {
+      return;
+    }
+    const rest = label.nextSibling;
+    if (!rest || rest.nodeType !== 3 || rest.textContent.charAt(0) !== "：") {
+      return;
+    }
+    rest.textContent = rest.textContent.slice(1);
+    const key = document.createElement("span");
+    key.className = "kk";
+    key.appendChild(label);
+    const value = document.createElement("span");
+    value.className = "kv";
+    while (item.firstChild) {
+      value.appendChild(item.firstChild);
+    }
+    item.appendChild(key);
+    item.appendChild(value);
+    item.classList.add("kvli");
+  }
+
+  function splitChangelog() {
+    const changelog = document.getElementById("changelog");
+    if (!changelog) {
+      return;
+    }
+    const heads = Array.prototype.slice.call(changelog.querySelectorAll("h3[id^='changelog-v']"));
+    const fragment = document.createDocumentFragment();
+    heads.forEach(function (head) {
+      const body = document.createElement("div");
+      body.className = "vbody";
+      let node = head.nextSibling;
+      while (node && !(node.nodeType === 1 && /^H[23]$/.test(node.tagName))) {
+        const next = node.nextSibling;
+        body.appendChild(node);
+        node = next;
+      }
+      const numberMatch = head.textContent.match(/v(\d+\.\d+\.\d+)/);
+      const number = numberMatch ? numberMatch[1] : head.id.replace("changelog-v", "").replace(/-/g, ".");
+      const dateElement = head.querySelector(".dim");
+      const badgeElement = head.querySelector(".badge");
+      const date = dateElement ? dateElement.textContent.replace(/[（）()\s]/g, "") : "";
+      const info = {
+        id: head.id,
+        number: number,
+        date: date,
+        month: date.slice(0, 7),
+        kind: number.split(".")[2] !== "0" ? "fix" : "feat",
+        badge: badgeElement ? badgeElement.textContent.trim() : "",
+        same: false,
+        summaryHtml: ""
+      };
+      const first = body.firstElementChild;
+      if (first && first.tagName === "P") {
+        info.same = SAME_FORMAT.test(first.innerHTML);
+        info.summaryHtml = first.innerHTML.replace(SAME_FORMAT, "").trim();
+        first.remove();
+      }
+      info.summaryText = plainText(info.summaryHtml);
+      body.querySelectorAll(":scope > ul > li").forEach(splitLabelItem);
+
+      const article = document.createElement("article");
+      article.className = "page";
+      article.id = head.id;
+      article.dataset.ver = number;
+      article.dataset.month = info.month;
+      article.dataset.group = monthName(info.month);
+      article.dataset.title = "v" + number;
+      article.dataset.nav = "v" + number;
+      article.dataset.keywords = "リリースノート 更新履歴 Ver " + number;
+      article.innerHTML = "<h1>v" + number + '</h1><div class="meta"><span class="mver">' + escapeHtml(date) + "</span>" + versionTagsHtml(info) + "</div>" +
+        (info.summaryHtml ? '<p class="lead version-lead">' + info.summaryHtml + "</p>" : "");
+      article.appendChild(body);
+      info.page = article;
+      info.text = ("v" + number + " " + date + " " + info.summaryText + " " + body.textContent).replace(/\s+/g, " ").toLowerCase();
+      versions.push(info);
+      versionById[info.id] = info;
+      head.remove();
+      fragment.appendChild(article);
+    });
+
+    // 番号の決まりと上げ方（更新履歴の後ろの節）を 1 ページにする
+    const rules = document.createElement("article");
+    rules.className = "page";
+    rules.id = "release-rules";
+    rules.dataset.group = "リリースノート";
+    rules.dataset.title = "番号の付け方と Ver の上げ方";
+    rules.dataset.nav = "番号の付け方と上げ方";
+    rules.dataset.keywords = changelog.dataset.keywords || "";
+    rules.innerHTML = '<h1>番号の付け方と Ver の上げ方</h1><p class="lead">バージョン番号の決まりと、Ver を上げるときの手順です。新しい Ver の項目は、Discord の更新のお知らせにもなります。</p>';
+    const start = document.getElementById("changelog-numbering");
+    let node = start;
+    while (node) {
+      const next = node.nextSibling;
+      rules.appendChild(node);
+      node = next;
+    }
+    fragment.appendChild(rules);
+
+    const hub = document.createElement("article");
+    hub.className = "page";
+    hub.id = "release-notes";
+    hub.dataset.group = "リリースノート";
+    hub.dataset.title = "リリースノート";
+    hub.dataset.nav = "リリースノートの一覧";
+    hub.dataset.wide = "1";
+    hub.dataset.keywords = "リリースノート 更新履歴 変更点 Ver バージョン changelog";
+    fragment.appendChild(hub);
+
+    changelog.replaceWith(fragment);
+  }
+
+  // ------------------------------------------------------------------ ページと目次の組み立て
 
   let pages = [];
   const pageById = {};
+  const pageInfo = {};
 
   function collectPages() {
     pages = Array.prototype.slice.call(main.querySelectorAll("article.page"));
@@ -23407,148 +24393,538 @@ class TitleMenu : ScriptComponent
     });
   }
 
-  // 項目の多いリファレンスは最初は畳んでおく（開いたページの分類は自動で開く）
-  const DEFAULT_COLLAPSED = ["コンポーネント", "API リファレンス"];
-
-  function loadStoredGroups() {
-    try {
-      const stored = JSON.parse(storageGet(STORAGE_GROUPS) || "null");
-      return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-    } catch (error) {
-      return {};
-    }
+  function pageTitle(page) {
+    return page.dataset.title || page.id;
   }
 
-  // 分類名 → 畳んでいるか（覚えた値が無ければ既定）
-  function isGroupCollapsed(name, stored) {
-    if (Object.prototype.hasOwnProperty.call(stored, name)) {
-      return !!stored[name];
-    }
-    return DEFAULT_COLLAPSED.indexOf(name) >= 0;
+  function pageNavTitle(page) {
+    return page.dataset.nav && page.dataset.nav !== "hide" ? page.dataset.nav : pageTitle(page);
   }
 
-  function saveGroupState(name, collapsed) {
-    const stored = loadStoredGroups();
-    stored[name] = collapsed;
-    storageSet(STORAGE_GROUPS, JSON.stringify(stored));
+  function pageLeadText(page) {
+    const lead = page.querySelector(":scope > .lead");
+    return lead ? lead.textContent.replace(/\s+/g, " ").trim() : "";
   }
 
-  // 目次に並べた順（前後のページの案内に使う）
-  let navSequence = [];
-
-  function buildNav() {
-    const stored = loadStoredGroups();
-    const groups = [];
-    const groupMap = {};
+  // 区分ごとに、分類とページを目次の順に並べる
+  function buildStructure() {
+    TABS.forEach(function (tab) {
+      tab.groupList = tab.groups.map(function (name) {
+        return { name: name, pages: [] };
+      });
+    });
+    const groupOf = function (tab, name) {
+      for (let i = 0; i < tab.groupList.length; i++) {
+        if (tab.groupList[i].name === name) {
+          return tab.groupList[i];
+        }
+      }
+      const group = { name: name, pages: [] };
+      tab.groupList.push(group);
+      return group;
+    };
     pages.forEach(function (page) {
-      const name = page.dataset.group || "その他";
       if (page.dataset.nav === "hide") {
         return;
       }
-      if (!groupMap[name]) {
-        groupMap[name] = { name: name, pages: [] };
-        groups.push(groupMap[name]);
+      let tab;
+      if (page.dataset.api) {
+        tab = TAB_BY_ID.api;
+      } else if (page.dataset.ver) {
+        tab = TAB_BY_ID.release;
+      } else {
+        tab = TAB_OF_GROUP[page.dataset.group] || TAB_BY_ID.manual;
       }
-      groupMap[name].pages.push(page);
-    });
-    navSequence = [];
-    groups.forEach(function (group) {
-      navSequence = navSequence.concat(group.pages);
+      groupOf(tab, page.dataset.group || "その他").pages.push(page);
     });
 
-    const fragment = document.createDocumentFragment();
-    groups.forEach(function (group) {
-      const section = document.createElement("div");
-      const startsCollapsed = isGroupCollapsed(group.name, stored);
-      section.className = "nav-group" + (startsCollapsed ? " collapsed" : "");
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "nav-group-toggle";
-      toggle.setAttribute("aria-expanded", startsCollapsed ? "false" : "true");
-      toggle.innerHTML = ICONS.chevron + "<span>" + escapeHtml(group.name) + "</span>" +
-        '<span class="nav-count">' + group.pages.length + "</span>";
-      toggle.addEventListener("click", function () {
-        section.classList.toggle("collapsed");
-        const isCollapsed = section.classList.contains("collapsed");
-        toggle.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
-        saveGroupState(group.name, isCollapsed);
+    TABS.forEach(function (tab) {
+      tab.groupList = tab.groupList.filter(function (group) {
+        return group.pages.length > 0;
       });
-      section.appendChild(toggle);
-
-      const list = document.createElement("ul");
-      list.className = "nav-list";
-      let currentSub = "";
-      group.pages.forEach(function (page) {
-        const sub = page.dataset.sub || "";
-        if (sub && sub !== currentSub) {
-          currentSub = sub;
-          const subItem = document.createElement("li");
-          subItem.className = "nav-sub";
-          subItem.textContent = sub;
-          list.appendChild(subItem);
+      tab.order = [];
+      tab.groupList.forEach(function (group, index) {
+        // 区分の頭のページを分類の先頭へ、API の分類ではコンポーネントを先へ
+        const rank = function (page) {
+          return (page.id === tab.hub ? 0 : 2) + (page.dataset.kind === "component" ? 0 : 1);
+        };
+        group.pages.sort(function (a, b) {
+          return rank(a) - rank(b);
+        });
+        group.index = index;
+        if (tab.id === "api") {
+          group.anchor = group.pages.indexOf(pageById[tab.hub]) >= 0 ? tab.hub : "api-g" + index;
+        } else if (tab.id === "release") {
+          group.anchor = group.pages[0].dataset.month ? "m-" + group.pages[0].dataset.month : tab.hub;
+        } else {
+          group.anchor = tab.id + "-g" + index;
         }
-        const item = document.createElement("li");
-        const link = document.createElement("a");
-        link.href = "#" + page.id;
-        link.dataset.page = page.id;
-        if (page.dataset.kind) {
-          const kind = document.createElement("span");
-          kind.className = "nav-kind";
-          kind.textContent = page.dataset.kind;
-          link.appendChild(kind);
-        }
-        const label = document.createElement("span");
-        label.textContent = page.dataset.nav || page.dataset.title || page.id;
-        link.appendChild(label);
-        item.appendChild(link);
-        list.appendChild(item);
+        group.pages.forEach(function (page) {
+          pageInfo[page.id] = { tab: tab, group: group };
+          tab.order.push(page);
+        });
       });
-      section.appendChild(list);
-      fragment.appendChild(section);
     });
-    navRoot.innerHTML = "";
-    navRoot.appendChild(fragment);
   }
 
-  function navOrder() {
-    return navSequence;
+  function hubListHtml(group) {
+    return '<div class="hl">' + group.pages.map(function (page) {
+      return '<a href="#' + page.id + '"><b>' + escapeHtml(pageTitle(page)) + "</b><span>" + escapeHtml(pageLeadText(page)) + "</span></a>";
+    }).join("") + "</div>";
   }
 
-  // ------------------------------------------------------------------ このページの内容（右）
+  function apiCardHtml(page) {
+    const entry = API_BY_ID[page.dataset.apiId];
+    const subtitle = apiSubtitle(entry);
+    return '<a href="#' + page.id + '"><b>' + kindMark(entry.kind) + escapeHtml(entry.id) + (subtitle ? "<small>" + escapeHtml(subtitle) + "</small>" : "") +
+      "</b><span>" + escapeHtml(entry.brief || "") + "</span></a>";
+  }
+
+  // はじめる・マニュアル・作り方と見本の頭のページ（分類ごとにページの題と説明を並べる）
+  function buildTabHub(tab) {
+    const article = document.createElement("article");
+    article.className = "page";
+    article.id = tab.hub;
+    article.dataset.title = tab.label;
+    article.dataset.nav = "hide";
+    article.dataset.wide = "1";
+    article.dataset.keywords = tab.label + " 目次 一覧";
+    let html = "<h1>" + escapeHtml(tab.label) + '</h1><p class="lead">' + tab.lead + '</p><p class="hub-count">' +
+      tab.groupList.length + " の分類 · " + tab.order.length + " ページ</p>";
+    tab.groupList.forEach(function (group) {
+      html += '<h2 id="' + group.anchor + '">' + escapeHtml(group.name) + "</h2>" + hubListHtml(group);
+    });
+    article.innerHTML = html;
+    main.appendChild(article);
+    pages.push(article);
+    pageById[article.id] = article;
+    pageInfo[article.id] = { tab: tab, group: null };
+  }
+
+  // スクリプト API の一覧とコンポーネント一覧
+  function fillApiIndexes() {
+    const tab = TAB_BY_ID.api;
+    const apiList = document.getElementById("api-index-list");
+    if (apiList) {
+      let html = "";
+      tab.groupList.forEach(function (group) {
+        if (group.anchor === tab.hub) {
+          return;
+        }
+        const isApi = group.pages.every(function (page) {
+          return page.dataset.api;
+        });
+        html += '<h2 id="' + group.anchor + '">' + escapeHtml(group.name) + "</h2>" +
+          (isApi ? '<div class="hl api">' + group.pages.map(apiCardHtml).join("") + "</div>" : hubListHtml(group));
+      });
+      apiList.innerHTML = html;
+    }
+    const componentList = document.getElementById("components-index-list");
+    if (componentList) {
+      let html = "";
+      tab.groupList.forEach(function (group) {
+        const list = group.pages.filter(function (page) {
+          return page.dataset.kind === "component";
+        });
+        if (list.length > 0) {
+          html += '<h2 id="components-index-' + group.index + '">' + escapeHtml(group.name) + '</h2><div class="hl api">' + list.map(apiCardHtml).join("") + "</div>";
+        }
+      });
+      componentList.innerHTML = html;
+    }
+    ["api-index", "components-index"].forEach(function (id) {
+      if (pageById[id]) {
+        pageById[id].dataset.wide = "1";
+      }
+    });
+  }
+
+  function releaseRowHtml(info) {
+    return '<a class="rrow" href="#' + info.id + '"><span class="rv">v' + info.number + '</span><span class="rd">' + escapeHtml(info.date) +
+      '</span><span class="rk ' + info.kind + '">' + VERSION_KINDS[info.kind] + '</span><span class="rs">' + escapeHtml(info.summaryText) + "</span></a>";
+  }
+
+  // リリースノートの一覧（数・最新の Ver・種類と中身で絞り込む一覧）
+  function buildReleaseHub() {
+    const hub = pageById["release-notes"];
+    if (!hub || versions.length === 0) {
+      return;
+    }
+    const latest = versions[0];
+    const oldest = versions[versions.length - 1];
+    const featCount = versions.filter(function (info) {
+      return info.kind === "feat";
+    }).length;
+    const sameYear = latest.date.slice(0, 4) === oldest.date.slice(0, 4);
+    let html = '<h1>リリースノート</h1><p class="lead">CoreEngine の Ver ごとの変更点です。このドキュメントは、上の帯に出ている Ver のエンジンについて書いています。</p>';
+    html += '<div class="stats"><div><b>' + versions.length + "</b><span>Ver</span></div><div><b>" + featCount + "</b><span>機能を足した Ver</span></div><div><b>" +
+      (versions.length - featCount) + "</b><span>直した Ver</span></div><div><b>" +
+      (sameYear ? oldest.date.slice(5) + "〜" + latest.date.slice(5) : oldest.date.slice(0, 4) + "〜" + latest.date.slice(0, 4)) +
+      "</b><span>" + (sameYear ? latest.date.slice(0, 4) + " 年" : "年") + "</span></div></div>";
+
+    const latestBody = latest.page.querySelector(".vbody").cloneNode(true);
+    latestBody.querySelectorAll("[id]").forEach(function (element) {
+      element.removeAttribute("id");
+    });
+    html += '<section class="latest-v"><div class="vh"><span class="vno">v' + latest.number + '</span><span class="mver">' + escapeHtml(latest.date) + "</span>" +
+      versionTagsHtml(latest) + "</div>" + (latest.summaryHtml ? '<p class="latest-sum">' + latest.summaryHtml + "</p>" : "") + latestBody.outerHTML +
+      '<p class="latest-open"><a href="#' + latest.id + '">この Ver のページを開く</a></p></section>';
+
+    html += '<div class="filt"><div class="seg" role="group" aria-label="Ver の種類">' +
+      '<button type="button" data-filter="all" aria-pressed="true">すべて</button>' +
+      '<button type="button" data-filter="feat" aria-pressed="false">機能</button>' +
+      '<button type="button" data-filter="fix" aria-pressed="false">修正</button></div>' +
+      '<input type="search" class="rel-query" id="rel-query" placeholder="中身で絞り込む（例：水面・Hierarchy）" aria-label="Ver の中身で絞り込む" autocomplete="off">' +
+      '<span class="rel-count" id="rel-count"></span></div><div id="rel-all">';
+    TAB_BY_ID.release.groupList.forEach(function (group) {
+      if (group.anchor === "release-notes") {
+        return;
+      }
+      html += '<section class="rmon"><h2 id="' + group.anchor + '">' + escapeHtml(group.name) + '</h2><div class="rlist">' +
+        group.pages.map(function (page) {
+          return releaseRowHtml(versionById[page.id]);
+        }).join("") + "</div></section>";
+    });
+    html += "</div>";
+    hub.innerHTML = html;
+    pageInfo[hub.id] = { tab: TAB_BY_ID.release, group: TAB_BY_ID.release.groupList[0] };
+  }
+
+  function filterReleases() {
+    const root = document.getElementById("rel-all");
+    if (!root) {
+      return;
+    }
+    const query = document.getElementById("rel-query").value.trim().toLowerCase();
+    const terms = query.split(/[\s　]+/).filter(Boolean);
+    const pressed = document.querySelector('.seg [aria-pressed="true"]');
+    const kind = pressed ? pressed.dataset.filter : "all";
+    let shown = 0;
+    root.querySelectorAll(".rrow").forEach(function (row) {
+      const info = versionById[row.getAttribute("href").slice(1)];
+      const ok = (kind === "all" || info.kind === kind) && terms.every(function (term) {
+        return info.text.indexOf(term) >= 0;
+      });
+      row.hidden = !ok;
+      if (ok) {
+        shown++;
+      }
+    });
+    root.querySelectorAll(".rmon").forEach(function (section) {
+      section.hidden = !section.querySelector(".rrow:not([hidden])");
+    });
+    document.getElementById("rel-count").textContent = shown + " 件";
+  }
+
+  // ------------------------------------------------------------------ ページの頭と終わり（パンくず・Ver・使う API・関わる変更・前後）
+
+  function pageOfId(id) {
+    const element = document.getElementById(ALIASES[id] || id);
+    if (!element) {
+      return null;
+    }
+    return element.matches("article.page") ? element : element.closest("article.page");
+  }
+
+  // ページ → そのページへのリンクを含む Ver（新しい順）
+  const changesByPage = {};
+
+  function linkVersions() {
+    versions.forEach(function (info) {
+      const seen = {};
+      info.page.querySelectorAll('a[href^="#"]').forEach(function (link) {
+        let id = link.getAttribute("href").slice(1);
+        try {
+          id = decodeURIComponent(id);
+        } catch (error) {
+          /* そのままの綴りで探す */
+        }
+        const page = pageOfId(id);
+        if (!page || page === info.page || seen[page.id]) {
+          return;
+        }
+        seen[page.id] = true;
+        (changesByPage[page.id] = changesByPage[page.id] || []).push(info);
+      });
+    });
+  }
+
+  function crumbHtml(items) {
+    return '<nav class="crumb" aria-label="現在地">' + items.map(function (item) {
+      return item[1] ? '<a href="#' + item[1] + '">' + escapeHtml(item[0]) + "</a>" : "<span>" + escapeHtml(item[0]) + "</span>";
+    }).join('<span class="sep">›</span>') + "</nav>";
+  }
+
+  function crumbItems(page) {
+    const info = pageInfo[page.id];
+    if (!info) {
+      return [];
+    }
+    const tab = info.tab;
+    const group = info.group;
+    if (!group || page.id === tab.hub) {
+      return [[tab.label]];
+    }
+    const items = [[tab.label, tab.hub]];
+    if (group.name !== tab.label) {
+      items.push([group.name, group.anchor]);
+    }
+    items.push([page.dataset.api ? page.dataset.apiId : pageNavTitle(page)]);
+    return items;
+  }
+
+  // 本文から張られている API のページ（最初の 8 つ）
+  function usedApiChipsHtml(page) {
+    const seen = {};
+    const chips = [];
+    page.querySelectorAll('a[href^="#api-"]').forEach(function (link) {
+      if (chips.length >= 8) {
+        return;
+      }
+      const target = pageOfId(link.getAttribute("href").slice(1));
+      if (!target || !target.dataset.api || target === page || seen[target.id]) {
+        return;
+      }
+      seen[target.id] = true;
+      const entry = API_BY_ID[target.dataset.apiId];
+      const subtitle = apiSubtitle(entry);
+      chips.push('<a class="chip" href="#' + target.id + '"><code>' + escapeHtml(entry.id) + "</code>" + (subtitle ? "<small>" + escapeHtml(subtitle) + "</small>" : "") + "</a>");
+    });
+    return chips.join("");
+  }
+
+  function changesHtml(page, list) {
+    const head = list.slice(0, 6).map(releaseRowHtml).join("");
+    const rest = list.slice(6);
+    return '<section class="chg"><h2 id="' + page.id + '--changes">このページに関わる変更</h2>' +
+      '<p class="chg-lead">更新履歴のうち、このページへのリンクがある Ver です（' + list.length + " 件）。</p>" +
+      '<div class="rlist">' + head + "</div>" +
+      (rest.length ? '<details class="more"><summary>残りの ' + rest.length + ' 件を見る</summary><div class="rlist">' + rest.map(releaseRowHtml).join("") + "</div></details>" : "") +
+      "</section>";
+  }
+
+  function pagerHtml(prev, next, prevLabel, nextLabel) {
+    if (!prev && !next) {
+      return "";
+    }
+    return '<nav class="pager" aria-label="前後のページ">' +
+      (prev ? '<a class="prev" href="#' + prev.id + '"><small>' + prevLabel + "</small><b>" + escapeHtml(pageNavTitle(prev)) + "</b></a>" : "") +
+      (next ? '<a class="next" href="#' + next.id + '"><small>' + nextLabel + "</small><b>" + escapeHtml(pageNavTitle(next)) + "</b></a>" : "") +
+      "</nav>";
+  }
+
+  function decoratePage(page) {
+    if (page.id === "home") {
+      return;
+    }
+    const info = pageInfo[page.id];
+    page.insertAdjacentHTML("afterbegin", crumbHtml(crumbItems(page)));
+
+    const isArticle = !page.dataset.api && !page.dataset.ver && !page.dataset.wide && page.dataset.nav !== "hide";
+    if (isArticle) {
+      const chips = usedApiChipsHtml(page);
+      const after = page.querySelector(":scope > .lead") || page.querySelector(":scope > h1");
+      after.insertAdjacentHTML("afterend", '<div class="meta"><span class="mver">' + ENGINE_VERSION + "</span>" +
+        (chips ? '<span class="meta-label">このページで使う API</span>' + chips : "") + "</div>");
+    }
+    const slotAfter = page.querySelector(":scope > .meta, :scope > .hub-count, :scope > .stats") ||
+      page.querySelector(":scope > .lead") || page.querySelector(":scope > h1");
+    if (slotAfter) {
+      slotAfter.insertAdjacentHTML("afterend", '<div class="mtoc-slot"></div>');
+    }
+
+    if (isArticle || page.dataset.api) {
+      const list = changesByPage[page.id];
+      if (list && list.length) {
+        page.insertAdjacentHTML("beforeend", changesHtml(page, list));
+      }
+    }
+
+    if (page.dataset.ver) {
+      const index = versions.indexOf(versionById[page.id]);
+      const older = versions[index + 1];
+      const newer = versions[index - 1];
+      page.insertAdjacentHTML("beforeend", pagerHtml(older && older.page, newer && newer.page, "前の Ver", "次の Ver"));
+    } else if (info && info.group && !page.dataset.wide) {
+      const order = info.tab.order;
+      const index = order.indexOf(page);
+      page.insertAdjacentHTML("beforeend", pagerHtml(order[index - 1], order[index + 1], "前へ", "次へ"));
+    }
+  }
+
+  // ------------------------------------------------------------------ ホーム
+
+  function fillHome() {
+    const home = pageById.home;
+    if (!home) {
+      return;
+    }
+    const apiCount = (window.CE_API || []).length;
+    home.querySelectorAll("[data-count]").forEach(function (element) {
+      const tab = TAB_BY_ID[element.dataset.count];
+      if (!tab) {
+        return;
+      }
+      element.textContent = tab.id === "api" ? apiCount + " の型 →" : tab.id === "release" ? versions.length + " 件の Ver →" : tab.order.length + " ページ →";
+    });
+    home.querySelectorAll("[data-latest-versions]").forEach(function (list) {
+      list.innerHTML = versions.slice(0, Number(list.dataset.latestVersions) || 4).map(function (info) {
+        return '<li><a href="#' + info.id + '">v' + info.number + " の変更</a></li>";
+      }).join("");
+    });
+    const latest = versions[0];
+    if (!latest) {
+      return;
+    }
+    home.querySelectorAll("[data-latest-link]").forEach(function (link) {
+      link.href = "#" + latest.id;
+      link.textContent = "v" + latest.number + " の変更";
+    });
+    home.querySelectorAll("[data-latest-text]").forEach(function (element) {
+      element.textContent = "最新は v" + latest.number + "（" + latest.date + "）。機能を足した Ver と直した Ver を分けて引けます。";
+    });
+    const latestList = document.getElementById("home-latest-list");
+    if (latestList) {
+      latestList.innerHTML = versions.slice(0, 6).map(releaseRowHtml).join("");
+    }
+  }
+
+  // ------------------------------------------------------------------ タブと目次（左）
+
+  let navTab = null;
+
+  function renderTabs(current) {
+    tabsRoot.innerHTML = TABS.map(function (tab) {
+      return '<a href="#' + tab.hub + '"' + (tab === current ? ' aria-current="page"' : "") + ">" + escapeHtml(tab.label) + "</a>";
+    }).join("");
+  }
+
+  function navLabelHtml(page) {
+    if (page.dataset.ver) {
+      const info = versionById[page.id];
+      return '<span class="vdot ' + info.kind + '" title="' + VERSION_KINDS[info.kind] + '"></span><code>v' + info.number + "</code><small>" + escapeHtml(info.date.slice(5)) + "</small>";
+    }
+    if (page.dataset.api) {
+      const entry = API_BY_ID[page.dataset.apiId];
+      const subtitle = apiSubtitle(entry);
+      return kindMark(entry.kind) + "<code>" + escapeHtml(entry.id) + "</code>" + (subtitle ? "<small>" + escapeHtml(subtitle) + "</small>" : "");
+    }
+    return "<span>" + escapeHtml(pageNavTitle(page)) + "</span>";
+  }
+
+  function groupStartsOpen(tab, group, index, page) {
+    if (group.pages.indexOf(page) >= 0 || tab.groupList.length <= 3) {
+      return true;
+    }
+    if (page.id === tab.hub) {
+      if (tab.id === "api") {
+        return index === 0;
+      }
+      if (tab.id === "release") {
+        return index <= 1;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function renderNav(tab, page) {
+    navTab = tab;
+    let html = '<div class="nav-top"><a class="nav-hub" href="#' + tab.hub + '" data-page="' + tab.hub + '">' + escapeHtml(tab.label) + "</a>" +
+      '<input type="search" class="nav-filter" id="nav-filter" placeholder="目次を絞り込む" aria-label="目次を絞り込む" autocomplete="off"></div>';
+    tab.groupList.forEach(function (group, index) {
+      html += '<details class="ng"' + (groupStartsOpen(tab, group, index, page) ? " open" : "") + "><summary>" + escapeHtml(group.name) +
+        '<span class="ng-count">' + group.pages.length + "</span></summary>" +
+        group.pages.map(function (item) {
+          return '<a href="#' + item.id + '" data-page="' + item.id + '">' + navLabelHtml(item) + "</a>";
+        }).join("") + "</details>";
+    });
+    navRoot.innerHTML = html;
+  }
+
+  function markNav(page) {
+    navRoot.querySelectorAll("a.on").forEach(function (link) {
+      link.classList.remove("on");
+      link.removeAttribute("aria-current");
+    });
+    let active = null;
+    navRoot.querySelectorAll('a[data-page="' + page.id + '"]').forEach(function (link) {
+      link.classList.add("on");
+      link.setAttribute("aria-current", "page");
+      if (!link.classList.contains("nav-hub")) {
+        active = link;
+      }
+    });
+    if (!active) {
+      return;
+    }
+    const group = active.closest("details");
+    if (group) {
+      group.open = true;
+    }
+    const linkBox = active.getBoundingClientRect();
+    const barBox = sidebar.getBoundingClientRect();
+    if (linkBox.top < barBox.top + 90 || linkBox.bottom > barBox.bottom - 40) {
+      sidebar.scrollTop += linkBox.top - barBox.top - barBox.height / 3;
+    }
+  }
+
+  function filterNav(query) {
+    const terms = query.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
+    navRoot.querySelectorAll(".ng").forEach(function (group) {
+      let any = false;
+      group.querySelectorAll("a").forEach(function (link) {
+        const text = link.textContent.toLowerCase();
+        const ok = terms.every(function (term) {
+          return text.indexOf(term) >= 0;
+        });
+        link.hidden = !ok;
+        any = any || ok;
+      });
+      group.hidden = !any;
+      if (terms.length > 0 && any) {
+        group.open = true;
+      }
+    });
+  }
+
+  // ------------------------------------------------------------------ このページの内容（右・狭い画面では本文の頭）
 
   let tocObserver = null;
 
   function buildToc(page) {
     const headings = Array.prototype.slice.call(page.querySelectorAll("h2[id], h3[id]"));
+    const slot = page.querySelector(":scope > .mtoc-slot");
     if (tocObserver) {
       tocObserver.disconnect();
       tocObserver = null;
     }
     if (headings.length < 2) {
       tocRoot.innerHTML = "";
-      contentRoot.classList.remove("has-toc");
+      if (slot) {
+        slot.innerHTML = "";
+      }
       return;
     }
-    contentRoot.classList.add("has-toc");
-    let html = '<p class="toc-title">このページの内容</p><ol>';
-    headings.forEach(function (heading) {
+    const links = headings.map(function (heading) {
       const text = heading.cloneNode(true);
-      const anchor = text.querySelector(".anchor");
-      if (anchor) {
+      text.querySelectorAll(".anchor").forEach(function (anchor) {
         anchor.remove();
-      }
-      html += '<li class="depth-' + heading.tagName.charAt(1) + '"><a href="#' + heading.id + '" data-target="' + heading.id + '">' +
-        escapeHtml(text.textContent.trim()) + "</a></li>";
-    });
-    html += "</ol>";
-    tocRoot.innerHTML = html;
+      });
+      return '<a href="#' + heading.id + '" data-target="' + heading.id + '"' + (heading.tagName === "H3" ? ' class="h3"' : "") + ">" +
+        escapeHtml(text.textContent.trim()) + "</a>";
+    }).join("");
+    tocRoot.innerHTML = '<p class="toc-title">このページの内容</p>' + links;
+    if (slot) {
+      slot.innerHTML = '<details class="mtoc"><summary>このページの内容（' + headings.length + "）</summary>" + links + "</details>";
+    }
 
     if (!("IntersectionObserver" in window)) {
       return;
     }
-    const links = {};
+    const tocLinks = {};
     tocRoot.querySelectorAll("a[data-target]").forEach(function (link) {
-      links[link.dataset.target] = link;
+      tocLinks[link.dataset.target] = link;
     });
     const visible = new Set();
     tocObserver = new IntersectionObserver(function (entries) {
@@ -23567,11 +24943,11 @@ class TitleMenu : ScriptComponent
         }
       }
       if (activeId) {
-        Object.keys(links).forEach(function (id) {
-          links[id].classList.toggle("active", id === activeId);
+        Object.keys(tocLinks).forEach(function (id) {
+          tocLinks[id].classList.toggle("active", id === activeId);
         });
       }
-    }, { rootMargin: "-64px 0px -60% 0px", threshold: 0 });
+    }, { rootMargin: "-70px 0px -65% 0px", threshold: 0 });
     headings.forEach(function (heading) {
       tocObserver.observe(heading);
     });
@@ -23580,61 +24956,19 @@ class TitleMenu : ScriptComponent
   // ------------------------------------------------------------------ ページの切り替え
 
   let currentPage = null;
-  const enhanced = new Set();
 
-  function addPager(page) {
-    const old = page.querySelector(":scope > .pager");
-    if (old) {
-      old.remove();
-    }
-    const order = navOrder();
-    const index = order.indexOf(page);
-    if (index < 0) {
-      return;
-    }
-    const prev = order[index - 1];
-    const next = order[index + 1];
-    if (!prev && !next) {
-      return;
-    }
-    const pager = document.createElement("nav");
-    pager.className = "pager";
-    pager.setAttribute("aria-label", "前後のページ");
-    if (prev) {
-      pager.innerHTML += '<a class="prev" href="#' + prev.id + '"><small>← 前のページ</small><span>' +
-        escapeHtml(prev.dataset.title || prev.id) + "</span></a>";
-    }
-    if (next) {
-      pager.innerHTML += '<a class="next" href="#' + next.id + '"><small>次のページ →</small><span>' +
-        escapeHtml(next.dataset.title || next.id) + "</span></a>";
-    }
-    page.appendChild(pager);
-  }
-
-  function addBreadcrumb(page) {
-    if (page.querySelector(":scope > .breadcrumb") || page.id === "home") {
-      return;
-    }
-    const crumb = document.createElement("div");
-    crumb.className = "breadcrumb";
-    const parts = [page.dataset.group || ""];
-    if (page.dataset.sub) {
-      parts.push(page.dataset.sub);
-    }
-    crumb.innerHTML = '<a href="#home">ホーム</a>' + parts.filter(Boolean).map(function (part) {
-      return '<span class="sep">/</span><span>' + escapeHtml(part) + "</span>";
-    }).join("");
-    page.insertBefore(crumb, page.firstChild);
+  function flash(element) {
+    element.classList.remove("flash");
+    void element.offsetWidth;
+    element.classList.add("flash");
+    window.setTimeout(function () {
+      element.classList.remove("flash");
+    }, 1900);
   }
 
   function showPage(page, target) {
     if (!page) {
       return;
-    }
-    if (!enhanced.has(page.id)) {
-      enhancePage(page);
-      addBreadcrumb(page);
-      enhanced.add(page.id);
     }
     if (currentPage !== page) {
       if (currentPage) {
@@ -23642,41 +24976,30 @@ class TitleMenu : ScriptComponent
       }
       page.hidden = false;
       currentPage = page;
-      addPager(page);
-      buildToc(page);
-      document.title = (page.id === "home" ? "" : (page.dataset.title || "") + " | ") + SITE_NAME;
-      navRoot.querySelectorAll("a.active").forEach(function (link) {
-        link.classList.remove("active");
-      });
-      const active = navRoot.querySelector('a[data-page="' + page.id + '"]');
-      if (active) {
-        active.classList.add("active");
-        const group = active.closest(".nav-group");
-        if (group && group.classList.contains("collapsed")) {
-          group.classList.remove("collapsed");
-          const toggle = group.querySelector(".nav-group-toggle");
-          if (toggle) {
-            toggle.setAttribute("aria-expanded", "true");
-          }
+      const info = pageInfo[page.id];
+      const tab = info ? info.tab : null;
+      document.body.classList.toggle("is-home", page.id === "home");
+      document.body.classList.toggle("is-wide", !!page.dataset.wide);
+      renderTabs(tab);
+      if (tab) {
+        if (tab !== navTab) {
+          renderNav(tab, page);
         }
-        const sidebar = document.getElementById("sidebar");
-        const linkBox = active.getBoundingClientRect();
-        const barBox = sidebar.getBoundingClientRect();
-        if (linkBox.top < barBox.top + 40 || linkBox.bottom > barBox.bottom - 40) {
-          sidebar.scrollTop += linkBox.top - barBox.top - barBox.height / 3;
-        }
+        markNav(page);
       }
+      buildToc(page);
+      if (page.id === "release-notes") {
+        filterReleases();
+      }
+      document.title = (page.id === "home" ? "" : pageTitle(page) + " | ") + SITE_NAME;
     }
     document.body.classList.remove("nav-open");
 
     if (target && target !== page) {
       window.requestAnimationFrame(function () {
         target.scrollIntoView({ block: "start" });
-        if (target.tagName === "TR") {
-          target.classList.add("flash");
-          window.setTimeout(function () {
-            target.classList.remove("flash");
-          }, 1800);
+        if (target.matches(".mem, .member-use, h2, h3, h4, tr")) {
+          flash(target);
         }
       });
     } else {
@@ -23691,22 +25014,18 @@ class TitleMenu : ScriptComponent
     } catch (error) {
       hash = window.location.hash.slice(1);
     }
+    hash = ALIASES[hash] || hash;
     if (!hash) {
       showPage(pageById.home || pages[0]);
       return;
     }
     const element = document.getElementById(hash);
-    if (!element) {
+    const page = element ? (element.matches("article.page") ? element : element.closest("article.page")) : null;
+    if (!page) {
       showPage(pageById.home || pages[0]);
       return;
     }
-    const page = element.classList.contains("page") ? element : element.closest("article.page");
-    if (page && !enhanced.has(page.id)) {
-      enhancePage(page);
-      addBreadcrumb(page);
-      enhanced.add(page.id);
-    }
-    showPage(page || pageById.home, element);
+    showPage(page, element);
   }
 
   // ------------------------------------------------------------------ 検索
@@ -23715,54 +25034,81 @@ class TitleMenu : ScriptComponent
 
   function textOf(node) {
     const clone = node.cloneNode(true);
-    clone.querySelectorAll(".anchor, .pager, .breadcrumb, .copy-button, .codeblock-head, .sg-canvas").forEach(function (el) {
-      el.remove();
+    clone.querySelectorAll(".anchor, .pager, .crumb, .meta, .mtoc-slot, .chg, .copy-button, .codeblock-head, .sg-canvas").forEach(function (element) {
+      element.remove();
     });
     return clone.textContent.replace(/\s+/g, " ").trim();
+  }
+
+  function searchPath(page) {
+    const info = pageInfo[page.id];
+    if (!info) {
+      return "";
+    }
+    return [info.tab.label, info.group && info.group.name !== info.tab.label ? info.group.name : ""].filter(Boolean).join(" / ");
   }
 
   function buildSearchIndex() {
     searchIndex = [];
     pages.forEach(function (page) {
-      if (!enhanced.has(page.id)) {
-        enhanceCode(page);
-      }
-      const title = page.dataset.title || page.id;
-      const path = [page.dataset.group, page.dataset.sub].filter(Boolean).join(" / ");
+      const title = pageTitle(page);
+      const path = searchPath(page);
       const keywords = (page.dataset.keywords || "").toLowerCase();
 
+      if (page.dataset.ver) {
+        const info = versionById[page.id];
+        searchIndex.push({
+          kind: "release",
+          label: "Ver",
+          title: title,
+          path: info.date,
+          href: "#" + page.id,
+          titleLower: title.toLowerCase(),
+          keywords: keywords,
+          text: info.summaryText,
+          textLower: info.text,
+          weight: 1
+        });
+        return;
+      }
+
       // ページそのもの（冒頭の説明を抜き出す）
-      const lead = page.querySelector(".lead, p");
+      const lead = page.querySelector(":scope > .lead") || page.querySelector(":scope > p");
+      const leadText = lead ? textOf(lead) : "";
       searchIndex.push({
         kind: page.dataset.api ? "api" : "page",
         label: page.dataset.api ? "API" : "ページ",
         title: title,
         path: path,
         href: "#" + page.id,
-        titleLower: title.toLowerCase(),
+        titleLower: (title + " " + pageNavTitle(page)).toLowerCase(),
         keywords: keywords,
-        text: lead ? textOf(lead) : "",
-        textLower: (lead ? textOf(lead) : "").toLowerCase(),
+        text: leadText,
+        textLower: leadText.toLowerCase(),
         weight: 3
       });
+      if (page.dataset.wide || page.id === "home") {
+        return;
+      }
 
       // 見出しごとの区切り（次の同じ深さの見出しまで）
-      const headings = page.querySelectorAll("h2, h3");
-      headings.forEach(function (heading, index) {
+      page.querySelectorAll("h2, h3").forEach(function (heading) {
+        if (heading.closest(".chg")) {
+          return;
+        }
         let text = "";
         let node = heading.nextElementSibling;
         while (node && !(node.tagName === "H2" || (heading.tagName === "H3" && node.tagName === "H3"))) {
           if (node.tagName !== "H3" || heading.tagName === "H3") {
-            text += " " + textOf(node);
+            if (!node.matches(".chg, .pager, .mtoc-slot")) {
+              text += " " + textOf(node);
+            }
           } else {
             break;
           }
           node = node.nextElementSibling;
         }
         const headingText = textOf(heading);
-        if (!heading.id) {
-          heading.id = page.id + "-" + (slugify(headingText) || "s" + index);
-        }
         searchIndex.push({
           kind: "section",
           label: "見出し",
@@ -23778,11 +25124,12 @@ class TitleMenu : ScriptComponent
       });
 
       // API の各メンバー
-      page.querySelectorAll("tr[data-member]").forEach(function (row) {
+      page.querySelectorAll("[data-member]").forEach(function (row) {
         const name = row.dataset.member;
-        const cells = row.querySelectorAll("td");
-        const desc = cells.length > 1 ? textOf(cells[cells.length - 1]) : "";
-        const signature = cells.length ? textOf(cells[0]) : "";
+        const signatureElement = row.querySelector(".sigl, .mn");
+        const descriptionElement = row.querySelector(".md");
+        const signature = signatureElement ? textOf(signatureElement) : "";
+        const description = descriptionElement ? textOf(descriptionElement) : "";
         searchIndex.push({
           kind: "api",
           label: "API",
@@ -23791,8 +25138,8 @@ class TitleMenu : ScriptComponent
           href: "#" + row.id,
           titleLower: name.toLowerCase(),
           keywords: keywords,
-          text: desc,
-          textLower: (desc + " " + signature).toLowerCase(),
+          text: description,
+          textLower: (description + " " + signature).toLowerCase(),
           weight: 2.5,
           member: name.toLowerCase().split(/::|\./).pop()
         });
@@ -23871,7 +25218,7 @@ class TitleMenu : ScriptComponent
     const query = input.value.trim().toLowerCase();
     const terms = query.split(/[\s　]+/).filter(Boolean);
     if (terms.length === 0) {
-      resultList.innerHTML = '<li class="search-empty">ページ名・見出し・API 名・本文から探せます。例：<code>GetComponent</code>・<code>当たり判定</code>・<code>プレハブ</code>・<code>Tween</code></li>';
+      resultList.innerHTML = '<li class="search-empty">ページの名前・見出し・API の名前とメンバー・本文・Ver の中身から探せます。例：<code>GetComponent</code>・<code>当たり判定</code>・<code>プレハブ</code>・<code>Tween</code></li>';
       return;
     }
     const scored = [];
@@ -23900,9 +25247,9 @@ class TitleMenu : ScriptComponent
     selectedIndex = 0;
     resultList.innerHTML = top.map(function (entry, index) {
       return '<li><a href="' + entry.href + '" class="' + (index === 0 ? "selected" : "") + '" data-index="' + index + '">' +
-        '<span class="sr-kind ' + (entry.kind === "api" ? "api" : "") + '">' + entry.label + "</span>" +
+        '<span class="sr-kind">' + entry.label + "</span>" +
         '<span class="sr-title">' + highlightTerms(entry.title, terms) +
-        (entry.path ? ' <span class="sr-path">' + escapeHtml(entry.path) + "</span>" : "") + "</span>" +
+        (entry.path ? '<span class="sr-path">' + escapeHtml(entry.path) + "</span>" : "") + "</span>" +
         '<span class="sr-snippet">' + highlightTerms(snippetFor(entry, terms), terms) + "</span></a></li>";
     }).join("");
   }
@@ -23918,22 +25265,31 @@ class TitleMenu : ScriptComponent
     links[selectedIndex].scrollIntoView({ block: "nearest" });
   }
 
-  function openSearch(initial) {
+  function openSearch() {
     lastFocus = document.activeElement;
     overlay.hidden = false;
     document.body.classList.remove("nav-open");
-    if (typeof initial === "string") {
-      input.value = initial;
-    }
     renderResults();
     input.focus();
     input.select();
   }
 
-  function closeSearch() {
+  // 開いた先へ移るときは、次に開いたときに前の言葉が残らないよう空にする
+  function closeSearch(cleared) {
     overlay.hidden = true;
-    if (lastFocus && lastFocus.focus) {
+    if (cleared) {
+      input.value = "";
+    } else if (lastFocus && lastFocus.focus) {
       lastFocus.focus();
+    }
+  }
+
+  function openHref(href) {
+    closeSearch(true);
+    if (window.location.hash === href) {
+      route();
+    } else {
+      window.location.hash = href;
     }
   }
 
@@ -23955,31 +25311,23 @@ class TitleMenu : ScriptComponent
         const link = resultList.querySelector("a.selected");
         if (link) {
           event.preventDefault();
-          closeSearch();
-          if (window.location.hash === link.getAttribute("href")) {
-            route();
-          } else {
-            window.location.hash = link.getAttribute("href");
-          }
+          openHref(link.getAttribute("href"));
         }
       } else if (event.key === "Escape") {
         event.preventDefault();
-        closeSearch();
+        closeSearch(false);
       }
     });
     resultList.addEventListener("click", function (event) {
       const link = event.target.closest("a");
       if (link) {
-        closeSearch();
-        if (window.location.hash === link.getAttribute("href")) {
-          event.preventDefault();
-          route();
-        }
+        event.preventDefault();
+        openHref(link.getAttribute("href"));
       }
     });
     overlay.addEventListener("mousedown", function (event) {
       if (event.target === overlay) {
-        closeSearch();
+        closeSearch(false);
       }
     });
     document.addEventListener("keydown", function (event) {
@@ -23989,20 +25337,22 @@ class TitleMenu : ScriptComponent
         if (overlay.hidden) {
           openSearch();
         } else {
-          closeSearch();
+          closeSearch(false);
         }
       } else if (event.key === "/" && !typing && overlay.hidden) {
         event.preventDefault();
         openSearch();
       } else if (event.key === "Escape" && !overlay.hidden) {
-        closeSearch();
+        closeSearch(false);
+      } else if (event.key === "Escape") {
+        document.body.classList.remove("nav-open");
       }
     });
   }
 
-  // ------------------------------------------------------------------ 狭い画面の目次
+  // ------------------------------------------------------------------ 操作
 
-  function bindMenu() {
+  function bindControls() {
     const menuButton = document.getElementById("menu-toggle");
     const scrim = document.getElementById("scrim");
     if (menuButton) {
@@ -24015,23 +25365,52 @@ class TitleMenu : ScriptComponent
         document.body.classList.remove("nav-open");
       });
     }
+    // 開いているページへのリンクを押したときも、見出しへ移り直す
+    document.addEventListener("click", function (event) {
+      const link = event.target.closest('a[href^="#"]');
+      if (link && !link.closest("#search-results") && link.getAttribute("href") === window.location.hash) {
+        event.preventDefault();
+        route();
+      }
+      const segment = event.target.closest(".seg button");
+      if (segment) {
+        segment.parentElement.querySelectorAll("button").forEach(function (button) {
+          button.setAttribute("aria-pressed", String(button === segment));
+        });
+        filterReleases();
+      }
+    });
+    document.addEventListener("input", function (event) {
+      if (event.target.id === "nav-filter") {
+        filterNav(event.target.value);
+      } else if (event.target.id === "rel-query") {
+        filterReleases();
+      }
+    });
   }
 
   // ------------------------------------------------------------------ 起動
 
   renderApiPages();
   renderEditorFunctionList();
+  splitChangelog();
   collectPages();
+  buildStructure();
+  ["start", "manual", "guides"].forEach(function (id) {
+    buildTabHub(TAB_BY_ID[id]);
+  });
+  fillApiIndexes();
+  buildReleaseHub();
   pages.forEach(function (page) {
     page.hidden = true;
     enhancePage(page);
-    addBreadcrumb(page);
-    enhanced.add(page.id);
   });
-  buildNav();
+  linkVersions();
+  pages.forEach(decoratePage);
+  fillHome();
   buildSearchIndex();
   bindSearch();
-  bindMenu();
+  bindControls();
   window.addEventListener("hashchange", route);
   route();
 })();
