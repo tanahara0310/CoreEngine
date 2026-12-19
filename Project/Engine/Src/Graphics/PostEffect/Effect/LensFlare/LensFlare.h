@@ -50,7 +50,7 @@ public:
         float haloIntensity = 0.0f;      ///< 太陽を囲む輪の強さ
         float haloRadius = 0.3f;         ///< 輪の半径（画面の高さを 1 とした長さ）
         float haloWidth = 0.02f;         ///< 輪の幅（画面の高さを 1 とした長さ）
-        float pad0 = 0.0f;
+        float ghostPolygon = 0.0f;       ///< ゴーストの形（0 で丸、1 で絞りの多角形）
 
         float tint[4] = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< 全体の色
     };
@@ -68,7 +68,7 @@ public:
         CB_FIELD(LensFlareConstants, starburstIntensity), CB_FIELD(LensFlareConstants, starburstLength),
         CB_FIELD(LensFlareConstants, starburstWidth), CB_FIELD(LensFlareConstants, haloIntensity),
         CB_FIELD(LensFlareConstants, haloRadius), CB_FIELD(LensFlareConstants, haloWidth),
-        CB_FIELD(LensFlareConstants, pad0), CB_FIELD(LensFlareConstants, tint),
+        CB_FIELD(LensFlareConstants, ghostPolygon), CB_FIELD(LensFlareConstants, tint),
     };
     CB_VERIFY_LAYOUT(LensFlareConstants, kLensFlareConstantsFields);
     CB_BIND_HLSL(LensFlareConstants, kLensFlareConstantsFields, "LensFlareParams");

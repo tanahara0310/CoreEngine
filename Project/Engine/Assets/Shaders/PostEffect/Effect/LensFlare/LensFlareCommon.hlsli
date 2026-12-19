@@ -5,7 +5,6 @@
 #define LENS_FLARE_COMMON_HLSLI
 #include "ShaderMath.hlsli"  // PI・TWO_PI
 #include "ColorSpace.hlsli"  // Luminance
-#include "Hash.hlsli"        // HashSine11
 
 cbuffer LensFlareParams : register(b0)
 {
@@ -39,7 +38,7 @@ cbuffer LensFlareParams : register(b0)
     float gHaloIntensity;       // 太陽を囲む輪の強さ
     float gHaloRadius;          // 輪の半径（画面の高さを 1 とした長さ）
     float gHaloWidth;           // 輪の幅（画面の高さを 1 とした長さ）
-    float gPad0;
+    float gGhostPolygon;        // ゴーストの形（0 で丸、1 で絞りの多角形）
 
     float4 gTint;               // 全体の色（rgb）
 };

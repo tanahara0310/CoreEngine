@@ -24,7 +24,7 @@ namespace CoreEngine
         /// にじみの強さ 1 のときに、拾った光の何倍をにじみとして広げるか
         constexpr float kGlareScatterBase = 5.0f;
         /// ゴーストの強さ 1 のときの、太陽の明るさに対するゴーストの明るさ
-        constexpr float kGhostBase = 0.0008f;
+        constexpr float kGhostBase = 0.0005f;
         /// 光芒の強さ 1 のときの、太陽の明るさに対する光芒の付け根の明るさ
         constexpr float kStarburstBase = 0.014f;
         /// 輪の強さ 1 のときの、太陽の明るさに対する輪の明るさ
@@ -83,6 +83,11 @@ namespace CoreEngine
             "ゴーストの大きさの倍率",
             CVarRange{ 0.3f, 3.0f } };
 
+        CVar<float> cvGhostPolygon{
+            "r.LensFlare.Ghost.Polygon", 0.0f,
+            "ゴーストの形。0 で縁のぼけた丸、1 で絞りの多角形",
+            CVarRange{ 0.0f, 1.0f } };
+
         CVar<float> cvGhostFringe{
             "r.LensFlare.Ghost.Fringe", 0.03f,
             "ゴーストの縁の色ずれ",
@@ -99,12 +104,12 @@ namespace CoreEngine
             CVarRange{ 0.0f, 1.047f } };
 
         CVar<float> cvStarburstIntensity{
-            "r.LensFlare.Starburst.Intensity", 1.0f,
+            "r.LensFlare.Starburst.Intensity", 0.0f,
             "光芒（太陽から伸びる筋）の強さ",
             CVarRange{ 0.0f, 4.0f } };
 
         CVar<float> cvStarburstLength{
-            "r.LensFlare.Starburst.Length", 0.35f,
+            "r.LensFlare.Starburst.Length", 0.25f,
             "光芒の長さ（画面の高さに対する割合）",
             CVarRange{ 0.05f, 1.0f } };
 
@@ -114,7 +119,7 @@ namespace CoreEngine
             CVarRange{ 0.3f, 4.0f } };
 
         CVar<float> cvHaloIntensity{
-            "r.LensFlare.Halo.Intensity", 1.0f,
+            "r.LensFlare.Halo.Intensity", 0.0f,
             "太陽を囲む淡い虹の輪の強さ",
             CVarRange{ 0.0f, 4.0f } };
 
@@ -239,6 +244,7 @@ namespace CoreEngine
         c.ghostIntensity = cvGhostIntensity.Get() * kGhostBase;
         c.ghostSize = cvGhostSize.Get();
         c.ghostFringe = cvGhostFringe.Get();
+        c.ghostPolygon = cvGhostPolygon.Get();
         c.apertureBlades = static_cast<float>(cvApertureBlades.Get());
         c.apertureRotation = cvApertureRotation.Get();
 
