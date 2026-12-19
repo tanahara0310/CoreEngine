@@ -113,7 +113,9 @@ namespace CoreEngine
                 pitchDelta = -pitchDelta;
             }
             state_.yaw = MathCore::NormalizeAngle(state_.yaw + input.mouseDelta.x * settings_.rotationSensitivity);
-            state_.pitch = std::clamp(state_.pitch + pitchDelta, -kMaxPitch, kMaxPitch);
+            // 上下は kMaxPitch まで（それより真上・真下に寄せた向きからは、その角度まで）
+            const float pitchLimit = (std::max)(kMaxPitch, std::abs(state_.pitch));
+            state_.pitch = std::clamp(state_.pitch + pitchDelta, -pitchLimit, pitchLimit);
         }
 
         if (panning_) {

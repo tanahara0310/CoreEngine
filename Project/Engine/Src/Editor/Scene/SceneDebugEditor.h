@@ -7,6 +7,7 @@
 #include "Editor/Scene/UndoRedoHistory.h"
 #include "Editor/ImGui/Gizmo.h"
 #include "Editor/ImGui/ObjectSelector.h"
+#include "Editor/Scene/SceneViewAxisGizmo.h"
 #include "Scene/SceneSaveSystem.h"
 #include "Utility/File/FolderChangeWatch.h"
 #include "Utility/Lifetime/ScopedRegistration.h"
@@ -294,6 +295,9 @@ namespace CoreEngine
 
         UndoRedoHistory undoRedoHistory_;
         ObjectSelector objectSelector_;
+
+        // シーンビューの右上の軸の印
+        Editor::SceneViewAxisGizmo axisGizmo_;
 
         // ヒエラルキーの親子（毎フレーム作り直す）
         std::unordered_map<const GameObject*, std::vector<GameObject*>> hierarchyChildren_;

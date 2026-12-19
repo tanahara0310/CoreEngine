@@ -368,9 +368,15 @@ namespace CoreEngine
         }
 
         if (camera3D) {
-            // スクリプトの道具がマウスを使っている間は、左クリックでオブジェクトを選ばない
+            // 右上の軸の印は、エディタのカメラで見ている間だけ出す（押す場所は物の選択より先に置き、描くのは最後）
+            OrbitFlyController* const sceneOrbit = (cameraManager_ && cameraManager_->GetViewCameraName() == CameraNames::Scene)
+                ? cameraManager_->GetControllerAs<OrbitFlyController>(CameraNames::Scene) : nullptr;
+            const bool axisHovered = axisGizmo_.Update(viewportPos, viewportSize, *camera3D, sceneOrbit);
+
+            // スクリプトの道具がマウスを使っている間と、軸の印を指している間は、左クリックでオブジェクトを選ばない
             Editor::SceneViewTools& tools = Editor::SceneViewTools::Get();
-            objectSelector_.Update(gameObjectManager_, camera3D, normalizedMousePos, isViewportHovered && !tools.WantsMouse());
+            objectSelector_.Update(gameObjectManager_, camera3D, normalizedMousePos,
+                isViewportHovered && !tools.WantsMouse() && !axisHovered);
 
             // スクリプトの道具（ウィンドウの OnSceneGUI・コンポーネントのギズモ）は、選んだ物のギズモより下に描く
             Editor::SceneViewContext context;
@@ -393,6 +399,8 @@ namespace CoreEngine
                 cameraViewport.height = viewportSize.y;
                 cameraManager_->DrawDebugViewportOverlay(*camera3D, cameraViewport);
             }
+
+            axisGizmo_.Draw();
         }
     }
 
