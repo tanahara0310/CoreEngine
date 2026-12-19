@@ -551,6 +551,9 @@ namespace CoreEngine
         {
             const CanvasElement* picked = nullptr;
             for (int i = static_cast<int>(elements.size()) - 1; i >= 0; --i) {
+                if (!elements[i].object->IsPickable()) {
+                    continue;
+                }
                 if (PointInElement(mousePos, *elements[i].rect, canvasMin, referenceSize, scale)) {
                     picked = &elements[i];
                     break;

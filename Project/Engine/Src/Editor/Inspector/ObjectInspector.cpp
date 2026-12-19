@@ -196,6 +196,16 @@ namespace CoreEngine::Editor::ObjectInspector
 
             changed |= DrawTagRow(object, base);
 
+            // Game ビューのクリックで選ぶか
+            const bool pickLabelHovered = InspectorLayout::BeginRow("選択", Theme::kTextDim);
+            bool pickable = object.IsPickable();
+            if (ImGui::Checkbox("クリックで選ぶ##pickable", &pickable)) {
+                changed |= ObjectEditing::SetPickable(object, pickable);
+            }
+            if (pickLabelHovered || ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("外すと、Game ビューのクリックでは選ばれず、奥の物が選ばれる\nヒエラルキーからはいつでも選べる");
+            }
+
             // プレハブから作ったものは、元のプレハブを参照の欄で出す（プレハブの子は、根のプレハブと根の名前）
             if (GameObject* const root = base.root) {
                 const bool isChild = root != &object;

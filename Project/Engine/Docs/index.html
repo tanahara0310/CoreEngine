@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.152.0">
+<meta name="engine-version" content="0.153.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2919,7 +2919,7 @@ kbd {
   </ul>
 </article>
 
-<article class="page" id="editor-viewport" data-group="エディタ" data-title="Game ビューとカメラ操作" data-nav="Game ビューとカメラ" data-keywords="シーンビュー ビューポート カメラ 視点 操作 移動 回転 ズーム ギズモ 選択 クリック フォーカス wasd 中ボタン 2d 平行投影 正面 スプライト ライト アイコン 範囲 届く距離 点光源 スポット エリア 平行光源 d.light.visualize 縁取り アウトライン 輪郭 選択 オレンジ 枠 d.selectionoutline ローカル ワールド グローバル 向き 軸 d.gizmo.worldspace 軸の印 視点を合わせる 真上 真横 上から 横から 右から 正面から ビューキューブ">
+<article class="page" id="editor-viewport" data-group="エディタ" data-title="Game ビューとカメラ操作" data-nav="Game ビューとカメラ" data-keywords="シーンビュー ビューポート カメラ 視点 操作 移動 回転 ズーム ギズモ 選択 クリック フォーカス wasd 中ボタン 2d 平行投影 正面 スプライト ライト アイコン 範囲 届く距離 点光源 スポット エリア 平行光源 d.light.visualize 縁取り アウトライン 輪郭 選択 オレンジ 枠 d.selectionoutline ローカル ワールド グローバル 向き 軸 d.gizmo.worldspace 軸の印 視点を合わせる 真上 真横 上から 横から 右から 正面から ビューキューブ クリックで選ぶ 選ばない 選べない 誤クリック 地面 床 pickable">
   <h1>Game ビューとカメラ操作</h1>
   <p class="lead">中央の <span class="ui">Game</span> ビューで、シーンを見て、オブジェクトを選び、ギズモで動かします。エディタ用の視点とゲームのカメラの視点を、キー 1 つで切り替えられます。</p>
 
@@ -2990,6 +2990,18 @@ kbd {
     <li>選べるのは 1 つだけです（複数選択はありません）。</li>
     <li>選ぶと Hierarchy がその行までスクロールします。</li>
     <li>3D の位置を持たないもの（UI など）はクリックでは選べません。Hierarchy か Canvas タブで選びます。</li>
+  </ul>
+
+  <h3 id="viewport-pickable">クリックで選ばない物</h3>
+  <p>地面や大きな台のように、小物を選ぼうとして誤って選びやすい物は、Game ビューのクリックで選ばないようにできます。</p>
+  <ul>
+    <li>インスペクタの <span class="ui">選択</span> の行の <span class="ui">クリックで選ぶ</span> を外します。Hierarchy の行の右クリックの <span class="ui">Game ビューのクリックで選ぶ</span> でも切り替えられます。どちらも <kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます。</li>
+    <li>外した物はクリックしても選ばれず、その奥の物が選ばれます。奥に何も無ければ選択が外れます。</li>
+    <li>Hierarchy からはいつでも選べ、選べばギズモで動かせます。外した物の行の右には <span class="ui">選ばない</span> の札が出ます。</li>
+    <li>Canvas タブのクリックでも同じように選ばれません。</li>
+    <li>エンジンが置く床（DefaultGround）は、最初から外してあります。この床はシーンに保存しないので、入れても開き直すと外れた形に戻ります。</li>
+    <li>設定はオブジェクトの JSON に <code>"pickable": false</code> として保存されます（選ぶときは書きません）。ゲームの動きには関わりません。</li>
+    <li>エディタのスクリプトの <code>SceneView::RaycastMouse</code>・<code>SceneView::GetObjectUnderMouse</code> は、外した物にも当たります（地面に物を置く道具が使えるように）。</li>
   </ul>
 
   <h3 id="viewport-select-outline">選んだ物の縁取り</h3>
@@ -3123,7 +3135,7 @@ kbd {
   <div class="callout warn"><p><kbd>Ctrl</kbd>+<kbd>C</kbd> も、文字を入力しているとき以外は<strong>選んでいるオブジェクトの複製</strong>になります。コピーのつもりで押すと複製が増えるので注意してください。</p></div>
 </article>
 
-<article class="page" id="editor-inspector" data-group="エディタ" data-title="Inspector" data-keywords="インスペクタ コンポーネント 追加 外す 値 編集 プロパティ 既定値 右クリック 参照 アセット コピー 貼り付け ペースト 写す 同じ値">
+<article class="page" id="editor-inspector" data-group="エディタ" data-title="Inspector" data-keywords="インスペクタ コンポーネント 追加 外す 値 編集 プロパティ 既定値 右クリック 参照 アセット コピー 貼り付け ペースト 写す 同じ値 選択 クリックで選ぶ 選ばない">
   <h1>Inspector</h1>
   <p class="lead">選んだオブジェクトの名前・有効・コンポーネントと、その値を編集します。スクリプトの公開メンバ変数もここに出ます。</p>
 
@@ -3133,6 +3145,7 @@ kbd {
     <li><strong>名前の欄</strong>：オブジェクトの名前をここで変えます。スクリプトの <code>FindObject</code> はこの名前で探します。</li>
     <li><strong>⋮ メニュー</strong>：<span class="ui">このオブジェクトだけ保存</span>。</li>
     <li><strong>Tag の行</strong>：オブジェクトの種類を表すタグを一覧から選びます（<a href="#script-tags">タグで見分ける</a>）。一覧は <span class="ui">Project Settings ▸ Tags</span> で足します。プレハブから作ったオブジェクトでプレハブと違うタグにすると、行の左端に青い線が出ます（ラベルを右クリックで <span class="ui">プレハブの値に戻す</span>・<span class="ui">このタグをプレハブへ適用</span>）。</li>
+    <li><strong>選択の行</strong>：<span class="ui">クリックで選ぶ</span> を外すと、Game ビューのクリックで選ばれなくなります（<a href="#viewport-pickable">クリックで選ばない物</a>）。</li>
     <li>プレハブから作ったオブジェクトは <span class="ui">Prefab</span> の行が出ます（右クリックで <span class="ui">プレハブへ適用</span>・<span class="ui">プレハブとのつながりを外す</span>）。</li>
   </ul>
   <div class="callout warn"><p>名前の変更と有効のチェックの切り替えは Undo に積まれず、「未保存の変更」の印も付かないことがあります。変えたら <kbd>Ctrl</kbd>+<kbd>S</kbd> で保存してください。</p></div>
@@ -13287,7 +13300,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td><code>input.key</code></td><td><code>key</code>・<code>mode</code>（既定 <code>tap</code>）・<code>frames</code></td><td>キーを押したことにする。<code>key</code> は <code>Space</code>・<code>A</code>・<code>Up</code> など、キーコンフィグと同じ綴り</td></tr>
       <tr><td><code>input.clear</code></td><td>—</td><td>押したことにした入力を全部離す</td></tr>
       <tr><td><code>capture</code></td><td><code>target</code>（既定 <code>game</code>）・<code>path</code>・<code>timeoutSec</code>（既定 10）</td><td>画面を PNG に撮り、書き終えるまで待つ（<a href="#remote-capture">画面を撮る</a>）。書いたファイルと大きさを返す</td></tr>
-      <tr><td><code>object.find</code></td><td><code>name</code>・<code>tag</code>（無ければ全部）</td><td>名前やタグが一致するオブジェクトの番号・名前・タグ・有効か・位置（<a href="#remote-object">オブジェクトを読む</a>）</td></tr>
+      <tr><td><code>object.find</code></td><td><code>name</code>・<code>tag</code>（無ければ全部）</td><td>名前やタグが一致するオブジェクトの番号・名前・タグ・有効か・クリックで選ぶか（<code>pickable</code>）・位置（<a href="#remote-object">オブジェクトを読む</a>）</td></tr>
       <tr><td><code>object.get</code></td><td><code>id</code> か <code>name</code></td><td>1 つのオブジェクトの位置・大きさと、全部のコンポーネントの中身（シーンのファイルと同じ形）</td></tr>
       <tr><td><code>script.call</code></td><td><code>function</code>・<code>object</code>（名前か番号）・<code>component</code>・<code>args</code>（配列）</td><td>スクリプトの関数を呼んで戻り値を返す（<a href="#remote-script-call">スクリプトの関数を呼ぶ</a>）。再生中と一時停止中だけ</td></tr>
       <tr><td><code>ui.items</code></td><td><code>window</code>・<code>contains</code>・<code>all</code>（既定 false）</td><td>エディタの画面に描いた部品の名前・窓・位置の一覧（<a href="#remote-ui">エディタの画面を操作する</a>）。<code>all</code> が false なら、見える名前の無い部品は入れない</td></tr>
@@ -13810,6 +13823,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td><code>name</code> ／ <code>active</code></td><td>名前 ／ 有効か</td></tr>
       <tr><td><code>order</code></td><td>Hierarchy に並ぶ順</td></tr>
       <tr><td><code>tag</code></td><td>タグ（<a href="#script-tags">タグで見分ける</a>）。<code>Untagged</code> のときは書かない</td></tr>
+      <tr><td><code>pickable</code></td><td><code>false</code> のとき、Game ビューのクリックで選ばない（<a href="#viewport-pickable">クリックで選ばない物</a>）。選ぶときは書かない</td></tr>
       <tr><td><code>components[].type</code></td><td>コンポーネントの型名。スクリプトはクラス名</td></tr>
       <tr><td><code>components[].parameters</code></td><td>インスペクタの値。回転（<code>rotate</code>）はラジアン</td></tr>
     </tbody>
@@ -14031,6 +14045,14 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-153-0">v0.153.0 <span class="dim">（2026-12-19）</span></h3>
+  <p>オブジェクトごとに、Game ビューのクリックで選ばないようにできるようにした版です。オブジェクトの JSON に <code>pickable</code> が増えます（選ぶときは書かないので、今のシーンのファイルは変わりません）。</p>
+  <ul>
+    <li><strong>クリックで選ばない物</strong>：インスペクタの <span class="ui">選択</span> の行の <span class="ui">クリックで選ぶ</span> を外すと、Game ビューと Canvas タブのクリックでは選ばれず、奥の物が選ばれます。Hierarchy の右クリックでも切り替えられ、外した物の行には <span class="ui">選ばない</span> の札が出ます（<a href="#viewport-pickable">クリックで選ばない物</a>）。</li>
+    <li><strong>既定の床</strong>：エンジンが置く床（DefaultGround）は、最初からクリックで選ばないようにしました。Hierarchy からは選べます。</li>
+    <li>命令の口の <code>object.find</code> が、クリックで選ぶか（<code>pickable</code>）も返します。</li>
+  </ul>
 
   <h3 id="changelog-v0-152-0">v0.152.0 <span class="dim">（2026-12-19）</span></h3>
   <p>Game ビューの右上に軸の印を出し、軸を押してエディタ視点の向きを合わせられるようにした版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>

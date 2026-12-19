@@ -26,6 +26,7 @@ namespace CoreEngine::Editor
                 { "name", object.GetName() },
                 { "tag", object.GetTag() },
                 { "active", object.IsActive() },
+                { "pickable", object.IsPickable() },
                 { "position", ToJson(object.GetWorldPosition()) },
             };
         }
