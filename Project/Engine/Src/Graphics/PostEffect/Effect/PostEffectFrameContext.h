@@ -23,6 +23,9 @@ namespace CoreEngine {
         /// @brief 大気が描く太陽の視半径 [rad]
         float sunAngularRadiusRad = 0.0f;
 
+        /// @brief 大気が描く太陽の円の明るさの倍率（太陽の照度に掛ける値）
+        float sunDiskLuminanceScale = 0.0f;
+
         /// @brief 前フレームからの経過時間 [秒]
         float deltaTime = 0.0f;
 

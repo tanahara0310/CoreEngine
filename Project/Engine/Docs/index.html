@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.154.0">
+<meta name="engine-version" content="0.155.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11342,11 +11342,13 @@ kbd {
   <p>手がかりにする深度・法線・モーションベクター・投影行列は <code>BuildRTDenoiseGuides(context, guides)</code> で集めます。調整値は <code>RTDenoiseSettings</code> で、効果の CVar から作って渡します。影と RTAO はこの部品を使っています。</p>
 
   <h3 id="g3d-sun-glare">太陽のまぶしさ（光のにじみとレンズフレア）</h3>
-  <p>太陽を見ると、まわりが白くにじみ、太陽の前の細い物（電線・枝・柵）は光に食われて細く見えます。この光のにじみを <strong>光滲</strong>（こうしん）と呼びます。写真や映像では、レンズや目の中で強い光が散ることで起きます。カメラではほかに、レンズの面で光が跳ね返ってできる淡い玉（<strong>ゴースト</strong>）、絞りの羽根の縁から伸びる細い筋（<strong>光芒</strong>）、太陽を囲む淡い虹の輪も出ます。</p>
+  <p>太陽を見ると、まわりが白くにじみ、太陽の前の細い物（電線・枝・柵）は光に食われて細く見えます。この光のにじみを <strong>光滲</strong>（こうしん）と呼びます。写真や映像では、レンズや目の中で強い光が散ることで起きます。カメラではほかに、レンズの面で 2 回跳ね返った光が作る淡い太陽の像（<strong>ゴースト</strong>）と、絞りの羽根の縁から伸びる細い筋（<strong>光芒</strong>）も出ます。</p>
   <p>どれもポストエフェクトの LensFlare が描きます（既定でオン）。<a href="#api-Light">ライト</a> の <span class="ui">大気の太陽</span> が画面の中かそのすぐ外にあるときだけ描き、それ以外のときは何もしません。</p>
   <ul>
     <li><strong>光のにじみ</strong>：太陽とそのまわりの、とても明るい所（明るさが <code>r.LensFlare.Threshold</code> を超えた所）の光を、なだらかに周りへ広げて重ねます。太陽の前の細い物の上にも光が乗るので、太陽に近い物ほど細く淡く見えます。</li>
-    <li><strong>ゴースト・光芒・輪</strong>：強さは、物に隠れずに見えている太陽の広さで決まります。太陽が建物の陰に入ると消え、少しずつ出ると少しずつ強くなります。ゴーストは太陽から画面の中心を通る線の上に並び、太陽が画面の端へ寄るほど中心の反対側へ離れます。</li>
+    <li><strong>ゴースト</strong>：実際のレンズ（焦点距離 50mm のダブルガウス、11 面）の設計値で光を追い、形・色・明るさを決めます。色はレンズの面の反射防止の膜で付き（緑・赤紫・琥珀が多い）、形は絞りの羽根で多角形になり、レンズの縁で欠けます。太陽から画面の中心を通る線の上に並び、太陽が画面の端へ寄るほど中心の反対側へ離れ、大きく欠けます。</li>
+    <li><strong>光芒</strong>：絞りの羽根の縁で光が回り込む（回折）ことで、太陽から羽根の縁と直角の向きへ伸びる筋です。羽根が奇数枚なら羽根の 2 倍の本数、偶数枚なら羽根と同じ本数になります。F 値が大きいほど長く明るく、羽根が丸いほど短く扇に広がります。</li>
+    <li>ゴーストと光芒の強さは、物に隠れずに見えている太陽の明るさで決まります。太陽が建物の陰に入ると消え、少しずつ出ると少しずつ強くなります。</li>
   </ul>
   <p>値はポストエフェクトの LensFlare の設定（CVar <code>r.LensFlare.*</code>）で変え、シーンの <span class="path">_environment.json</span> に保存されます。</p>
   <div class="table-wrap">
@@ -11354,22 +11356,20 @@ kbd {
     <thead><tr><th>CVar</th><th>既定</th><th>中身</th></tr></thead>
     <tbody>
       <tr><td><code>r.LensFlare.Enabled</code></td><td>オン</td><td>全体のオン・オフ</td></tr>
-      <tr><td><code>r.LensFlare.Intensity</code></td><td>1</td><td>にじみ・ゴースト・光芒・輪の全体の強さ</td></tr>
+      <tr><td><code>r.LensFlare.Intensity</code></td><td>1</td><td>にじみ・ゴースト・光芒の全体の強さ</td></tr>
       <tr><td><code>r.LensFlare.Tint</code></td><td>白</td><td>全体に掛ける色</td></tr>
       <tr><td><code>r.LensFlare.Threshold</code></td><td>20</td><td>光を拾う明るさ。太陽の円とそのすぐ外だけが超える値にします。下げると、太陽のまわりの明るい空からも光を拾います</td></tr>
       <tr><td><code>r.LensFlare.Glare.Intensity</code></td><td>1</td><td>にじみの強さ。上げると、太陽から離れた物まで光に食われます</td></tr>
       <tr><td><code>r.LensFlare.Glare.Tail</code></td><td>0.55</td><td>にじみの裾の長さ。小さいほど太陽の近くに集まり、大きいほど遠くまで薄く広がります</td></tr>
       <tr><td><code>r.LensFlare.Ghost.Intensity</code></td><td>1</td><td>ゴーストの強さ</td></tr>
-      <tr><td><code>r.LensFlare.Ghost.Size</code></td><td>1</td><td>ゴーストの大きさの倍率</td></tr>
-      <tr><td><code>r.LensFlare.Aperture.Blades</code></td><td>6</td><td>絞りの羽根の枚数。多角形のゴーストの角の数と、光芒の本数（奇数なら 2 倍の本数）が変わります</td></tr>
       <tr><td><code>r.LensFlare.Starburst.Intensity</code></td><td>1</td><td>光芒の強さ</td></tr>
-      <tr><td><code>r.LensFlare.Starburst.Length</code></td><td>0.35</td><td>光芒の長さ（画面の高さに対する割合）</td></tr>
-      <tr><td><code>r.LensFlare.Halo.Intensity</code></td><td>1</td><td>輪の強さ</td></tr>
-      <tr><td><code>r.LensFlare.Halo.Radius</code></td><td>0.32</td><td>輪の半径（画面の高さに対する割合）</td></tr>
+      <tr><td><code>r.LensFlare.Aperture.FNumber</code></td><td>8</td><td>絞りの F 値（2〜22）。大きいほどゴーストが小さくくっきりし、光芒が長く明るくなります</td></tr>
+      <tr><td><code>r.LensFlare.Aperture.Blades</code></td><td>5</td><td>絞りの羽根の枚数。多角形のゴーストの角の数と、光芒の本数が変わります</td></tr>
+      <tr><td><code>r.LensFlare.Aperture.Roundness</code></td><td>0.3</td><td>羽根の丸み。0 で直線の多角形、1 で円になります。丸いほどゴーストの角が丸くなり、光芒が扇に広がってぼんやりした光になります</td></tr>
     </tbody>
   </table>
   </div>
-  <p>ほかに、閾値のなめらかさ（<code>SoftKnee</code>）、にじみの元にする範囲（<code>Glare.SourceRadius</code>）、ゴーストの縁の色ずれ（<code>Ghost.Fringe</code>）、絞りの向き（<code>Aperture.Rotation</code>）、光芒の太さ（<code>Starburst.Width</code>）、輪の太さ（<code>Halo.Width</code>）があります。次は、キーを押している間だけ、にじみとゴーストを強めるスクリプトです。</p>
+  <p>ほかに、閾値のなめらかさ（<code>SoftKnee</code>）、にじみの元にする範囲（<code>Glare.SourceRadius</code>）、絞りの向き（<code>Aperture.Rotation</code>、ラジアン）があります。ゴーストは太陽が動いたときと絞りの値を変えたときだけ CPU で求め直します（1 回 0.5ms ほど）。次は、キーを押している間だけ、にじみとゴーストを強めるスクリプトです。</p>
   <script type="text/x-code" data-lang="as" data-file="SunGlareBoost.as">
     using namespace CoreEngine;
 
@@ -14093,6 +14093,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-155-0">v0.155.0 <span class="dim">（2026-12-20）</span></h3>
+  <p>レンズフレアのゴーストと光芒を、実際のレンズの光の通り方から求めるようにした Ver です。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>ゴースト</strong>：焦点距離 50mm のダブルガウスのレンズ（11 面）の設計値で光を追い、レンズの面で 2 回跳ね返った光の形・色・明るさを求めて描くようにしました。色は反射防止の膜で付き、形は絞りの羽根で多角形になり、太陽が画面の端へ寄るとレンズの縁で欠けます（<a href="#g3d-sun-glare">太陽のまぶしさ</a>）。</li>
+    <li><strong>光芒</strong>：絞りの羽根の縁の回折の式で、太陽から羽根の縁と直角の向きへ伸ばすようにしました。長さと明るさは F 値で、広がり方は羽根の丸みで変わります。</li>
+    <li><strong>輪を外した</strong>：太陽を囲む淡い虹の輪は、カメラのレンズでは出ないので外しました。</li>
+    <li><strong>CVar</strong>：<code>r.LensFlare.Aperture.FNumber</code>（既定 8）と <code>r.LensFlare.Aperture.Roundness</code>（既定 0.3）を足し、<code>Aperture.Blades</code> の既定を 6 から 5 にしました。<code>Ghost.Size</code>・<code>Ghost.Fringe</code>・<code>Starburst.Length</code>・<code>Starburst.Width</code>・<code>Halo.*</code> は無くなり、読まれません。</li>
+  </ul>
 
   <h3 id="changelog-v0-154-0">v0.154.0 <span class="dim">（2026-12-20）</span></h3>
   <p>レンズフレアを作り直し、太陽のまわりの光のにじみ（光滲）を足した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
