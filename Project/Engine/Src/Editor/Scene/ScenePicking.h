@@ -47,6 +47,16 @@ namespace CoreEngine::Editor::ScenePicking
         Sphere,
     };
 
+    /// @brief 当てる相手
+    enum class Candidates
+    {
+        /// 有効なオブジェクト全部
+        All,
+
+        /// クリックで選ぶもの（GameObject::IsPickable が false のものを除く）
+        Pickable,
+    };
+
     /// @brief ビューの中の位置（左上 0・右下 1）からワールドのレイを作る
     Ray ScreenToRay(const Vector2& normalizedPosition, const Camera& camera);
 
@@ -57,7 +67,8 @@ namespace CoreEngine::Editor::ScenePicking
     /// @brief シーンの有効なオブジェクトのうち、レイが最初に当たるもの
     /// @details 3D の位置を持たないもの（UI など）と、分離表示で隠れているものは除く。
     ///          代わりの球は中心までの距離で比べ、同じ距離ならスプライトの描画順が手前のものを選ぶ。
-    std::optional<Hit> Raycast(const GameObjectManager& objects, const Ray& ray, Fallback fallback);
+    std::optional<Hit> Raycast(const GameObjectManager& objects, const Ray& ray, Fallback fallback,
+                               Candidates candidates = Candidates::All);
 }
 
 #endif // CORE_EDITOR

@@ -244,11 +244,15 @@ namespace CoreEngine::Editor::ScenePicking
         return true;
     }
 
-    std::optional<Hit> Raycast(const GameObjectManager& objects, const Ray& ray, Fallback fallback)
+    std::optional<Hit> Raycast(const GameObjectManager& objects, const Ray& ray, Fallback fallback,
+                               Candidates candidates)
     {
         std::optional<Hit> closest;
         for (const auto& object : objects.GetAllObjects()) {
             if (!object || !object->IsActive() || !objects.IsShownInIsolation(*object)) {
+                continue;
+            }
+            if (candidates == Candidates::Pickable && !object->IsPickable()) {
                 continue;
             }
 

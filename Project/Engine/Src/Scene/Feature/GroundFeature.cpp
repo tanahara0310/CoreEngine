@@ -215,6 +215,9 @@ namespace CoreEngine
         // （外し忘れると全シーンの保存データに床が増えていく）
         ground_->SetSerializeEnabled(false);
 
+        // Game ビューのクリックでは選ばない（ヒエラルキーからは選べる）
+        ground_->SetPickable(false);
+
         // 1x1 の単位平面を 1 枚だけ作り、広さは Transform のスケールで変える。
         // UV はメッシュに焼き込むので、スケールを変えてもタイル数は一定に保たれる。
         meshUvTiling_ = (std::max)(cvCheckerTiles.Get(), kMinUvTiling);

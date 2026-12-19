@@ -1348,6 +1348,20 @@ namespace CoreEngine::ObjectEditing
             [](GameObject& target, const std::string& value) { target.SetTag(value); }));
         return true;
     }
+
+    bool SetPickable(GameObject& object, bool pickable)
+    {
+        if (object.IsPickable() == pickable) {
+            return false;
+        }
+        object.SetPickable(pickable);
+
+        Editor::EditorCommandStack::Get().Push(Editor::MakeObjectValueCommand(
+            object.GetName() + (pickable ? " をクリックで選べるようにする" : " をクリックで選ばないようにする"),
+            object.GetObjectId(), !pickable, pickable,
+            [](GameObject& target, bool value) { target.SetPickable(value); }));
+        return true;
+    }
 }
 
 #endif // CORE_EDITOR

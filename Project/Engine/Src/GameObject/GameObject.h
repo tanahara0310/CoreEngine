@@ -208,12 +208,16 @@ namespace CoreEngine
         bool IsHiddenInHierarchy() const { return hiddenInHierarchy_; }
         void SetHiddenInHierarchy(bool hidden) { hiddenInHierarchy_ = hidden; }
 
+        /// @brief エディタの Game ビューのクリックで選ばれるか（ヒエラルキーからはいつでも選べる）
+        bool IsPickable() const { return pickable_; }
+        void SetPickable(bool pickable) { pickable_ = pickable; }
+
         /// @brief オブジェクトを JSON へ書き出す（SceneSaveSystem が呼ぶ唯一の入口）
-        /// @return 有効・名前・タグ（Untagged のときは書かない）・コンポーネント一覧
+        /// @return 有効・名前・タグ（Untagged のときは書かない）・クリックで選ばないこと（選ぶときは書かない）・コンポーネント一覧
         json Serialize() const;
 
         /// @brief JSON からオブジェクトを復元する（SceneSaveSystem が呼ぶ唯一の入口）
-        /// @note `tag` が無ければ Untagged に戻す。`active`・`name` は無ければ今の値のまま。
+        /// @note `tag` が無ければ Untagged に、`pickable` が無ければクリックで選ぶ側に戻す。`active`・`name` は無ければ今の値のまま。
         void Deserialize(const json& j);
 
         // ===== スポーン =====
@@ -234,6 +238,7 @@ namespace CoreEngine
         bool markedForDestroy_ = false;  ///< 削除マーク（true: フレーム末に破棄）
         bool shouldSerialize_ = true;    ///< シーン保存の対象か
         bool hiddenInHierarchy_ = false; ///< エディタのヒエラルキーに出さないか
+        bool pickable_ = true;           ///< エディタの Game ビューのクリックで選ばれるか
 
         std::optional<int> renderOrder_;  ///< 描画順序オーバーライド（nullopt: パス優先度に従う）
 

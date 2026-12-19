@@ -949,6 +949,9 @@ namespace CoreEngine
         if (hasScript) {
             placeTag("AS", Theme::kScript);
         }
+        if (!object.IsPickable()) {
+            placeTag("選ばない", Theme::kTextDim);
+        }
 
         // 名前（入りきらなければ省略記号で詰める）
         UI::Bar::EllipsizedText(drawList, ImVec2(left, rowMin.y), ImVec2(right, rowMin.y + rowHeight),
@@ -1495,6 +1498,11 @@ namespace CoreEngine
                 ImGui::SetTooltip("%s", reason.c_str());
             }
             };
+
+        ImGui::Separator();
+        if (ImGui::MenuItem("Game ビューのクリックで選ぶ", nullptr, object.IsPickable())) {
+            ObjectEditing::SetPickable(object, !object.IsPickable());
+        }
 
         ImGui::Separator();
         std::string duplicateReason;

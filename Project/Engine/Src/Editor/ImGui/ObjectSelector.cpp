@@ -119,7 +119,8 @@ namespace CoreEngine
     {
         const Editor::ScenePicking::Ray ray = Editor::ScenePicking::ScreenToRay(mousePos, *camera);
         const std::optional<Editor::ScenePicking::Hit> hit =
-            Editor::ScenePicking::Raycast(*gameObjectManager, ray, Editor::ScenePicking::Fallback::Sphere);
+            Editor::ScenePicking::Raycast(*gameObjectManager, ray, Editor::ScenePicking::Fallback::Sphere,
+                Editor::ScenePicking::Candidates::Pickable);
         return hit ? hit->object : nullptr;
     }
 }

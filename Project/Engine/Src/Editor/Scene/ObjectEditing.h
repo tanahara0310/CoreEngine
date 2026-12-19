@@ -161,6 +161,10 @@ namespace CoreEngine
         /// @brief タグを変えて Undo に積む
         /// @return 積んだら true（今と同じなら何もしない）
         bool SetTag(GameObject& object, const std::string& tag);
+
+        /// @brief Game ビューのクリックで選ぶかを切り替えて Undo に積む
+        /// @return 積んだら true（今と同じなら何もしない）
+        bool SetPickable(GameObject& object, bool pickable);
     }
 }
 

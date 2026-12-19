@@ -221,6 +221,9 @@ namespace CoreEngine
         if (tag_ != GameObjectTags::kUntagged) {
             j["tag"] = tag_;
         }
+        if (!pickable_) {
+            j["pickable"] = false;
+        }
 
         json components = SerializeComponents();
         if (!components.empty()) {
@@ -243,6 +246,8 @@ namespace CoreEngine
         }
         const auto tag = j.find("tag");
         SetTag(tag != j.end() && tag->is_string() ? tag->get<std::string>() : std::string());
+        const auto pickable = j.find("pickable");
+        pickable_ = pickable == j.end() || !pickable->is_boolean() || pickable->get<bool>();
         if (j.contains("components")) {
             DeserializeComponents(j["components"]);
         }
