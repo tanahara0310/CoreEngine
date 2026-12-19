@@ -64,7 +64,7 @@ namespace CoreEngine
             CVarRange{ 0.0f, 4.0f } };
 
         CVar<float> cvGlareTail{
-            "r.LensFlare.Glare.Tail", 0.7f,
+            "r.LensFlare.Glare.Tail", 0.55f,
             "にじみの裾の長さ。小さいほど太陽の近くに集まり、大きいほど遠くまで広がる",
             CVarRange{ 0.4f, 1.2f } };
 
