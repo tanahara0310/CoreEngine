@@ -1,0 +1,5 @@
+{
+    "r.Cloud.Enabled": false,
+    "r.TimeOfDay.Advance": false,
+    "version": "1.0"
+}

@@ -623,6 +623,11 @@ namespace CoreEngine
                 continue;
             }
 
+            // このフレームは使わないと申告したエフェクトは、パスを作らずチェーンから外す
+            if (!effect->IsActiveThisFrame()) {
+                continue;
+            }
+
             const std::string effectName = (index < enabledEffectNames.size())
                 ? enabledEffectNames[index]
                 : (std::string("PostEffect_") + std::to_string(index));

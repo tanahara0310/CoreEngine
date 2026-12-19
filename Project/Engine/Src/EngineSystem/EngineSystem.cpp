@@ -483,6 +483,8 @@ namespace CoreEngine
             if (context.atmosphereManager) {
                 postEffectContext.sunDirection = context.atmosphereManager->GetSunDirection();
                 postEffectContext.sunDirectionValid = true;
+                postEffectContext.sunAngularRadiusRad =
+                    context.atmosphereManager->GetParameters().sunDiskAngularRadiusDeg * MathCore::Constants::kDegToRad;
             }
             context.postEffectManager->PrepareFrame(postEffectContext);
         }

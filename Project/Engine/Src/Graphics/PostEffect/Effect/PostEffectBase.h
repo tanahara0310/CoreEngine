@@ -88,6 +88,11 @@ namespace CoreEngine {
         /// @param ctx 今フレームの文脈
         virtual void PrepareFrame(const PostEffectFrameContext& /*ctx*/) {}
 
+        /// @brief このフレームにパスを積むか
+        /// @details PrepareFrame の後に呼ばれる。false を返したフレームはチェーンから外し、
+        ///          前段の出力をそのまま次段へ渡す（BuildPasses は呼ばれない）。
+        virtual bool IsActiveThisFrame() const { return true; }
+
         /// @brief 入力色以外に読みたい論理リソースを申告する
         /// @details 申告分は RenderGraph へ Read として登録され、GetExtraInput() から取れる。
         /// @note required=true が解決できないフレームは、このエフェクトごとスキップされる
