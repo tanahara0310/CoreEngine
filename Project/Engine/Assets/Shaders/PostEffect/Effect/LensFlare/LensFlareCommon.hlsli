@@ -1,71 +1,71 @@
-// LensFlareCommon.hlsli - レンズフレア共通定義
-// C++ 側 LensFlare::LensFlareConstants と 112 バイトレイアウトを一致させること。
+// LensFlareCommon.hlsli - レンズフレアの共通の定数と関数
+// C++ 側 LensFlare::LensFlareConstants と同じ並び（128 バイト）。
 
 #ifndef LENS_FLARE_COMMON_HLSLI
 #define LENS_FLARE_COMMON_HLSLI
-#include "ShaderMath.hlsli"  // TWO_PI
+#include "ShaderMath.hlsli"  // PI・TWO_PI
 #include "ColorSpace.hlsli"  // Luminance
 #include "Hash.hlsli"        // HashSine11
 
 cbuffer LensFlareParams : register(b0)
 {
-    float gThreshold;          // 輝度抽出の閾値（HDR 空間。太陽は非常に明るいので数倍以上）
-    float gSoftKnee;           // ソフトニー [0,1]
-    float gGhostDispersal;     // ゴースト間隔（画面中心対称ベクトルのスケール）
-    float gGhostIntensity;     // ゴースト強度
+    float2 gSunUv;              // 太陽のスクリーン UV（画面の外でも投影した値）
+    float gSunRadius;           // 太陽の視半径（画面の高さを 1 とした長さ）
+    float gSunValid;            // 1 = 太陽がカメラの前にある
 
-    float gHaloWidth;          // ハロー半径（アスペクト補正済み UV 単位）
-    float gHaloIntensity;      // ハロー強度
-    float gChromaDistortion;   // 色収差強度（テクセル単位の係数）
-    float gStarburstIntensity; // スターバースト変調の強さ [0,1]
+    float gAspect;              // 画面の幅 / 高さ
+    float gThreshold;           // 光を拾う明るさの閾値（HDR）
+    float gSoftKnee;            // 閾値付近のなめらかさ [0,1]
+    float gSourceRadius;        // 光を拾う範囲（太陽の半径の倍数）
 
-    float gIntensity;          // 全体強度
-    uint gGhostCount;          // ゴースト数
-    uint gFlareWidth;          // 1/4 解像度フレアバッファの幅
-    uint gFlareHeight;         // 1/4 解像度フレアバッファの高さ
+    uint2 gScreenSize;          // フル解像度
+    uint2 gSourceSize;          // にじみの源の解像度（フルの 1/2）
 
-    uint gScreenWidth;         // フル解像度の幅
-    uint gScreenHeight;        // フル解像度の高さ
-    float gMaxBrightness;      // 抽出輝度のクランプ（ファイアフライ防止）
-    float gBlurSigma;          // ガウスブラーの σ（フレアバッファのテクセル単位）
+    float gGlareIntensity;      // にじみの強さ（散らす光の割合）
+    float gGlareNorm;           // にじみの段の重みの和の逆数
+    float gHistoryReset;        // 1 = 太陽の明るさの平均を捨てて測り直す
+    float gIntensity;           // 全体の強さ
 
-    float4 gTint;              // 全体ティント（rgb 使用）
+    float gGhostIntensity;      // ゴーストの強さ
+    float gGhostSize;           // ゴーストの大きさの倍率
+    float gGhostFringe;         // ゴーストの縁の色ずれ
+    float gApertureBlades;      // 絞り羽根の枚数
 
-    float gApertureBladeCount;  // 絞り羽根の枚数（多角形ゴーストの角数。6=正六角形）
-    float gApertureRotationRad; // 絞りの回転角 [rad]
-    float gGhostRadius;         // ゴースト半径（アスペクト補正済み UV 単位）
-    float gGhostPolygonMix;     // 多角形ゴーストの混在比率 [0,1]（0=円形、1=多角形）
+    float gApertureRotation;    // 絞りの回転 [rad]
+    float gStarburstIntensity;  // 光芒の強さ
+    float gStarburstLength;     // 光芒の長さ（画面の高さを 1 とした長さ）
+    float gStarburstWidth;      // 光芒の太さ（画面の高さを 1 とした長さ）
 
-    // ===== 太陽限定化（CPU 側で毎フレーム設定） =====
-    float2 gSunUv;              // 太陽のスクリーン UV（画角外でも投影値が入る）
-    float gSunValid;            // 1=太陽が前方（投影有効）/ 0=無効（フレアを出さない）
-    float gSunMaskRadius;       // 輝度抽出を許可する太陽周辺の半径（アスペクト補正済み UV 単位）
+    float gHaloIntensity;       // 太陽を囲む輪の強さ
+    float gHaloRadius;          // 輪の半径（画面の高さを 1 とした長さ）
+    float gHaloWidth;           // 輪の幅（画面の高さを 1 とした長さ）
+    float gPad0;
+
+    float4 gTint;               // 全体の色（rgb）
 };
 
-// アスペクト比補正: UV 空間の差分ベクトルを x が物理的に等方になる空間へ変換する
-float2 LensFlareToAspect(float2 uvDelta, float aspect)
+// UV の差を、画面の高さを 1 とした縦横等しい長さへ直す
+float2 LensFlareToAspect(float2 uvDelta)
 {
-    uvDelta.x *= aspect;
-    return uvDelta;
+    return float2(uvDelta.x * gAspect, uvDelta.y);
 }
 
-// 正 N 角形の中心からの距離比（1.0 で辺、1.0 未満で内側）。絞り羽根形状の近似。
-// d はアスペクト補正済み空間での中心からの相対座標。
-float LensFlarePolygonDistanceRatio(float2 d, float radius, float sides, float rotation)
+// 閾値を超えた分の割合（ソフトニー付き）
+float LensFlareThresholdWeight(float lum)
 {
-    float angle = atan2(d.y, d.x) - rotation;
-    float seg = TWO_PI / max(sides, 3.0f);
-    float a = fmod(angle, seg);
-    if (a < 0.0f) { a += seg; }
-    a -= seg * 0.5f;
-    float edgeRadius = radius * cos(seg * 0.5f) / max(cos(a), 1e-3f);
-    return length(d) / max(edgeRadius, 1e-5f);
+    const float k = gThreshold * gSoftKnee;
+    float soft = clamp(lum - gThreshold + k, 0.0f, 2.0f * k);
+    soft = soft * soft / (4.0f * k + 1e-5f);
+    return max(soft, lum - gThreshold) / max(lum, 1e-5f);
 }
 
-// 円形の中心からの距離比（ボケた光斑。絞り面共役から外れたゴーストの形）
-float LensFlareCircleDistanceRatio(float2 d, float radius)
+// 正 N 角形の中心からの距離の比（1 で辺）
+float LensFlarePolygonRatio(float2 d, float sides, float rotation)
 {
-    return length(d) / max(radius, 1e-5f);
+    const float seg = TWO_PI / max(sides, 3.0f);
+    float a = atan2(d.y, d.x) - rotation;
+    a = a - seg * floor(a / seg) - seg * 0.5f;
+    return length(d) * cos(a) / cos(seg * 0.5f);
 }
 
 #endif // LENS_FLARE_COMMON_HLSLI

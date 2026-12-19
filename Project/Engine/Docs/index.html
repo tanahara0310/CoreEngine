@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.153.0">
+<meta name="engine-version" content="0.154.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11027,7 +11027,7 @@ kbd {
   </div>
 </article>
 
-<article class="page" id="guide-3d" data-group="ゲームの作り方" data-title="3D ゲームの作り方" data-nav="3D ゲーム" data-keywords="3D 作り方 浮力 浮かべる 船 ボート ブイ 水面の高さ アクション 三人称 TPS FPS モデル gltf obj fbx マテリアル ライト 太陽 昼 夜 カメラ 追従 回転 キャラクタコントローラ 歩く 剛体 投げる 当たり判定 クリック 光線 レイキャスト アニメーション 爆発 パーティクル サンプルコード 影 影を落とさない 映り込み 反射 屈折 レイトレーシング">
+<article class="page" id="guide-3d" data-group="ゲームの作り方" data-title="3D ゲームの作り方" data-nav="3D ゲーム" data-keywords="3D 作り方 レンズフレア 光滲 グレア まぶしい 逆光 ゴースト 光芒 浮力 浮かべる 船 ボート ブイ 水面の高さ アクション 三人称 TPS FPS モデル gltf obj fbx マテリアル ライト 太陽 昼 夜 カメラ 追従 回転 キャラクタコントローラ 歩く 剛体 投げる 当たり判定 クリック 光線 レイキャスト アニメーション 爆発 パーティクル サンプルコード 影 影を落とさない 映り込み 反射 屈折 レイトレーシング">
   <h1>3D ゲームの作り方</h1>
   <p class="lead">3D のゲームは、モデルを置き、ライトで照らし、透視投影のカメラで映して、スクリプトで動かします。このページでは、3D のゲームで使うものを機能ごとに、サンプルコードで説明します。当たり判定・プレハブ・UI・音は 2D と同じ部品です。</p>
 
@@ -11340,6 +11340,54 @@ kbd {
     <li><code>Filter</code>：A-Trous を掛け、フル解像度の出力（<code>GetOutputSRV</code>）へ書きます。出力はピクセルシェーダが読む状態になります。</li>
   </ol>
   <p>手がかりにする深度・法線・モーションベクター・投影行列は <code>BuildRTDenoiseGuides(context, guides)</code> で集めます。調整値は <code>RTDenoiseSettings</code> で、効果の CVar から作って渡します。影と RTAO はこの部品を使っています。</p>
+
+  <h3 id="g3d-sun-glare">太陽のまぶしさ（光のにじみとレンズフレア）</h3>
+  <p>太陽を見ると、まわりが白くにじみ、太陽の前の細い物（電線・枝・柵）は光に食われて細く見えます。この光のにじみを <strong>光滲</strong>（こうしん）と呼びます。写真や映像では、レンズや目の中で強い光が散ることで起きます。カメラではほかに、レンズの面で光が跳ね返ってできる淡い玉（<strong>ゴースト</strong>）、絞りの羽根の縁から伸びる細い筋（<strong>光芒</strong>）、太陽を囲む淡い虹の輪も出ます。</p>
+  <p>どれもポストエフェクトの LensFlare が描きます（既定でオン）。<a href="#api-Light">ライト</a> の <span class="ui">大気の太陽</span> が画面の中かそのすぐ外にあるときだけ描き、それ以外のときは何もしません。</p>
+  <ul>
+    <li><strong>光のにじみ</strong>：太陽とそのまわりの、とても明るい所（明るさが <code>r.LensFlare.Threshold</code> を超えた所）の光を、なだらかに周りへ広げて重ねます。太陽の前の細い物の上にも光が乗るので、太陽に近い物ほど細く淡く見えます。</li>
+    <li><strong>ゴースト・光芒・輪</strong>：強さは、物に隠れずに見えている太陽の広さで決まります。太陽が建物の陰に入ると消え、少しずつ出ると少しずつ強くなります。ゴーストは太陽から画面の中心を通る線の上に並び、太陽が画面の端へ寄るほど中心の反対側へ離れます。</li>
+  </ul>
+  <p>値はポストエフェクトの LensFlare の設定（CVar <code>r.LensFlare.*</code>）で変え、シーンの <span class="path">_environment.json</span> に保存されます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>CVar</th><th>既定</th><th>中身</th></tr></thead>
+    <tbody>
+      <tr><td><code>r.LensFlare.Enabled</code></td><td>オン</td><td>全体のオン・オフ</td></tr>
+      <tr><td><code>r.LensFlare.Intensity</code></td><td>1</td><td>にじみ・ゴースト・光芒・輪の全体の強さ</td></tr>
+      <tr><td><code>r.LensFlare.Tint</code></td><td>白</td><td>全体に掛ける色</td></tr>
+      <tr><td><code>r.LensFlare.Threshold</code></td><td>20</td><td>光を拾う明るさ。太陽の円とそのすぐ外だけが超える値にします。下げると、太陽のまわりの明るい空からも光を拾います</td></tr>
+      <tr><td><code>r.LensFlare.Glare.Intensity</code></td><td>1</td><td>にじみの強さ。上げると、太陽から離れた物まで光に食われます</td></tr>
+      <tr><td><code>r.LensFlare.Glare.Tail</code></td><td>0.7</td><td>にじみの裾の長さ。小さいほど太陽の近くに集まり、大きいほど遠くまで薄く広がります</td></tr>
+      <tr><td><code>r.LensFlare.Ghost.Intensity</code></td><td>1</td><td>ゴーストの強さ</td></tr>
+      <tr><td><code>r.LensFlare.Ghost.Size</code></td><td>1</td><td>ゴーストの大きさの倍率</td></tr>
+      <tr><td><code>r.LensFlare.Aperture.Blades</code></td><td>6</td><td>絞りの羽根の枚数。多角形のゴーストの角の数と、光芒の本数（奇数なら 2 倍の本数）が変わります</td></tr>
+      <tr><td><code>r.LensFlare.Starburst.Intensity</code></td><td>1</td><td>光芒の強さ</td></tr>
+      <tr><td><code>r.LensFlare.Starburst.Length</code></td><td>0.35</td><td>光芒の長さ（画面の高さに対する割合）</td></tr>
+      <tr><td><code>r.LensFlare.Halo.Intensity</code></td><td>1</td><td>輪の強さ</td></tr>
+      <tr><td><code>r.LensFlare.Halo.Radius</code></td><td>0.32</td><td>輪の半径（画面の高さに対する割合）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>ほかに、閾値のなめらかさ（<code>SoftKnee</code>）、にじみの元にする範囲（<code>Glare.SourceRadius</code>）、ゴーストの縁の色ずれ（<code>Ghost.Fringe</code>）、絞りの向き（<code>Aperture.Rotation</code>）、光芒の太さ（<code>Starburst.Width</code>）、輪の太さ（<code>Halo.Width</code>）があります。次は、キーを押している間だけ、にじみとゴーストを強めるスクリプトです。</p>
+  <script type="text/x-code" data-lang="as" data-file="SunGlareBoost.as">
+    using namespace CoreEngine;
+
+    // 押している間だけ、太陽のにじみとゴーストを強める
+    class SunGlareBoost : ScriptComponent
+    {
+        [Range(1.0f, 4.0f)] [Tooltip("押している間の強さ")]
+        float boostIntensity = 2.5f;
+
+        void Update()
+        {
+            const bool boost = Input::IsKeyPressed(Key::G);
+            CVar::SetFloat("r.LensFlare.Glare.Intensity", boost ? boostIntensity : 1.0f);
+            CVar::SetFloat("r.LensFlare.Ghost.Intensity", boost ? boostIntensity : 1.0f);
+        }
+    }
+  </script>
+  <p>試すシーンは、<span class="path">Projects/EngineTests</span> の <code>LensFlare_SunGlare</code> です（太陽の前に細い柱と横木を並べています）。</p>
 
   <h2 id="g3d-move">動かす</h2>
   <div class="table-wrap">
@@ -14045,6 +14093,15 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の版ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている版のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-154-0">v0.154.0 <span class="dim">（2026-12-20）</span></h3>
+  <p>レンズフレアを作り直し、太陽のまわりの光のにじみ（光滲）を足した版です。シーンとプロジェクトの保存の形は前の版と同じです。</p>
+  <ul>
+    <li><strong>光のにじみ（光滲）</strong>：太陽のまわりが白くにじみ、太陽の前の細い物（柱・枝・電線）が光に食われて細く見えるようにしました。太陽に近い物ほど強く食われます（<a href="#g3d-sun-glare">太陽のまぶしさ</a>）。</li>
+    <li><strong>レンズフレアの作り直し</strong>：ゴーストを小さく淡くし、光芒を太陽の中心から伸ばし、太陽を囲む淡い虹の輪を足しました。強さは物に隠れずに見えている太陽の広さで決まり、太陽が物の陰に入ると消えます。</li>
+    <li><strong>CVar の作り直し</strong>：細かい値は <code>r.LensFlare.Glare.*</code>・<code>Ghost.*</code>・<code>Aperture.*</code>・<code>Starburst.*</code>・<code>Halo.*</code> になりました。前の版の名前のうち、<code>Enabled</code>・<code>Intensity</code>・<code>Tint</code>・<code>Threshold</code>・<code>SoftKnee</code> 以外（<code>GhostCount</code>・<code>HaloIntensity</code> など）は読まれません。</li>
+    <li>太陽が画面の近くに無いフレームは、レンズフレアの処理をしません。</li>
+  </ul>
 
   <h3 id="changelog-v0-153-0">v0.153.0 <span class="dim">（2026-12-19）</span></h3>
   <p>オブジェクトごとに、Game ビューのクリックで選ばないようにできるようにした版です。オブジェクトの JSON に <code>pickable</code> が増えます（選ぶときは書かないので、今のシーンのファイルは変わりません）。</p>

@@ -20,6 +20,9 @@ namespace CoreEngine {
         /// @brief sunDirection が有効か（大気システムが無いシーンでは false）
         bool sunDirectionValid = false;
 
+        /// @brief 大気が描く太陽の視半径 [rad]
+        float sunAngularRadiusRad = 0.0f;
+
         /// @brief 前フレームからの経過時間 [秒]
         float deltaTime = 0.0f;
 
