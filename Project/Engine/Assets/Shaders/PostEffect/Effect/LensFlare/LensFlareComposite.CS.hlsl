@@ -11,23 +11,27 @@ SamplerState gLinearClamp : register(s0);
 
 static const uint kGroupSize = 8;
 
+// ゴーストに残す太陽の色の割合（残りは太陽の明るさだけを使う）
+static const float kGhostSunHue = 0.15f;
+
 // ===== ゴーストの並び =====
 // 位置は「画面の中心から太陽への向き」に掛ける倍率（負は中心の反対側）。
 // 半径は画面の高さを 1 とした長さ。大きいゴーストほど暗い。
+// 色はレンズの反射止めの膜の色（淡い緑が多く、紫と琥珀が混じる）。
 static const uint kGhostCount = 8;
 static const float kGhostPosition[kGhostCount]  = {  0.62f,  0.30f, -0.12f, -0.36f, -0.56f, -0.82f, -1.12f, -1.48f };
 static const float kGhostRadius[kGhostCount]    = { 0.016f, 0.042f, 0.026f, 0.070f, 0.020f, 0.110f, 0.048f, 0.150f };
 static const float kGhostIntensity[kGhostCount] = {  0.50f,  0.16f,  0.30f,  0.10f,  0.42f,  0.06f,  0.14f,  0.045f };
 static const float3 kGhostColor[kGhostCount] =
 {
-    float3(1.00f, 0.90f, 0.74f), // 淡い琥珀
-    float3(0.78f, 1.00f, 0.80f), // 淡い緑
-    float3(0.88f, 0.82f, 1.00f), // 淡い紫
-    float3(0.74f, 0.94f, 1.00f), // 淡い水色
-    float3(1.00f, 0.90f, 0.76f), // 淡い琥珀
-    float3(0.78f, 0.86f, 1.00f), // 淡い青
-    float3(1.00f, 0.84f, 0.92f), // 淡い桃
-    float3(0.80f, 1.00f, 0.84f), // 淡い緑
+    float3(0.72f, 1.00f, 0.74f), // 淡い緑
+    float3(0.70f, 1.00f, 0.86f), // 淡い青緑
+    float3(0.90f, 0.80f, 1.00f), // 淡い紫
+    float3(0.70f, 1.00f, 0.72f), // 淡い緑
+    float3(1.00f, 0.90f, 0.72f), // 淡い琥珀
+    float3(0.70f, 0.98f, 0.90f), // 淡い青緑
+    float3(0.74f, 1.00f, 0.72f), // 淡い緑
+    float3(0.80f, 1.00f, 0.80f), // 淡い緑
 };
 
 // 真ん中は白に近く、内側の縁が短い波長（青）・外側の縁が長い波長（赤）にわずかに色づく輪の色
@@ -137,7 +141,8 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         float3 lens = 0.0f;
         if (gGhostIntensity > 0.0f)
         {
-            lens += Ghosts(p, sun) * gGhostIntensity;
+            const float3 ghostLight = lerp(Luminance(sunLight).xxx, sunLight, kGhostSunHue);
+            flare += Ghosts(p, sun) * ghostLight * gGhostIntensity;
         }
         if (gStarburstIntensity > 0.0f)
         {
