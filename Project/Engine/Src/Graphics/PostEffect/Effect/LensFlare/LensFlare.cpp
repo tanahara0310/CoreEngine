@@ -84,7 +84,7 @@ namespace CoreEngine
             CVarRange{ 0.3f, 3.0f } };
 
         CVar<float> cvGhostPolygon{
-            "r.LensFlare.Ghost.Polygon", 0.0f,
+            "r.LensFlare.Ghost.Polygon", 1.0f,
             "ゴーストの形。0 で縁のぼけた丸、1 で絞りの多角形",
             CVarRange{ 0.0f, 1.0f } };
 
@@ -94,7 +94,7 @@ namespace CoreEngine
             CVarRange{ 0.0f, 0.15f } };
 
         CVar<int> cvApertureBlades{
-            "r.LensFlare.Aperture.Blades", 6,
+            "r.LensFlare.Aperture.Blades", 5,
             "絞り羽根の枚数（ゴーストの角の数・光芒の本数）",
             CVarRange{ 3.0f, 10.0f } };
 

@@ -42,7 +42,7 @@ float3 HaloSpectrum(float t)
 float3 Ghosts(float2 p, float2 sun)
 {
     // 丸は縁を広くぼかし、絞りの多角形へ寄せるほど縁を締めて角を見せる
-    const float featherStart = lerp(0.4f, 0.75f, gGhostPolygon);
+    const float featherStart = lerp(0.4f, 0.7f, gGhostPolygon);
 
     float3 sum = 0.0f;
     [unroll]
