@@ -31,5 +31,9 @@ namespace CoreEngine {
 
         /// @brief 前フレームからの実経過時間 [秒]（停止中・タイムスケール 0 でも進む）
         float unscaledDeltaTime = 0.0f;
+
+        /// @brief 今フレームのトーンマップの露出 [EV]（手動と自動の合計）
+        /// @details 露出前の色にしきい値や基準の明るさを当てるエフェクトは、これを掛けた明るさで比べる
+        float exposureEV = 0.0f;
     };
 }

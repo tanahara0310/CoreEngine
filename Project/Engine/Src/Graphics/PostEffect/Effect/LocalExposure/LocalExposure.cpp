@@ -158,7 +158,8 @@ namespace CoreEngine
         params.highlightContrast = cvHighlightContrast.Get();
         params.shadowContrast    = cvShadowContrast.Get();
         params.detailStrength    = cvDetailStrength.Get();
-        params.middleGreyBias    = cvMiddleGreyBias.Get();
+        // 中間グレーは露出後の明るさに置く。露出前の対数輝度と比べるため露出の分だけ下げる
+        params.middleGreyBias    = cvMiddleGreyBias.Get() - exposureEV_;
         params.rangeSigma        = cvRangeSigma.Get();
 
         // 適用は基底が構築した PSO（GetComputeShaderPath が返す LocalExposure.CS.hlsl）を使う

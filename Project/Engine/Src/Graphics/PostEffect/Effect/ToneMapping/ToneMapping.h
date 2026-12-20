@@ -104,8 +104,11 @@ namespace CoreEngine
         /// @brief 自動EVが 0 になる基準輝度（r.AutoExposure.ReferenceLuminance）
         float GetReferenceLuminance() const;
 
-        /// @brief 時間順応に使うデルタタイムを取り込む（停止中も順応が進むよう実経過時間を使う）
-        void PrepareFrame(const PostEffectFrameContext& ctx) override { deltaTime_ = ctx.unscaledDeltaTime; }
+        /// @brief 今フレームの露出を決める（自動露出の順応を 1 フレーム進める）
+        /// @param unscaledDeltaTime 順応に使う実経過時間 [秒]（停止中も順応が進む）
+        /// @return 今フレームの露出 [EV]（手動と自動の合計）
+        /// @note PostEffectManager が全エフェクトの PrepareFrame より先に 1 回呼ぶ
+        float UpdateFrameExposure(float unscaledDeltaTime);
 
     protected:
         std::string  GetEffectName() const override { return "ToneMapping"; }
@@ -164,6 +167,7 @@ namespace CoreEngine
         bool adaptationInitialized_ = false;
         bool adaptationPaused_ = false;    ///< 暗転中は順応を凍結する（SetAdaptationPaused）
         float autoEV_ = 0.0f;              ///< 計算された自動露出EV
+        float frameExposureEV_ = 0.0f;     ///< 今フレームの露出 [EV]（UpdateFrameExposure が決める）
         float deltaTime_ = 1.0f / 60.0f;
     };
 }

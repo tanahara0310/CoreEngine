@@ -24,7 +24,8 @@ public:
 
         float gamma       = 1.0f; // ガンマ補正 (0.1 to 3.0)
         float exposure    = 0.0f; // 露出調整 (-3.0 to 3.0)
-        float padding0[2] = {};
+        float sceneExposure = 1.0f; // トーンマップの露出の倍率（調整を露出後の明るさで行い、最後に割り戻す）
+        float padding0    = 0.0f;
 
         // ホワイトバランス（Bradford 色順応）行列。CPU で Kelvin/Tint から計算する
         float whiteBalanceRow0[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
@@ -43,7 +44,8 @@ public:
         CB_FIELD(ColorGradingParams, hue), CB_FIELD(ColorGradingParams, saturation),
         CB_FIELD(ColorGradingParams, value), CB_FIELD(ColorGradingParams, contrast),
         CB_FIELD(ColorGradingParams, gamma), CB_FIELD(ColorGradingParams, exposure),
-        CB_FIELD(ColorGradingParams, padding0), CB_FIELD(ColorGradingParams, whiteBalanceRow0),
+        CB_FIELD(ColorGradingParams, sceneExposure), CB_FIELD(ColorGradingParams, padding0),
+        CB_FIELD(ColorGradingParams, whiteBalanceRow0),
         CB_FIELD(ColorGradingParams, whiteBalanceRow1), CB_FIELD(ColorGradingParams, whiteBalanceRow2),
         CB_FIELD(ColorGradingParams, shadowLift), CB_FIELD(ColorGradingParams, midtoneGamma),
         CB_FIELD(ColorGradingParams, highlightGain),
@@ -65,6 +67,9 @@ public:
     /// @brief ImGuiでパラメータを調整
     void DrawImGui() override;
 
+    /// @brief 今フレームの露出を取り込む（暗部・明部の分け目とコントラストの軸を露出後の明るさに置くため）
+    void PrepareFrame(const PostEffectFrameContext& ctx) override { sceneExposure_ = std::exp2(ctx.exposureEV); }
+
     /// @brief グレーディングはトーンカーブ通過前の色に対して行う（UE と同じ順序）ため SceneHDR 段
     /// @note この段で動かすには ColorGrading.CS.hlsl が HDR 対応済みである必要がある
     ///       （最終 saturate の除去・ピボットの中間グレー化）
@@ -80,5 +85,7 @@ protected:
 private:
     /// @brief 今の CVar から定数を作る（ホワイトバランス行列も色温度とティントから計算する）
     ColorGradingParams MakeParams() const;
+
+    float sceneExposure_ = 1.0f; ///< 今フレームの露出の倍率（exp2(EV)）
 };
 }

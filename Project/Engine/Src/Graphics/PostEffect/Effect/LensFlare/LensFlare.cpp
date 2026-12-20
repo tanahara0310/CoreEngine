@@ -148,6 +148,7 @@ namespace CoreEngine
         sunRadius_ = 0.0f;
         sunAngularRadius_ = (ctx.sunAngularRadiusRad > 0.0f) ? ctx.sunAngularRadiusRad : kDefaultSunAngularRadius;
         sunDiskLuminanceScale_ = (ctx.sunDiskLuminanceScale > 0.0f) ? ctx.sunDiskLuminanceScale : kDefaultSunDiskLuminanceScale;
+        exposureScale_ = std::exp2(ctx.exposureEV);
         sunNearScreen_ = false;
         sunUv_[0] = 0.5f;
         sunUv_[1] = 0.5f;
@@ -233,7 +234,8 @@ namespace CoreEngine
         c.sunRadius = sunRadius_;
         c.sunValid = sunValid_;
 
-        c.threshold = cvThreshold.Get();
+        // しきい値は露出後の明るさに対する値。露出前の色と比べるため露出の倍率で割る
+        c.threshold = cvThreshold.Get() / exposureScale_;
         c.softKnee = cvSoftKnee.Get();
         c.sourceRadius = cvGlareSourceRadius.Get();
 

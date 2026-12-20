@@ -170,6 +170,7 @@ private:
     float sunRadius_ = 0.0f;
     float sunAngularRadius_ = 0.0f;
     float sunDiskLuminanceScale_ = 0.0f;
+    float exposureScale_ = 1.0f; ///< 今フレームの露出の倍率（exp2(EV)）
     bool sunNearScreen_ = false;
     bool historyReset_ = true;
     uint64_t lastBuiltFrame_ = 0;

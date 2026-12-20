@@ -173,6 +173,7 @@ namespace CoreEngine
         params.contrast   = cvContrast.Get();
         params.gamma      = cvGamma.Get();
         params.exposure   = cvExposure.Get();
+        params.sceneExposure = sceneExposure_;
 
         const Mat3 wb = ComputeWhiteBalanceMatrix(cvTemperatureK.Get(), cvTint.Get());
         for (int i = 0; i < 3; ++i) {
