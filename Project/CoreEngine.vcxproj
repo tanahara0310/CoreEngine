@@ -517,6 +517,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Pipeline\CustomShaderPipeline.cpp" />
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\Bloom\Bloom.cpp" />
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\LensFlare\LensFlare.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\LensFlare\LensFlareOptics.cpp" />
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\Blur\Blur.cpp" />
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\ChromaticAberration\ChromaticAberration.cpp" />
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\ColorGrading\ColorGrading.cpp" />
@@ -1898,6 +1899,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Pipeline\CustomShaderPipeline.h" />
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\Bloom\Bloom.h" />
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\LensFlare\LensFlare.h" />
+    <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\LensFlare\LensFlareOptics.h" />
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\Blur\Blur.h" />
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\ChromaticAberration\ChromaticAberration.h" />
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\ColorGrading\ColorGrading.h" />
