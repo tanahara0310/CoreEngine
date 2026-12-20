@@ -85,7 +85,7 @@ namespace CoreEngine
 
         // ===== ミー散乱（エアロゾル。太陽周りのハロや霞の成分） =====
         float mieScattering = 3.996e-6f;        ///< 散乱係数 [1/m]（波長非依存）
-        float mieAbsorption = 4.4e-6f;          ///< 吸収係数 [1/m]
+        float mieAbsorption = 4.44e-7f;         ///< 吸収係数 [1/m]
         float mieScaleHeight = 1200.0f;         ///< 密度スケールハイト [m]
         float miePhaseG = 0.8f;                 ///< Henyey-Greenstein 位相関数の非対称度 [-1,1]
 
@@ -491,7 +491,7 @@ namespace CoreEngine
         DescriptorHandle skyIrradianceUavHandle_{};
         bool skyIrradianceGenerated_ = false; ///< 一度でも SH が書き込まれたか
         bool skyAmbientEnabled_ = true;       ///< 空アンビエント（大気アクティブなシーンのみ効く）
-        float skyAmbientScale_ = 0.3f;        ///< 空の輝度単位 → サーフェス光単位の変換係数（美術値。昼の従来アンビエントと概ね揃う値）
+        float skyAmbientScale_ = 1.0f;        ///< 空の光（SH 環境光）を面に当てる強さの倍率
 
         // 空キューブマップ（空＋雲の作業面。kSkyCubemapMipCount ミップ。α=雲透過率）
         GpuResource skyCubemap_;

@@ -42,10 +42,8 @@ namespace CoreEngine
         // 既定背景（大気散乱）の太陽として扱う。
         // キューブマップモードのシーンでは大気が非アクティブのため影響はない。
         light.isAtmosphereSun = true;
-        // 空の輝度スケール（0 にすると照度からの自動換算）。
-        // 空を明るくしたいシーンは atmosphereIntensity のみを上げること。
-        // intensity（サーフェス直接光）を上げるとアルベドの明るい面が ACES の飽和域へ入る。
-        light.atmosphereIntensity = kDefaultSunAtmosphereIntensity;
+        // 空・雲は照度と同じ明るさで照らす
+        light.skyScale = 1.0f;
 
         // 大気・フォグが初回フレームから太陽を引けるよう、実体へ先に写す
         component->SyncWithManager();

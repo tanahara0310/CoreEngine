@@ -52,7 +52,7 @@ namespace CoreEngine
             "ミー散乱係数 [1/m]（波長非依存）。エアロゾルによる白いヘイズ" };
 
         CVar<float> cvMieAbsorption{
-            "r.Atmosphere.MieAbsorption", 4.4e-6f,
+            "r.Atmosphere.MieAbsorption", 4.44e-7f,
             "ミー吸収係数 [1/m]" };
 
         CVar<float> cvMieScaleHeight{
@@ -135,8 +135,8 @@ namespace CoreEngine
             "空アンビエント（SH 環境光）を有効にする" };
 
         CVar<float> cvSkyAmbientScale{
-            "r.Atmosphere.SkyAmbientScale", 0.3f,
-            "空の輝度単位 → サーフェス光単位の変換係数（美術値）",
+            "r.Atmosphere.SkyAmbientScale", 1.0f,
+            "空の光（SH 環境光）を面に当てる強さの倍率。1 で画面の空と同じ明るさの光が当たる",
             CVarRange{ 0.0f, 4.0f } };
 
         CVar<bool> cvSkySpecularEnabled{
@@ -960,11 +960,8 @@ namespace CoreEngine
             if (const Light* sun = lightManager->GetAtmosphereSunLight()) {
                 sunDirection_ = CoreEngine::Normalize(sun->direction);
                 sunColor_ = { sun->color.x, sun->color.y, sun->color.z, 1.0f };
-                // 空の輝度スケールは atmosphereIntensity（サーフェス直接光の照度 [lx] とは単位系が別）。
-                // 0（未設定）の場合は照度をシェーダー単位へ換算した値にフォールバックする
-                // （旧仕様「intensity へフォールバック」の物理単位版。旧 intensity=1.0 ≒ 57,143 lx）。
-                sunIntensity_ = (sun->atmosphereIntensity > 0.0f)
-                    ? sun->atmosphereIntensity : LightUnits::LuxToShader(sun->intensity);
+                // 空・雲を照らす強さは、面を照らす光と同じ単位の照度に倍率を掛けた値
+                sunIntensity_ = LightUnits::LuxToShader(sun->intensity) * sun->skyScale;
                 hasSunLight_ = sun->enabled;
             }
         }
@@ -975,8 +972,7 @@ namespace CoreEngine
             if (const Light* moon = lightManager->GetAtmosphereMoonLight()) {
                 moonDirection_ = CoreEngine::Normalize(moon->direction);
                 moonColor_ = { moon->color.x, moon->color.y, moon->color.z, 1.0f };
-                moonIntensity_ = (moon->atmosphereIntensity > 0.0f)
-                    ? moon->atmosphereIntensity : LightUnits::LuxToShader(moon->intensity);
+                moonIntensity_ = LightUnits::LuxToShader(moon->intensity) * moon->skyScale;
                 hasMoonLight_ = moon->enabled && moonIntensity_ > 0.0f;
             }
         }

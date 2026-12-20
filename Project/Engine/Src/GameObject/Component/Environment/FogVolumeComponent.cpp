@@ -14,6 +14,17 @@ COMPONENT_REGISTER(CoreEngine::FogVolumeComponent)
 
 namespace CoreEngine
 {
+    void FogVolumeComponent::UpgradeSavedParameters(uint32_t fromVersion, uint32_t toVersion, json& parameters)
+    {
+        (void)fromVersion;
+        if (toVersion != 2) {
+            return;
+        }
+        if (const auto it = parameters.find("emissiveIntensity"); it != parameters.end() && it->is_number()) {
+            *it = LightUnits::FromLegacyIntensity(it->get<float>());
+        }
+    }
+
     void FogVolumeComponent::Awake()
     {
         // 位置・向き・スケールはオブジェクトが持つ（ギズモで動かせて、保存データにも残る）

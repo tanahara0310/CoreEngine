@@ -1053,13 +1053,14 @@ namespace CoreEngine
                     json{
                         { "type", "Light" },
                         { "enabled", true },
+                        { "version", 2 },
                         { "parameters", json{
                             { "type", 0 },
                             { "color", json::array({ 1.0f, 1.0f, 1.0f, 1.0f }) },
                             { "intensity", LightUnits::kSunIlluminanceLux },
                             { "direction", json::array({ -0.45073172f, -0.65011942f, 0.61170721f }) },
                             { "isAtmosphereSun", true },
-                            { "atmosphereIntensity", LightingFeature::kDefaultSunAtmosphereIntensity },
+                            { "skyScale", 1.0f },
                         } },
                     },
                 }) },

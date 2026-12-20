@@ -6,7 +6,6 @@
             "parameters": {
                 "areaHeight": 2.0,
                 "areaWidth": 2.0,
-                "atmosphereIntensity": 20.0,
                 "color": [
                     1.0,
                     1.0,
@@ -24,9 +23,11 @@
                 "isAtmosphereSun": true,
                 "outerConeAngleDeg": 45.0,
                 "range": 10.0,
+                "skyScale": 1.0,
                 "type": 0
             },
-            "type": "Light"
+            "type": "Light",
+            "version": 2
         },
         {
             "enabled": true,

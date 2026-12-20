@@ -179,7 +179,7 @@ namespace CoreEngine
         Vector3 savedMoonDirection_{ 0.0f, -1.0f, 0.0f };
         Vector3 savedMoonColor_{ 1.0f, 1.0f, 1.0f };
         float savedMoonIntensity_ = 0.0f;
-        float savedMoonSkyIntensity_ = 0.0f;
+        float savedMoonSkyScale_ = 1.0f;
 
         bool autoExposureOverridden_ = false; ///< 自動露出を強制 ON にしているか
         bool autoExposureBefore_ = false;     ///< 強制 ON にする前の値

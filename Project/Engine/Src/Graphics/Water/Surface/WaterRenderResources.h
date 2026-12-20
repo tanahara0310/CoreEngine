@@ -118,7 +118,7 @@ namespace CoreEngine
         WaterRenderResources resources{};
 
         /// @brief 空アンビエント（Sky Irradiance SH）の輝度スケール
-        float skyAmbientScale = 0.3f;
+        float skyAmbientScale = 1.0f;
 
         /// @brief カスケードより細かい波の平均二乗傾斜（FFT を使わないときは 0）
         float fineWaveMeanSquareSlope = 0.0f;

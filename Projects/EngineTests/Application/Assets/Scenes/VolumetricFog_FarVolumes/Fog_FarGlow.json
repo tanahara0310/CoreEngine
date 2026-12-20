@@ -40,7 +40,7 @@
                     1.0,
                     1.0
                 ],
-                "emissiveIntensity": 1500.0,
+                "emissiveIntensity": 131.25,
                 "noiseStrength": 0.0,
                 "shape": 1,
                 "size": [
@@ -49,7 +49,8 @@
                     50.0
                 ]
             },
-            "type": "FogVolume"
+            "type": "FogVolume",
+            "version": 2
         }
     ],
     "id": "064743d22770fe95",

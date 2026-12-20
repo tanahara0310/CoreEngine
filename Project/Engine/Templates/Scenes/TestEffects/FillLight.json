@@ -4,7 +4,6 @@
         {
             "enabled": true,
             "parameters": {
-                "atmosphereIntensity": 20.0,
                 "castShadows": false,
                 "color": [
                     1.0,
@@ -17,12 +16,14 @@
                     -0.5,
                     0.6
                 ],
-                "intensity": 9000.0,
+                "intensity": 787.5,
                 "isAtmosphereMoon": false,
                 "isAtmosphereSun": false,
+                "skyScale": 1.0,
                 "type": 0
             },
-            "type": "Light"
+            "type": "Light",
+            "version": 2
         },
         {
             "enabled": true,

@@ -27,10 +27,19 @@ namespace CoreEngine
         /// @brief 快晴の太陽直下照度 [lx]（大気シーンの太陽の基準値）
         constexpr float kSunIlluminanceLux = 100000.0f;
 
+        /// @brief 快晴の太陽をシェーダー単位で表した値（大気散乱の空の輝度と同じ単位）
+        constexpr float kSunShaderUnits = 20.0f;
+
         /// @brief 較正定数: 照度 [lx] → シェーダー単位の変換係数
-        /// @details 既存シーンの太陽（旧シェーダー単位 1.75 = 旧 Scene::kAtmosphereSurfaceSunIntensity）
-        ///          を 100,000 lx に対応付ける。この係数を変えると全ライトの見た目の明るさが一斉に変わる。
-        constexpr float kShaderUnitsPerLux = 1.75f / kSunIlluminanceLux;
+        /// @details 100,000 lx を、大気散乱の空と同じ単位の 20 に対応付ける。
+        ///          面を照らす光と空・雲・霧が同じ単位になり、空の光（SH）も倍率 1 で面に当たる。
+        constexpr float kShaderUnitsPerLux = kSunShaderUnits / kSunIlluminanceLux;
+
+        /// @brief 古い保存データ（ライトと局所の霧の版 1・.vfx の版 1）の強さの換算係数
+        constexpr float kLegacyShaderUnitsPerLux = 1.75f / kSunIlluminanceLux;
+
+        /// @brief 古い保存データの強さを、画面の明るさが同じになる今の強さへ直す
+        constexpr float FromLegacyIntensity(float intensity) { return intensity * (kLegacyShaderUnitsPerLux / kShaderUnitsPerLux); }
 
         /// @brief 照度 [lx] → シェーダー単位（ディレクショナルライト）
         constexpr float LuxToShader(float lux) { return lux * kShaderUnitsPerLux; }
@@ -73,11 +82,10 @@ namespace CoreEngine
         bool isAtmosphereSun = false;      ///< 大気散乱の太陽として扱う
         bool isAtmosphereMoon = false;     ///< 大気散乱の月（第2大気ライト）として扱う
 
-        /// @brief 大気散乱（空・雲）の輝度スケール（LUT ドメインの無次元値。太陽の既定 ≈ 20）
-        /// @details サーフェス直接光の intensity とは単位系が別。大気の LUT は散乱係数を掛けた
-        ///          結果を返すため空が破綻しない輝度を要求する。0 のときは
-        ///          LightUnits::LuxToShader(intensity) にフォールバックする（AtmosphereManager 側）。
-        float atmosphereIntensity = 0.0f;
+        /// @brief 大気散乱（空・雲）の明るさの倍率
+        /// @details 空・雲を照らす強さは LightUnits::LuxToShader(intensity) × skyScale。
+        ///          1 で面を照らす光と同じ明るさになる（AtmosphereManager 側）。
+        float skyScale = 1.0f;
     };
 
     /// @brief ライトの世代付きハンドル

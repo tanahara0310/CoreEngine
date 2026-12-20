@@ -26,6 +26,8 @@ namespace CoreEngine
         const char* GetTypeName() const override { return "FogVolume"; }
 
         REFLECT_BEGIN(FogVolumeComponent, "局所の霧")
+            REFLECT_VERSION(2)
+            REFLECT_UPGRADE(UpgradeSavedParameters)
             REFLECT_ENUM_ACCESSOR("shape", "形", GetShape, SetShape, kShapeNames)
             REFLECT_PROPERTY(size_, "大きさ", p.range = Range(0.01f, 10000.0f, 0.1f),
                 p.tooltip = "箱は各辺の長さ・球は直径 [m]。オブジェクトのスケールも掛かる")
@@ -64,6 +66,10 @@ namespace CoreEngine
         VolumetricFogVolumeDesc BuildDesc() const;
 
     private:
+        /// @brief 古い版で保存した値を今の版の形へ直す
+        /// @details 版 2：発光の強さを、画面の明るさが同じになる値へ直す
+        static void UpgradeSavedParameters(uint32_t fromVersion, uint32_t toVersion, json& parameters);
+
         Shape shape_ = Shape::Box;
         Vector3 size_{ 10.0f, 10.0f, 10.0f };
         float edgeFade_ = 0.25f;
