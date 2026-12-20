@@ -1,8 +1,29 @@
 {
     "r.AutoExposure.ExposureEV": 0.5,
+    "r.Bloom.Enabled": true,
+    "r.Bloom.Intensity": 0.2,
+    "r.Bloom.Threshold": 1.0,
+    "r.Cloud.DensityScale": 0.2,
     "r.Cloud.Enabled": true,
-    "r.Cloud.GlobalCoverage": 0.7,
+    "r.Cloud.GlobalCoverage": 0.88,
     "r.Cloud.SceneShadowStrength": 0.6,
+    "r.ColorGrading.Contrast": 1.08,
+    "r.ColorGrading.Enabled": true,
+    "r.ColorGrading.HighlightGain": [
+        1.04,
+        1.0,
+        0.94
+    ],
+    "r.ColorGrading.Saturation": 0.8,
+    "r.ColorGrading.ShadowLift": [
+        0.0,
+        0.003,
+        0.008
+    ],
+    "r.ColorGrading.TemperatureK": 6800.0,
+    "r.DDGI.Enabled": true,
+    "r.FilmGrain.Enabled": true,
+    "r.FilmGrain.Intensity": 0.012,
     "r.Fog.Density": 0.03,
     "r.Fog.Enabled": true,
     "r.Fog.HeightFalloff": 0.12,
@@ -12,8 +33,12 @@
     "r.Fog.Volumetric.NoiseScale": 30.0,
     "r.Fog.Volumetric.NoiseStrength": 0.6,
     "r.LensFlare.Enabled": false,
-    "r.LocalExposure.Enabled": false,
+    "r.LocalExposure.Enabled": true,
     "r.TimeOfDay.Advance": false,
+    "r.Vignette.Enabled": true,
+    "r.Vignette.Intensity": 1.0,
+    "r.Vignette.Size": 40.0,
+    "r.Vignette.Smoothness": 0.35,
     "r.Wind.Direction": [
         -0.6,
         -0.8
