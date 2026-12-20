@@ -928,6 +928,9 @@
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\LensFlare\LensFlare.cpp">
       <Filter>Engine\Src\Graphics\PostEffect\Effect\LensFlare</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\LensFlare\LensFlareOptics.cpp">
+      <Filter>Engine\Src\Graphics\PostEffect\Effect\LensFlare</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\Blur\Blur.cpp">
       <Filter>Engine\Src\Graphics\PostEffect\Effect\Blur</Filter>
     </ClCompile>
@@ -3448,6 +3451,9 @@
       <Filter>Engine\Src\Graphics\PostEffect\Effect\Bloom</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\LensFlare\LensFlare.h">
+      <Filter>Engine\Src\Graphics\PostEffect\Effect\LensFlare</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\LensFlare\LensFlareOptics.h">
       <Filter>Engine\Src\Graphics\PostEffect\Effect\LensFlare</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\Blur\Blur.h">

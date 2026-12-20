@@ -485,6 +485,7 @@ namespace CoreEngine
                 postEffectContext.sunDirectionValid = true;
                 postEffectContext.sunAngularRadiusRad =
                     context.atmosphereManager->GetParameters().sunDiskAngularRadiusDeg * MathCore::Constants::kDegToRad;
+                postEffectContext.sunDiskLuminanceScale = context.atmosphereManager->GetParameters().sunDiskLuminanceScale;
             }
             context.postEffectManager->PrepareFrame(postEffectContext);
         }
