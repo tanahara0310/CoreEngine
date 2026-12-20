@@ -66,8 +66,8 @@ namespace CoreEngine
         VolumetricFogVolumeDesc BuildDesc() const;
 
     private:
-        /// @brief 古い版で保存した値を今の版の形へ直す
-        /// @details 版 2：発光の強さを、画面の明るさが同じになる値へ直す
+        /// @brief 古い Ver で保存した値を今の Ver の形へ直す
+        /// @details Ver 2：発光の強さを、画面の明るさが同じになる値へ直す
         static void UpgradeSavedParameters(uint32_t fromVersion, uint32_t toVersion, json& parameters);
 
         Shape shape_ = Shape::Box;

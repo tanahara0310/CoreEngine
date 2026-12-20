@@ -104,9 +104,9 @@ namespace CoreEngine
         static LightComponent* Find(LightHandle handle);
 
     private:
-        /// @brief 古い版で保存した値を今の版の形へ直す
-        /// @details 版 2：空を別の値（atmosphereIntensity）で照らしていた大気の太陽・月は、照度をそのまま使い、
-        ///          空が同じ明るさになる倍率（skyScale）を入れる。ほかのライトは、画面の明るさが同じになる強さへ直す
+        /// @brief 古い Ver で保存した値を今の Ver の形へ直す
+        /// @details Ver 2：空を別の値（atmosphereIntensity）で照らしていた大気の太陽・月は、照度をそのまま使い、
+        ///          標準の空の明るさとの比を倍率（skyScale）にする。ほかのライトは、画面の明るさが同じになる強さへ直す
         static void UpgradeSavedParameters(uint32_t fromVersion, uint32_t toVersion, json& parameters);
 
         /// @brief エンジンから `LightManager` を引く（一度引いたら覚える）

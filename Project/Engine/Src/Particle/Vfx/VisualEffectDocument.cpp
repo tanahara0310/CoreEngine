@@ -273,7 +273,7 @@ namespace CoreEngine
 
         if (const auto it = data.find("track"); it != data.end()) {
             document.track = JsonToTrack(*it);
-            // 版 1 の光の強さを、画面の明るさが同じになる値へ直す
+            // Ver 1 の光の強さを、画面の明るさが同じになる値へ直す
             if (JsonManager::SafeGet(data, "version", 1) < 2) {
                 for (VisualEffectTrackEvent& event : document.track) {
                     event.intensity = LightUnits::FromLegacyIntensity(event.intensity);

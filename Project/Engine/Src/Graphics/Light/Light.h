@@ -36,7 +36,7 @@ namespace CoreEngine
         ///          同じ単位になり、空の光（SH）も倍率 1 で面に当たる。
         constexpr float kShaderUnitsPerLux = kSunShaderUnits / kSunIlluminanceLux;
 
-        /// @brief 古い保存データ（ライトと局所の霧の版 1・.vfx の版 1）の強さの換算係数
+        /// @brief 古い保存データ（ライトと局所の霧の Ver 1・.vfx の Ver 1）の強さの換算係数
         constexpr float kLegacyShaderUnitsPerLux = 1.75f / kSunIlluminanceLux;
 
         /// @brief 古い保存データの空の値（atmosphereIntensity）で、照度 1 lx あたりの標準の空の明るさ
