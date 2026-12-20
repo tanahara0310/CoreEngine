@@ -4,6 +4,7 @@
 #include "Utility/Logger/Logger.h"
 #include "Graphics/RHI/Resource/UavTexture.h"
 #include "Graphics/RHI/GraphicsCore.h"
+#include "Graphics/Light/Light.h"
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Camera/View/ViewInfo.h"
@@ -22,6 +23,10 @@ namespace CoreEngine
 {
     namespace
     {
+        /// フレアは、快晴の太陽の照度をこの値とした明るさで光を拾い、重ねる
+        constexpr float kFlareSunValue = 20.0f;
+        /// シーンの色をフレアの明るさへ直す倍率
+        constexpr float kFlareScale = kFlareSunValue / LightUnits::kSunShaderUnits;
         /// にじみの強さ 1 のときに、拾った光の何倍をにじみとして広げるか
         constexpr float kGlareScatterBase = 5.0f;
         /// 太陽の照度から求めた太陽の円の明るさに対する、ゴーストの元にする明るさの比
@@ -234,8 +239,8 @@ namespace CoreEngine
         c.sunRadius = sunRadius_;
         c.sunValid = sunValid_;
 
-        // しきい値は露出後の明るさに対する値。露出前の色と比べるため露出の倍率で割る
-        c.threshold = cvThreshold.Get() / exposureScale_;
+        // しきい値は露出後のフレアの明るさに対する値。露出前の色と比べるため露出とフレアの倍率で割る
+        c.threshold = cvThreshold.Get() / (exposureScale_ * kFlareScale);
         c.softKnee = cvSoftKnee.Get();
         c.sourceRadius = cvGlareSourceRadius.Get();
 
@@ -247,7 +252,7 @@ namespace CoreEngine
             weightSum += weight;
             weight *= tail;
         }
-        c.glareIntensity = cvGlareIntensity.Get() * kGlareScatterBase;
+        c.glareIntensity = cvGlareIntensity.Get() * kGlareScatterBase * kFlareScale;
         c.glareNorm = 1.0f / std::max(weightSum, 1e-4f);
         c.historyReset = historyReset_ ? 1.0f : 0.0f;
         c.intensity = cvIntensity.Get();
@@ -260,7 +265,7 @@ namespace CoreEngine
         const LensFlareOptics::Aperture aperture = CurrentAperture();
         const float sunImageRadius = GetOptics().FocalLength() * std::tan(sunAngularRadius_);
         const float sunImageArea = kPi * sunImageRadius * sunImageRadius;
-        c.ghostScale = cvGhostIntensity.Get() * kGhostRadianceScale * sunRadianceScale;
+        c.ghostScale = cvGhostIntensity.Get() * kGhostRadianceScale * sunRadianceScale * kFlareScale;
         c.apertureBlades = static_cast<float>(aperture.blades);
         c.apertureRotation = aperture.rotation;
         c.apertureRoundness = aperture.roundness;
@@ -268,7 +273,7 @@ namespace CoreEngine
         // 羽根の縁の回折の筋：長さ 1 あたりの明るさは F 値 × 波長 / (枚数 × cos(π/枚数) × π^2 × 距離^2)
         const float blades = static_cast<float>(aperture.blades);
         const float cosHalf = std::cos(kPi / blades);
-        c.starburstScale = cvStarburstIntensity.Get() * kStarburstRadianceScale * sunRadianceScale
+        c.starburstScale = cvStarburstIntensity.Get() * kStarburstRadianceScale * sunRadianceScale * kFlareScale
                          * sunImageArea * aperture.fNumber
                          / (blades * cosHalf * kPi * kPi);
         c.starburstCore = kStarburstCoreScale * sunImageRadius;
