@@ -40,7 +40,7 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
     float2 correct = uv * (1.0f - uv.yx);
     float vignette = correct.x * correct.y * size;
     vignette = saturate(pow(vignette, smoothness));
-    vignette = lerp(0.0f, vignette, intensity);
+    vignette = saturate(lerp(1.0f, vignette, intensity));
 
     color.rgb *= vignette;
 
