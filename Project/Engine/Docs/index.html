@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.155.1">
+<meta name="engine-version" content="0.156.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11905,7 +11905,8 @@ a.chip:hover {
   </table>
   </div>
   <p>エディタでは、ライトの位置に種類ごとのアイコンが出て、選んだライトの届く範囲が線で出ます（<a href="#viewport-light-icons">ライトのアイコンと届く範囲</a>）。</p>
-  <p>平行光源の <span class="ui">大気の太陽</span> を入れると、空の色と太陽の位置がそのライトの向きに合わせて変わります。次は、太陽を回して昼と夜を進めるスクリプトです。平行光源の向きはオブジェクトの回転ではなく、ライトの <code>direction</code>（光の進む向き）で決まります。</p>
+  <p>平行光源の <span class="ui">大気の太陽</span> を入れると、空の色と太陽の位置がそのライトの向きに合わせて変わります。空・雲・霧と地面は、同じ太陽の強さ（照度）で照らされます。露出 0 のとき、快晴の太陽（100,000 lx）に照らされた昼の地面と空が、ちょうど中間の明るさに収まります。空だけを明るく・暗くしたいときは、ライトの <span class="ui">空の明るさ</span>（倍率。1 で地面と同じ明るさ）を変えます。空の光が物に当たる強さは <code>r.Atmosphere.SkyAmbientScale</code>（既定 1 で、画面の空と同じ明るさの光が当たる）です。</p>
+  <p>次は、太陽を回して昼と夜を進めるスクリプトです。平行光源の向きはオブジェクトの回転ではなく、ライトの <code>direction</code>（光の進む向き）で決まります。</p>
   <script type="text/x-code" data-lang="as" data-file="DayNightCycle.as">
     using namespace CoreEngine;
 
@@ -14861,6 +14862,18 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-156-0">v0.156.0 <span class="dim">（2026-12-21）</span></h3>
+  <p>空・雲・霧と地面を、同じ太陽の強さで照らすようにした Ver です。ライト・局所の霧・.vfx の保存の形が新しくなり、前の Ver で保存したものは読み込むときに直します。</p>
+  <ul>
+    <li><strong>空と地面の明るさを揃えた</strong>：前の Ver は、空・雲・霧を照らす太陽が、地面を照らす太陽の約 11 倍の明るさでした。空だけが明るく、地面は暗く沈んでいました。同じ照度で両方を照らすようにし、空の光が物に当たる強さ <code>r.Atmosphere.SkyAmbientScale</code> の既定を 0.3 から 1 にしました。露出 0 で、快晴の昼の地面と空が中間の明るさに収まります。大気の空のシーンは値を直さなくても、空が深い青になり、日の当たる地面が明るくなって影がはっきりします。レンズフレアは前の Ver と同じ強さで出ます。</li>
+    <li><strong>ライトの「空の明るさ」</strong>：大気の太陽・月の <code>atmosphereIntensity</code>（空を照らす輝度そのもの。太陽の目安は 20）を、倍率の <code>skyScale</code>（既定 1）に変えました。1 のとき、強さ（照度）と同じ明るさで空と雲を照らします（<a href="#g3d-light">光と空</a>）。時刻の機能の月の空は、太陽との比 <code>r.TimeOfDay.MoonSkyRatio</code> をやめ、月光の照度に掛ける倍率 <code>r.TimeOfDay.MoonSkyScale</code>（既定 1）にしました。</li>
+    <li><strong>前の Ver のデータの読み込み</strong>：空の値を持つ大気の太陽・月は、照度をそのまま使います。標準の太陽（100,000 lx で空 20）との比が「空の明るさ」になります。ほかのライト・局所の霧の発光・.vfx の光は、強さを 1/4 にして画面の明るさを保ちます。保存し直すと新しい形で書きます。</li>
+    <li><strong>露出とポストエフェクト</strong>：露出をフレームの初めに決め、次の効き方を露出後の明るさに合わせました：ブルームとレンズフレアのしきい値、ローカル露出の中間グレー、色の調整（コントラストの軸と暗部の持ち上げ）。露出 0 のシーンは前の Ver と同じ見た目です。露出を上げ下げしても、効き方が絵の明るさについてきます。前の Ver は、露出を +3.5 するとコントラストで暗い所が真っ黒に潰れていました。</li>
+    <li><strong>ミーの吸収</strong>：<code>r.Atmosphere.MieAbsorption</code> の既定を 4.4e-6 から 4.44e-7 /m にしました。散乱（3.996e-6）の 1/9 になり、前の値は吸収が 10 倍強すぎました。</li>
+    <li><strong>見本の直し</strong>：FogShowcase の Graveyard は、月の照度を 260 から 65 lx に、空の明るさを 11 にして、霧と夜空を前の Ver と同じ明るさにしました。EngineTests の機能テストの背景のシーンとひな形は、ライトの強さを新しい値に書き直しました（README の数字も同じ）。</li>
+  </ul>
+  <div class="callout warn" data-title="スクリプトでライトの atmosphereIntensity を使っていたら"><p>この欄は無くなったので、そのスクリプトはコンパイルできなくなります。<code>skyScale</code>（倍率）に書き換えてください。前の値 X は <code>skyScale = X / (intensity * 0.0002)</code> にすると、読み込んだシーンと同じ割合になります（100,000 lx・空 20 の太陽で 1）。<code>r.TimeOfDay.MoonSkyRatio</code> を設定していたら、<code>r.TimeOfDay.MoonSkyScale</code> に置き換えます。シーンのファイルは読み込むときに直るので、直す必要はありません。</p></div>
 
   <h3 id="changelog-v0-155-1">v0.155.1 <span class="dim">（2026-12-21）</span></h3>
   <p>ビネットの強さを 1 より下げると、画面の真ん中まで暗くなっていたのを直した Ver です。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
@@ -21922,7 +21935,7 @@ void LateUpdate()   // 追いかける相手が動いた後に動かす
       ["霧を照らす強さ", "volumetricScatteringIntensity", "float", "1", "0〜10。<a href=\"#api-HeightFog\">ボリュメトリックフォグ</a>を照らす明るさに掛ける倍率（どの種類のライトにも効く）。0 でこのライトは霧を照らさない。点光源・スポット・エリアは霧に影を落とさない。"],
       ["霧に影を落とす", "castVolumetricShadow", "bool", "オン", "ボリュメトリックフォグに物の影を落とす（平行光源・DXR 1.1 に対応した GPU だけ）。<code>castShadows</code> もオンのライトのうち、霧を照らす明るさがいちばん強い 1 灯が落とす。"],
       ["大気の太陽 ／ 大気の月", "isAtmosphereSun ／ isAtmosphereMoon", "bool", "オフ", "空の太陽・月と連動させる（平行光源）。"],
-      ["空の明るさ", "atmosphereIntensity", "float", "0", "空・雲の明るさ（太陽の目安 20。0 なら照度から自動）。"]
+      ["空の明るさ", "skyScale", "float", "1", "0〜4。大気の太陽・月が空と雲を照らす強さに掛ける倍率。1 で、強さ（照度）が面を照らすのと同じ明るさで空と雲を照らす。"]
     ],
     notes: "<ul>" +
       "<li>光の位置はオブジェクトのワールドの位置です。</li>" +
