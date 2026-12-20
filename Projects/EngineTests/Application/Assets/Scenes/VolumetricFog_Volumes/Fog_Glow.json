@@ -40,7 +40,7 @@
                     1.0,
                     1.0
                 ],
-                "emissiveIntensity": 700.0,
+                "emissiveIntensity": 2000.0,
                 "noiseStrength": 0.0,
                 "shape": 1,
                 "size": [

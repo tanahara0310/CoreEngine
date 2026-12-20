@@ -20,7 +20,7 @@
                     0.1
                 ],
                 "innerConeAngleDeg": 30.0,
-                "intensity": 350.0,
+                "intensity": 1000.0,
                 "isAtmosphereMoon": false,
                 "isAtmosphereSun": false,
                 "outerConeAngleDeg": 45.0,

@@ -46,9 +46,9 @@ namespace CoreEngine
         const bool atmosphereBody = readBool("isAtmosphereSun") || readBool("isAtmosphereMoon");
 
         if (atmosphereBody && skyLuminance > 0.0f) {
-            // 空を別の値で照らしていた太陽・月：照度はそのまま使い、空は同じ明るさになる倍率にする
-            const float fromLux = LightUnits::LuxToShader(readFloat("intensity"));
-            parameters["skyScale"] = (fromLux > 0.0f) ? skyLuminance / fromLux : 1.0f;
+            // 空を別の値で照らしていた太陽・月：照度はそのまま使い、標準の空の明るさとの比を倍率にする
+            const float standardSky = readFloat("intensity") * LightUnits::kLegacySkyUnitsPerLux;
+            parameters["skyScale"] = (standardSky > 0.0f) ? skyLuminance / standardSky : 1.0f;
             return;
         }
 

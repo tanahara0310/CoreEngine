@@ -28,15 +28,19 @@ namespace CoreEngine
         constexpr float kSunIlluminanceLux = 100000.0f;
 
         /// @brief 快晴の太陽をシェーダー単位で表した値（大気散乱の空の輝度と同じ単位）
-        constexpr float kSunShaderUnits = 20.0f;
+        /// @details 露出 0 で、快晴の太陽に照らされた地面と空が中間の明るさに収まる値。
+        constexpr float kSunShaderUnits = 7.0f;
 
         /// @brief 較正定数: 照度 [lx] → シェーダー単位の変換係数
-        /// @details 100,000 lx を、大気散乱の空と同じ単位の 20 に対応付ける。
-        ///          面を照らす光と空・雲・霧が同じ単位になり、空の光（SH）も倍率 1 で面に当たる。
+        /// @details 100,000 lx を kSunShaderUnits に対応付ける。面を照らす光と空・雲・霧が
+        ///          同じ単位になり、空の光（SH）も倍率 1 で面に当たる。
         constexpr float kShaderUnitsPerLux = kSunShaderUnits / kSunIlluminanceLux;
 
         /// @brief 古い保存データ（ライトと局所の霧の版 1・.vfx の版 1）の強さの換算係数
         constexpr float kLegacyShaderUnitsPerLux = 1.75f / kSunIlluminanceLux;
+
+        /// @brief 古い保存データの空の値（atmosphereIntensity）で、照度 1 lx あたりの標準の空の明るさ
+        constexpr float kLegacySkyUnitsPerLux = 20.0f / kSunIlluminanceLux;
 
         /// @brief 古い保存データの強さを、画面の明るさが同じになる今の強さへ直す
         constexpr float FromLegacyIntensity(float intensity) { return intensity * (kLegacyShaderUnitsPerLux / kShaderUnitsPerLux); }

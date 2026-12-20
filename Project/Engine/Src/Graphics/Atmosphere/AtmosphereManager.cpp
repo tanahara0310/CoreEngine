@@ -1103,9 +1103,10 @@ namespace CoreEngine
         }
 
         // 屋外の代表的な画面平均輝度への変換係数。
-        // 昼（太陽高度30°・intensity=20）で従来の画面平均測光の実測順応輝度（≈1.4）と
-        // 一致するよう校正した値（照明駆動へ切り替えても昼の見た目が変わらない）。
-        constexpr float kSceneReflectanceScale = 0.127f;
+        // 快晴の太陽（高度 30°・相対照度 0.55）に照らされた昼で順応輝度が kDaylightAdaptedLuminance になる。
+        constexpr float kDaylightAdaptedLuminance = 1.4f;
+        constexpr float kSceneReflectanceScale =
+            kDaylightAdaptedLuminance / (LightUnits::kSunShaderUnits * 0.55f);
 
         // 星明かり・大気光相当の下限（月なしの夜の代表輝度。0 だと EV がクランプに
         // 張り付くだけなので、Krawczyk キーが意味を持つ微小な床を与える）
