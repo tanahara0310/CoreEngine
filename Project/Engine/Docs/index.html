@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.156.0">
+<meta name="engine-version" content="0.157.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14863,6 +14863,17 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
 
   <h2 id="changelog-history">更新履歴</h2>
 
+  <h3 id="changelog-v0-157-0">v0.157.0 <span class="dim">（2026-12-22）</span></h3>
+  <p>雲の塊ごとに明るい所と暗い所が分かれ、もくもくして見えるようにした Ver です（<a href="#api-VolumetricCloud">ボリュメトリック雲</a>）。雲を使うシーンの見た目が変わります。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>厚い所ほど暗く</strong>：雲の奥へ届く太陽の光を、ある深さ（<code>r.Cloud.MaxSunOpticalDepth</code>）で止めていたため、厚い雲の底はどこも同じ灰色でした。多重散乱の光が奥へ染みる割合を、光学的深さ τ に対して 1/(1 + kτ) で減らすようにしました。厚い所ほど暗くなり、塊ごとに明暗が分かれます。k は新しい CVar <code>r.Cloud.MultiScatterDiffusion</code>（既定 0.5。大きいほど奥まで暗い。0 で前と同じ）です。</li>
+    <li><strong>太陽側の影を細かく</strong>：太陽へ向かって影を調べる歩幅が、太陽が低いと 1 歩目から 250m ほどあり、塊のでこぼこ 1 つずつに日向と陰が付きませんでした。太陽側の最初の 25・50・100m を細部の凹凸込みの濃さで調べてから、今までの影を続けます。新しい CVar <code>r.Cloud.SunNearShadowSteps</code>（歩数。既定 3。0 で使わない）と <code>r.Cloud.SunNearShadowStep</code>（最初の歩幅。既定 25m。1 歩ごとに倍）で変えられます。</li>
+    <li><strong>上の雲で空の光を遮る</strong>：空からの光は高さだけで決まり、上に雲が重なったくぼみも明るいままでした。真上 520m までの雲の厚みで空の光を減らします。強さは新しい CVar <code>r.Cloud.SkyOcclusionStrength</code>（既定 1。0 で使わない）です。</li>
+    <li><strong>重さ</strong>：Battlefield（RTX 4060 Laptop・1920×991）で、雲を描く時間が 1.53ms から 2.37ms になりました（太陽側の影が 0.48ms・空の光の遮りが 0.35ms・厚い所ほど暗くするのは 0ms）。重いときは <code>r.Cloud.SunNearShadowSteps</code> を減らします。</li>
+    <li><strong>晴れの積雲</strong>：太陽が高く雲の小さいシーンでは、雲が少し白くなり、陰が柔らかくなります。前の濃い陰が良いときは、シーンの <code>r.Cloud.MultiScatterDiffusion</code> を上げてください（1 で前に近くなります）。</li>
+    <li><strong>設定</strong>：4 つの CVar は、雲の設定の「ライティング」にあります。</li>
+  </ul>
+
   <h3 id="changelog-v0-156-0">v0.156.0 <span class="dim">（2026-12-21）</span></h3>
   <p>空・雲・霧と地面を、同じ太陽の強さで照らすようにした Ver です。ライト・局所の霧・.vfx の保存の形が新しくなり、前の Ver で保存したものは読み込むときに直します。</p>
   <ul>
@@ -22006,7 +22017,7 @@ void LateUpdate()   // 追いかける相手が動いた後に動かす
     keywords: "雲 空 天候 天気",
     summary: "立体的な雲を描きます。インスペクタの「スタイル」「天候」で雰囲気を選び、「配置ペイント（ウェザーマップ）」で雲を置く場所を塗れます。",
     intro: "<p>値は CVar <code>r.Cloud.*</code> としてシーンの <span class=\"path\">_environment.json</span> に、塗った配置は <span class=\"path\">_cloudPaint.bin</span> に保存されます。雲を消すには <code>r.Cloud.Enabled</code> をオフにします（見本の倉庫番のシーンも雲を切っています）。</p>",
-    notes: "<ul><li>雲は毎フレーム全部を描き直さず、分けて描き直します。<code>r.Cloud.TraceInterleave</code>（既定 2）は、雲のバッファの 2×2 画素のうち 1 画素だけにレイを撃ち、残りは前のフレームの雲をカメラの動きに合わせてずらして埋めます。<code>r.Cloud.CubemapUpdateInterval</code>（既定 30）は、映り込み用の空のキューブマップで雲を描き直すフレームの間隔です。描き直すフレームには <code>r.Cloud.CubemapFacesPerFrame</code>（既定 6）面を描き、ほかのフレームは前に描いた雲を合成します。<code>r.Cloud.ShadowMapSlices</code>（既定 32）は、地面に落とす雲の影のマップを何フレームに分けて描き直すかです。</li><li>カメラを速く回したときの雲の縁のにじみや、映り込み・雲の影の遅れが気になるときは、<code>r.Cloud.TraceInterleave</code>・<code>r.Cloud.CubemapUpdateInterval</code>・<code>r.Cloud.ShadowMapSlices</code> をどれも 1 にすると毎フレーム全部を描き直します（そのぶん重くなります）。</li><li>太陽が 1 フレームで大きく動いたとき（時刻の早送りなど）と、雲の影の範囲がカメラについて動いたときは、映り込みの雲と雲の影を全部描き直します。</li></ul>",
+    notes: "<ul><li>雲は毎フレーム全部を描き直さず、分けて描き直します。<code>r.Cloud.TraceInterleave</code>（既定 2）は、雲のバッファの 2×2 画素のうち 1 画素だけにレイを撃ち、残りは前のフレームの雲をカメラの動きに合わせてずらして埋めます。<code>r.Cloud.CubemapUpdateInterval</code>（既定 30）は、映り込み用の空のキューブマップで雲を描き直すフレームの間隔です。描き直すフレームには <code>r.Cloud.CubemapFacesPerFrame</code>（既定 6）面を描き、ほかのフレームは前に描いた雲を合成します。<code>r.Cloud.ShadowMapSlices</code>（既定 32）は、地面に落とす雲の影のマップを何フレームに分けて描き直すかです。</li><li>カメラを速く回したときの雲の縁のにじみや、映り込み・雲の影の遅れが気になるときは、<code>r.Cloud.TraceInterleave</code>・<code>r.Cloud.CubemapUpdateInterval</code>・<code>r.Cloud.ShadowMapSlices</code> をどれも 1 にすると毎フレーム全部を描き直します（そのぶん重くなります）。</li><li>太陽が 1 フレームで大きく動いたとき（時刻の早送りなど）と、雲の影の範囲がカメラについて動いたときは、映り込みの雲と雲の影を全部描き直します。</li><li>雲の塊ごとの明暗は、雲の設定の「ライティング」にある 4 つの CVar で変えます。<code>r.Cloud.MultiScatterDiffusion</code>（既定 0.5）は厚い所ほど暗くする強さで、大きいほど陰が濃くなります。<code>r.Cloud.SunNearShadowSteps</code>（既定 3）と <code>r.Cloud.SunNearShadowStep</code>（既定 25m）は、太陽側の影を細部の凹凸込みで調べる歩数と最初の歩幅です。<code>r.Cloud.SkyOcclusionStrength</code>（既定 1）は、上に重なる雲で空の光を遮る強さです。どれも 0 にすると、その効果を使いません。</li></ul>",
     see: [["api-SkyBox", "空と大気散乱"]]
   },
 
