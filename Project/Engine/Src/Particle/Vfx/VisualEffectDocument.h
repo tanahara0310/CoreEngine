@@ -78,7 +78,7 @@ namespace CoreEngine
     /// @details 放出元を何本も並べ、エフェクトの時間（長さ・ループ）と時間軸の出来事を持つ。
     struct VisualEffectDocument {
         /// @brief 書き出す版
-        static constexpr int kVersion = 1;
+        static constexpr int kVersion = 2;
 
         /// @brief 1 つのエフェクトに持てる放出元の数
         static constexpr size_t kMaxEmitters = 16;

@@ -56,8 +56,8 @@ namespace CoreEngine
         // 「ライトを追加したのに何も照らされない」ように見える
         switch (type) {
         case LightType::Directional:
-            // 旧既定（シェーダー単位 intensity=1.0）と同輝度になる照度（≈ 57,143 lx。薄曇り相当）
-            light.intensity = 1.0f / LightUnits::kShaderUnitsPerLux;
+            // 薄曇り相当の照度 [lx]
+            light.intensity = 57143.0f;
             light.direction = { 0.0f, -1.0f, 0.0f };
             light.position = { 0.0f, 5.0f, 0.0f };  // 平行光のためギズモ表示位置のみに使用
             break;
@@ -76,7 +76,7 @@ namespace CoreEngine
             light.outerConeAngleDeg = 45.0f;
             break;
         case LightType::Area:
-            // 25,000 nt × 2m×2m ≈ 旧既定（シェーダー単位 1.75）相当の発光面
+            // 25,000 nt × 2m×2m：快晴の太陽（100,000 lx）と同じシェーダー単位の発光面
             light.intensity = 25000.0f;
             light.position = { 0.0f, 2.5f, 0.0f };
             light.direction = { 0.0f, -1.0f, 0.0f };

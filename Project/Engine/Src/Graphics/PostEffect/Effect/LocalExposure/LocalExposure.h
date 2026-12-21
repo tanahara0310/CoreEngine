@@ -73,6 +73,9 @@ public:
     /// @brief Downsample → BlurH → BlurV → Apply をグラフへ積む
     void BuildPasses(PostEffectGraphBuilder& builder) override;
 
+    /// @brief 今フレームの露出を取り込む（中間グレーを露出後の明るさに置くため）
+    void PrepareFrame(const PostEffectFrameContext& ctx) override { exposureEV_ = ctx.exposureEV; }
+
 protected:
     /// @brief 有効/無効は CVar "r.<Effect>.Enabled" が保持する
     CVar<bool>* GetEnabledCVar() const override;
@@ -91,6 +94,7 @@ private:
     CustomShaderPipeline downsamplePipeline_;
     CustomShaderPipeline blurPipeline_;
     bool internalPipelinesReady_ = false;
+    float exposureEV_ = 0.0f; ///< 今フレームの露出 [EV]
 
     /// @brief BuildPasses が確定させた解像度（record から参照する）
     uint32_t baseWidth_  = 0;

@@ -115,11 +115,10 @@ namespace
         "1 で昼と同じ。下げると影の中の回り込みが減って夜のコントラストが上がる",
         CVarRange{ 0.0f, 1.0f } };
 
-    CVar<float> cvMoonSkyRatio{
-        "r.TimeOfDay.MoonSkyRatio", 0.0013f,
-        "月の空（大気散乱）輝度スケールを、太陽の空スケールの何倍にするか。"
-        "絶対値で置くとシーンごとの太陽スケールと釣り合わず夜空だけ浮く（既定 1/1000）",
-        CVarRange{ 0.0f, 0.1f } };
+    CVar<float> cvMoonSkyScale{
+        "r.TimeOfDay.MoonSkyScale", 1.0f,
+        "月が空と雲を照らす強さの倍率。1 で月光の照度（r.TimeOfDay.MoonSurfaceIntensity）と同じ明るさ",
+        CVarRange{ 0.0f, 4.0f } };
 
     CVar<bool> cvAutoExposure{
         "r.TimeOfDay.AutoExposure", true,
@@ -237,7 +236,7 @@ namespace CoreEngine
                 values.direction = savedMoonDirection_;
                 values.color = savedMoonColor_;
                 values.intensity = savedMoonIntensity_;
-                values.atmosphereIntensity = savedMoonSkyIntensity_;
+                values.skyScale = savedMoonSkyScale_;
                 moon->SetEnabled(savedMoonEnabled_);
                 moon->SyncWithManager();
             }
@@ -386,11 +385,6 @@ namespace CoreEngine
         nightFactor_ = depth * depth * (3.0f - 2.0f * depth);
 
         // ---- 太陽（明るさは触らない。空・薄明・地表の減光は大気散乱が向きから導く）----
-        // 月の空スケールを合わせる基準として、太陽の空スケールを控えておく。
-        // AtmosphereManager::Update() と同じフォールバック規則で求めること
-        //（atmosphereIntensity=0 のシーンは照度からの換算値が使われるため、
-        // ここで 20 を仮定すると夜空だけ 20 倍明るくなる）。
-        float sunSkyScale = 1.0f;
         if (LightComponent* const sun = LightComponent::Find(lightManager->GetAtmosphereSunHandle())) {
             Light& values = sun->Get();
             if (!savedSunValid_) {
@@ -399,8 +393,6 @@ namespace CoreEngine
             }
             values.direction = ComputeLightDirection(sunElevationDeg_, sunAzimuthDeg_);
             sun->SyncWithManager();
-            sunSkyScale = (values.atmosphereIntensity > 0.0f)
-                ? values.atmosphereIntensity : LightUnits::LuxToShader(values.intensity);
         }
 
         // ---- 月（太陽と同じ軌道を月齢の分だけ遅れて通る。満ち欠けは大気が太陽との位置から描く）----
@@ -428,7 +420,7 @@ namespace CoreEngine
             savedMoonDirection_ = moonValues.direction;
             savedMoonColor_ = moonValues.color;
             savedMoonIntensity_ = moonValues.intensity;
-            savedMoonSkyIntensity_ = moonValues.atmosphereIntensity;
+            savedMoonSkyScale_ = moonValues.skyScale;
             savedMoonValid_ = true;
         }
 
@@ -440,9 +432,8 @@ namespace CoreEngine
         moonValues.direction = ComputeLightDirection(moonElevationDeg_, moonAzimuthDeg_);
         moonValues.color = cvMoonColor.Get();
         moonValues.intensity = cvMoonSurfaceIntensity.Get();
-        // 空は太陽スケールとの比で置く。地表の月光/日光比（114 lx / 57,143 lx ≒ 1/500）と
-        // 桁を揃えないと、地面は暗いのに空だけ明るい夜になる
-        moonValues.atmosphereIntensity = sunSkyScale * cvMoonSkyRatio.Get();
+        // 空と雲は月光の照度に倍率を掛けた明るさで照らす
+        moonValues.skyScale = cvMoonSkyScale.Get();
         // 地平線の下の月は光らせない（大気の透過率でもほぼ消えるが、明示的に落とす）
         moon->SetEnabled(wantMoon && moonElevationDeg_ > 0.0f);
         moon->SyncWithManager();
@@ -644,7 +635,7 @@ namespace CoreEngine
             static constexpr const char* kRgbLabels[] = { "R", "G", "B" };
             CVarUI::DrawRow(&cvMoonColor, "色", "%.2f", kRgbLabels);
             CVarUI::DrawRow(&cvMoonSurfaceIntensity, "照度", "%.1f lx");
-            CVarUI::DrawRow(&cvMoonSkyRatio, "空の明るさ（太陽の何倍）", "%.4f");
+            CVarUI::DrawRow(&cvMoonSkyScale, "空の明るさ", "%.2f");
         }
 
         // ===== 夜の明るさ =====

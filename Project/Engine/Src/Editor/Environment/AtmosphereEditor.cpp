@@ -348,9 +348,9 @@ namespace CoreEngine
             [this](float v) { controller_.MoveTo(SkyBody::Sun, SkyAngles{ controller_.GetSun().angles.elevationDeg, v }); });
         ImGui::EndDisabled();
 
-        LightFloatRow(controller_, "Sky", "空の明るさ", sun.skyIntensity,
-            { 0.0f, 100.0f, "%.1f", false, kSunDefaults.skyIntensity },
-            [this](float v) { SunSettings s = controller_.GetSun(); s.skyIntensity = v; controller_.ApplySun(s); });
+        LightFloatRow(controller_, "Sky", "空の明るさ", sun.skyScale,
+            { 0.0f, 4.0f, "%.2f", false, kSunDefaults.skyScale },
+            [this](float v) { SunSettings s = controller_.GetSun(); s.skyScale = v; controller_.ApplySun(s); });
         LightFloatRow(controller_, "Lux", "照度", sun.illuminanceLux,
             { 0.0f, 150000.0f, "%.0f lx", true, kSunDefaults.illuminanceLux },
             [this](float v) { SunSettings s = controller_.GetSun(); s.illuminanceLux = v; controller_.ApplySun(s); });
@@ -415,7 +415,7 @@ namespace CoreEngine
             }
             CVarUI::DrawRow(FindCVar("r.TimeOfDay.StartMoonAge"), "始まりの月齢", "%.1f 日");
             CVarUI::DrawRow(FindCVar("r.TimeOfDay.AdvanceMoonAge"), "月齢を日ごとに進める");
-            CVarUI::DrawRow(FindCVar("r.TimeOfDay.MoonSkyRatio"), "空の明るさ（太陽の何倍）", "%.4f");
+            CVarUI::DrawRow(FindCVar("r.TimeOfDay.MoonSkyScale"), "空の明るさ", "%.2f");
             CVarUI::DrawRow(FindCVar("r.TimeOfDay.MoonSurfaceIntensity"), "照度", "%.1f lx");
             CVarUI::DrawRow(FindCVar("r.TimeOfDay.MoonColor"), "色", "%.2f", kRgbLabels);
             RightButtons({
@@ -450,9 +450,9 @@ namespace CoreEngine
                 [this](float v) { controller_.MoveTo(SkyBody::Moon, SkyAngles{ v, controller_.GetMoon().angles.azimuthDeg }); });
             LightAzimuthRow(controller_, "Azimuth", moon.angles.azimuthDeg,
                 [this](float v) { controller_.MoveTo(SkyBody::Moon, SkyAngles{ controller_.GetMoon().angles.elevationDeg, v }); });
-            LightFloatRow(controller_, "Sky", "空の明るさ", moon.skyIntensity,
-                { 0.0f, 1.0f, "%.4f", true, kMoonDefaults.skyIntensity },
-                [this](float v) { MoonSettings s = controller_.GetMoon(); s.skyIntensity = v; controller_.ApplyMoon(s); });
+            LightFloatRow(controller_, "Sky", "空の明るさ", moon.skyScale,
+                { 0.0f, 4.0f, "%.2f", false, kMoonDefaults.skyScale },
+                [this](float v) { MoonSettings s = controller_.GetMoon(); s.skyScale = v; controller_.ApplyMoon(s); });
             LightFloatRow(controller_, "Lux", "照度", moon.illuminanceLux,
                 { 0.0f, 2000.0f, "%.1f lx", true, kMoonDefaults.illuminanceLux },
                 [this](float v) { MoonSettings s = controller_.GetMoon(); s.illuminanceLux = v; controller_.ApplyMoon(s); });

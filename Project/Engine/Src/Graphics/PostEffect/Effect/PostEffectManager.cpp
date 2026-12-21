@@ -372,9 +372,15 @@ void PostEffectManager::PrepareFrame(const PostEffectFrameContext& ctx)
         RebuildEffectPtrCache();
     }
 
+    // 露出を先に決め、全エフェクトへ同じフレームの値を配る
+    PostEffectFrameContext frameContext = ctx;
+    if (ToneMapping* toneMapping = GetEffect<ToneMapping>(PostEffectNames::ToneMapping)) {
+        frameContext.exposureEV = toneMapping->UpdateFrameExposure(ctx.unscaledDeltaTime);
+    }
+
     // 実行順（チェーン順）→ チェーン外、の決まった順序で配る
     for (PostEffectBase* effect : prepareCache_) {
-        effect->PrepareFrame(ctx);
+        effect->PrepareFrame(frameContext);
     }
 }
 

@@ -148,7 +148,7 @@ namespace CoreEngine
         bool SameLightValues(const Light& a, const Light& b, bool compareDirection)
         {
             return (!compareDirection || a.direction == b.direction) && a.color == b.color
-                && a.intensity == b.intensity && a.atmosphereIntensity == b.atmosphereIntensity;
+                && a.intensity == b.intensity && a.skyScale == b.skyScale;
         }
     }
 
@@ -266,7 +266,7 @@ namespace CoreEngine
 
         if (const Light* sun = lightManager->GetAtmosphereSunLight()) {
             sun_.angles = DirectionToSkyAngles(-sun->direction, sun_.angles.azimuthDeg);
-            sun_.skyIntensity = sun->atmosphereIntensity;
+            sun_.skyScale = sun->skyScale;
             sun_.illuminanceLux = sun->intensity;
             sun_.color = sun->color;
         }
@@ -274,7 +274,7 @@ namespace CoreEngine
         if (const Light* moon = lightManager->GetAtmosphereMoonLight()) {
             moon_.enabled = moon->enabled;
             moon_.angles = DirectionToSkyAngles(-moon->direction, moon_.angles.azimuthDeg);
-            moon_.skyIntensity = moon->atmosphereIntensity;
+            moon_.skyScale = moon->skyScale;
             moon_.illuminanceLux = moon->intensity;
             moon_.color = moon->color;
         } else {
@@ -296,7 +296,7 @@ namespace CoreEngine
         if (LightComponent* const sun = FindLight(SkyBody::Sun)) {
             Light& values = sun->Get();
             values.direction = ComputeSunLightDirection(sun_.angles.elevationDeg, sun_.angles.azimuthDeg);
-            values.atmosphereIntensity = sun_.skyIntensity;
+            values.skyScale = sun_.skyScale;
             values.intensity = sun_.illuminanceLux;
             values.color = sun_.color;
             sun->SyncWithManager();
@@ -320,7 +320,7 @@ namespace CoreEngine
         values.direction = ComputeSunLightDirection(moon_.angles.elevationDeg, moon_.angles.azimuthDeg);
         values.color = moon_.color;
         values.intensity = moon_.illuminanceLux;
-        values.atmosphereIntensity = moon_.skyIntensity;
+        values.skyScale = moon_.skyScale;
         moon->SetEnabled(moon_.enabled);
         moon->SyncWithManager();
     }

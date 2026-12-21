@@ -1030,8 +1030,8 @@ class Light {
 	void set_isAtmosphereSun(bool) property;
 	bool get_isAtmosphereMoon() const property;
 	void set_isAtmosphereMoon(bool) property;
-	float get_atmosphereIntensity() const property;
-	void set_atmosphereIntensity(float) property;
+	float get_skyScale() const property;
+	void set_skyScale(float) property;
 }
 class Material {
 	bool get_exists() const property;

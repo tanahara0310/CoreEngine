@@ -177,7 +177,8 @@ namespace CoreEngine
         params.outputSize[1]  = context.height;
         params.sourceSize[0]  = sourceWidth;
         params.sourceSize[1]  = sourceHeight;
-        params.threshold      = cvThreshold.Get();
+        // しきい値は露出後の明るさに対する値。露出前の色と比べるため露出の倍率で割る
+        params.threshold      = cvThreshold.Get() / exposureScale_;
         params.softKnee       = cvSoftKnee.Get();
         // 閾値は最初の 1 回だけ。各段で掛けるとぼかすほど二重に削られる
         params.applyPrefilter = (mipIndex == 0) ? 1u : 0u;

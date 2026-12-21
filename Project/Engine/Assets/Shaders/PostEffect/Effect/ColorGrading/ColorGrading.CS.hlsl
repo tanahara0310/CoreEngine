@@ -24,7 +24,8 @@ cbuffer ColorGradingParams : register(b0)
 
     float gamma;        // ガンマ補正
     float exposure;     // 露出調整
-    float2 padding0;
+    float sceneExposure; // トーンマップの露出の倍率（調整を露出後の明るさで行い、最後に割り戻す）
+    float padding0;
 
     // ホワイトバランス（Bradford 色順応）。CPU が Kelvin/Tint から計算済み
     float4 whiteBalanceRow0;
@@ -90,6 +91,9 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
 
     float3 col = gTexture.Load(int3(dispatchId.xy, 0)).rgb;
 
+    // トーンマップの露出を掛け、暗部・明部の分け目とコントラストの軸を露出後の明るさに置く
+    col *= sceneExposure;
+
     // 露出調整
     col *= pow(2.0f, exposure);
 
@@ -117,6 +121,9 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
     // 上限クランプはしない。ハイライトの圧縮はトーンマッパの仕事なので、
     // ここで saturate するとレンジが消えて絵が平坦になる。負値だけ落とす
     col = max(col, 0.0f);
+
+    // トーンマップが同じ露出を掛けるので、露出前の明るさへ戻す
+    col /= sceneExposure;
 
     gOutput[dispatchId.xy] = float4(col, 1.0f);
 }

@@ -292,6 +292,23 @@ namespace CoreEngine
         autoEV_ = std::clamp(compressedEV, cvMinAutoEV.Get(), cvMaxAutoEV.Get());
     }
 
+    float ToneMapping::UpdateFrameExposure(float unscaledDeltaTime)
+    {
+        deltaTime_ = unscaledDeltaTime;
+        const bool useAutoExposure = cvAutoExposureEnabled.Get() && autoExposureReady_;
+
+        // 過去フレームの計測値で順応を進める。
+        // 暗転で塗り潰されている間（シーン切り替え）は、見えていない絵＝シーンの無い
+        // 真っ黒な SceneColor へ順応してしまうので、順応を止めて値を保持する
+        if (useAutoExposure && !adaptationPaused_) {
+            UpdateAutoExposureAdaptation();
+        }
+
+        // 自動露出有効時: 自動EV + 手動EV（補正オフセット）。無効時: 手動EVのみ
+        frameExposureEV_ = cvExposureEV.Get() + (useAutoExposure ? autoEV_ : 0.0f);
+        return frameExposureEV_;
+    }
+
     float ToneMapping::KeyForLuminance(float luminance) const
     {
         if (!cvPreserveSceneBrightness.Get()) {
@@ -348,9 +365,7 @@ namespace CoreEngine
         ScreenParams params{};
         params.screenWidth = width;
         params.screenHeight = height;
-        // 自動露出有効時: 自動EV + 手動EV（補正オフセット）。無効時: 手動EVのみ
-        const bool useAuto = cvAutoExposureEnabled.Get() && autoExposureReady_;
-        params.exposureEV = cvExposureEV.Get() + (useAuto ? autoEV_ : 0.0f);
+        params.exposureEV = frameExposureEV_;
         params.toneMapOperator = static_cast<uint32_t>(std::clamp(cvToneMapOperator.Get(), 0, 3));
         return params;
     }
@@ -364,18 +379,13 @@ namespace CoreEngine
         const bool useAutoExposure = cvAutoExposureEnabled.Get() && autoExposureReady_;
         const bool useIlluminationMetering = cvMeteringIllumination.Get() && illuminationValid_;
 
-        // 過去フレームの計測値で順応を進めてから、今フレームの露出を定数へ置く。
-        // 暗転で塗り潰されている間（シーン切り替え）は、見えていない絵＝シーンの無い
-        // 真っ黒な SceneColor へ順応してしまうので、順応も計測も止めて値を保持する
-        if (useAutoExposure && !adaptationPaused_) {
-            UpdateAutoExposureAdaptation();
-        }
+        // 露出は UpdateFrameExposure がフレームの初めに決めた値を使う
         const D3D12_GPU_VIRTUAL_ADDRESS screenParams = UploadConstants(MakeScreenParams(width, height));
 
         auto* cmdList = graphicsCore_->GetCommandList();
 
         // 今フレームの入力輝度を計測する（結果は2フレーム後の順応更新で使われる）。
-        // 照明駆動測光が有効な間は GPU 計測が不要なのでスキップする
+        // 照明駆動測光が有効な間と暗転中は GPU 計測をスキップする
         if (useAutoExposure && !useIlluminationMetering && !adaptationPaused_) {
             RecordLuminanceReduction(cmdList, inputSrvHandle, screenParams);
         }

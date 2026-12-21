@@ -96,6 +96,9 @@ public:
     /// @brief ダウン 6 段 → アップ 5 段 → 合成 をグラフへ積む
     void BuildPasses(PostEffectGraphBuilder& builder) override;
 
+    /// @brief 今フレームの露出を取り込む（しきい値を露出後の明るさで比べるため）
+    void PrepareFrame(const PostEffectFrameContext& ctx) override { exposureScale_ = std::exp2(ctx.exposureEV); }
+
 protected:
     /// @brief 有効/無効は CVar "r.<Effect>.Enabled" が保持する
     CVar<bool>* GetEnabledCVar() const override;
@@ -117,6 +120,7 @@ private:
     CustomShaderPipeline upsamplePipeline_;
     CustomShaderPipeline dirtGenPipeline_;
     bool internalPipelinesReady_ = false;
+    float exposureScale_ = 1.0f; ///< 今フレームの露出の倍率（exp2(EV)）
 
     /// @brief レンズダートマスク（起動後の初回合成時に CS で手続き生成する）
     bool CreateDirtResources();

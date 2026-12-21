@@ -14,9 +14,6 @@ namespace CoreEngine
     ///          ②毎フレーム全灯ぶんの値を `LightManager` の実体へ写して GPU へ転送する。
     class LightingFeature : public ISceneFeature {
     public:
-        /// @brief 既定の太陽の空（大気散乱）輝度スケール
-        static constexpr float kDefaultSunAtmosphereIntensity = 20.0f;
-
         /// @brief 既定の太陽のオブジェクト名
         static constexpr const char* kDefaultSunObjectName = "Sun";
 

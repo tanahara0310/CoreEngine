@@ -29,6 +29,8 @@ namespace CoreEngine
 
         // 強さの単位は種類で違う（平行光源 = 照度 [lx] / 点光源・スポット = 光度 [cd] / エリア = 輝度 [nt]）
         REFLECT_BEGIN(LightComponent, "ライト")
+            REFLECT_VERSION(2)
+            REFLECT_UPGRADE(UpgradeSavedParameters)
             REFLECT_ENUM_ACCESSOR("type", "種類", GetLightType, SetLightType, kLightTypeNames)
             REFLECT_ACCESSOR("color", "色", GetColor, SetColor,
                 p.type = ::CoreEngine::Reflection::PropertyType::Color,
@@ -54,8 +56,8 @@ namespace CoreEngine
                     "落とすのは条件を満たす平行光源のうちいちばん明るい 1 灯")
             REFLECT_PROPERTY(light_.isAtmosphereSun, "大気の太陽")
             REFLECT_PROPERTY(light_.isAtmosphereMoon, "大気の月")
-            REFLECT_PROPERTY(light_.atmosphereIntensity, "空の明るさ", p.range = Range(0.0f, 100.0f, 0.1f),
-                p.tooltip = "空・雲の明るさ（無次元。太陽の目安 20）。0 で照度から自動換算")
+            REFLECT_PROPERTY(light_.skyScale, "空の明るさ", p.range = Range(0.0f, 4.0f, 0.01f),
+                p.tooltip = "大気の太陽・月が空と雲を照らす強さの倍率。1 で面を照らす光（強さ）と同じ明るさ")
         REFLECT_END()
 
         /// @brief 点光源として作る
@@ -102,6 +104,11 @@ namespace CoreEngine
         static LightComponent* Find(LightHandle handle);
 
     private:
+        /// @brief 古い Ver で保存した値を今の Ver の形へ直す
+        /// @details Ver 2：空を別の値（atmosphereIntensity）で照らしていた大気の太陽・月は、照度をそのまま使い、
+        ///          標準の空の明るさとの比を倍率（skyScale）にする。ほかのライトは、画面の明るさが同じになる強さへ直す
+        static void UpgradeSavedParameters(uint32_t fromVersion, uint32_t toVersion, json& parameters);
+
         /// @brief エンジンから `LightManager` を引く（一度引いたら覚える）
         LightManager* ResolveManager() const;
 

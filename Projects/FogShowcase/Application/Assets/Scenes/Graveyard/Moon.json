@@ -6,7 +6,6 @@
             "parameters": {
                 "areaHeight": 2.0,
                 "areaWidth": 2.0,
-                "atmosphereIntensity": 0.05,
                 "castShadows": true,
                 "castVolumetricShadow": true,
                 "color": [
@@ -21,16 +20,18 @@
                     -0.871658
                 ],
                 "innerConeAngleDeg": 30.0,
-                "intensity": 260.0,
+                "intensity": 65.0,
                 "isAtmosphereMoon": true,
                 "isAtmosphereSun": false,
                 "outerConeAngleDeg": 45.0,
                 "range": 10.0,
+                "skyScale": 11.0,
                 "sourceRadius": 0.0,
                 "type": 0,
                 "volumetricScatteringIntensity": 3.5
             },
-            "type": "Light"
+            "type": "Light",
+            "version": 2
         },
         {
             "enabled": true,

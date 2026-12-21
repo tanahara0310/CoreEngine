@@ -35,7 +35,7 @@ namespace CoreEngine
     struct SunSettings
     {
         SkyAngles angles{ 30.0f, 0.0f };
-        float skyIntensity = 20.0f;         ///< 空の明るさ（大気散乱の輝度の倍率）
+        float skyScale = 1.0f;              ///< 空の明るさ（照度に掛けて空・雲を照らす倍率）
         float illuminanceLux = 100000.0f;   ///< 地表を照らす照度 [lx]
         Vector3 color{ 1.0f, 1.0f, 1.0f };  ///< 光の色
     };
@@ -45,7 +45,7 @@ namespace CoreEngine
     {
         bool enabled = false;                  ///< 月を出すか
         SkyAngles angles{ 30.0f, 180.0f };
-        float skyIntensity = 0.02f;            ///< 空の明るさ（大気散乱の輝度の倍率）
+        float skyScale = 1.0f;                 ///< 空の明るさ（照度に掛けて空・雲を照らす倍率）
         float illuminanceLux = 114.0f;         ///< 地表を照らす照度 [lx]
         Vector3 color{ 0.55f, 0.65f, 0.85f };  ///< 光の色
     };

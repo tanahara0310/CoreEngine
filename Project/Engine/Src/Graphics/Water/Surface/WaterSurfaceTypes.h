@@ -82,8 +82,8 @@ struct WaterFrameConstants {
 	int depthFadeEnabled = 1;
 	int depthFadeDebugEnabled = 0;
 	float depthFadeDebugScale = 1.5f;
-	// 空アンビエントの輝度単位 → サーフェス光単位の変換係数（AtmosphereManager::GetSkyAmbientScale と同値）
-	float skyAmbientScale = 0.3f;
+	// 空の光（SH 環境光）を面に当てる強さの倍率（AtmosphereManager::GetSkyAmbientScale と同値）
+	float skyAmbientScale = 1.0f;
 	// 1 = 大気散乱の Sky Irradiance SH を天空光として使う（大気アクティブ＋SH生成済みのシーンのみ）
 	int skyAmbientEnabled = 0;
 	// 波長依存の吸収係数 σa [1/m]（RGB）。赤 > 緑 > 青 が水の青さの物理的源泉

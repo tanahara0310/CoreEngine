@@ -26,6 +26,39 @@ namespace CoreEngine
         LightManager::SetupDefaults(light_, type);
     }
 
+    void LightComponent::UpgradeSavedParameters(uint32_t fromVersion, uint32_t toVersion, json& parameters)
+    {
+        (void)fromVersion;
+        if (toVersion != 2) {
+            return;
+        }
+        auto readFloat = [&](const char* key) {
+            const auto found = parameters.find(key);
+            return (found != parameters.end() && found->is_number()) ? found->get<float>() : 0.0f;
+        };
+        auto readBool = [&](const char* key) {
+            const auto found = parameters.find(key);
+            return found != parameters.end() && found->is_boolean() && found->get<bool>();
+        };
+
+        const float skyLuminance = readFloat("atmosphereIntensity");
+        parameters.erase("atmosphereIntensity");
+        const bool atmosphereBody = readBool("isAtmosphereSun") || readBool("isAtmosphereMoon");
+
+        if (atmosphereBody && skyLuminance > 0.0f) {
+            // 空を別の値で照らしていた太陽・月：照度はそのまま使い、標準の空の明るさとの比を倍率にする
+            const float standardSky = readFloat("intensity") * LightUnits::kLegacySkyUnitsPerLux;
+            parameters["skyScale"] = (standardSky > 0.0f) ? skyLuminance / standardSky : 1.0f;
+            return;
+        }
+
+        // ほかのライト：画面の明るさが同じになる強さへ直す
+        if (const auto intensity = parameters.find("intensity"); intensity != parameters.end() && intensity->is_number()) {
+            *intensity = LightUnits::FromLegacyIntensity(intensity->get<float>());
+        }
+        parameters["skyScale"] = 1.0f;
+    }
+
     LightComponent::~LightComponent()
     {
         std::erase(instances_, this);
