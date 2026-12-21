@@ -1,6 +1,6 @@
 /// @file CloudCommon.hlsli
 /// @brief ボリューメトリック雲の共通定数バッファ・ジオメトリ・密度関数
-/// @details C++ 側 VolumetricCloudShaderConstants（464 バイト）と一致させること。
+/// @details C++ 側 VolumetricCloudShaderConstants（480 バイト）と一致させること。
 ///          座標系は 1unit=1m。惑星中心はカメラ基準で下方 planetRadiusM に置く。
 
 #ifndef CLOUD_COMMON_HLSLI
@@ -50,7 +50,9 @@ struct CloudConstants
     float densityThreshold;     float voxelFaceBrightness;               // 432
     float voxelFaceShadeMin;    uint traceInterleave;                    //     レイを撃つセルの一辺（1 か 2）
     uint cubeCaptureFaceFirst;  uint cubeCaptureFaceCount;               // 448 空キューブで雲をマーチする面
-};                                                                       // = 464
+    float msDiffusion;          float skyOcclusionStrength;              // 464 奥へ染みる光の係数 / 真上の雲で空の光を遮る強さ
+    float sunNearShadowStepM;   uint sunNearShadowSteps;                 //     光源の近くの影の最初の歩幅 / 歩数
+};                                                                       // = 480
 
 // ===== 雲層ジオメトリ =====
 

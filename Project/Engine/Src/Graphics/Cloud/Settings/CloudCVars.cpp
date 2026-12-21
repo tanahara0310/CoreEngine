@@ -189,8 +189,29 @@ namespace CoreEngine
 
         CVar<float> MaxSunOpticalDepth{
             "r.Cloud.MaxSunOpticalDepth", 8.0f,
-            "サンライトマーチの光学的深さの上限。小さいほど暗部に階調が残る",
+            "MsDiffusion が 0 のときの、サンライトマーチの光学的深さの上限。小さいほど暗部に階調が残る",
             CVarRange{ 0.5f, 50.0f } };
+
+        // ---- 塊ごとの明暗 ----
+        CVar<float> MsDiffusion{
+            "r.Cloud.MultiScatterDiffusion", 0.5f,
+            "多重散乱の光が雲の奥へ染みる割合 1/(1 + k·τ) の k。厚い所ほど暗く、塊ごとに明暗が分かれる。大きいほど奥まで暗い。0 で使わない",
+            CVarRange{ 0.0f, 1.0f } };
+
+        CVar<float> SkyOcclusionStrength{
+            "r.Cloud.SkyOcclusionStrength", 1.0f,
+            "真上に重なる雲で空の光を遮る強さ。塊のくぼみと厚い雲の底が暗くなる。0 で使わない",
+            CVarRange{ 0.0f, 1.0f } };
+
+        CVar<float> SunNearShadowStepM{
+            "r.Cloud.SunNearShadowStep", 25.0f,
+            "光源の近くの影を細部の凹凸まで調べる最初の歩幅 [m]。1 歩ごとに倍へ伸ばす",
+            CVarRange{ 5.0f, 200.0f } };
+
+        CVar<int> SunNearShadowSteps{
+            "r.Cloud.SunNearShadowSteps", 3,
+            "光源の近くの影を細部の凹凸まで調べる歩数。でこぼこ 1 つずつに日向と陰が付く。0 で使わない",
+            CVarRange{ 0.0f, 6.0f } };
 
         // ---- 太陽散乱スケールと多重散乱 ----
         CVar<float> SunLightScale{
@@ -405,6 +426,9 @@ namespace CoreEngine
                 { &LightMarchCoverage,    &VolumetricCloudParameters::lightMarchCoverage },
                 { &LightMarchConeSpread,  &VolumetricCloudParameters::lightMarchConeSpread },
                 { &MaxSunOpticalDepth,    &VolumetricCloudParameters::maxSunOpticalDepth },
+                { &MsDiffusion,           &VolumetricCloudParameters::msDiffusion },
+                { &SkyOcclusionStrength,  &VolumetricCloudParameters::skyOcclusionStrength },
+                { &SunNearShadowStepM,    &VolumetricCloudParameters::sunNearShadowStepM },
                 { &SunLightScale,         &VolumetricCloudParameters::sunLightScale },
                 { &MsAttenuation,         &VolumetricCloudParameters::msAttenuation },
                 { &MsContribution,        &VolumetricCloudParameters::msContribution },
@@ -447,6 +471,7 @@ namespace CoreEngine
                 { &CubemapFacesPerFrame, &VolumetricCloudParameters::cubemapFacesPerFrame },
                 { &CubemapUpdateInterval, &VolumetricCloudParameters::cubemapUpdateInterval },
                 { &ShadowMapSlices,   &VolumetricCloudParameters::shadowMapSlices },
+                { &SunNearShadowSteps, &VolumetricCloudParameters::sunNearShadowSteps },
             };
 
             constexpr Binding<bool> kBoolBindings[] = {

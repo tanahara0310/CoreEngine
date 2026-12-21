@@ -104,7 +104,8 @@ CloudMarchResult MarchClouds(float3 rayOrigin, float3 rayDir,
         // 雲の中: 遠方はディテール侵食を弱めて高周波エイリアシングを防ぐ。
         // 早く消しすぎると中距離の雲が輪郭のないもや玉になる
         float detailFade = saturate(1.0f - (t - marchStart) / gCloud.detailFadeDistanceM);
-        float density = SampleCloudDensity(pos, hf, dtFine, gCloud.detailErosionStrength * detailFade,
+        float detailStrength = gCloud.detailErosionStrength * detailFade;
+        float density = SampleCloudDensity(pos, hf, dtFine, detailStrength,
             gCloud, gBaseShapeNoise, gDetailNoise, gWeatherMap, gCloudPaintMap, gSamplerLinearWrap);
 
         // マーチ最大距離の手前でフェードし、層が地平線で唐突に切れないようにする
@@ -119,7 +120,8 @@ CloudMarchResult MarchClouds(float3 rayOrigin, float3 rayDir,
             float sigmaE = max(sigmaS, 1e-7f);
             float stepTrans = exp(-sigmaE * dtFine);
 
-            float3 luminance = CloudSunLuminance(pos, rayDir) + CloudAmbientLuminance(hf);
+            float3 luminance = CloudSunLuminance(pos, rayDir, detailStrength)
+                             + CloudAmbientLuminance(hf) * CloudSkyOcclusion(pos);
             float3 S = sigmaS * luminance;
             float3 Sint = (S - S * stepTrans) / sigmaE;
 

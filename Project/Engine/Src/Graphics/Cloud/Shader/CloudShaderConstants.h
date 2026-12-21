@@ -10,7 +10,7 @@ namespace CoreEngine
 {
 
     /// @brief 雲シェーダーへ渡す定数バッファレイアウト
-    /// @details HLSL 側 CloudCommon.hlsli の CloudConstants と一致させること（464 バイト）。
+    /// @details HLSL 側 CloudCommon.hlsli の CloudConstants と一致させること（480 バイト）。
     ///          距離はメートル基準。sunDirection は「光の進行方向」（大気散乱と同じ規約）。
     struct VolumetricCloudShaderConstants {
         Matrix4x4 invViewProj;                                              // 0
@@ -57,10 +57,13 @@ namespace CoreEngine
         float voxelSizeM;            float voxelHeightSizeM;
         float densityThreshold;      float voxelFaceBrightness;             // 432
         float voxelFaceShadeMin;     uint32_t traceInterleave;              //     レイを撃つセルの一辺（1 か 2）
-        uint32_t cubeCaptureFaceFirst; uint32_t cubeCaptureFaceCount;       // 448 (= 464) 空キューブで雲をマーチする面
+        uint32_t cubeCaptureFaceFirst; uint32_t cubeCaptureFaceCount;       // 448 空キューブで雲をマーチする面
+        // ===== 塊ごとの明暗 =====
+        float msDiffusion;           float skyOcclusionStrength;            // 464 奥へ染みる光の係数 / 真上の雲で空の光を遮る強さ
+        float sunNearShadowStepM;    uint32_t sunNearShadowSteps;           //     (= 480) 光源の近くの影の最初の歩幅 / 歩数
     };
-    static_assert(sizeof(VolumetricCloudShaderConstants) == 464,
-        "VolumetricCloudShaderConstants は HLSL 側 CloudConstants の 464 バイトレイアウトと一致させること");
+    static_assert(sizeof(VolumetricCloudShaderConstants) == 480,
+        "VolumetricCloudShaderConstants は HLSL 側 CloudConstants の 480 バイトレイアウトと一致させること");
 
     static constexpr Cb::Field kVolumetricCloudShaderConstantsFields[] = {
         CB_FIELD(VolumetricCloudShaderConstants, invViewProj),
@@ -134,6 +137,10 @@ namespace CoreEngine
         CB_FIELD(VolumetricCloudShaderConstants, traceInterleave),
         CB_FIELD(VolumetricCloudShaderConstants, cubeCaptureFaceFirst),
         CB_FIELD(VolumetricCloudShaderConstants, cubeCaptureFaceCount),
+        CB_FIELD(VolumetricCloudShaderConstants, msDiffusion),
+        CB_FIELD(VolumetricCloudShaderConstants, skyOcclusionStrength),
+        CB_FIELD(VolumetricCloudShaderConstants, sunNearShadowStepM),
+        CB_FIELD(VolumetricCloudShaderConstants, sunNearShadowSteps),
     };
     CB_VERIFY_LAYOUT(VolumetricCloudShaderConstants, kVolumetricCloudShaderConstantsFields);
     CB_BIND_HLSL(VolumetricCloudShaderConstants, kVolumetricCloudShaderConstantsFields, "gCloud");
