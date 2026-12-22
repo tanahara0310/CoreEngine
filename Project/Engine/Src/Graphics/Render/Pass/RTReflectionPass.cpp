@@ -115,7 +115,7 @@ namespace CoreEngine
         .stage = "仕上げ",
         .name = "映り込み",
         .description = "ライティングが使う最後の明るさ（面の色と反射の強さを掛ける前）。"
-            "A は空の映り込みを置き換える割合（0 = 撃っていない画素）",
+            "A は空の映り込みを置き換える割合（0 = 撃っていない画素・負 = 動く物が映っている画素）",
         .components = { "R", "G", "B", "置き換える割合" },
         .rangeMin = 0.0f,
         .rangeMax = 1.0f,
@@ -194,6 +194,7 @@ namespace CoreEngine
             }
         }
         input.hitShading = BuildRTHitShadingInput(context);
+        input.localLights = BuildRTLocalLightInput(context);
 
         reflection->Trace(context.cmdList, input);
     }

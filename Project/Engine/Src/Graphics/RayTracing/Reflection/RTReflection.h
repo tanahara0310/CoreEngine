@@ -36,6 +36,7 @@ namespace CoreEngine
         bool denoise = true;         ///< まわりの画素と前のフレームを使って、ざらざらをならす
         int maxHistoryFrames = 32;   ///< 前のフレームと重ねる数の上限（1 = 重ねない）
         float halfRateRoughness = 0.3f; ///< これ以上の粗さの面は 2x2 画素に 1 本だけ撃つ
+        bool localLights = true;     ///< 映った物を点光源・スポット・エリアライトで照らす
     };
 
     /// @brief 物の映り込みのレイを撃つための入力
@@ -56,6 +57,7 @@ namespace CoreEngine
         float waterRegionCenterXZ[2] = {};         ///< 水面の範囲の中心
         float waterRegionHalfExtentXZ[2] = {};     ///< 水面の範囲の半分の幅
         RTHitShadingInput hitShading{};            ///< 当たった面を照らす値
+        RTLocalLightInput localLights{};           ///< 当たった面を照らす点光源・スポット・エリアライト
     };
 
     /// @brief 物の映り込み（レイトレーシング反射）

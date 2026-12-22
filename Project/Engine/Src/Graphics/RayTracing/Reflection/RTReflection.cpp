@@ -66,6 +66,10 @@ namespace CoreEngine
             "この粗さ以上の面では、縦横 2 画素に 1 本だけレイを撃ち、足りない分をまわりから借りる（1 = 全部の画素で撃つ）",
             CVarRange{ 0.0f, 1.0f } };
 
+        CVar<bool> cvLocalLights{
+            "r.RTReflection.LocalLights", true,
+            "映った物を点光源・スポット・エリアライトで照らす。切ると、映った物には太陽と空の光だけが当たる" };
+
         // RTReflectionCommon.hlsli と同じ値
         constexpr uint32_t kTileSize = 8;             ///< 升の 1 辺 [画素]
         constexpr uint32_t kRayArgumentsOffset = 0;   ///< 撃つ段の引数の場所 [byte]
@@ -110,8 +114,16 @@ namespace CoreEngine
             float pad5;              // offset 332
             Vector3 prevRayStepY;    // offset 336
             float pad6;              // offset 348
+            uint32_t pointLightsIndex; // offset 352
+            uint32_t spotLightsIndex;  // offset 356
+            uint32_t areaLightsIndex;  // offset 360
+            uint32_t pointLightCount;  // offset 364
+            uint32_t spotLightCount;   // offset 368
+            uint32_t areaLightCount;   // offset 372
+            uint32_t pointSpotShadowMask; // offset 376
+            uint32_t areaShadowMask;   // offset 380
         };
-        static_assert(sizeof(RTReflectionConstants) == 352, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
+        static_assert(sizeof(RTReflectionConstants) == 384, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
 
         constexpr Cb::Field kRTReflectionConstantsFields[] = {
             CB_FIELD(RTReflectionConstants, invViewProj), CB_FIELD(RTReflectionConstants, viewPosition),
@@ -131,6 +143,10 @@ namespace CoreEngine
             CB_FIELD(RTReflectionConstants, prevRayOrigin), CB_FIELD(RTReflectionConstants, pad4),
             CB_FIELD(RTReflectionConstants, prevRayStepX), CB_FIELD(RTReflectionConstants, pad5),
             CB_FIELD(RTReflectionConstants, prevRayStepY), CB_FIELD(RTReflectionConstants, pad6),
+            CB_FIELD(RTReflectionConstants, pointLightsIndex), CB_FIELD(RTReflectionConstants, spotLightsIndex),
+            CB_FIELD(RTReflectionConstants, areaLightsIndex), CB_FIELD(RTReflectionConstants, pointLightCount),
+            CB_FIELD(RTReflectionConstants, spotLightCount), CB_FIELD(RTReflectionConstants, areaLightCount),
+            CB_FIELD(RTReflectionConstants, pointSpotShadowMask), CB_FIELD(RTReflectionConstants, areaShadowMask),
         };
         CB_VERIFY_LAYOUT(RTReflectionConstants, kRTReflectionConstantsFields);
         CB_BIND_HLSL(RTReflectionConstants, kRTReflectionConstantsFields, "RTReflectionConstants");
@@ -496,6 +512,7 @@ namespace CoreEngine
         settings_.denoise = cvDenoise.Get();
         settings_.maxHistoryFrames = cvMaxHistoryFrames.Get();
         settings_.halfRateRoughness = cvHalfRateRoughness.Get();
+        settings_.localLights = cvLocalLights.Get();
     }
 
     bool RTReflection::Trace(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input)
@@ -559,6 +576,17 @@ namespace CoreEngine
         // ならさないときは、まわりから借りられないので全部の画素で撃つ
         constants.halfRateRoughness = settings_.denoise ? settings_.halfRateRoughness : 2.0f;
         constants.tileCountX = DivRoundUp(input.width, kTileSize);
+
+        if (settings_.localLights) {
+            constants.pointLightsIndex = input.localLights.pointLightsIndex;
+            constants.spotLightsIndex = input.localLights.spotLightsIndex;
+            constants.areaLightsIndex = input.localLights.areaLightsIndex;
+            constants.pointLightCount = input.localLights.pointLightCount;
+            constants.spotLightCount = input.localLights.spotLightCount;
+            constants.areaLightCount = input.localLights.areaLightCount;
+            constants.pointSpotShadowMask = input.localLights.pointSpotShadowMask;
+            constants.areaShadowMask = input.localLights.areaShadowMask;
+        }
 
         // 前のフレームで重ねていなければ、前の結果は使わない
         const bool historyValid = hasHistory_ && lastHistoryFrame_ + 1 == dxCommon_->Frame().FrameNumber();

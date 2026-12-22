@@ -8,6 +8,7 @@
 
 #include "../Include/Common/Octahedral.hlsli"
 #include "../Include/Common/Sampling.hlsli"
+#include "../Include/RayTracing/RTHitLocalLights.hlsli"
 #include "../Include/RayTracing/RTHitShading.hlsli"
 #include "../Include/RayTracing/RTReflectionCommon.hlsli"
 #include "../Include/RayTracing/RTTrace.hlsli"
@@ -33,6 +34,8 @@ static const float kMaxRadiance = 65000.0f;
 static const float kRayLobeShare = 0.25f;
 /// @brief 映った物のてかりを広げる粗さ（映す面の粗さに対する倍率）
 static const float kHighlightWidening = 2.0f;
+/// @brief これより粗さの小さい面では、明るいライトを必ず照らす
+static const float kMirrorRoughness = 0.1f;
 /// @brief 乱数の列を 1 フレームごとに進める数
 static const uint kNoiseFrameStride = 288u;
 
@@ -120,6 +123,21 @@ float MainLightVisibility(RTHitSurface surface, float hitT, float coneWidth)
         ? 0.0f : 1.0f;
 }
 
+/// @brief この定数のライトの配列
+RTLocalLightTables GetLocalLightTables()
+{
+    RTLocalLightTables tables;
+    tables.pointLightsIndex = gPointLightsIndex;
+    tables.spotLightsIndex = gSpotLightsIndex;
+    tables.areaLightsIndex = gAreaLightsIndex;
+    tables.pointLightCount = gPointLightCount;
+    tables.spotLightCount = gSpotLightCount;
+    tables.areaLightCount = gAreaLightCount;
+    tables.pointSpotShadowMask = gPointSpotShadowMask;
+    tables.areaShadowMask = gAreaShadowMask;
+    return tables;
+}
+
 /// @brief 面の粗さに合わせて散らした反射の向き
 float3 SampleReflectionDirection(uint2 pixel, float3 N, float3 V, float alpha)
 {
@@ -197,6 +215,9 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
         surface.roughness = max(surface.roughness, min(roughness * kHighlightWidening, 1.0f));
         radiance = ShadeHitSurface(
             surface, -ray.Direction, MainLightVisibility(surface, hit.hitT, coneWidth), AboveWaterLighting());
+        const uint seed = PcgHash(pixel.x * 73856093u ^ pixel.y * 19349663u ^ gFrameIndex * 83492791u);
+        radiance += ShadeHitLocalLights(gScene, GetLocalLightTables(), surface, -ray.Direction, hit.hitT, coneWidth,
+            roughness < kMirrorRoughness, seed);
         // レイの長さの終わりに近い当たりは空の色へ溶かす
         environmentWeight = smoothstep(gMaxRayDistance * kDistanceFadeStart, gMaxRayDistance, hit.hitT);
         hitDistance = hit.hitT;

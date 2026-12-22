@@ -1,5 +1,6 @@
 #include "FullScreen.hlsli"
 #include "../Include/Lighting/LightStructures.hlsli"
+#include "../Include/Lighting/LocalLightSample.hlsli"
 #include "../Include/PBR/PBR.hlsli"
 #include "../Include/Common/DepthReconstruction.hlsli"
 #include "../Include/Common/ColorSpace.hlsli" // Luminance / ACESFilm
@@ -516,18 +517,11 @@ PixelShaderOutput main(PixelShaderInput input)
     for (uint pi = 0; pi < gLightCounts.pointLightCount; ++pi)
     {
         PointLightData pL = gPointLights[pi];
-        if (!pL.enabled)
+        LocalLightSample light;
+        if (!SamplePointLight(pL, worldPos, light))
             continue;
-        float3 tv = pL.position - worldPos;
-        float d = length(tv);
-        if (d >= pL.radius)
-            continue;
-        float3 L = normalize(tv);
-        // 物理ベース: 純粋な逆二乗則（intensity は光度 [cd] 由来。最小距離 10cm でクランプ）
-        float attenuation = 1.0f / max(d * d, 0.01f);
-        float distRatio = d / pL.radius;
-        float rangeFactor = saturate(1.0f - distRatio * distRatio * distRatio * distRatio);
-        attenuation *= rangeFactor * rangeFactor;
+        float3 L = light.direction;
+        float attenuation = light.attenuation;
         float3 pointContribution =
             CalculatePBRLighting(N, V, L, pL.color.rgb, pL.intensity * attenuation, albedo, metallic, roughness, ao);
         if (translucency > 0.0f)
@@ -541,23 +535,11 @@ PixelShaderOutput main(PixelShaderInput input)
     for (uint si = 0; si < gLightCounts.spotLightCount; ++si)
     {
         SpotLightData sL = gSpotLights[si];
-        if (!sL.enabled)
+        LocalLightSample light;
+        if (!SampleSpotLight(sL, worldPos, light))
             continue;
-        float3 tv = sL.position - worldPos;
-        float d = length(tv);
-        if (d >= sL.distance)
-            continue;
-        float3 L = normalize(tv);
-        // 物理ベース: 純粋な逆二乗則（ポイントライトと同一式）
-        float attenuation = 1.0f / max(d * d, 0.01f);
-        float sDistRatio = d / sL.distance;
-        float sRangeFactor = saturate(1.0f - sDistRatio * sDistRatio * sDistRatio * sDistRatio);
-        attenuation *= sRangeFactor * sRangeFactor;
-        float cosTheta = dot(-L, normalize(sL.direction));
-        if (cosTheta < sL.cosAngle)
-            continue;
-        float spotFactor = saturate((cosTheta - sL.cosAngle) / (sL.cosFalloffStart - sL.cosAngle));
-        attenuation *= spotFactor;
+        float3 L = light.direction;
+        float attenuation = light.attenuation;
         float3 spotContribution =
             CalculatePBRLighting(N, V, L, sL.color.rgb, sL.intensity * attenuation, albedo, metallic, roughness, ao);
         if (translucency > 0.0f)
@@ -571,48 +553,10 @@ PixelShaderOutput main(PixelShaderInput input)
     for (uint ai = 0; ai < gLightCounts.areaLightCount; ++ai)
     {
         AreaLightData aL = gAreaLights[ai];
-        if (!aL.enabled)
+        LocalLightSample light;
+        if (!SampleAreaLight(aL, worldPos, light))
             continue;
-
-        // 最近接点計算（Forward の Lighting.hlsli CalculateAreaLight と同等）
-        float3 toLight = aL.position - worldPos;
-        float distToPlane = dot(toLight, aL.normal);
-        float3 projectedPoint = worldPos + aL.normal * distToPlane;
-        float3 offset = projectedPoint - aL.position;
-        float u = dot(offset, aL.right);
-        float v = dot(offset, aL.up);
-        float halfW = aL.width * 0.5f;
-        float halfH = aL.height * 0.5f;
-        float clampedU = clamp(u, -halfW, halfW);
-        float clampedV = clamp(v, -halfH, halfH);
-        float3 closestPoint = aL.position + aL.right * clampedU + aL.up * clampedV;
-
-        float3 toClosest = closestPoint - worldPos;
-        float dist = length(toClosest);
-        if (dist >= aL.range)
-            continue;
-        float3 L = toClosest / max(dist, 0.001f);
-
-        // 物理ベース: 純粋な逆二乗則 + 範囲窓関数（intensity は 輝度[nt]×面積 由来）
-        float aDistRatio = dist / aL.range;
-        float aRangeFactor = saturate(1.0f - aDistRatio * aDistRatio * aDistRatio * aDistRatio);
-        float distAttenuation = aRangeFactor * aRangeFactor / max(dist * dist, 0.01f);
-
-        float shapeFactor = 1.0f;
-        float outsideU = max(0.0f, abs(u) - halfW);
-        float outsideV = max(0.0f, abs(v) - halfH);
-        float outsideDist = sqrt(outsideU * outsideU + outsideV * outsideV);
-        if (outsideDist > 0.001f)
-        {
-            float falloffRange = max(halfW, halfH);
-            shapeFactor = 1.0f - saturate(outsideDist / falloffRange);
-            shapeFactor = shapeFactor * shapeFactor * shapeFactor;
-        }
-
-        float facingFactor = max(0.0f, dot(aL.normal, -L));
-        float finalAttenuation = distAttenuation * shapeFactor * facingFactor;
-
-        Lo += CalculatePBRLighting(N, V, L, aL.color.rgb, aL.intensity * finalAttenuation, albedo, metallic, roughness, ao)
+        Lo += CalculatePBRLighting(N, V, light.direction, aL.color.rgb, aL.intensity * light.attenuation, albedo, metallic, roughness, ao)
             * LoadRTLocalShadow(kRTLocalShadowArea, ai, loadCoord);
     }
 
@@ -629,6 +573,7 @@ PixelShaderOutput main(PixelShaderInput input)
         if (reflectionW > 1.0f && reflectionH > 1.0f)
         {
             reflection = gRTReflection.Load(loadCoord);
+            reflection.a = abs(reflection.a);
         }
     }
     {

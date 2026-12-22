@@ -43,6 +43,15 @@ cbuffer RTReflectionConstants : register(b0)
     float gPad5_;
     float3 gPrevRayStepY;
     float gPad6_;
+    // 当たった面を照らすライト（番号はヒープ内のインデックス。照らさないなら数が 0）
+    uint gPointLightsIndex;
+    uint gSpotLightsIndex;
+    uint gAreaLightsIndex;
+    uint gPointLightCount;
+    uint gSpotLightCount;
+    uint gAreaLightCount;
+    uint gPointSpotShadowMask; // 影を落とすライトの印（下 16 ビット = 点光源 / 上 16 ビット = スポット）
+    uint gAreaShadowMask;      // 影を落とすエリアライトの印
 };
 
 // 「当たった距離」の書き方：0 以上 = 距離 [m] / -1 = 撃っていない / -1.5 = 2x2 の代表のレイを使う /
@@ -72,6 +81,12 @@ bool IsMovingHit(float encoded)
 float DecodeHitDistance(float encoded)
 {
     return encoded >= 0.0f ? encoded : max(-encoded - kMovingHitOffset, 0.0f);
+}
+
+/// @brief 仕上げの画像の「レイの結果を使う割合」を書く（動く物が映っている画素は負にする）
+float EncodeReflectionWeight(float weight, bool movingImage)
+{
+    return movingImage ? -weight : weight;
 }
 
 /// @brief 升の 1 辺 [画素]

@@ -28,6 +28,26 @@ static const float kSettledSigmaScale = 0.5f;
 /// @brief 同じ面とみなす、面の高さの差（カメラからの距離に対する割合）
 static const float kPlaneTolerance = 0.003f;
 
+/// @brief これより粗さの小さい面では、動く物がまわりの 1 画素に映っているかも見る
+static const float kMirrorRoughness = 0.3f;
+
+/// @brief 動く物が、この画素か、鏡に近い面ではまわりの 1 画素に映っているか
+bool ReflectsMovingObject(int2 pixel, float roughness, float encodedDistance)
+{
+    if (IsMovingHit(encodedDistance) || roughness >= kMirrorRoughness)
+    {
+        return IsMovingHit(encodedDistance);
+    }
+    bool moving = false;
+    [unroll]
+    for (int i = 0; i < 9; ++i)
+    {
+        const int2 neighbor = clamp(pixel + int2(i % 3, i / 3) - 1, int2(0, 0), int2(gWidth, gHeight) - 1);
+        moving = moving || IsMovingHit(gReflectionDistance.Load(int3(neighbor, 0)).a);
+    }
+    return moving;
+}
+
 [numthreads(8, 8, 1)]
 void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
 {
@@ -46,7 +66,9 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
     const float4 normalRoughness = gNormalRoughness.Load(int3(pixel, 0));
     const float roughness = saturate(normalRoughness.a);
     const float alpha = roughness * roughness;
-    gReflectionOutput[pixel] = float4(center.rgb, ReflectionWeight(roughness));
+    const float outputWeight = EncodeReflectionWeight(
+        ReflectionWeight(roughness), ReflectsMovingObject(int2(pixel), roughness, encodedDistance));
+    gReflectionOutput[pixel] = float4(center.rgb, outputWeight);
     if (gDenoise == 0)
     {
         return;
@@ -115,5 +137,5 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
     const float scale = (brightestNeighbor > 0.0f && luminance > brightestNeighbor) ? brightestNeighbor / luminance : 1.0f;
     radianceSum += center.rgb * scale;
     weightSum += 1.0f;
-    gReflectionOutput[pixel] = float4(radianceSum / weightSum, ReflectionWeight(roughness));
+    gReflectionOutput[pixel] = float4(radianceSum / weightSum, outputWeight);
 }

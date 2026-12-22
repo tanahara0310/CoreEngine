@@ -1,3 +1,6 @@
+#ifndef LIGHT_STRUCTURES_HLSLI
+#define LIGHT_STRUCTURES_HLSLI
+
 /// @brief ディレクショナルライトの構造体
 struct DirectionalLightData
 {
@@ -67,3 +70,5 @@ struct SkyAmbientParams
     uint specularEnabled;  // 1 = 空のキューブマップの映り込みを足す
     float padding;
 };
+
+#endif // LIGHT_STRUCTURES_HLSLI

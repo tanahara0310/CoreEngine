@@ -29,6 +29,8 @@ static const float kMovingDepthTolerance = 0.05f;
 static const float kFullHistoryRadius = 6.0f;
 /// @brief 動く物が映った画素で重ねる数の上限
 static const float kMovingHitMaxFrames = 8.0f;
+/// @brief 像が止まっているとみなす動き [画素]（左以下 = 止まっている・右以上 = 動いている）
+static const float2 kStillMotionPixels = float2(0.05f, 0.3f);
 /// @brief 前の色を収める範囲（まわりの色のばらつきに対する割合。左 = 鏡に近い面、右 = ぼけの大きい面）
 static const float2 kHistoryClampScale = float2(1.0f, 0.75f);
 
@@ -169,13 +171,22 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
     const float hitDistance = DecodeHitDistance(current.a);
     gHistoryGuideOutput[pixel] = float4(OctahedralEncode(N), roughness, viewDepth);
 
-    // 重ねる数の上限：ぼけの大きい所ほど長く重ね、鏡と物に接している所は重ねない
+    // 重ねる数の上限：ぼけの大きい所ほど長く重ね、像がくっきりしている所（鏡と、物に接している所）は重ねない。
+    // 像が止まっている間は、くっきりしている所も重ねる
     const float radius = ReflectionBlurRadius(alpha, hitDistance / max(hitDistance + viewDistance, 1.0e-4f));
     const float blurAmount = saturate(radius / kFullHistoryRadius);
     float maxFrames = lerp(1.0f, gMaxHistoryFrames, blurAmount);
     if (IsMovingHit(current.a))
     {
         maxFrames = min(maxFrames, kMovingHitMaxFrames);
+    }
+    const float2 surfaceMotion = gMotionVector.Load(int3(pixel, 0)).xy - gJitterDelta;
+    if (!IsMovingHit(current.a))
+    {
+        const float2 motionPixels = 0.5f * float2(gWidth, gHeight)
+            * max(abs(surfaceMotion), abs(CameraMotion(position - V * hitDistance, ndc)));
+        maxFrames = lerp(gMaxHistoryFrames, maxFrames,
+            smoothstep(kStillMotionPixels.x, kStillMotionPixels.y, max(motionPixels.x, motionPixels.y)));
     }
     if (gHistoryValid == 0 || maxFrames <= 1.0f)
     {
@@ -209,8 +220,7 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
     mean /= count;
     const float3 deviation = sqrt(max(squareMean / count - mean * mean, 0.0f));
 
-    // 面の動きと像の動き
-    const float2 surfaceMotion = gMotionVector.Load(int3(pixel, 0)).xy - gJitterDelta;
+    // 像の動き
     const float2 staticMotion = CameraMotion(position, ndc);
     const bool movingSurface = any(abs(surfaceMotion - staticMotion) * float2(gWidth, gHeight) > 1.0f);
     const float curvature = SurfaceCurvature(int2(pixel), position, N, viewDistance);

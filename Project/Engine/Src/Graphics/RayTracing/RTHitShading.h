@@ -40,6 +40,22 @@ namespace CoreEngine
         DDGIVolumeGpu ddgiVolume{};                   ///< DDGI の点の入れ物（段の数が 0 なら読まない）
     };
 
+    /// @brief レイが当たった点を照らす点光源・スポット・エリアライトの配列（番号はシェーダー可視ヒープ内のインデックス）
+    /// @details HLSL 側 Include/RayTracing/RTHitLocalLights.hlsli の RTLocalLightTables に渡す
+    struct RTLocalLightInput {
+        uint32_t pointLightsIndex = UINT32_MAX;
+        uint32_t spotLightsIndex = UINT32_MAX;
+        uint32_t areaLightsIndex = UINT32_MAX;
+        uint32_t pointLightCount = 0;
+        uint32_t spotLightCount = 0;
+        uint32_t areaLightCount = 0;
+        uint32_t pointSpotShadowMask = 0; ///< 影を落とすライトの印（下 16 ビット = 点光源 / 上 16 ビット = スポット）
+        uint32_t areaShadowMask = 0;      ///< 影を落とすエリアライトの印
+    };
+
+    /// @brief このフレームの点光源・スポット・エリアライトの配列を集める
+    RTLocalLightInput BuildRTLocalLightInput(const RenderContext& context);
+
     /// @brief このフレームの、レイが当たった点を照らすための入力を集める（材質の表が無いフレームは enabled = false）
     RTHitShadingInput BuildRTHitShadingInput(const RenderContext& context);
 

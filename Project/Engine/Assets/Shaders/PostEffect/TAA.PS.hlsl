@@ -22,7 +22,7 @@ Texture2D<float4> gSceneColor   : register(t0); // 現フレーム（ジッタ�
 Texture2D<float4> gHistoryColor : register(t1); // 前フレームの TAA 出力
 Texture2D<float4> gMotionVector : register(t2); // rg=NDC 差分 / b=水面フラグ（GBuffer 産）
 Texture2D<float>  gSceneDepth   : register(t3); // 背景画素の判定と再投影に使う深度
-Texture2D<float4> gRTReflection : register(t4); // 物の映り込み（a = レイの結果を使う割合。gMirrorRoughness が 0 のフレームは読まない）
+Texture2D<float4> gRTReflection : register(t4); // 物の映り込み（a = レイの結果を使う割合・動く物が映っている画素は負。gMirrorRoughness が 0 のフレームは読まない）
 Texture2D<float4> gNormalRoughness : register(t5); // a = 粗さ
 
 SamplerState gSampler : register(s0); // 履歴のバイリニア再投影用
@@ -123,6 +123,9 @@ float2 ComputeBackgroundMotion(float2 currentUV)
     return ndc - prevClip.xy / prevClip.w;
 }
 
+/// @brief 止まっているとみなす動き [画素]（左以下 = 止まっている・右以上 = 動いている）
+static const float2 kStillMotionPixels = float2(0.1f, 0.5f);
+
 PixelShaderOutput main(PixelShaderInput input)
 {
     PixelShaderOutput output;
@@ -201,7 +204,16 @@ PixelShaderOutput main(PixelShaderInput input)
     if (!isWater && gMirrorRoughness > 0.0f)
     {
         const float roughness = gNormalRoughness.Load(int3(coord, 0)).a;
-        imageAmount = saturate(gRTReflection.Load(int3(coord, 0)).a) * saturate(2.0f - 2.0f * roughness / gMirrorRoughness);
+        const float reflectionWeight = gRTReflection.Load(int3(coord, 0)).a;
+        imageAmount = saturate(abs(reflectionWeight)) * saturate(2.0f - 2.0f * roughness / gMirrorRoughness);
+        // 像が動くのは、カメラか面か、映っている物が動いたときだけ
+        if (reflectionWeight >= 0.0f)
+        {
+            const float2 cameraMotion = ComputeBackgroundMotion(currentUV) - gJitterDelta;
+            const float motionPixels = 0.5f * sqrt(max(
+                dot(motion * gScreenSize, motion * gScreenSize), dot(cameraMotion * gScreenSize, cameraMotion * gScreenSize)));
+            imageAmount *= smoothstep(kStillMotionPixels.x, kStillMotionPixels.y, motionPixels);
+        }
     }
     if (imageAmount > 0.0f)
     {
