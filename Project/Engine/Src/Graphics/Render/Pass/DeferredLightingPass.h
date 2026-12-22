@@ -2,8 +2,14 @@
 
 #include "RenderPass.h"
 #include "Graphics/Render/RenderTarget/RenderTargetNames.h"
+#include "Math/Vector/Vector4.h"
 
 namespace CoreEngine{
+
+    class Camera;
+
+    /// @brief ビューのカメラから、物も空も映っていない画素の色（リニア）を決める
+    Vector4 ResolveViewBackgroundColor(const Camera* camera);
 
     /// @brief GBuffer の内容を元にライティングを行う描画パス
     /// Deferred Rendering のライティングパスに相当。GBufferPass の後に実行される。

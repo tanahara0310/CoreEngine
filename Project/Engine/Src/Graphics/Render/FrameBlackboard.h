@@ -35,6 +35,7 @@ namespace CoreEngine
         static const char* const SSAO;
         static const char* const RTAO; ///< レイトレーシングの環境光の遮り（RTAO を選んだフレームだけ）
         static const char* const DDGIScreen; ///< 画素ごとの動く光の照り返し（DDGI の点を測ったフレームだけ）
+        static const char* const RTReflection; ///< 物の映り込み（rgb = 面に入ってくる光 / a = 空の映り込みを置き換える割合。撃ったフレームだけ）
         static const char* const ShadowMask;
         static const char* const RTShadowMask; ///< メインライト（0 番）の RT 影のマスク。ほかのライトは RTShadowMaskOf
         static const char* const CloudBuffer;    ///< 半解像度の雲レイマーチ結果（rgb=前乗算輝度, a=透過率）

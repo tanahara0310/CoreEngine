@@ -150,6 +150,13 @@ struct DDGILightingParams
 ConstantBuffer<DDGILightingParams> gDDGILighting : register(b12);
 
 // ============================================================
+// 物の映り込み（レイトレーシング反射）
+// ============================================================
+// RTReflection.CS.hlsl が画面の解像度で書く（rgb = 面に入ってくる光の明るさ / a = 空の映り込みを置き換える割合）。
+// レイを撃っていないフレームは 1x1 の白なので、寸法で見分ける
+Texture2D<float4> gRTReflection : register(t28);
+
+// ============================================================
 // 雲シャドウ（雲が地面へ落とす影）
 // ============================================================
 // CloudShadowMapPass が Deferred ライティングより前に生成する太陽方向の雲透過率。
@@ -371,7 +378,8 @@ PixelShaderOutput main(PixelShaderInput input)
     // ============================================================
     // PBR ライティングパス（常にここに到達）
     // ============================================================
-    float ao = saturate(albedoAO.a);
+    const float materialAO = saturate(albedoAO.a);
+    float ao = materialAO;
 
     // SSAO テクスチャが有効な場合（幅 > 1）は AO 値に乗算する
     {
@@ -613,6 +621,16 @@ PixelShaderOutput main(PixelShaderInput input)
     float3 ambient = float3(0.0f, 0.0f, 0.0f);
     float3 diffuseIrradiance = float3(0.0f, 0.0f, 0.0f);
     float3 ddgiCascadeWeights = float3(0.0f, 0.0f, 0.0f);
+    // レイで求めた物の映り込み。まわりの物の遮りはレイが見ているので、材質の AO だけを掛ける
+    float4 reflection = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    {
+        float reflectionW, reflectionH;
+        gRTReflection.GetDimensions(reflectionW, reflectionH);
+        if (reflectionW > 1.0f && reflectionH > 1.0f)
+        {
+            reflection = gRTReflection.Load(loadCoord);
+        }
+    }
     {
         if (gSkyAmbient.enabled != 0)
         {
@@ -641,8 +659,9 @@ PixelShaderOutput main(PixelShaderInput input)
                 }
             }
             diffuseIrradiance = irradiance * irradianceScale;
-            ambient = EvaluateSkyAmbientWithIrradiance(irradiance, irradianceScale, gSkySpecularMap, gSampler,
-                specularScale, gSkyAmbient.specularEnabled, N, V, albedo, metallic, roughness, ao, F0);
+            ambient = EvaluateSkyAmbientWithReflection(irradiance, irradianceScale, gSkySpecularMap, gSampler,
+                specularScale, gSkyAmbient.specularEnabled, N, V, albedo, metallic, roughness, ao, F0,
+                reflection, materialAO);
         }
         else
         {
@@ -668,6 +687,7 @@ PixelShaderOutput main(PixelShaderInput input)
 
                 ambient += CalculateHalfLambertAmbient(N, L, hL.color.rgb, hL.intensity, albedo, metallic, ao) * ambientShadow;
             }
+            ambient += EnvironmentSpecular(reflection.rgb * materialAO, F0, roughness, saturate(dot(N, V))) * reflection.a;
         }
 
         // 水中では空のアンビエントも水柱を通過して届くため Beer–Lambert で減衰させる

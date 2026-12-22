@@ -42,16 +42,15 @@ namespace CoreEngine
         {
             return (value <= 0.04045f) ? value / 12.92f : std::pow((value + 0.055f) / 1.055f, 2.4f);
         }
+    }
 
-        /// @brief ビューのカメラから、背景の画素に書く色（リニア）を決める
-        Vector4 ResolveBackgroundColor(const Camera* camera)
-        {
-            if (!camera || camera->GetBackground().type != CameraBackgroundType::SolidColor) {
-                return kSkyUnderlayColor;
-            }
-            const Vector4& color = camera->GetBackground().color;
-            return { SrgbChannelToLinear(color.x), SrgbChannelToLinear(color.y), SrgbChannelToLinear(color.z), 1.0f };
+    Vector4 ResolveViewBackgroundColor(const Camera* camera)
+    {
+        if (!camera || camera->GetBackground().type != CameraBackgroundType::SolidColor) {
+            return kSkyUnderlayColor;
         }
+        const Vector4& color = camera->GetBackground().color;
+        return { SrgbChannelToLinear(color.x), SrgbChannelToLinear(color.y), SrgbChannelToLinear(color.z), 1.0f };
     }
 
     void DeferredLightingPass::DeclareResources(RenderGraphBuilder& builder, const RenderContext& context)
@@ -71,6 +70,8 @@ namespace CoreEngine
         builder.Read(FrameBlackboard::RTWaterCaustics, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         // 画素ごとの動く光の照り返し（DDGIScreenPass が書く。点を測っていないフレームは登録されない）
         builder.Read(FrameBlackboard::DDGIScreen, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        // レイで求めた物の映り込み（RTReflectionTracePass が書く。撃っていないフレームは登録されない）
+        builder.Read(FrameBlackboard::RTReflection, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         if (context.viewSettings.enableRTShadow) {
             DeclareRTShadowMasks(builder, context, false);
         }
@@ -122,7 +123,7 @@ namespace CoreEngine
         if (context.frameViews) {
             const ViewInfo& view = context.frameViews->Get(context.viewSettings.viewType);
             if (view.isValid) {
-                deferredLighting->SetViewParams(view.invViewProjection, ResolveBackgroundColor(view.camera));
+                deferredLighting->SetViewParams(view.invViewProjection, ResolveViewBackgroundColor(view.camera));
             }
         }
 
@@ -205,6 +206,16 @@ namespace CoreEngine
                 }
             }
             deferredLighting->SetDDGI(ddgi);
+        }
+
+        // ===== 物の映り込み。RTReflectionTracePass がレイを撃ったときだけ読む =====
+        {
+            D3D12_GPU_DESCRIPTOR_HANDLE reflection{};
+            if (!context.frameBlackboard
+                || !context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::RTReflection, reflection)) {
+                reflection = {};
+            }
+            deferredLighting->SetRTReflectionHandle(reflection);
         }
 
         // ===== 環境光の遮りの SRV を渡す（RTAO を選んだフレームは RTAO、ほかは SSAOPass の出力） =====

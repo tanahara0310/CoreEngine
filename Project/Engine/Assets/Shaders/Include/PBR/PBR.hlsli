@@ -479,13 +479,59 @@ float3 EvaluateSkyRadianceSH9(StructuredBuffer<float4> coefficients, float3 dire
 /// @brief 空のスペキュラキューブマップのミップ数（mip = roughness × (ミップ数 - 1)）
 static const float kSkySpecularMipCount = 5.0f;
 
-/// @brief 環境光（渡された拡散の放射照度＋空のキューブマップの映り込み）
+/// @brief 環境の映り込み（面に入ってくる光の明るさに、反射率と粗さの項を掛ける）
+/// @param radiance 映り込みの向きから面に入ってくる光の明るさ
+float3 EnvironmentSpecular(float3 radiance, float3 F0, float roughness, float NdotV)
+{
+    const float2 envBRDF = EnvBRDFApprox(roughness, NdotV);
+    return radiance * (F0 * envBRDF.x + envBRDF.y);
+}
+
+/// @brief 環境光（渡された拡散の放射照度＋空のキューブマップとレイで求めた物の映り込み）
 /// @param irradiance 拡散の放射照度 / π（irradianceScale を掛ける前）
 /// @param irradianceScale irradiance に掛ける係数
 /// @param specularMap プリフィルタ済みの空のキューブマップ（specularEnabled が 0 なら読まない）
 /// @param specularScale 空の輝度単位 → サーフェス光単位の変換係数（映り込みに掛ける）
 /// @param N 法線（正規化済み）
 /// @param V 表面からカメラへの向き（正規化済み）
+/// @param reflection レイで求めた映り込み（rgb = 面に入ってくる光の明るさ・サーフェス光単位 / a = 空の映り込みを置き換える割合）
+/// @param reflectionOcclusion reflection の明るさに掛ける遮り
+float3 EvaluateSkyAmbientWithReflection(
+    float3 irradiance,
+    float irradianceScale,
+    TextureCube<float4> specularMap,
+    SamplerState specularSampler,
+    float specularScale,
+    uint specularEnabled,
+    float3 N,
+    float3 V,
+    float3 albedo,
+    float metallic,
+    float roughness,
+    float ao,
+    float3 F0,
+    float4 reflection,
+    float reflectionOcclusion)
+{
+    // 拡散: 金属は拡散反射しない
+    float3 ambient = albedo * (1.0f - metallic) * irradiance * irradianceScale * ao;
+
+    // 映り込み: 空・雲・太陽まわりのグレアが roughness に応じたぼけで映る
+    float3 radiance = float3(0.0f, 0.0f, 0.0f);
+    if (specularEnabled != 0)
+    {
+        float3 R = reflect(-V, N);
+        float mipLevel = roughness * (kSkySpecularMipCount - 1.0f);
+        radiance = specularMap.SampleLevel(specularSampler, R, mipLevel).rgb * specularScale * ao;
+    }
+    // レイで求めた物の映り込みに置き換える
+    radiance = lerp(radiance, reflection.rgb * reflectionOcclusion, reflection.a);
+    ambient += EnvironmentSpecular(radiance, F0, roughness, saturate(dot(N, V)));
+    return ambient;
+}
+
+/// @brief 環境光（渡された拡散の放射照度＋空のキューブマップの映り込み）
+/// @details 引数は EvaluateSkyAmbientWithReflection と同じ
 float3 EvaluateSkyAmbientWithIrradiance(
     float3 irradiance,
     float irradianceScale,
@@ -501,21 +547,9 @@ float3 EvaluateSkyAmbientWithIrradiance(
     float ao,
     float3 F0)
 {
-    // 拡散: 金属は拡散反射しない
-    float3 ambient = albedo * (1.0f - metallic) * irradiance * irradianceScale * ao;
-
-    // 映り込み: 空・雲・太陽まわりのグレアが roughness に応じたぼけで映る
-    if (specularEnabled != 0)
-    {
-        float3 R = reflect(-V, N);
-        float NdotV = saturate(dot(N, V));
-        float mipLevel = roughness * (kSkySpecularMipCount - 1.0f);
-        float3 prefiltered = specularMap.SampleLevel(specularSampler, R, mipLevel).rgb;
-        float2 envBRDF = EnvBRDFApprox(roughness, NdotV);
-        float3 specular = prefiltered * (F0 * envBRDF.x + envBRDF.y);
-        ambient += specular * specularScale * ao;
-    }
-    return ambient;
+    return EvaluateSkyAmbientWithReflection(irradiance, irradianceScale, specularMap, specularSampler,
+        specularScale, specularEnabled, N, V, albedo, metallic, roughness, ao, F0,
+        float4(0.0f, 0.0f, 0.0f, 0.0f), 0.0f);
 }
 
 /// @brief 空の環境光（SH9 の拡散＋キューブマップの映り込み）

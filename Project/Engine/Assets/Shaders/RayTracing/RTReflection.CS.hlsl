@@ -1,0 +1,216 @@
+// ============================================================
+// 物の映り込み（レイトレーシング反射）：画素に写っている面から鏡の向きへレイを撃つ
+// 1 スレッド = 画面の 1 画素・レイ 1 本。当たった面は DeferredLighting と同じ式で照らす。
+// 何にも当たらなかったレイは空の画像の色（空が無ければ背景色）を返す。
+// 出力 = (面に入ってくる光の明るさ, 空の映り込みを置き換える割合)。撃たない画素は 0。
+// ============================================================
+
+#include "../Include/Common/DepthReconstruction.hlsli"
+#include "../Include/RayTracing/RTHitShading.hlsli"
+#include "../Include/RayTracing/RTTrace.hlsli"
+
+cbuffer RTReflectionConstants : register(b0)
+{
+    float4x4 gInvViewProj;     // View * Projection の逆行列（深度からワールド座標を戻す）
+    float3 gViewPosition;      // カメラの位置
+    uint gWidth;               // 画面の幅
+    uint gHeight;              // 画面の高さ
+    float gIntensity;          // レイの結果を使う割合
+    float gMaxRoughness;       // これ以上の粗さの面では撃たない
+    float gRoughnessFade;      // 粗さの上限の手前で、空の映り込みへ移す幅
+    float gMaxRayDistance;     // レイの長さ [m]
+    uint gWaterEnabled;        // 1 = 水面より下の画素では撃たない
+    float gWaterHeight;        // 水面の高さ [m]
+    float gPad0_;
+    float4 gWaterRegion;       // xy = 水面の範囲の中心 / zw = 範囲の半分の幅
+    float4 gBackgroundColor;   // 空が無いときに、当たらなかったレイが返す色（リニア）
+};
+
+RaytracingAccelerationStructure gScene : register(t0);
+Texture2D<float> gSceneDepth : register(t1);
+Texture2D<float4> gNormalRoughness : register(t2);
+RWTexture2D<float4> gReflectionOutput : register(u0);
+
+/// @brief D24_UNORM の深度の 1 コード
+static const float kDepthQuantum = 1.0f / 16777216.0f;
+/// @brief レイの始点を面から離す距離の下限 [m]
+static const float kMinOriginBias = 0.002f;
+/// @brief レイが面から起きる量の下限（面の向きとの内積）
+static const float kMinRise = 0.001f;
+/// @brief レイの長さのうち、当たった物を空の色へ溶かし始める割合
+static const float kDistanceFadeStart = 0.8f;
+/// @brief 出力に書く明るさの上限（半精度に収める）
+static const float kMaxRadiance = 65000.0f;
+
+/// @brief 画面の画素の中心の NDC
+float2 PixelToNDC(uint2 pixel)
+{
+    return ScreenUVToNDC((float2(pixel) + 0.5f) / float2(gWidth, gHeight));
+}
+
+/// @brief 画素から axis の向きへ 1 画素進んだときの、面の上の移動量
+/// @details 前後の画素のうち、深度の近い方で測る（物の縁をまたがない）
+float3 SurfaceStep(uint2 pixel, int2 axis, float ndcDepth, float3 worldPos)
+{
+    const int2 center = int2(pixel);
+    const int2 forward = min(center + axis, int2(gWidth, gHeight) - 1);
+    const int2 backward = max(center - axis, int2(0, 0));
+    const float forwardDepth = gSceneDepth.Load(int3(forward, 0));
+    const float backwardDepth = gSceneDepth.Load(int3(backward, 0));
+    const bool hasForward = any(forward != center);
+    const bool hasBackward = any(backward != center);
+    if (hasForward && (!hasBackward || abs(forwardDepth - ndcDepth) <= abs(backwardDepth - ndcDepth)))
+    {
+        return ReconstructWorldPosition(PixelToNDC(uint2(forward)), forwardDepth, gInvViewProj) - worldPos;
+    }
+    return worldPos - ReconstructWorldPosition(PixelToNDC(uint2(backward)), backwardDepth, gInvViewProj);
+}
+
+/// @brief 画素に写っている三角形の面の向き（カメラの側を向く）を深度から求める
+/// @param normal    G バッファの法線
+/// @param toViewer  面からカメラへの向き
+/// @param tolerance 法線との差がこの角度 [rad] より小さければ、法線をそのまま返す（深度の細かさで決まる誤差）
+float3 ReconstructFaceNormal(
+    uint2 pixel, float ndcDepth, float3 worldPos, float3 normal, float3 toViewer, float tolerance)
+{
+    const float3 stepX = SurfaceStep(pixel, int2(1, 0), ndcDepth, worldPos);
+    const float3 stepY = SurfaceStep(pixel, int2(0, 1), ndcDepth, worldPos);
+    float3 faceNormal = cross(stepX, stepY);
+    const float length2 = dot(faceNormal, faceNormal);
+    if (length2 <= 1.0e-20f)
+    {
+        return normal;
+    }
+    faceNormal *= rsqrt(length2);
+    faceNormal = (dot(faceNormal, toViewer) < 0.0f) ? -faceNormal : faceNormal;
+    return (dot(faceNormal, normal) > cos(min(tolerance, 1.5f))) ? normal : faceNormal;
+}
+
+/// @brief 水面の範囲の中で、水面より下にある点か
+bool IsUnderwater(float3 position)
+{
+    return gWaterEnabled != 0 && position.y < gWaterHeight
+        && all(abs(position.xz - gWaterRegion.xy) <= gWaterRegion.zw);
+}
+
+/// @brief 向き direction から届く空の明るさ（サーフェス光単位）
+/// @param roughness 映している面の粗さ（空の画像のぼけに使う）
+float3 EnvironmentRadiance(float3 direction, float roughness)
+{
+    if (gSkyAmbientEnabled == 0)
+    {
+        return gBackgroundColor.rgb;
+    }
+    if (gSkySpecularEnabled != 0)
+    {
+        TextureCube<float4> skySpecularMap = ResourceDescriptorHeap[gSkySpecularMapIndex];
+        return skySpecularMap.SampleLevel(
+            gLinearWrap, direction, roughness * (kRTHitSkySpecularMipCount - 1.0f)).rgb * gSkyAmbientScale;
+    }
+    StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
+    return EvaluateSkyRadianceSH9(skyIrradianceSH, direction) * gSkyAmbientScale;
+}
+
+/// @brief 当たった面にメインライトが届くか（1 = 届く / 0 = 遮られる）
+float MainLightVisibility(RTHitSurface surface, float hitT, float coneWidth)
+{
+    if (gDirectionalLightCount == 0 || !surface.lit)
+    {
+        return 1.0f;
+    }
+    StructuredBuffer<DirectionalLightData> lights = ResourceDescriptorHeap[gDirectionalLightsIndex];
+    const DirectionalLightData light = lights[0];
+    const float3 toLight = normalize(-light.direction);
+    if (!light.enabled)
+    {
+        return 1.0f;
+    }
+    // 空の光で照らすシーンでは、光に背を向けた面の日向率は色に効かない
+    if (gSkyAmbientEnabled != 0 && dot(surface.normal, toLight) <= 0.0f)
+    {
+        return 1.0f;
+    }
+    RayDesc ray;
+    ray.Origin = surface.position + surface.normal * max(0.02f, hitT * 1.0e-4f);
+    ray.Direction = toLight;
+    ray.TMin = 0.001f;
+    ray.TMax = gMaxRayDistance;
+    return TraceRTOcclusion(gScene, GetHitShadingTables(), ray, kRTInstanceMaskShadowCaster, coneWidth, 0.0f)
+        ? 0.0f : 1.0f;
+}
+
+[numthreads(8, 8, 1)]
+void main(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    const uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= uint2(gWidth, gHeight)))
+    {
+        return;
+    }
+    RTRecordBeginPixel(pixel, 1);
+    gReflectionOutput[pixel] = float4(0.0f, 0.0f, 0.0f, 0.0f);
+
+    // 背景・ライティングしない材質（粗さ 0 の印）・粗さの上限以上の面では撃たない
+    const float ndcDepth = gSceneDepth.Load(int3(pixel, 0));
+    const float4 normalRoughness = gNormalRoughness.Load(int3(pixel, 0));
+    const float roughness = saturate(normalRoughness.a);
+    if (IsBackgroundDepth(ndcDepth) || roughness == 0.0f || roughness >= gMaxRoughness)
+    {
+        return;
+    }
+    const float weight = gIntensity * saturate((gMaxRoughness - roughness) / max(gRoughnessFade, 1.0e-4f));
+
+    const float2 ndc = PixelToNDC(pixel);
+    const float3 worldPos = ReconstructWorldPosition(ndc, ndcDepth, gInvViewProj);
+    if (weight <= 0.0f || IsUnderwater(worldPos))
+    {
+        return;
+    }
+    const float3 N = normalize(normalRoughness.rgb * 2.0f - 1.0f);
+    const float viewDistance = max(length(gViewPosition - worldPos), 1.0e-4f);
+    const float3 V = (gViewPosition - worldPos) / viewDistance;
+
+    // 深度の 1 コードぶんのずれと、1 画素が覆う幅 [m]
+    const float depthError = length(
+        worldPos - ReconstructWorldPosition(ndc, max(ndcDepth - kDepthQuantum, 0.0f), gInvViewProj));
+    const float pixelFootprint = length(
+        ReconstructWorldPosition(ndc + float2(2.0f / float(gWidth), 0.0f), ndcDepth, gInvViewProj) - worldPos);
+
+    // 面の下へ潜る向きは、面に沿う所まで起こす
+    const float normalTolerance = 0.002f + 2.0f * depthError / max(pixelFootprint, 1.0e-6f);
+    const float3 faceNormal = ReconstructFaceNormal(pixel, ndcDepth, worldPos, N, V, normalTolerance);
+    float3 direction = reflect(-V, N);
+    const float rise = dot(direction, faceNormal);
+    if (rise < kMinRise)
+    {
+        direction = normalize(direction + faceNormal * (kMinRise - rise));
+    }
+
+    RayDesc ray;
+    ray.Origin = worldPos + faceNormal * max(kMinOriginBias, depthError * 4.0f);
+    ray.Direction = direction;
+    ray.TMin = 0.0f;
+    ray.TMax = gMaxRayDistance;
+
+    // 1 画素の視線の広がりを、映った先の画像の細かさの選択に使う
+    const float coneSpread = pixelFootprint / viewDistance;
+    const RTTraceHit hit = TraceRTClosestHit(
+        gScene, GetHitShadingTables(), ray, kRTInstanceMaskReflected, pixelFootprint, coneSpread);
+
+    float3 radiance = float3(0.0f, 0.0f, 0.0f);
+    float environmentWeight = 1.0f;
+    if (hit.hit)
+    {
+        const float coneWidth = pixelFootprint + coneSpread * hit.hitT;
+        const RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
+        radiance = ShadeHitSurface(
+            surface, -ray.Direction, MainLightVisibility(surface, hit.hitT, coneWidth), AboveWaterLighting());
+        // レイの長さの終わりに近い当たりは空の色へ溶かす
+        environmentWeight = smoothstep(gMaxRayDistance * kDistanceFadeStart, gMaxRayDistance, hit.hitT);
+    }
+    if (environmentWeight > 0.0f)
+    {
+        radiance = lerp(radiance, EnvironmentRadiance(ray.Direction, roughness), environmentWeight);
+    }
+    gReflectionOutput[pixel] = float4(clamp(radiance, 0.0f, kMaxRadiance), weight);
+}

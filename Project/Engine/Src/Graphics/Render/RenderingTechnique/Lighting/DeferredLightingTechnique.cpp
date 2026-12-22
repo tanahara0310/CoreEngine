@@ -258,6 +258,9 @@ namespace CoreEngine
             binder.Set(bindings_[DeferredLightingBind::gDDGIScreen], orFallback(ddgi_.screen));
         }
 
+        // ===== 物の映り込み（レイトレーシング反射） =====
+        binder.Set(bindings_[DeferredLightingBind::gRTReflection], orFallback(rtReflectionHandle_));
+
         // 必須リソースの差し忘れをここで捕まえる（Dev のみ）。
         // 通り抜けると GPU が前フレームの descriptor を読んだ絵が出る。
         binder.ValidateBeforeDraw(bindings_);

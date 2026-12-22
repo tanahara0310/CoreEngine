@@ -143,6 +143,9 @@ namespace CoreEngine
         /// @brief 動く光の照り返し（DDGI）の値を設定（使わないフレームは既定の値を渡す）
         void SetDDGI(const DDGIBinding& ddgi) { ddgi_ = ddgi; }
 
+        /// @brief レイで求めた物の映り込みの SRV を設定（撃っていないフレームは {} を渡す）
+        void SetRTReflectionHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle) { rtReflectionHandle_ = handle; }
+
         /// @brief RT シャドウマスク SRV を設定（DXR レイトレーシングシャドウ結果）
         /// @param handle  SRV ハンドル（無効時は {} を渡す）
         /// @param lightIndex  ディレクショナルライトのインデックス（0〜3）
@@ -271,5 +274,8 @@ namespace CoreEngine
         CB_BIND_HLSL(DDGILightingParams, kDDGILightingParamsFields, "gDDGILighting");
 
         DDGIBinding ddgi_{};
+
+        // ===== 物の映り込み（レイトレーシング反射） =====
+        D3D12_GPU_DESCRIPTOR_HANDLE rtReflectionHandle_{};
     };
 }

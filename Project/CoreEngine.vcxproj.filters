@@ -505,6 +505,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\DDGIPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTReflectionPass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTVolumetricShadowPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -1011,6 +1014,9 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.cpp">
       <Filter>Engine\Src\Graphics\RayTracing\AO</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\RayTracing\Reflection\RTReflection.cpp">
+      <Filter>Engine\Src\Graphics\RayTracing\Reflection</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.cpp">
       <Filter>Engine\Src\Graphics\RayTracing\GI</Filter>
@@ -3567,6 +3573,9 @@
     <ClInclude Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.h">
       <Filter>Engine\Src\Graphics\RayTracing\AO</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\RayTracing\Reflection\RTReflection.h">
+      <Filter>Engine\Src\Graphics\RayTracing\Reflection</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\DDGIVolumeGpu.h">
       <Filter>Engine\Src\Graphics\RayTracing\GI</Filter>
     </ClInclude>
@@ -3799,6 +3808,9 @@
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\DDGIPass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTReflectionPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTVolumetricShadowPass.h">
@@ -5899,6 +5911,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\RayTracing\GI">
       <UniqueIdentifier>{3B15CC70-062F-414A-9E84-38550959DCE8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\RayTracing\Reflection">
+      <UniqueIdentifier>{D255A501-935E-4E2D-8CC0-EFB5FD95581E}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\RayTracing\VolumetricShadow">
       <UniqueIdentifier>{2C6B37E8-5425-4449-A86A-66782F7FD2EC}</UniqueIdentifier>

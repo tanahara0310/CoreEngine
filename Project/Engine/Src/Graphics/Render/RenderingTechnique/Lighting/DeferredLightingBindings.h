@@ -42,6 +42,7 @@ namespace CoreEngine::DeferredLightingBind
         gSwashWetness,
         gDDGILighting,
         gDDGIScreen,
+        gRTReflection,
         Count
     };
 
@@ -99,6 +100,9 @@ namespace CoreEngine::DeferredLightingBind
         // 動く光の照り返し（DDGI。使わないフレームは 1×1 の白を差し、gDDGILighting.enabled を 0 にする）
         { "gDDGILighting",        ShaderBindingType::CBV, BindingUsage::Required    },
         { "gDDGIScreen",          ShaderBindingType::SRV, BindingUsage::Required    },
+
+        // レイで求めた物の映り込み（撃っていないフレームは 1×1 の白を差す。シェーダは寸法で見分ける）
+        { "gRTReflection",        ShaderBindingType::SRV, BindingUsage::Required    },
     };
 
     static_assert(std::size(kDecls) == Slot::Count,
