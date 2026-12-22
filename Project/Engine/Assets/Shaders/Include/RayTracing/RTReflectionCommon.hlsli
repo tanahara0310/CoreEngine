@@ -2,7 +2,7 @@
 #define RT_REFLECTION_COMMON_HLSLI
 
 // ============================================================
-// 物の映り込み（レイトレーシング反射）の 3 本のシェーダが共用する定数と部品
+// 物の映り込み（レイトレーシング反射）のシェーダが共用する定数と部品
 // ============================================================
 
 #include "../Common/DepthReconstruction.hlsli"
@@ -24,17 +24,76 @@ cbuffer RTReflectionConstants : register(b0)
     float4 gBackgroundColor;   // 空が無いときに、当たらなかったレイが返す色（リニア）
     float gPixelsPerTangent;   // 画面の中心で、正面から tan の値 1 だけ離れた向きまでの画素の数
     uint gDenoise;             // 1 = まわりの画素とならす
+    uint gHistoryValid;        // 1 = 前のフレームの結果が使える
+    float gMaxHistoryFrames;   // 前のフレームと重ねる数の上限
+    float4x4 gPrevViewProj;    // 前のフレームの View * Projection
+    float2 gJitterDelta;       // 今と前のフレームのジッタの差（NDC）
+    float2 gProjectionZW;      // 深度をカメラからの奥行きへ直す値（proj._33, proj._43）
+    float3 gRayOrigin;         // 左上の画素を通る視線（奥行き 1m まで）
     float gPad0_;
+    float3 gRayStepX;          // 右へ 1 画素進んだときの視線の変わり方
     float gPad1_;
+    float3 gRayStepY;          // 下へ 1 画素進んだときの視線の変わり方
+    float gPad2_;
+    float3 gPrevViewPosition;  // 前のフレームのカメラの位置
+    float gPad3_;
+    float3 gPrevRayOrigin;     // 前のフレームの視線（gRayOrigin と同じ形）
+    float gPad4_;
+    float3 gPrevRayStepX;
+    float gPad5_;
+    float3 gPrevRayStepY;
+    float gPad6_;
 };
 
-/// @brief レイを撃っていない画素に書く「当たった距離」
+// 「当たった距離」の書き方：0 以上 = 距離 [m] / -1 = 撃っていない / -2 以下 = 動く物に当たった（-2 - 距離）
 static const float kNoReflectionRay = -1.0f;
+static const float kMovingHitOffset = 2.0f;
+
+float EncodeHitDistance(float hitDistance, bool movingHit)
+{
+    return movingHit ? -kMovingHitOffset - hitDistance : hitDistance;
+}
+
+/// @brief レイを撃った画素か
+bool HasReflectionRay(float encoded)
+{
+    return encoded >= 0.0f || encoded <= -kMovingHitOffset;
+}
+
+/// @brief 動く物に当たったか
+bool IsMovingHit(float encoded)
+{
+    return encoded <= -kMovingHitOffset;
+}
+
+/// @brief 当たった距離 [m]
+float DecodeHitDistance(float encoded)
+{
+    return encoded >= 0.0f ? encoded : max(-encoded - kMovingHitOffset, 0.0f);
+}
 
 /// @brief 画面の画素の中心の NDC
 float2 PixelToNDC(uint2 pixel)
 {
     return ScreenUVToNDC((float2(pixel) + 0.5f) / float2(gWidth, gHeight));
+}
+
+/// @brief 画素を通る視線（奥行き 1m まで）
+float3 ViewRay(float2 pixel)
+{
+    return gRayOrigin + gRayStepX * pixel.x + gRayStepY * pixel.y;
+}
+
+/// @brief カメラからの奥行き [m]
+float ViewDepth(float ndcDepth)
+{
+    return LinearizeViewDepth(ndcDepth, gProjectionZW);
+}
+
+/// @brief 画素に写っている点のワールド座標（視線と奥行きから求める）
+float3 PositionOnRay(uint2 pixel, float ndcDepth)
+{
+    return gViewPosition + ViewRay(float2(pixel)) * ViewDepth(ndcDepth);
 }
 
 /// @brief 画素に写っている点のワールド座標

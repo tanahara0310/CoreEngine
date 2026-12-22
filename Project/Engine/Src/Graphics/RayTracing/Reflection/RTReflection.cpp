@@ -51,7 +51,12 @@ namespace CoreEngine
 
         CVar<bool> cvDenoise{
             "r.RTReflection.Denoise", true,
-            "まわりの画素のレイを借りて、粗い面の映り込みのざらざらをならす。切ると撃ったままの絵になる" };
+            "まわりの画素のレイと前のフレームを使って、粗い面の映り込みのざらざらをならす。切ると撃ったままの絵になる" };
+
+        CVar<int> cvMaxHistoryFrames{
+            "r.RTReflection.MaxHistoryFrames", 32,
+            "粗い面で前のフレームと重ねる数の上限。大きいほどざらざらが減り、動きへの追いつきが遅くなる（1 = 重ねない）",
+            CVarRange{ 1.0f, 64.0f } };
 
         /// @brief RTReflectionCommon.hlsli の RTReflectionConstants
         struct alignas(16) RTReflectionConstants {
@@ -70,10 +75,27 @@ namespace CoreEngine
             Vector4 backgroundColor; // offset 128
             float pixelsPerTangent;  // offset 144
             uint32_t denoise;        // offset 148
-            float pad0;              // offset 152
-            float pad1;              // offset 156
+            uint32_t historyValid;   // offset 152
+            float maxHistoryFrames;  // offset 156
+            Matrix4x4 prevViewProj;  // offset 160
+            Vector2 jitterDelta;     // offset 224
+            Vector2 projectionZW;    // offset 232
+            Vector3 rayOrigin;       // offset 240
+            float pad0;              // offset 252
+            Vector3 rayStepX;        // offset 256
+            float pad1;              // offset 268
+            Vector3 rayStepY;        // offset 272
+            float pad2;              // offset 284
+            Vector3 prevViewPosition; // offset 288
+            float pad3;              // offset 300
+            Vector3 prevRayOrigin;   // offset 304
+            float pad4;              // offset 316
+            Vector3 prevRayStepX;    // offset 320
+            float pad5;              // offset 332
+            Vector3 prevRayStepY;    // offset 336
+            float pad6;              // offset 348
         };
-        static_assert(sizeof(RTReflectionConstants) == 160, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
+        static_assert(sizeof(RTReflectionConstants) == 352, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
 
         constexpr Cb::Field kRTReflectionConstantsFields[] = {
             CB_FIELD(RTReflectionConstants, invViewProj), CB_FIELD(RTReflectionConstants, viewPosition),
@@ -83,8 +105,16 @@ namespace CoreEngine
             CB_FIELD(RTReflectionConstants, waterEnabled), CB_FIELD(RTReflectionConstants, waterHeight),
             CB_FIELD(RTReflectionConstants, frameIndex), CB_FIELD(RTReflectionConstants, waterRegion),
             CB_FIELD(RTReflectionConstants, backgroundColor), CB_FIELD(RTReflectionConstants, pixelsPerTangent),
-            CB_FIELD(RTReflectionConstants, denoise), CB_FIELD(RTReflectionConstants, pad0),
-            CB_FIELD(RTReflectionConstants, pad1),
+            CB_FIELD(RTReflectionConstants, denoise), CB_FIELD(RTReflectionConstants, historyValid),
+            CB_FIELD(RTReflectionConstants, maxHistoryFrames), CB_FIELD(RTReflectionConstants, prevViewProj),
+            CB_FIELD(RTReflectionConstants, jitterDelta), CB_FIELD(RTReflectionConstants, projectionZW),
+            CB_FIELD(RTReflectionConstants, rayOrigin), CB_FIELD(RTReflectionConstants, pad0),
+            CB_FIELD(RTReflectionConstants, rayStepX), CB_FIELD(RTReflectionConstants, pad1),
+            CB_FIELD(RTReflectionConstants, rayStepY), CB_FIELD(RTReflectionConstants, pad2),
+            CB_FIELD(RTReflectionConstants, prevViewPosition), CB_FIELD(RTReflectionConstants, pad3),
+            CB_FIELD(RTReflectionConstants, prevRayOrigin), CB_FIELD(RTReflectionConstants, pad4),
+            CB_FIELD(RTReflectionConstants, prevRayStepX), CB_FIELD(RTReflectionConstants, pad5),
+            CB_FIELD(RTReflectionConstants, prevRayStepY), CB_FIELD(RTReflectionConstants, pad6),
         };
         CB_VERIFY_LAYOUT(RTReflectionConstants, kRTReflectionConstantsFields);
         CB_BIND_HLSL(RTReflectionConstants, kRTReflectionConstantsFields, "RTReflectionConstants");
@@ -122,13 +152,34 @@ namespace CoreEngine
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
         }
 
+        namespace TemporalBind {
+            enum Slot : size_t {
+                RTReflectionConstants, gResolved, gSceneDepth, gNormalRoughness, gMotionVector, gHistory, gHistoryGuide,
+                gHistoryOutput, gHistoryGuideOutput, Count
+            };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "RTReflectionConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "gResolved",             ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSceneDepth",           ShaderBindingType::SRV, BindingUsage::Required },
+                { "gNormalRoughness",      ShaderBindingType::SRV, BindingUsage::Required },
+                { "gMotionVector",         ShaderBindingType::SRV, BindingUsage::Required },
+                { "gHistory",              ShaderBindingType::SRV, BindingUsage::Required },
+                { "gHistoryGuide",         ShaderBindingType::SRV, BindingUsage::Required },
+                { "gHistoryOutput",        ShaderBindingType::UAV, BindingUsage::Required },
+                { "gHistoryGuideOutput",   ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
+
         namespace BlurBind {
             enum Slot : size_t {
-                RTReflectionConstants, gReflectionInput, gSceneDepth, gNormalRoughness, gReflectionOutput, Count
+                RTReflectionConstants, gReflectionInput, gReflectionDistance, gSceneDepth, gNormalRoughness,
+                gReflectionOutput, Count
             };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "RTReflectionConstants", ShaderBindingType::CBV, BindingUsage::Required },
                 { "gReflectionInput",      ShaderBindingType::SRV, BindingUsage::Required },
+                { "gReflectionDistance",   ShaderBindingType::SRV, BindingUsage::Required },
                 { "gSceneDepth",           ShaderBindingType::SRV, BindingUsage::Required },
                 { "gNormalRoughness",      ShaderBindingType::SRV, BindingUsage::Required },
                 { "gReflectionOutput",     ShaderBindingType::UAV, BindingUsage::Required },
@@ -160,6 +211,8 @@ namespace CoreEngine
                 TraceBind::kDecls, TraceBind::Count, tracePass_)
             && CreatePass(cache, L"RTReflectionResolve.CS.hlsl", "RTReflectionResolve",
                 ResolveBind::kDecls, ResolveBind::Count, resolvePass_)
+            && CreatePass(cache, L"RTReflectionTemporal.CS.hlsl", "RTReflectionTemporal",
+                TemporalBind::kDecls, TemporalBind::Count, temporalPass_)
             && CreatePass(cache, L"RTReflectionBlur.CS.hlsl", "RTReflectionBlur",
                 BlurBind::kDecls, BlurBind::Count, blurPass_);
         return initialized_;
@@ -208,8 +261,17 @@ namespace CoreEngine
             { kSlotTrace,     "RTReflection_Trace",     DXGI_FORMAT_R16G16B16A16_FLOAT },
             { kSlotDirection, "RTReflection_Direction", DXGI_FORMAT_R16G16_FLOAT },
             { kSlotResolved,  "RTReflection_Resolved",  DXGI_FORMAT_R16G16B16A16_FLOAT },
+            { kSlotHistoryA,  "RTReflection_HistoryA",  DXGI_FORMAT_R16G16B16A16_FLOAT },
+            { kSlotHistoryB,  "RTReflection_HistoryB",  DXGI_FORMAT_R16G16B16A16_FLOAT },
+            { kSlotGuideA,    "RTReflection_GuideA",    DXGI_FORMAT_R16G16B16A16_FLOAT },
+            { kSlotGuideB,    "RTReflection_GuideB",    DXGI_FORMAT_R16G16B16A16_FLOAT },
         };
         static_assert(std::size(kTextures) == kSlotCount, "画像の一覧とスロットの数が違う");
+        // 大きさが変わったら、前の大きさの結果は使わない
+        if (!textures_.HasTexture(kSlotOutput)
+            || textures_.GetWidth(kSlotOutput) != width || textures_.GetHeight(kSlotOutput) != height) {
+            hasHistory_ = false;
+        }
         for (const TextureDesc& desc : kTextures) {
             RayTracingOutputViewSet::TextureOptions options{};
             options.format = desc.format;
@@ -221,23 +283,48 @@ namespace CoreEngine
         return true;
     }
 
+    void RTReflection::ReleaseTextures(uint32_t width, uint32_t height)
+    {
+        for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
+            textures_.ReleaseIfSizeMismatch(dxCommon_, descriptorAllocator_, width, height, slot);
+        }
+    }
+
+    RTReflection::ViewRays RTReflection::BuildViewRays(const RTReflectionInput& input)
+    {
+        // ビュー行列の列が、カメラの右・上・前の向き
+        const auto& view = input.viewMatrix.m;
+        const auto& projection = input.projection.m;
+        const float width = static_cast<float>(input.width);
+        const float height = static_cast<float>(input.height);
+        const float originX = (-1.0f + 1.0f / width - projection[2][0]) / projection[0][0];
+        const float originY = (1.0f - 1.0f / height - projection[2][1]) / projection[1][1];
+        const float stepX = 2.0f / width / projection[0][0];
+        const float stepY = -2.0f / height / projection[1][1];
+
+        ViewRays rays;
+        rays.position = input.viewPosition;
+        rays.rayOrigin = { view[0][0] * originX + view[0][1] * originY + view[0][2],
+            view[1][0] * originX + view[1][1] * originY + view[1][2],
+            view[2][0] * originX + view[2][1] * originY + view[2][2] };
+        rays.rayStepX = { view[0][0] * stepX, view[1][0] * stepX, view[2][0] * stepX };
+        rays.rayStepY = { view[0][1] * stepY, view[1][1] * stepY, view[2][1] * stepY };
+        return rays;
+    }
+
     void RTReflection::BeginFrame()
     {
         dispatchedThisFrame_ = false;
         // 切っている間は画像を持たない
         if (initialized_ && !cvEnabled.Get() && textures_.HasTexture(kSlotOutput)) {
-            for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
-                textures_.ReleaseIfSizeMismatch(dxCommon_, descriptorAllocator_, 0, 0, slot);
-            }
+            ReleaseTextures(0, 0);
         }
     }
 
     void RTReflection::OnResize(uint32_t width, uint32_t height)
     {
         if (initialized_) {
-            for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
-                textures_.ReleaseIfSizeMismatch(dxCommon_, descriptorAllocator_, width, height, slot);
-            }
+            ReleaseTextures(width, height);
         }
     }
 
@@ -248,6 +335,7 @@ namespace CoreEngine
         settings_.roughnessFade = cvRoughnessFade.Get();
         settings_.maxDistance = cvMaxDistance.Get();
         settings_.denoise = cvDenoise.Get();
+        settings_.maxHistoryFrames = cvMaxHistoryFrames.Get();
     }
 
     bool RTReflection::Trace(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input)
@@ -306,8 +394,29 @@ namespace CoreEngine
             input.waterRegionHalfExtentXZ[0], input.waterRegionHalfExtentXZ[1] };
         constants.backgroundColor = input.backgroundColor;
         constants.frameIndex = RTDebug::NoiseFrame(frameCount_++);
-        constants.pixelsPerTangent = 0.5f * static_cast<float>(input.height) * input.projectionScaleY;
+        constants.pixelsPerTangent = 0.5f * static_cast<float>(input.height) * input.projection.m[1][1];
         constants.denoise = settings_.denoise ? 1u : 0u;
+
+        // 前のフレームで重ねていなければ、前の結果は使わない
+        const bool historyValid = hasHistory_ && lastHistoryFrame_ + 1 == dxCommon_->Frame().FrameNumber();
+        const ViewRays rays = BuildViewRays(input);
+        const ViewRays& previousRays = historyValid ? previousRays_ : rays;
+        constants.historyValid = historyValid ? 1u : 0u;
+        constants.maxHistoryFrames = static_cast<float>(settings_.maxHistoryFrames);
+        constants.prevViewProj = historyValid ? previousViewProjection_ : input.viewProjection;
+        constants.jitterDelta = historyValid
+            ? Vector2{ input.jitterNdc.x - previousJitter_.x, input.jitterNdc.y - previousJitter_.y } : Vector2{};
+        constants.projectionZW = { input.projection.m[2][2], input.projection.m[3][2] };
+        constants.rayOrigin = rays.rayOrigin;
+        constants.rayStepX = rays.rayStepX;
+        constants.rayStepY = rays.rayStepY;
+        constants.prevViewPosition = previousRays.position;
+        constants.prevRayOrigin = previousRays.rayOrigin;
+        constants.prevRayStepX = previousRays.rayStepX;
+        constants.prevRayStepY = previousRays.rayStepY;
+        previousRays_ = rays;
+        previousViewProjection_ = input.viewProjection;
+        previousJitter_ = input.jitterNdc;
         constantsAddress_ = dxCommon_->GetUploadRing().AllocateConstants(constants);
 
         GpuResource& trace = GetTrace();
@@ -385,6 +494,48 @@ namespace CoreEngine
         }
     }
 
+    void RTReflection::Accumulate(ID3D12GraphicsCommandList* cmdList, const RTDenoiseGuides& guides)
+    {
+        if (!cmdList || !dispatchedThisFrame_ || !settings_.denoise) {
+            return;
+        }
+        const uint32_t previous = historyIndex_;
+        historyIndex_ ^= 1u;
+        GpuResource& history = textures_.Resource(HistorySlot(historyIndex_));
+        GpuResource& guide = textures_.Resource(GuideSlot(historyIndex_));
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(textures_.Resource(HistorySlot(previous)), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            batch.Transition(textures_.Resource(GuideSlot(previous)), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            batch.Transition(history, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            batch.Transition(guide, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        }
+        cmdList->SetComputeRootSignature(temporalPass_.rootSigMgr.GetRootSignature());
+        cmdList->SetPipelineState(temporalPass_.pipelineState.Get());
+        {
+            ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+            const BindingTable& table = temporalPass_.bindings;
+            binder.Set(table[TemporalBind::RTReflectionConstants], constantsAddress_);
+            binder.Set(table[TemporalBind::gResolved], GetResolvedSRV());
+            binder.Set(table[TemporalBind::gSceneDepth], guides.sceneDepthSRV);
+            binder.Set(table[TemporalBind::gNormalRoughness], guides.normalRoughnessSRV);
+            binder.Set(table[TemporalBind::gMotionVector], guides.motionVectorSRV);
+            binder.Set(table[TemporalBind::gHistory], textures_.GetSRVHandle(HistorySlot(previous)));
+            binder.Set(table[TemporalBind::gHistoryGuide], textures_.GetSRVHandle(GuideSlot(previous)));
+            binder.Set(table[TemporalBind::gHistoryOutput], textures_.GetUAVHandle(HistorySlot(historyIndex_)));
+            binder.Set(table[TemporalBind::gHistoryGuideOutput], textures_.GetUAVHandle(GuideSlot(historyIndex_)));
+            binder.ValidateBeforeDraw(table);
+            cmdList->Dispatch(DivRoundUp(dispatchInfo_.width, 8u), DivRoundUp(dispatchInfo_.height, 8u), 1);
+        }
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(history, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            batch.Transition(guide, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
+        hasHistory_ = true;
+        lastHistoryFrame_ = dxCommon_->Frame().FrameNumber();
+    }
+
     void RTReflection::Blur(ID3D12GraphicsCommandList* cmdList, const RTDenoiseGuides& guides)
     {
         if (!cmdList || !dispatchedThisFrame_) {
@@ -401,7 +552,8 @@ namespace CoreEngine
             ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
             const BindingTable& table = blurPass_.bindings;
             binder.Set(table[BlurBind::RTReflectionConstants], constantsAddress_);
-            binder.Set(table[BlurBind::gReflectionInput], settings_.denoise ? GetResolvedSRV() : GetTraceSRV());
+            binder.Set(table[BlurBind::gReflectionInput], settings_.denoise ? GetHistorySRV() : GetTraceSRV());
+            binder.Set(table[BlurBind::gReflectionDistance], settings_.denoise ? GetResolvedSRV() : GetTraceSRV());
             binder.Set(table[BlurBind::gSceneDepth], guides.sceneDepthSRV);
             binder.Set(table[BlurBind::gNormalRoughness], guides.normalRoughnessSRV);
             binder.Set(table[BlurBind::gReflectionOutput], textures_.GetUAVHandle(kSlotOutput));

@@ -20,6 +20,14 @@ namespace CoreEngine
         void Execute(const RenderContext& context) override;
     };
 
+    /// @brief 物の映り込み：前のフレームの結果と重ねる段
+    class RTReflectionTemporalPass : public RenderPass {
+    public:
+        const char* GetName() const override { return "RTReflectionTemporal"; }
+        void DeclareResources(RenderGraphBuilder& builder, const RenderContext& context) override;
+        void Execute(const RenderContext& context) override;
+    };
+
     /// @brief 物の映り込み：残ったざらざらをならす段（出力を FrameBlackboard::RTReflection へ載せる）
     /// @details 撃たないフレームは載せない（遅延ライティングは空の映り込みだけで照らす）。
     class RTReflectionBlurPass : public RenderPass {

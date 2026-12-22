@@ -27,6 +27,10 @@ namespace CoreEngine
             float blendAlphaMax = 0.9f;
             float invViewProj[16] = {};  ///< 今フレームの View*Projection の逆行列（背景の再投影用）
             float prevViewProj[16] = {}; ///< 前フレームの View*Projection
+            float mirrorRoughness = 0.0f; ///< 物が映る面のうち、鏡として扱う粗さの上限（0 = 映り込みが無い）
+            float pad0 = 0.0f;
+            float pad1 = 0.0f;
+            float pad2 = 0.0f;
         };
 
         static constexpr Cb::Field kTAAParamsFields[] = {
@@ -35,6 +39,8 @@ namespace CoreEngine
             CB_FIELD(TAAParams, blendAlphaMax),
             CB_FIELD_AS(TAAParams, invViewProj, Cb::Float4x4),
             CB_FIELD_AS(TAAParams, prevViewProj, Cb::Float4x4),
+            CB_FIELD(TAAParams, mirrorRoughness), CB_FIELD(TAAParams, pad0), CB_FIELD(TAAParams, pad1),
+            CB_FIELD(TAAParams, pad2),
         };
         CB_VERIFY_LAYOUT(TAAParams, kTAAParamsFields);
         CB_BIND_HLSL(TAAParams, kTAAParamsFields, "TAAParams");

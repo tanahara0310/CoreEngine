@@ -45,10 +45,10 @@
         {
             "enabled": true,
             "parameters": {
-                "turnRange": 0.3,
-                "turnSpeed": 0.0
+                "slideRange": 1.5,
+                "slideSpeed": 0.0
             },
-            "type": "GrassCameraProbe"
+            "type": "SlideCameraProbe"
         }
     ],
     "id": "dca539f0110b8d7a",

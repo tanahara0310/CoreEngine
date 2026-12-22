@@ -13,6 +13,7 @@
 #include "Graphics/RootSignature/RootSignatureManager.h"
 #include "Graphics/Shader/ShaderBindingContract.h"
 #include "Math/Matrix/Matrix4x4.h"
+#include "Math/Vector/Vector2.h"
 #include "Math/Vector/Vector3.h"
 #include "Math/Vector/Vector4.h"
 
@@ -30,7 +31,8 @@ namespace CoreEngine
         float maxRoughness = 0.5f;   ///< これ以上の粗さの面では撃たない
         float roughnessFade = 0.1f;  ///< 粗さの上限の手前で、空の映り込みへ移す幅
         float maxDistance = 500.0f;  ///< レイの長さ [m]
-        bool denoise = true;         ///< まわりの画素のレイを借りて、ざらざらをならす
+        bool denoise = true;         ///< まわりの画素と前のフレームを使って、ざらざらをならす
+        int maxHistoryFrames = 32;   ///< 前のフレームと重ねる数の上限（1 = 重ねない）
     };
 
     /// @brief 物の映り込みのレイを撃つための入力
@@ -41,7 +43,10 @@ namespace CoreEngine
         Vector3 viewPosition{};                    ///< カメラの位置
         uint32_t width = 0;                        ///< 画面の幅
         uint32_t height = 0;                       ///< 画面の高さ
-        float projectionScaleY = 1.0f;             ///< 投影行列の縦の倍率（1 / tan(縦の画角の半分)）
+        Matrix4x4 viewMatrix{};                    ///< ビュー行列
+        Matrix4x4 projection{};                    ///< 投影行列（ジッタ込み）
+        Matrix4x4 viewProjection{};                ///< View * Projection（ジッタ込み）
+        Vector2 jitterNdc{};                       ///< 今フレームのジッタ（NDC）
         Vector4 backgroundColor{};                 ///< 空が無いときに、当たらなかったレイが返す色（リニア）
         bool waterEnabled = false;                 ///< true なら水面より下の画素では撃たない
         float waterHeight = 0.0f;                  ///< 水面の高さ [m]
@@ -52,7 +57,8 @@ namespace CoreEngine
 
     /// @brief 物の映り込み（レイトレーシング反射）
     /// @details つやのある面の画素から、粗さに合わせて散らした向きへレイを撃ち（Trace）、
-    ///          まわりの画素のレイを借りて混ぜ（Resolve）、残ったざらざらをならす（Blur）。
+    ///          まわりの画素のレイを借りて混ぜ（Resolve）、前のフレームと重ね（Accumulate）、
+    ///          残ったざらざらをならす（Blur）。
     ///          出力は画面の解像度で、rgb = 面に入ってくる光の明るさ / a = 空の映り込みを置き換える割合。
     class RTReflection : public RTEffect {
     public:
@@ -73,6 +79,9 @@ namespace CoreEngine
         /// @brief まわりの画素のレイを借りて混ぜる（r.RTReflection.Denoise が切なら何もしない）
         void Resolve(ID3D12GraphicsCommandList* cmdList, const RTDenoiseGuides& guides);
 
+        /// @brief 前のフレームの結果と重ねる（r.RTReflection.Denoise が切なら何もしない）
+        void Accumulate(ID3D12GraphicsCommandList* cmdList, const RTDenoiseGuides& guides);
+
         /// @brief 残ったざらざらをならして、ライティングが読む画像を書く
         void Blur(ID3D12GraphicsCommandList* cmdList, const RTDenoiseGuides& guides);
 
@@ -83,13 +92,17 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE GetOutputSRV() const { return textures_.GetSRVHandle(kSlotOutput); }
         GpuResource& GetOutput() { return textures_.Resource(kSlotOutput); }
 
-        /// @brief 撃ったままの明るさと当たった距離（a = 距離 [m]・撃っていない画素は -1）の SRV と実体
+        /// @brief 撃ったままの明るさと当たった距離（a の読み方は RTReflectionCommon.hlsli）の SRV と実体
         D3D12_GPU_DESCRIPTOR_HANDLE GetTraceSRV() const { return textures_.GetSRVHandle(kSlotTrace); }
         GpuResource& GetTrace() { return textures_.Resource(kSlotTrace); }
 
         /// @brief 借りて混ぜた後の明るさと当たった距離の SRV と実体
         D3D12_GPU_DESCRIPTOR_HANDLE GetResolvedSRV() const { return textures_.GetSRVHandle(kSlotResolved); }
         GpuResource& GetResolved() { return textures_.Resource(kSlotResolved); }
+
+        /// @brief 前のフレームと重ねた後の明るさと重ねた数の SRV と実体
+        D3D12_GPU_DESCRIPTOR_HANDLE GetHistorySRV() const { return textures_.GetSRVHandle(HistorySlot(historyIndex_)); }
+        GpuResource& GetHistory() { return textures_.Resource(HistorySlot(historyIndex_)); }
 
         /// @brief 直近のディスパッチの診断情報
         const RayTracingDispatchInfo& GetDispatchInfo() const { return dispatchInfo_; }
@@ -99,7 +112,21 @@ namespace CoreEngine
 
     private:
         /// @brief 画像のスロット
-        enum TextureSlot : uint32_t { kSlotOutput = 0, kSlotTrace, kSlotDirection, kSlotResolved, kSlotCount };
+        enum TextureSlot : uint32_t {
+            kSlotOutput = 0, kSlotTrace, kSlotDirection, kSlotResolved,
+            kSlotHistoryA, kSlotHistoryB, kSlotGuideA, kSlotGuideB, kSlotCount
+        };
+        static constexpr uint32_t HistorySlot(uint32_t index) { return kSlotHistoryA + index; }
+        static constexpr uint32_t GuideSlot(uint32_t index) { return kSlotGuideA + index; }
+
+        /// @brief 画素を通る視線の求め方（視線 = rayOrigin + 列 * rayStepX + 行 * rayStepY。奥行き 1m まで）
+        struct ViewRays {
+            Vector3 position{};
+            Vector3 rayOrigin{};
+            Vector3 rayStepX{};
+            Vector3 rayStepY{};
+        };
+        static ViewRays BuildViewRays(const RTReflectionInput& input);
 
         /// @brief 計算シェーダ 1 本分のパイプライン
         struct ComputePass {
@@ -114,6 +141,9 @@ namespace CoreEngine
 
         /// @brief 画像を全部そろえる
         bool EnsureTextures(uint32_t width, uint32_t height);
+
+        /// @brief 大きさの違う画像を手放す（0 × 0 なら全部）
+        void ReleaseTextures(uint32_t width, uint32_t height);
 
         /// @brief CVar（"r.RTReflection.*"）の値を settings_ へ取り込む
         void SyncSettingsFromCVars();
@@ -133,6 +163,7 @@ namespace CoreEngine
 
         ComputePass tracePass_;
         ComputePass resolvePass_;
+        ComputePass temporalPass_;
         ComputePass blurPass_;
         bool initialized_ = false;
 
@@ -142,5 +173,12 @@ namespace CoreEngine
         bool dispatchedThisFrame_ = false;
         D3D12_GPU_VIRTUAL_ADDRESS constantsAddress_ = 0; ///< 今フレームの定数（3 本で共用）
         uint32_t frameCount_ = 0;                        ///< 乱数の列を進める番号
+
+        uint32_t historyIndex_ = 0;          ///< いちばん新しい結果を持つ方の番号（0 / 1）
+        bool hasHistory_ = false;            ///< 重ねた結果を持っているか
+        uint64_t lastHistoryFrame_ = 0;      ///< 最後に重ねたフレームの番号
+        ViewRays previousRays_{};            ///< 前のフレームの視線
+        Matrix4x4 previousViewProjection_{}; ///< 前のフレームの View * Projection
+        Vector2 previousJitter_{};           ///< 前のフレームのジッタ
     };
 }

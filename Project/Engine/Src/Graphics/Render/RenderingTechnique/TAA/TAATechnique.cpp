@@ -34,9 +34,15 @@ namespace CoreEngine
 
         CVar<float> cvBlendAlphaMax{
             "r.TAA.BlendAlphaMax", 0.9f,
-            "水面の画素で履歴と現フレームが食い違うときに使う寄与率の上限"
-            "（水面以外は BlendAlpha 固定。BlendAlpha と同値にすると水面も固定になる）",
+            "水面と鏡のような面の画素で、履歴と現フレームが食い違うときに使う寄与率の上限"
+            "（ほかの画素は BlendAlpha 固定。BlendAlpha と同値にすると全部固定になる）",
             CVarRange{ 0.01f, 1.0f } };
+
+        CVar<float> cvMirrorRoughness{
+            "r.TAA.MirrorRoughness", 0.2f,
+            "レイトレーシングで物が映る面のうち、粗さがこの値より小さい面を鏡として扱い、"
+            "映った像が動いたときに現フレームを多く使う（0 = 扱わない）",
+            CVarRange{ 0.0f, 1.0f } };
 
         CVar<float> cvClampScale{
             "r.TAA.ClampScale", 1.0f,
@@ -48,7 +54,7 @@ namespace CoreEngine
         /// @brief TAA.PS.hlsl の契約
         namespace TAABind {
             enum Slot : size_t {
-                gSceneColor, gHistoryColor, gMotionVector, gSceneDepth, TAAParams, Count };
+                gSceneColor, gHistoryColor, gMotionVector, gSceneDepth, gRTReflection, gNormalRoughness, TAAParams, Count };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 // FrameBlackboard から取れたフレームだけ差す
                 { "gSceneColor",   ShaderBindingType::SRV, BindingUsage::Conditional }, // t0
@@ -57,6 +63,8 @@ namespace CoreEngine
                 { "gMotionVector", ShaderBindingType::SRV, BindingUsage::Conditional }, // t2
                 // FrameBlackboard から取れたフレームだけ差す
                 { "gSceneDepth",   ShaderBindingType::SRV, BindingUsage::Conditional }, // t3
+                { "gRTReflection",    ShaderBindingType::SRV, BindingUsage::Required }, // t4
+                { "gNormalRoughness", ShaderBindingType::SRV, BindingUsage::Required }, // t5
                 { "TAAParams",     ShaderBindingType::CBV, BindingUsage::Required },    // b0
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
@@ -122,6 +130,12 @@ namespace CoreEngine
             std::memcpy(params_.prevViewProj, prevSource, sizeof(params_.prevViewProj));
         }
 
+        // 物の映り込みがあるフレームだけ、鏡のような面を見分ける
+        D3D12_GPU_DESCRIPTOR_HANDLE reflectionHandle{};
+        const bool hasReflection =
+            context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::RTReflection, reflectionHandle);
+        params_.mirrorRoughness = hasReflection ? cvMirrorRoughness.Get() : 0.0f;
+
         // 今フレームのスライスへ書き込む（フレームオーバーラップ対応）
         const D3D12_GPU_VIRTUAL_ADDRESS cbAddress =
             context.dxCommon->GetUploadRing().AllocateConstants(params_);
@@ -153,6 +167,11 @@ namespace CoreEngine
         if (context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::SceneDepth, depthHandle)) {
             binder.Set(bindings_[TAABind::gSceneDepth], depthHandle);
         }
+
+        // t4・t5: 物の映り込みと粗さ（映り込みが無いフレームは読まれないので、代わりに履歴を差す）
+        binder.Set(bindings_[TAABind::gRTReflection], hasReflection ? reflectionHandle : readTarget->GetSRVHandle());
+        binder.Set(bindings_[TAABind::gNormalRoughness],
+            context.gBufferManager->GetSRVHandle(GBufferManager::Target::NormalRoughness));
 
         if (cbAddress != 0) {
             binder.Set(bindings_[TAABind::TAAParams], cbAddress);

@@ -1,21 +1,27 @@
 // ============================================================
 // 物の映り込み：残ったざらざらを、向き・奥行き・粗さの近い画素とならして仕上げる
 // ならす幅は映り込みのぼけの半径より小さく取り、鏡と物に接している所はならさない。
+// 前のフレームと重ねた数が多い画素ほど、ならす幅を狭める。
 // 出力 = (面に入ってくる光の明るさ, 空の映り込みを置き換える割合)。撃っていない画素は 0。
 // ============================================================
 
 #include "../Include/Common/ColorSpace.hlsli"
 #include "../Include/RayTracing/RTReflectionCommon.hlsli"
 
-Texture2D<float4> gReflectionInput : register(t0);
-Texture2D<float> gSceneDepth : register(t1);
-Texture2D<float4> gNormalRoughness : register(t2);
+Texture2D<float4> gReflectionInput : register(t0);    // rgb = 明るさ / a = 重ねた数
+Texture2D<float4> gReflectionDistance : register(t1); // a = 当たった距離
+Texture2D<float> gSceneDepth : register(t2);
+Texture2D<float4> gNormalRoughness : register(t3);
 RWTexture2D<float4> gReflectionOutput : register(u0);
 
 /// @brief ならす幅（映り込みのぼけの半径に対する割合）
 static const float kSigmaScale = 0.25f;
 /// @brief ならす幅の上限 [画素]
 static const float kMaxSigma = 1.5f;
+/// @brief ならす幅がいちばん狭くなる、重ねた数
+static const float kSettledFrames = 12.0f;
+/// @brief 重ね終わった画素のならす幅（始めの幅に対する割合）
+static const float kSettledSigmaScale = 0.5f;
 /// @brief 同じ面とみなす、面の高さの差（カメラからの距離に対する割合）
 static const float kPlaneTolerance = 0.003f;
 
@@ -28,7 +34,8 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         return;
     }
     const float4 center = gReflectionInput.Load(int3(pixel, 0));
-    if (center.a < 0.0f)
+    const float encodedDistance = gReflectionDistance.Load(int3(pixel, 0)).a;
+    if (!HasReflectionRay(encodedDistance))
     {
         gReflectionOutput[pixel] = float4(0.0f, 0.0f, 0.0f, 0.0f);
         return;
@@ -43,14 +50,22 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     }
 
     const float3 N = DecodeGBufferNormal(normalRoughness);
-    const float3 position = PixelWorldPosition(pixel, gSceneDepth.Load(int3(pixel, 0)));
-    const float viewDistance = max(length(gViewPosition - position), 1.0e-4f);
-    const float sigma = min(
-        ReflectionBlurRadius(alpha, center.a / (center.a + viewDistance)) * kSigmaScale, kMaxSigma);
+    const float viewDepth = ViewDepth(gSceneDepth.Load(int3(pixel, 0)));
+    const float3 viewRay = ViewRay(float2(pixel));
+    const float viewDistance = max(length(viewRay) * viewDepth, 1.0e-4f);
+    const float hitDistance = DecodeHitDistance(encodedDistance);
+    const float settled = saturate((center.a - 1.0f) / (kSettledFrames - 1.0f));
+    const float sigma = min(ReflectionBlurRadius(alpha, hitDistance / max(hitDistance + viewDistance, 1.0e-4f)) * kSigmaScale,
+        kMaxSigma) * lerp(1.0f, kSettledSigmaScale, settled);
     if (sigma < 0.3f)
     {
         return;
     }
+
+    // 面からの高さ = 奥行き × (視線と法線の内積) - 面の位置。内積は画素の位置の 1 次式になる
+    const float planeRay = dot(N, viewRay);
+    const float2 planeRayStep = float2(dot(N, gRayStepX), dot(N, gRayStepY));
+    const float planePosition = planeRay * viewDepth;
 
     // 法線の差は、反射した光の広がりの半分まで許す
     const float normalTolerance = max(alpha, 0.01f);
@@ -69,15 +84,16 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
                 continue;
             }
             const float4 value = gReflectionInput.Load(int3(neighbor, 0));
-            if (value.a < 0.0f)
+            if (value.a <= 0.0f)
             {
                 continue;
             }
             const float4 neighborNormalRoughness = gNormalRoughness.Load(int3(neighbor, 0));
-            const float3 offset = PixelWorldPosition(uint2(neighbor), gSceneDepth.Load(int3(neighbor, 0))) - position;
+            const float height = ViewDepth(gSceneDepth.Load(int3(neighbor, 0)))
+                * (planeRay + dot(planeRayStep, float2(x, y))) - planePosition;
             const float normalDifference =
                 2.0f * (1.0f - dot(N, DecodeGBufferNormal(neighborNormalRoughness))) / (normalTolerance * normalTolerance);
-            const float planeDifference = abs(dot(offset, N)) / (kPlaneTolerance * viewDistance);
+            const float planeDifference = abs(height) / (kPlaneTolerance * viewDistance);
             const float roughnessDifference = abs(saturate(neighborNormalRoughness.a) - roughness) * 20.0f;
             if (max(abs(x), abs(y)) == 1)
             {

@@ -2,7 +2,7 @@
 // 物の映り込み：まわりの画素が撃ったレイを借りて混ぜる
 // 借りたレイの当たった点が、この画素の面からはどの向きに見えるかを求め、
 // その向きの光をこの面がどれだけ返すかで重みを付ける。
-// 出力 = (面に入ってくる光の明るさ, 当たった距離の平均)。撃っていない画素の距離は kNoReflectionRay。
+// 出力 = (面に入ってくる光の明るさ, 近い当たりを優先して平均した当たった距離)。
 // ============================================================
 
 #include "../Include/Common/Octahedral.hlsli"
@@ -48,6 +48,13 @@ float DistanceFactor(float hitDistance, float viewDistance)
     return hitDistance / max(hitDistance + viewDistance, 1.0e-4f);
 }
 
+/// @brief 像を追うときの距離の平均に使う値（近い当たりほど大きく、遠い空はほぼ 0）
+float NearHitWeight(float hitDistance, float viewDistance)
+{
+    const float nearness = 1.0f - DistanceFactor(hitDistance, viewDistance);
+    return nearness * nearness * nearness * nearness;
+}
+
 /// @brief 自分とななめの 4 画素で、当たった距離の割合を平均する
 float AverageDistanceFactor(int2 pixel, float centerHitDistance, float viewDistance)
 {
@@ -58,10 +65,10 @@ float AverageDistanceFactor(int2 pixel, float centerHitDistance, float viewDista
     {
         const int2 offset = int2((i & 1) != 0 ? 2 : -2, (i & 2) != 0 ? 2 : -2);
         const int2 neighbor = clamp(pixel + offset, int2(0, 0), int2(gWidth, gHeight) - 1);
-        const float hitDistance = gReflectionTrace.Load(int3(neighbor, 0)).a;
-        if (hitDistance >= 0.0f)
+        const float encoded = gReflectionTrace.Load(int3(neighbor, 0)).a;
+        if (HasReflectionRay(encoded))
         {
-            sum += DistanceFactor(hitDistance, viewDistance);
+            sum += DistanceFactor(DecodeHitDistance(encoded), viewDistance);
             count += 1.0f;
         }
     }
@@ -78,21 +85,22 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     }
     const float4 center = gReflectionTrace.Load(int3(pixel, 0));
     gResolvedOutput[pixel] = center;
-    if (center.a < 0.0f)
+    if (!HasReflectionRay(center.a))
     {
         return;
     }
+    const float centerDistance = DecodeHitDistance(center.a);
 
     const float4 normalRoughness = gNormalRoughness.Load(int3(pixel, 0));
     const float alpha = saturate(normalRoughness.a) * saturate(normalRoughness.a);
     const float alpha2 = max(alpha * alpha, 1.0e-8f);
     const float3 N = DecodeGBufferNormal(normalRoughness);
-    const float3 position = PixelWorldPosition(pixel, gSceneDepth.Load(int3(pixel, 0)));
+    const float3 position = PositionOnRay(pixel, gSceneDepth.Load(int3(pixel, 0)));
     const float viewDistance = max(length(gViewPosition - position), 1.0e-4f);
     const float3 V = (gViewPosition - position) / viewDistance;
 
     // ぼけが 1 画素に満たない面（鏡と、物に接している所）は自分のレイだけを使う
-    const float distanceFactor = AverageDistanceFactor(int2(pixel), center.a, viewDistance);
+    const float distanceFactor = AverageDistanceFactor(int2(pixel), centerDistance, viewDistance);
     const float radius = min(ReflectionBlurRadius(alpha, distanceFactor) * kSearchScale, kMaxSearchRadius);
     if (radius < 0.5f)
     {
@@ -107,7 +115,8 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     uint count = 1;
     float weightSum = weights[0];
     float luminanceSum = Luminance(center.rgb) * weightSum;
-    float factorSum = DistanceFactor(center.a, viewDistance) * weightSum;
+    float nearSum = NearHitWeight(centerDistance, viewDistance) * weightSum;
+    float movingSum = IsMovingHit(center.a) ? weightSum : 0.0f;
 
     const float rotation = TWO_PI * UintToUnitFloat(PcgHash(
         pixel.x * 73856093u ^ pixel.y * 19349663u ^ gFrameIndex * 83492791u));
@@ -123,13 +132,14 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
             continue;
         }
         const float4 trace = gReflectionTrace.Load(int3(neighbor, 0));
-        if (trace.a < 0.0f)
+        if (!HasReflectionRay(trace.a))
         {
             continue;
         }
+        const float traceDistance = DecodeHitDistance(trace.a);
 
         // 同じ面の上の画素だけから借りる
-        const float3 neighborPosition = PixelWorldPosition(uint2(neighbor), gSceneDepth.Load(int3(neighbor, 0)));
+        const float3 neighborPosition = PositionOnRay(uint2(neighbor), gSceneDepth.Load(int3(neighbor, 0)));
         if (abs(dot(neighborPosition - position, N)) > kPlaneTolerance * viewDistance + 0.5f * length(neighborPosition - position) * alpha)
         {
             continue;
@@ -137,7 +147,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 
         // 借りたレイが当たった点への、この画素からの向き
         const float3 neighborDirection = OctahedralDecode(gReflectionDirection.Load(int3(neighbor, 0)));
-        const float3 L = normalize(neighborPosition + neighborDirection * trace.a - position);
+        const float3 L = normalize(neighborPosition + neighborDirection * traceDistance - position);
         const float NdotL = dot(N, L);
         if (NdotL <= 0.0f)
         {
@@ -158,7 +168,8 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         weights[count] = weight;
         ++count;
         luminanceSum += Luminance(trace.rgb) * weight;
-        factorSum += DistanceFactor(trace.a, viewDistance) * weight;
+        nearSum += NearHitWeight(traceDistance, viewDistance) * weight;
+        movingSum += IsMovingHit(trace.a) ? weight : 0.0f;
         weightSum += weight;
     }
 
@@ -174,7 +185,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         radianceSum += colors[ray] * scale * weights[ray];
     }
 
-    const float factor = min(factorSum / weightSum, 0.9999f);
-    const float hitDistance = min(viewDistance * factor / (1.0f - factor), gMaxRayDistance);
-    gResolvedOutput[pixel] = float4(radianceSum / weightSum, hitDistance);
+    const float nearness = max(sqrt(sqrt(nearSum / weightSum)), 1.0e-4f);
+    const float hitDistance = min(viewDistance * (1.0f / nearness - 1.0f), gMaxRayDistance);
+    gResolvedOutput[pixel] = float4(radianceSum / weightSum, EncodeHitDistance(hitDistance, movingSum > 0.1f * weightSum));
 }

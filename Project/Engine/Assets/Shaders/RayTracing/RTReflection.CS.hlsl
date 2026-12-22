@@ -203,6 +203,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 radiance = float3(0.0f, 0.0f, 0.0f);
     float environmentWeight = 1.0f;
     float hitDistance = gMaxRayDistance;
+    bool movingHit = false;
     if (hit.hit)
     {
         const float coneWidth = pixelFootprint + coneSpread * hit.hitT;
@@ -214,11 +215,12 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         // レイの長さの終わりに近い当たりは空の色へ溶かす
         environmentWeight = smoothstep(gMaxRayDistance * kDistanceFadeStart, gMaxRayDistance, hit.hitT);
         hitDistance = hit.hitT;
+        movingHit = surface.moving || IsRTHitMoving(GetHitShadingTables(), hit.primitive);
     }
     if (environmentWeight > 0.0f)
     {
         radiance = lerp(radiance, EnvironmentRadiance(ray.Direction, roughness * sqrt(kRayLobeShare)), environmentWeight);
     }
-    gReflectionTrace[pixel] = float4(clamp(radiance, 0.0f, kMaxRadiance), hitDistance);
+    gReflectionTrace[pixel] = float4(clamp(radiance, 0.0f, kMaxRadiance), EncodeHitDistance(hitDistance, movingHit));
     gReflectionDirection[pixel] = OctahedralEncode(ray.Direction);
 }
