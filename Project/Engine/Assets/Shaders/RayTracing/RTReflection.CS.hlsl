@@ -1,9 +1,9 @@
 // ============================================================
 // 物の映り込み（レイトレーシング反射）：画素に写っている面から反射の向きへレイを撃つ
-// 1 スレッド = 画面の 1 画素・レイ 1 本。向きは面の粗さに合わせて散らす。
+// 1 スレッド = 仕分けの一覧の 1 画素・レイ 1 本。向きは面の粗さに合わせて散らす。
 // 当たった面は DeferredLighting と同じ式で照らす。
 // 何にも当たらなかったレイは空の画像の色（空が無ければ背景色）を返す。
-// 出力 = (面に入ってくる光の明るさ, 当たった距離) と、撃った向き。撃たない画素の距離は kNoReflectionRay。
+// 出力 = (面に入ってくる光の明るさ, 当たった距離) と、撃った向き。
 // ============================================================
 
 #include "../Include/Common/Octahedral.hlsli"
@@ -15,6 +15,7 @@
 RaytracingAccelerationStructure gScene : register(t0);
 Texture2D<float> gSceneDepth : register(t1);
 Texture2D<float4> gNormalRoughness : register(t2);
+StructuredBuffer<uint> gReflectionRays : register(t3); // [0] = 数 / [1] から後ろ = 撃つ画素
 RWTexture2D<float4> gReflectionTrace : register(u0);
 RWTexture2D<float2> gReflectionDirection : register(u1);
 
@@ -71,13 +72,6 @@ float3 ReconstructFaceNormal(
     faceNormal *= rsqrt(length2);
     faceNormal = (dot(faceNormal, toViewer) < 0.0f) ? -faceNormal : faceNormal;
     return (dot(faceNormal, normal) > cos(min(tolerance, 1.5f))) ? normal : faceNormal;
-}
-
-/// @brief 水面の範囲の中で、水面より下にある点か
-bool IsUnderwater(float3 position)
-{
-    return gWaterEnabled != 0 && position.y < gWaterHeight
-        && all(abs(position.xz - gWaterRegion.xy) <= gWaterRegion.zw);
 }
 
 /// @brief 向き direction から届く空の明るさ（サーフェス光単位）
@@ -141,33 +135,24 @@ float3 SampleReflectionDirection(uint2 pixel, float3 N, float3 V, float alpha)
     return normalize(tangent * local.x + bitangent * local.y + N * local.z);
 }
 
-[numthreads(8, 8, 1)]
-void main(uint3 dispatchThreadId : SV_DispatchThreadID)
+[numthreads(kReflectionRaysPerGroup, 1, 1)]
+void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 {
-    const uint2 pixel = dispatchThreadId.xy;
-    if (any(pixel >= uint2(gWidth, gHeight)))
+    const uint index = (groupId.y * kReflectionGroupsPerRow + groupId.x) * kReflectionRaysPerGroup + groupIndex;
+    if (index >= gReflectionRays[0])
     {
         return;
     }
-    RTRecordBeginPixel(pixel, 1);
-    gReflectionTrace[pixel] = float4(0.0f, 0.0f, 0.0f, kNoReflectionRay);
-    gReflectionDirection[pixel] = float2(0.0f, 0.0f);
+    const uint2 pixel = UnpackPixel(gReflectionRays[1 + index]);
 
-    // 背景・ライティングしない材質（粗さ 0 の印）・粗さの上限以上の面では撃たない
     const float ndcDepth = gSceneDepth.Load(int3(pixel, 0));
     const float4 normalRoughness = gNormalRoughness.Load(int3(pixel, 0));
     const float roughness = saturate(normalRoughness.a);
-    if (IsBackgroundDepth(ndcDepth) || roughness == 0.0f || roughness >= gMaxRoughness)
-    {
-        return;
-    }
-
+    // 2x2 の代表が撃つレイは、その 2x2 のどの画素を選んでも記録する
+    const bool sharesRay = roughness >= gHalfRateRoughness && all(SharedRayPixel(pixel) == pixel);
+    RTRecordBeginPixel(sharesRay ? pixel >> 1 : pixel, sharesRay ? 2u : 1u);
     const float2 ndc = PixelToNDC(pixel);
     const float3 worldPos = ReconstructWorldPosition(ndc, ndcDepth, gInvViewProj);
-    if (ReflectionWeight(roughness) <= 0.0f || IsUnderwater(worldPos))
-    {
-        return;
-    }
     const float3 N = DecodeGBufferNormal(normalRoughness);
     const float viewDistance = max(length(gViewPosition - worldPos), 1.0e-4f);
     const float3 V = (gViewPosition - worldPos) / viewDistance;

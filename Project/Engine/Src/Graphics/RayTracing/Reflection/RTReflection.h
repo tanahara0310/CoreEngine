@@ -2,9 +2,11 @@
 
 #include <d3d12.h>
 #include <wrl.h>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
+#include "Graphics/RHI/Descriptor/UniqueDescriptor.h"
 #include "Graphics/RHI/Resource/GpuResource.h"
 #include "Graphics/RayTracing/Effect/RTEffect.h"
 #include "Graphics/RayTracing/RTHitShading.h"
@@ -33,6 +35,7 @@ namespace CoreEngine
         float maxDistance = 500.0f;  ///< レイの長さ [m]
         bool denoise = true;         ///< まわりの画素と前のフレームを使って、ざらざらをならす
         int maxHistoryFrames = 32;   ///< 前のフレームと重ねる数の上限（1 = 重ねない）
+        float halfRateRoughness = 0.3f; ///< これ以上の粗さの面は 2x2 画素に 1 本だけ撃つ
     };
 
     /// @brief 物の映り込みのレイを撃つための入力
@@ -119,6 +122,23 @@ namespace CoreEngine
         static constexpr uint32_t HistorySlot(uint32_t index) { return kSlotHistoryA + index; }
         static constexpr uint32_t GuideSlot(uint32_t index) { return kSlotGuideA + index; }
 
+        /// @brief 仕分けのバッファの種類
+        enum WorkBufferSlot : uint32_t {
+            kBufferRays = 0,  ///< 撃つ画素の一覧（[0] = 数）
+            kBufferTiles,     ///< 映り込みのある升の一覧（[0] = 数）
+            kBufferCounts,    ///< 仕分けの途中で数える値
+            kBufferTileAges,  ///< 升ごとの、空になってから書き直した回数
+            kBufferArguments, ///< 間接ディスパッチの引数
+            kWorkBufferCount
+        };
+
+        /// @brief uint の並びのバッファと、その読み書きのビュー
+        struct WorkBuffer {
+            GpuResource resource;
+            UniqueDescriptor uav;
+            UniqueDescriptor srv;
+        };
+
         /// @brief 画素を通る視線の求め方（視線 = rayOrigin + 列 * rayStepX + 行 * rayStepY。奥行き 1m まで）
         struct ViewRays {
             Vector3 position{};
@@ -145,6 +165,18 @@ namespace CoreEngine
         /// @brief 大きさの違う画像を手放す（0 × 0 なら全部）
         void ReleaseTextures(uint32_t width, uint32_t height);
 
+        /// @brief 仕分けのバッファを全部そろえる
+        bool EnsureWorkBuffers(uint32_t width, uint32_t height);
+
+        /// @brief 仕分けのバッファを手放す
+        void ReleaseWorkBuffers();
+
+        /// @brief 画素を仕分けて、撃つ画素と升の一覧と、起動の引数を書く
+        void Classify(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input);
+
+        /// @brief 映り込みのある升の数だけグループを起動する（パイプラインと結線を済ませてから呼ぶ）
+        void DispatchTiles(ID3D12GraphicsCommandList* cmdList);
+
         /// @brief CVar（"r.RTReflection.*"）の値を settings_ へ取り込む
         void SyncSettingsFromCVars();
 
@@ -161,6 +193,8 @@ namespace CoreEngine
         DescriptorAllocator* descriptorAllocator_ = nullptr;
         AccelerationStructureManager* asMgr_ = nullptr;
 
+        ComputePass classifyPass_;
+        ComputePass argumentsPass_;
         ComputePass tracePass_;
         ComputePass resolvePass_;
         ComputePass temporalPass_;
@@ -168,6 +202,12 @@ namespace CoreEngine
         bool initialized_ = false;
 
         RayTracingOutputViewSet textures_;
+        std::array<WorkBuffer, kWorkBufferCount> workBuffers_;
+        uint32_t workBufferWidth_ = 0;
+        uint32_t workBufferHeight_ = 0;
+        Microsoft::WRL::ComPtr<ID3D12CommandSignature> dispatchSignature_;
+        Microsoft::WRL::ComPtr<ID3D12Resource> rayCountReadback_; ///< 撃った本数の読み戻し（デバッグ窓の表示用）
+        const uint32_t* rayCountData_ = nullptr;
         RTReflectionSettings settings_;
         RayTracingDispatchInfo dispatchInfo_{};
         bool dispatchedThisFrame_ = false;

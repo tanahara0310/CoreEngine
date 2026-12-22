@@ -1,9 +1,8 @@
 // ============================================================
 // 物の映り込み：前のフレームの結果と重ねる
 // 前のフレームの同じ所を 2 通りで探す。
-//   面の動き … 面の模様と一緒に動く（粗い面に合う）
-//   像の動き … 当たった距離だけ面の奥にある点と一緒に動く（鏡に近い面に合う）
-// 像の動きを主に使い、面の動きの方がずっと今の色に近いときだけそちらへ寄せる。
+//   像の動き … 当たった距離だけ面の奥にある点と一緒に動く
+//   面の動き … 面の模様と一緒に動く（面そのものが動くときと、像の動きで見つからないときに使う）
 // まわりの色の範囲に収めてから混ぜる。
 // 出力 = (面に入ってくる光の明るさ, 重ねた数) と、次のフレームが同じ面かを確かめる値。
 // ============================================================
@@ -18,6 +17,7 @@ Texture2D<float4> gNormalRoughness : register(t2);
 Texture2D<float4> gMotionVector : register(t3);
 Texture2D<float4> gHistory : register(t4);             // rgb = 明るさ / a = 重ねた数
 Texture2D<float4> gHistoryGuide : register(t5);        // xy = 法線（八面体） / z = 粗さ / w = カメラからの奥行き（0 = 無し）
+StructuredBuffer<uint> gReflectionTiles : register(t6);
 RWTexture2D<float4> gHistoryOutput : register(u0);
 RWTexture2D<float4> gHistoryGuideOutput : register(u1);
 
@@ -29,8 +29,6 @@ static const float kMovingDepthTolerance = 0.05f;
 static const float kFullHistoryRadius = 6.0f;
 /// @brief 動く物が映った画素で重ねる数の上限
 static const float kMovingHitMaxFrames = 8.0f;
-/// @brief 面の動きで読んだ色の重み（像の動きで読んだ色に対する割合）
-static const float kSurfaceMotionWeight = 0.1f;
 /// @brief 前の色を収める範囲（まわりの色のばらつきに対する割合。左 = 鏡に近い面、右 = ぼけの大きい面）
 static const float2 kHistoryClampScale = float2(1.0f, 0.75f);
 
@@ -143,10 +141,10 @@ float SurfaceCurvature(int2 pixel, float3 position, float3 N, float viewDistance
 }
 
 [numthreads(8, 8, 1)]
-void main(uint3 dispatchThreadId : SV_DispatchThreadID)
+void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
 {
-    const uint2 pixel = dispatchThreadId.xy;
-    if (any(pixel >= uint2(gWidth, gHeight)))
+    uint2 pixel;
+    if (!GetReflectionTilePixel(gReflectionTiles, groupId.xy, groupThreadId.xy, pixel))
     {
         return;
     }
@@ -220,33 +218,25 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     const float2 imageMotion = CameraMotion(position - V * imageDistance, ndc);
 
     const float planeTolerance = kPlaneTolerance * viewDistance;
-    const HistorySample surfaceHistory =
-        SampleHistory(pixel, surfaceMotion, position, N, roughness, viewDepth, planeTolerance, movingSurface);
-    HistorySample imageHistory =
-        SampleHistory(pixel, imageMotion, position, N, roughness, viewDepth, planeTolerance, false);
-    imageHistory.valid = imageHistory.valid && !movingSurface;
-
-    // 2 つの前の色を、今のまわりの色に近いほど多く使う
-    const float3 tolerance = deviation + 0.02f * mean.x + 1.0e-4f;
-    const float surfaceDifference = abs(surfaceHistory.color.x - mean.x) / tolerance.x;
-    const float imageDifference = abs(imageHistory.color.x - mean.x) / tolerance.x;
-    const float surfaceWeight = surfaceHistory.valid ? kSurfaceMotionWeight / (0.1f + surfaceDifference * surfaceDifference) : 0.0f;
-    const float imageWeight = imageHistory.valid ? 1.0f / (0.1f + imageDifference * imageDifference) : 0.0f;
-    const float weightSum = surfaceWeight + imageWeight;
-    if (weightSum <= 0.0f)
+    HistorySample history = SampleHistory(pixel, movingSurface ? surfaceMotion : imageMotion,
+        position, N, roughness, viewDepth, planeTolerance, movingSurface);
+    [branch]
+    if (!history.valid && !movingSurface)
+    {
+        history = SampleHistory(pixel, surfaceMotion, position, N, roughness, viewDepth, planeTolerance, false);
+    }
+    if (!history.valid)
     {
         gHistoryOutput[pixel] = float4(current.rgb, 1.0f);
         return;
     }
-    const float3 history = (surfaceHistory.color * surfaceWeight + imageHistory.color * imageWeight) / weightSum;
-    float frames = (surfaceHistory.frames * surfaceWeight + imageHistory.frames * imageWeight) / weightSum;
 
     // まわりの色の範囲に収め、大きくはみ出した分だけ重ねた数を減らす
     const float clampScale = lerp(kHistoryClampScale.x, kHistoryClampScale.y, blurAmount);
-    const float3 extent = tolerance * clampScale;
-    const float3 clipped = clamp(history, mean - extent, mean + extent);
-    const float excess = abs(history.x - clipped.x) / extent.x;
-    frames = min(frames * saturate(1.0f - 0.5f * excess) + 1.0f, maxFrames);
+    const float3 extent = (deviation + 0.02f * mean.x + 1.0e-4f) * clampScale;
+    const float3 clipped = clamp(history.color, mean - extent, mean + extent);
+    const float excess = abs(history.color.x - clipped.x) / extent.x;
+    const float frames = min(history.frames * saturate(1.0f - 0.5f * excess) + 1.0f, maxFrames);
 
     // 明るい 1 点の重みを下げて混ぜる
     const float3 currentColor = RGBToYCoCg(current.rgb);

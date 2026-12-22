@@ -12,6 +12,7 @@ Texture2D<float4> gReflectionInput : register(t0);    // rgb = 明るさ / a = �
 Texture2D<float4> gReflectionDistance : register(t1); // a = 当たった距離
 Texture2D<float> gSceneDepth : register(t2);
 Texture2D<float4> gNormalRoughness : register(t3);
+StructuredBuffer<uint> gReflectionTiles : register(t4);
 RWTexture2D<float4> gReflectionOutput : register(u0);
 
 /// @brief ならす幅（映り込みのぼけの半径に対する割合）
@@ -20,16 +21,18 @@ static const float kSigmaScale = 0.25f;
 static const float kMaxSigma = 1.5f;
 /// @brief ならす幅がいちばん狭くなる、重ねた数
 static const float kSettledFrames = 12.0f;
+/// @brief ならす幅がこれより狭い画素は、となりの 1 画素だけを読む
+static const float kNarrowSigma = 0.8f;
 /// @brief 重ね終わった画素のならす幅（始めの幅に対する割合）
 static const float kSettledSigmaScale = 0.5f;
 /// @brief 同じ面とみなす、面の高さの差（カメラからの距離に対する割合）
 static const float kPlaneTolerance = 0.003f;
 
 [numthreads(8, 8, 1)]
-void main(uint3 dispatchThreadId : SV_DispatchThreadID)
+void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
 {
-    const uint2 pixel = dispatchThreadId.xy;
-    if (any(pixel >= uint2(gWidth, gHeight)))
+    uint2 pixel;
+    if (!GetReflectionTilePixel(gReflectionTiles, groupId.xy, groupThreadId.xy, pixel))
     {
         return;
     }
@@ -72,11 +75,12 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 radianceSum = float3(0.0f, 0.0f, 0.0f);
     float weightSum = 0.0f;
     float brightestNeighbor = 0.0f;
-    [unroll]
-    for (int y = -2; y <= 2; ++y)
+    const int reach = sigma <= kNarrowSigma ? 1 : 2;
+    [loop]
+    for (int y = -reach; y <= reach; ++y)
     {
-        [unroll]
-        for (int x = -2; x <= 2; ++x)
+        [loop]
+        for (int x = -reach; x <= reach; ++x)
         {
             const int2 neighbor = int2(pixel) + int2(x, y);
             if ((x == 0 && y == 0) || any(neighbor < 0) || any(neighbor >= int2(gWidth, gHeight)))

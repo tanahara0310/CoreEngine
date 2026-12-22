@@ -30,9 +30,9 @@ cbuffer RTReflectionConstants : register(b0)
     float2 gJitterDelta;       // 今と前のフレームのジッタの差（NDC）
     float2 gProjectionZW;      // 深度をカメラからの奥行きへ直す値（proj._33, proj._43）
     float3 gRayOrigin;         // 左上の画素を通る視線（奥行き 1m まで）
-    float gPad0_;
+    float gHalfRateRoughness;  // これ以上の粗さの面は 2x2 画素に 1 本だけ撃つ
     float3 gRayStepX;          // 右へ 1 画素進んだときの視線の変わり方
-    float gPad1_;
+    uint gTileCountX;          // 横に並ぶ升の数
     float3 gRayStepY;          // 下へ 1 画素進んだときの視線の変わり方
     float gPad2_;
     float3 gPrevViewPosition;  // 前のフレームのカメラの位置
@@ -45,8 +45,10 @@ cbuffer RTReflectionConstants : register(b0)
     float gPad6_;
 };
 
-// 「当たった距離」の書き方：0 以上 = 距離 [m] / -1 = 撃っていない / -2 以下 = 動く物に当たった（-2 - 距離）
+// 「当たった距離」の書き方：0 以上 = 距離 [m] / -1 = 撃っていない / -1.5 = 2x2 の代表のレイを使う /
+//                          -2 以下 = 動く物に当たった（-2 - 距離）
 static const float kNoReflectionRay = -1.0f;
+static const float kSharedReflectionRay = -1.5f;
 static const float kMovingHitOffset = 2.0f;
 
 float EncodeHitDistance(float hitDistance, bool movingHit)
@@ -70,6 +72,55 @@ bool IsMovingHit(float encoded)
 float DecodeHitDistance(float encoded)
 {
     return encoded >= 0.0f ? encoded : max(-encoded - kMovingHitOffset, 0.0f);
+}
+
+/// @brief 升の 1 辺 [画素]
+static const uint kReflectionTileSize = 8u;
+/// @brief 撃つ段の 1 グループが受け持つ画素の数
+static const uint kReflectionRaysPerGroup = 64u;
+/// @brief 起動するグループを横に並べる数
+static const uint kReflectionGroupsPerRow = 1024u;
+
+/// @brief 画素（升）の位置を 1 つの値に詰める
+uint PackPixel(uint2 pixel)
+{
+    return pixel.x | (pixel.y << 16);
+}
+
+/// @brief PackPixel の逆
+uint2 UnpackPixel(uint packed)
+{
+    return uint2(packed & 0xffffu, packed >> 16);
+}
+
+/// @brief 升の一覧（[0] = 数）から、スレッドが受け持つ画素を求める
+/// @return 受け持つ画素があるか
+bool GetReflectionTilePixel(StructuredBuffer<uint> tiles, uint2 groupId, uint2 groupThreadId, out uint2 pixel)
+{
+    pixel = uint2(0, 0);
+    const uint index = groupId.y * kReflectionGroupsPerRow + groupId.x;
+    if (index >= tiles[0])
+    {
+        return false;
+    }
+    pixel = UnpackPixel(tiles[1 + index]) * kReflectionTileSize + groupThreadId;
+    return all(pixel < uint2(gWidth, gHeight));
+}
+
+/// @brief 2x2 画素のうち、このフレームに代表してレイを撃つ画素
+uint2 SharedRayPixel(uint2 pixel)
+{
+    // となりの 2x2 とは違う場所から始め、4 フレームで一巡する
+    const uint2 block = pixel >> 1;
+    const uint turn = (gFrameIndex + block.x + 2u * block.y) & 3u;
+    return (block << 1) + uint2(turn == 1u || turn == 2u ? 1u : 0u, turn == 1u || turn == 3u ? 1u : 0u);
+}
+
+/// @brief 水面の範囲の中で、水面より下にある点か
+bool IsUnderwater(float3 position)
+{
+    return gWaterEnabled != 0 && position.y < gWaterHeight
+        && all(abs(position.xz - gWaterRegion.xy) <= gWaterRegion.zw);
 }
 
 /// @brief 画面の画素の中心の NDC
