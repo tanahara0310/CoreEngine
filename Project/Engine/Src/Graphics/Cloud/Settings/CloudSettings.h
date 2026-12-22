@@ -92,7 +92,11 @@ namespace CoreEngine
         float beerPowderStrength;       ///< Powder 効果 [0,1]
         float lightMarchCoverage;       ///< サンライトマーチが覆う層内経路長の倍率
         float lightMarchConeSpread;     ///< サンライトマーチのコーン半径（距離に対する比）
-        float maxSunOpticalDepth;       ///< サンライトマーチの光学的深さの上限
+        float maxSunOpticalDepth;       ///< msDiffusion が 0 のときの、サンライトマーチの光学的深さの上限
+        float msDiffusion;              ///< 多重散乱の光が雲の奥へ染みる割合 1/(1 + k·τ) の k。0 で使わない
+        float skyOcclusionStrength;     ///< 真上に重なる雲で空の光を遮る強さ [0,1]。0 で使わない
+        float sunNearShadowStepM;       ///< 光源の近くの影を細部込みで調べる最初の歩幅 [m]
+        uint32_t sunNearShadowSteps;    ///< 光源の近くの影を細部込みで調べる歩数。0 で使わない
 
         // ===== 太陽散乱スケールと多重散乱（Hillaire オクターブ法） =====
         float sunLightScale;            ///< 雲の太陽散乱輝度スケール

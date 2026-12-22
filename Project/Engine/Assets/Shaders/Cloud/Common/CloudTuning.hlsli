@@ -69,6 +69,14 @@ static const float kCloudIsotropicPhase = 0.0795774715f; // 1 / (4π)
 /// 地面反射光が雲層内を上へ届く範囲を絞るべき指数。大きいほど雲底だけに効く
 static const float kCloudGroundReachPower = 4.0f;
 
+/// 空の光の遮りを調べる真上の歩数・最初の歩幅 [m]・歩幅の伸長率（40・120・360 m で 520 m 上まで）
+static const int kCloudSkyOcclusionSteps = 3;
+static const float kCloudSkyOcclusionFirstStepM = 40.0f;
+static const float kCloudSkyOcclusionStepGrowth = 3.0f;
+
+/// 真上の雲を拡散して染みる空の光の割合 1/(1 + k·τ) の k
+static const float kCloudSkyOcclusionDiffusion = 0.1f;
+
 // ===== ノイズの LOD =====
 
 /// ノイズテクスチャの一辺のテクセル数（C++ CloudResources の k*Size と一致させること）

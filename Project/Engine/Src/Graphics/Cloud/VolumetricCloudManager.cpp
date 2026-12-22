@@ -434,6 +434,10 @@ namespace CoreEngine
         c.farFadeWidthM = parameters_.farFadeWidthM;
         c.hazeDistanceM = parameters_.hazeDistanceM;
         c.maxSunOpticalDepth = parameters_.maxSunOpticalDepth;
+        c.msDiffusion = parameters_.msDiffusion;
+        c.skyOcclusionStrength = parameters_.skyOcclusionStrength;
+        c.sunNearShadowStepM = parameters_.sunNearShadowStepM;
+        c.sunNearShadowSteps = parameters_.sunNearShadowSteps;
         c.ambientCosZenith = parameters_.ambientCosZenith;
         c.ambientBottomOcclusion = parameters_.ambientBottomOcclusion;
         c.ambientChroma = parameters_.ambientChroma;

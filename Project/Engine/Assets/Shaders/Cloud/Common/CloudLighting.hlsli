@@ -55,21 +55,37 @@ float CloudSkyViewAzimuth()
 /// @param lightDirection 光の進行方向（正規化）
 /// @param lightColor ライト色
 /// @param lightIntensity ライト強度（大気の輝度ドメイン）
+/// @param detailStrength 光源の近くの濃さに使う侵食の強度（視線上のサンプルと同じ値）
 /// @details セルフシャドウは「指数的に伸びる固定ステップ」でマーチする（Schneider/Nubis 標準）。
 ///          近傍を密に・遠方を粗くサンプルするため、ジッタ無しでも滑らかな遮蔽が得られる。
 ///          ここへジッタを入れると exp() の急峻さで増幅され、斜めドット格子が雲面に焼き付く。
 float3 CloudDirectLightLuminance(float3 pos, float3 rayDir,
-                                 float3 lightDirection, float3 lightColor, float lightIntensity)
+                                 float3 lightDirection, float3 lightColor, float lightIntensity,
+                                 float detailStrength)
 {
     float3 toSun = -lightDirection; // lightDirection は光の進行方向
+
+    // 光源の近くは細部の侵食込みの濃さを、歩幅を倍にしながら sunNearShadowSteps 歩だけ積む。
+    // 塊のでこぼこ 1 つずつに日向と陰が分かれる
+    float densitySum = 0.0f;
+    float nearDist = 0.0f;
+    float nearStep = gCloud.sunNearShadowStepM;
+    [loop] for (uint n = 0; n < gCloud.sunNearShadowSteps; ++n)
+    {
+        float3 np = pos + toSun * (nearDist + nearStep * 0.5f);
+        densitySum += SampleCloudDensity(np, CloudHeightFraction(np, gCloud), nearStep, detailStrength,
+            gCloud, gBaseShapeNoise, gDetailNoise, gWeatherMap, gCloudPaintMap, gSamplerLinearWrap)
+            * nearStep;
+        nearDist += nearStep;
+        nearStep *= 2.0f;
+    }
 
     // 歩幅は「層を斜めに貫く経路長」から決める。絶対値 [m] で固定すると層厚と食い違い、
     // 後半のステップが層の外に出て必ず密度 0 を返す（サンプル数の空振り）
     float pathLen = min(gCloud.layerThicknessM / max(toSun.y, kCloudMinSunElevationSin),
                         gCloud.layerThicknessM * kCloudSunMaxPathMultiple);
 
-    // 光源方向へ指数ステップでマーチし、光学的深さを積む
-    float densitySum = 0.0f;
+    // 光源の近くを積んだ先から、光源方向へ指数ステップでマーチし、光学的深さを積む
     float stepLen = pathLen * gCloud.lightMarchCoverage / kCloudSunMarchStepSum;
     float distAcc = 0.0f;
     [unroll] for (int j = 0; j < kCloudSunMarchSteps; ++j)
@@ -77,7 +93,7 @@ float3 CloudDirectLightLuminance(float3 pos, float3 rayDir,
         distAcc += stepLen;
         // 光源方向へ円錐状に散らし、視線上の 1 本の線だけでなく周囲の遮蔽も拾う。
         // 直線マーチだと自己影が板状になり、雲塊の丸みが出ない
-        float3 sp = pos + toSun * distAcc
+        float3 sp = pos + toSun * (nearDist + distAcc)
                   + kCloudSunConeKernel[j] * (distAcc * gCloud.lightMarchConeSpread);
         float sh = CloudHeightFraction(sp, gCloud);
         // ミップ段は最細固定。ここの歩幅は指数的に伸びるので、それを
@@ -87,9 +103,12 @@ float3 CloudDirectLightLuminance(float3 pos, float3 rayDir,
         stepLen *= kCloudSunMarchStepGrowth;
     }
 
-    // クランプ無しだと雲が密集した視線で tauSun が飽和し exp(-tauSun) が 0 に張り付いて
-    // 暗部の階調が失われる。上限を切ると減衰したオクターブに光量が残り階調が生まれる
-    float tauSun = min(densitySum * gCloud.densityScale, gCloud.maxSunOpticalDepth);
+    // 多重散乱の 2 段目以降は、雲の奥へ拡散して染みる割合 1/(1 + k·τ) を透過の下限にする。
+    // k が 0 のときは、光学的深さを maxSunOpticalDepth で切る
+    float tauRaw = densitySum * gCloud.densityScale;
+    float diffusion = gCloud.msDiffusion;
+    float tauSun = (diffusion > 0.0f) ? tauRaw : min(tauRaw, gCloud.maxSunOpticalDepth);
+    float diffuseTrans = 1.0f / (1.0f + diffusion * tauRaw);
     float cosTheta = dot(rayDir, toSun);
 
     // 多重散乱の近似（Hillaire, Frostbite の N オクターブ法）。
@@ -116,6 +135,10 @@ float3 CloudDirectLightLuminance(float3 pos, float3 rayDir,
 
         float tau = tauSun * attenuation;
         float beer = exp(-tau);
+        if (diffusion > 0.0f && o > 0)
+        {
+            beer = max(beer, diffuseTrans);
+        }
         float powder = 1.0f - exp(-tau * 2.0f);
         float lightEnergy = lerp(beer, beer * powder * 2.0f,
                                  gCloud.beerPowderStrength * 0.5f * powderWeight);
@@ -142,17 +165,46 @@ float3 CloudDirectLightLuminance(float3 pos, float3 rayDir,
 }
 
 /// @brief 雲内部の 1 点における直接光（太陽＋月）の合計輝度
+/// @param detailStrength 光源の近くの濃さに使う侵食の強度
 /// @note 月有効時のみ 2 本目のライトマーチが走る（コスト約 2 倍は夜間限定）
-float3 CloudSunLuminance(float3 pos, float3 rayDir)
+float3 CloudSunLuminance(float3 pos, float3 rayDir, float detailStrength)
 {
     float3 luminance = CloudDirectLightLuminance(pos, rayDir,
-        gCloud.sunDirection, gCloud.sunColor, gCloud.sunIntensity);
+        gCloud.sunDirection, gCloud.sunColor, gCloud.sunIntensity, detailStrength);
     if (gCloud.hasMoon > 0.5f)
     {
         luminance += CloudDirectLightLuminance(pos, rayDir,
-            gCloud.moonDirection, gCloud.moonColor, gCloud.moonIntensity);
+            gCloud.moonDirection, gCloud.moonColor, gCloud.moonIntensity, detailStrength);
     }
     return luminance;
+}
+
+/// @brief 真上に重なる雲による空の光の届きやすさ（1 で遮りなし）
+/// @details 真上へ歩幅を 3 倍ずつ伸ばして濃さを積み、拡散して染みる割合 1/(1 + k·τ) を求める。
+///          上に塊が重なるくぼみや厚い雲の底は暗く、塊の頭は明るいまま残る。
+///          skyOcclusionStrength が 0 のときは濃さを引かずに 1 を返す
+float CloudSkyOcclusion(float3 pos)
+{
+    if (gCloud.skyOcclusionStrength <= 0.0f)
+    {
+        return 1.0f;
+    }
+
+    float3 up = normalize(pos - CloudPlanetCenter(gCloud));
+    float densitySum = 0.0f;
+    float dist = 0.0f;
+    float stepM = kCloudSkyOcclusionFirstStepM;
+    [unroll] for (int i = 0; i < kCloudSkyOcclusionSteps; ++i)
+    {
+        float3 p = pos + up * (dist + stepM * 0.5f);
+        densitySum += SampleCloudDensityCheap(p, CloudHeightFraction(p, gCloud), stepM, gCloud,
+            gBaseShapeNoise, gWeatherMap, gCloudPaintMap, gSamplerLinearWrap) * stepM;
+        dist += stepM;
+        stepM *= kCloudSkyOcclusionStepGrowth;
+    }
+    float tau = densitySum * gCloud.densityScale;
+    float visibility = 1.0f / (1.0f + kCloudSkyOcclusionDiffusion * tau);
+    return lerp(1.0f, visibility, gCloud.skyOcclusionStrength);
 }
 
 /// @brief Sky-View LUT を 1 方向サンプルし、彩度を落として返す

@@ -61,6 +61,12 @@ namespace CoreEngine
         extern CVar<float> LightMarchConeSpread;
         extern CVar<float> MaxSunOpticalDepth;
 
+        // ---- 塊ごとの明暗 ----
+        extern CVar<float> MsDiffusion;
+        extern CVar<float> SkyOcclusionStrength;
+        extern CVar<float> SunNearShadowStepM;
+        extern CVar<int> SunNearShadowSteps;
+
         // ---- 太陽散乱スケールと多重散乱 ----
         extern CVar<float> SunLightScale;
         extern CVar<float> MsAttenuation;
