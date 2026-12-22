@@ -11,6 +11,7 @@
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/RayTracing/AccelerationStructureManager.h"
 #include "Graphics/RayTracing/Debug/RTDebugRegistry.h"
+#include "Graphics/RayTracing/Denoise/RTDenoiser.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Shader/CBufferLayout.h"
@@ -48,7 +49,11 @@ namespace CoreEngine
             "レイの長さ [m]。これより遠い物は映らず、終わりに近い物は空の色へ溶ける",
             CVarRange{ 1.0f, 5000.0f } };
 
-        /// @brief RTReflection.CS.hlsl の RTReflectionConstants
+        CVar<bool> cvDenoise{
+            "r.RTReflection.Denoise", true,
+            "まわりの画素のレイを借りて、粗い面の映り込みのざらざらをならす。切ると撃ったままの絵になる" };
+
+        /// @brief RTReflectionCommon.hlsli の RTReflectionConstants
         struct alignas(16) RTReflectionConstants {
             Matrix4x4 invViewProj;   // offset   0
             Vector3 viewPosition;    // offset  64
@@ -60,11 +65,15 @@ namespace CoreEngine
             float maxRayDistance;    // offset  96
             uint32_t waterEnabled;   // offset 100
             float waterHeight;       // offset 104
-            float pad0;              // offset 108
+            uint32_t frameIndex;     // offset 108
             Vector4 waterRegion;     // offset 112
             Vector4 backgroundColor; // offset 128
+            float pixelsPerTangent;  // offset 144
+            uint32_t denoise;        // offset 148
+            float pad0;              // offset 152
+            float pad1;              // offset 156
         };
-        static_assert(sizeof(RTReflectionConstants) == 144, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
+        static_assert(sizeof(RTReflectionConstants) == 160, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
 
         constexpr Cb::Field kRTReflectionConstantsFields[] = {
             CB_FIELD(RTReflectionConstants, invViewProj), CB_FIELD(RTReflectionConstants, viewPosition),
@@ -72,20 +81,54 @@ namespace CoreEngine
             CB_FIELD(RTReflectionConstants, intensity), CB_FIELD(RTReflectionConstants, maxRoughness),
             CB_FIELD(RTReflectionConstants, roughnessFade), CB_FIELD(RTReflectionConstants, maxRayDistance),
             CB_FIELD(RTReflectionConstants, waterEnabled), CB_FIELD(RTReflectionConstants, waterHeight),
-            CB_FIELD(RTReflectionConstants, pad0), CB_FIELD(RTReflectionConstants, waterRegion),
-            CB_FIELD(RTReflectionConstants, backgroundColor),
+            CB_FIELD(RTReflectionConstants, frameIndex), CB_FIELD(RTReflectionConstants, waterRegion),
+            CB_FIELD(RTReflectionConstants, backgroundColor), CB_FIELD(RTReflectionConstants, pixelsPerTangent),
+            CB_FIELD(RTReflectionConstants, denoise), CB_FIELD(RTReflectionConstants, pad0),
+            CB_FIELD(RTReflectionConstants, pad1),
         };
         CB_VERIFY_LAYOUT(RTReflectionConstants, kRTReflectionConstantsFields);
         CB_BIND_HLSL(RTReflectionConstants, kRTReflectionConstantsFields, "RTReflectionConstants");
 
         namespace TraceBind {
             enum Slot : size_t {
-                RTReflectionConstants, RTHitShadingConstants, gScene, gSceneDepth, gNormalRoughness, gReflectionOutput, Count
+                RTReflectionConstants, RTHitShadingConstants, gScene, gSceneDepth, gNormalRoughness,
+                gReflectionTrace, gReflectionDirection, Count
             };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "RTReflectionConstants", ShaderBindingType::CBV, BindingUsage::Required },
                 { "RTHitShadingConstants", ShaderBindingType::CBV, BindingUsage::Required },
                 { "gScene",                ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSceneDepth",           ShaderBindingType::SRV, BindingUsage::Required },
+                { "gNormalRoughness",      ShaderBindingType::SRV, BindingUsage::Required },
+                { "gReflectionTrace",      ShaderBindingType::UAV, BindingUsage::Required },
+                { "gReflectionDirection",  ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
+
+        namespace ResolveBind {
+            enum Slot : size_t {
+                RTReflectionConstants, gReflectionTrace, gReflectionDirection, gSceneDepth, gNormalRoughness,
+                gResolvedOutput, Count
+            };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "RTReflectionConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "gReflectionTrace",      ShaderBindingType::SRV, BindingUsage::Required },
+                { "gReflectionDirection",  ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSceneDepth",           ShaderBindingType::SRV, BindingUsage::Required },
+                { "gNormalRoughness",      ShaderBindingType::SRV, BindingUsage::Required },
+                { "gResolvedOutput",       ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
+
+        namespace BlurBind {
+            enum Slot : size_t {
+                RTReflectionConstants, gReflectionInput, gSceneDepth, gNormalRoughness, gReflectionOutput, Count
+            };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "RTReflectionConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "gReflectionInput",      ShaderBindingType::SRV, BindingUsage::Required },
                 { "gSceneDepth",           ShaderBindingType::SRV, BindingUsage::Required },
                 { "gNormalRoughness",      ShaderBindingType::SRV, BindingUsage::Required },
                 { "gReflectionOutput",     ShaderBindingType::UAV, BindingUsage::Required },
@@ -101,7 +144,6 @@ namespace CoreEngine
 
     bool RTReflection::Initialize(const RTEffectInitContext& init)
     {
-        Logger& log = Logger::GetInstance();
         dxCommon_ = init.dxCommon;
         descriptorAllocator_ = init.descriptorAllocator;
         asMgr_ = init.asMgr;
@@ -112,10 +154,24 @@ namespace CoreEngine
 #ifdef CORE_EDITOR
         shaderProgramCache_ = init.shaderProgramCache;
 #endif
-        const ShaderProgram* program =
-            init.shaderProgramCache->GetOrCreateCompute(L"RTReflection.CS.hlsl", "RTReflection", L"cs_6_6");
+        ShaderProgramCache& cache = *init.shaderProgramCache;
+        initialized_ =
+            CreatePass(cache, L"RTReflection.CS.hlsl", "RTReflection",
+                TraceBind::kDecls, TraceBind::Count, tracePass_)
+            && CreatePass(cache, L"RTReflectionResolve.CS.hlsl", "RTReflectionResolve",
+                ResolveBind::kDecls, ResolveBind::Count, resolvePass_)
+            && CreatePass(cache, L"RTReflectionBlur.CS.hlsl", "RTReflectionBlur",
+                BlurBind::kDecls, BlurBind::Count, blurPass_);
+        return initialized_;
+    }
+
+    bool RTReflection::CreatePass(ShaderProgramCache& cache, const wchar_t* shaderPath, const char* label,
+        const ShaderBindingDecl* decls, size_t declCount, ComputePass& outPass)
+    {
+        Logger& log = Logger::GetInstance();
+        const ShaderProgram* program = cache.GetOrCreateCompute(shaderPath, label, L"cs_6_6");
         if (!program) {
-            log.Errorf(LogCategory::Graphics, LogSubCategory::Pipeline, "RTReflection: シェーダーをコンパイルできませんでした");
+            log.Errorf(LogCategory::Graphics, LogSubCategory::Pipeline, "{}: シェーダーをコンパイルできませんでした", label);
             return false;
         }
 
@@ -123,26 +179,46 @@ namespace CoreEngine
         RootSignatureConfig config;
         config.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED);
         config.ConfigureSampler("gLinearWrap", SamplerConfig::Linear());
-        const auto buildResult = rootSigMgr_.Build(dxCommon_->GetDevice(), program->GetReflection(), config);
+        const auto buildResult = outPass.rootSigMgr.Build(dxCommon_->GetDevice(), program->GetReflection(), config);
         if (!buildResult.success) {
             log.Errorf(LogCategory::Graphics, LogSubCategory::Pipeline,
-                "RTReflection: ルートシグネチャを作れませんでした: {}", buildResult.errorMessage);
+                "{}: ルートシグネチャを作れませんでした: {}", label, buildResult.errorMessage);
             return false;
         }
 
         try {
-            bindings_ = BindingTable::Resolve(program->GetReflection(), TraceBind::kDecls, TraceBind::Count, "RTReflection");
+            outPass.bindings = BindingTable::Resolve(program->GetReflection(), decls, declCount, label);
         }
         catch (const std::exception& e) {
             log.Errorf(LogCategory::Graphics, LogSubCategory::Pipeline,
-                "RTReflection: シェーダーの結線が宣言と合いません: {}", e.what());
+                "{}: シェーダーの結線が宣言と合いません: {}", label, e.what());
             return false;
         }
 
-        pipelineState_ = ComputePipelineUtil::Create(
-            dxCommon_->GetDevice(), rootSigMgr_.GetRootSignature(), program->GetCS(), "RTReflection");
-        initialized_ = pipelineState_ != nullptr;
-        return initialized_;
+        outPass.pipelineState = ComputePipelineUtil::Create(
+            dxCommon_->GetDevice(), outPass.rootSigMgr.GetRootSignature(), program->GetCS(), label);
+        return outPass.pipelineState != nullptr;
+    }
+
+    bool RTReflection::EnsureTextures(uint32_t width, uint32_t height)
+    {
+        struct TextureDesc { TextureSlot slot; const char* name; DXGI_FORMAT format; };
+        static constexpr TextureDesc kTextures[] = {
+            { kSlotOutput,    "RTReflection_Output",    DXGI_FORMAT_R16G16B16A16_FLOAT },
+            { kSlotTrace,     "RTReflection_Trace",     DXGI_FORMAT_R16G16B16A16_FLOAT },
+            { kSlotDirection, "RTReflection_Direction", DXGI_FORMAT_R16G16_FLOAT },
+            { kSlotResolved,  "RTReflection_Resolved",  DXGI_FORMAT_R16G16B16A16_FLOAT },
+        };
+        static_assert(std::size(kTextures) == kSlotCount, "画像の一覧とスロットの数が違う");
+        for (const TextureDesc& desc : kTextures) {
+            RayTracingOutputViewSet::TextureOptions options{};
+            options.format = desc.format;
+            if (!textures_.EnsureTexture(
+                    dxCommon_, descriptorAllocator_, width, height, desc.slot, "RTReflection", desc.name, options)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     void RTReflection::BeginFrame()
@@ -150,14 +226,18 @@ namespace CoreEngine
         dispatchedThisFrame_ = false;
         // 切っている間は画像を持たない
         if (initialized_ && !cvEnabled.Get() && textures_.HasTexture(kSlotOutput)) {
-            textures_.ReleaseIfSizeMismatch(dxCommon_, descriptorAllocator_, 0, 0, kSlotOutput);
+            for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
+                textures_.ReleaseIfSizeMismatch(dxCommon_, descriptorAllocator_, 0, 0, slot);
+            }
         }
     }
 
     void RTReflection::OnResize(uint32_t width, uint32_t height)
     {
         if (initialized_) {
-            textures_.ReleaseIfSizeMismatch(dxCommon_, descriptorAllocator_, width, height, kSlotOutput);
+            for (uint32_t slot = 0; slot < kSlotCount; ++slot) {
+                textures_.ReleaseIfSizeMismatch(dxCommon_, descriptorAllocator_, width, height, slot);
+            }
         }
     }
 
@@ -167,6 +247,7 @@ namespace CoreEngine
         settings_.maxRoughness = cvMaxRoughness.Get();
         settings_.roughnessFade = cvRoughnessFade.Get();
         settings_.maxDistance = cvMaxDistance.Get();
+        settings_.denoise = cvDenoise.Get();
     }
 
     bool RTReflection::Trace(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input)
@@ -204,8 +285,7 @@ namespace CoreEngine
             dispatchInfo_.status = RayTracingDispatchStatus::Skipped;
             return false;
         }
-        if (!textures_.EnsureTexture(dxCommon_, descriptorAllocator_, input.width, input.height, kSlotOutput,
-                "RTReflection", "RTReflection_Output", RayTracingOutputViewSet::TextureOptions{})) {
+        if (!EnsureTextures(input.width, input.height)) {
             dispatchInfo_.status = RayTracingDispatchStatus::OutputAllocationFailed;
             return false;
         }
@@ -225,15 +305,21 @@ namespace CoreEngine
         constants.waterRegion = { input.waterRegionCenterXZ[0], input.waterRegionCenterXZ[1],
             input.waterRegionHalfExtentXZ[0], input.waterRegionHalfExtentXZ[1] };
         constants.backgroundColor = input.backgroundColor;
+        constants.frameIndex = RTDebug::NoiseFrame(frameCount_++);
+        constants.pixelsPerTangent = 0.5f * static_cast<float>(input.height) * input.projectionScaleY;
+        constants.denoise = settings_.denoise ? 1u : 0u;
+        constantsAddress_ = dxCommon_->GetUploadRing().AllocateConstants(constants);
 
-        GpuResource& output = GetOutput();
+        GpuResource& trace = GetTrace();
+        GpuResource& direction = textures_.Resource(kSlotDirection);
         {
             BarrierBatch batch(cmdList);
-            batch.Transition(output, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            batch.Transition(trace, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            batch.Transition(direction, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         }
 
-        cmdList->SetComputeRootSignature(rootSigMgr_.GetRootSignature());
-        ID3D12PipelineState* pipelineState = pipelineState_.Get();
+        cmdList->SetComputeRootSignature(tracePass_.rootSigMgr.GetRootSignature());
+        ID3D12PipelineState* pipelineState = tracePass_.pipelineState.Get();
 #ifdef CORE_EDITOR
         // 画素デバッガが記録するフレームは記録版で撃つ
         if (RTDebug::IsRecordingRays()) {
@@ -246,24 +332,86 @@ namespace CoreEngine
         cmdList->SetPipelineState(pipelineState);
         {
             ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
-            binder.Set(bindings_[TraceBind::RTReflectionConstants], dxCommon_->GetUploadRing().AllocateConstants(constants));
-            binder.Set(bindings_[TraceBind::RTHitShadingConstants], UploadRTHitShadingConstants(*dxCommon_, input.hitShading));
-            binder.Set(bindings_[TraceBind::gScene], asMgr_->GetTLASSRVHandle());
-            binder.Set(bindings_[TraceBind::gSceneDepth], input.sceneDepthSRV);
-            binder.Set(bindings_[TraceBind::gNormalRoughness], input.normalRoughnessSRV);
-            binder.Set(bindings_[TraceBind::gReflectionOutput], textures_.GetUAVHandle(kSlotOutput));
-            binder.ValidateBeforeDraw(bindings_);
+            const BindingTable& table = tracePass_.bindings;
+            binder.Set(table[TraceBind::RTReflectionConstants], constantsAddress_);
+            binder.Set(table[TraceBind::RTHitShadingConstants], UploadRTHitShadingConstants(*dxCommon_, input.hitShading));
+            binder.Set(table[TraceBind::gScene], asMgr_->GetTLASSRVHandle());
+            binder.Set(table[TraceBind::gSceneDepth], input.sceneDepthSRV);
+            binder.Set(table[TraceBind::gNormalRoughness], input.normalRoughnessSRV);
+            binder.Set(table[TraceBind::gReflectionTrace], textures_.GetUAVHandle(kSlotTrace));
+            binder.Set(table[TraceBind::gReflectionDirection], textures_.GetUAVHandle(kSlotDirection));
+            binder.ValidateBeforeDraw(table);
             cmdList->Dispatch(DivRoundUp(input.width, 8u), DivRoundUp(input.height, 8u), 1);
         }
         {
             BarrierBatch batch(cmdList);
-            batch.Transition(output, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            batch.Transition(trace, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            batch.Transition(direction, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         }
 
         dispatchedThisFrame_ = true;
         dispatchInfo_.status = RayTracingDispatchStatus::Dispatched;
         dispatchInfo_.rayCount = static_cast<uint64_t>(input.width) * static_cast<uint64_t>(input.height);
         return true;
+    }
+
+    void RTReflection::Resolve(ID3D12GraphicsCommandList* cmdList, const RTDenoiseGuides& guides)
+    {
+        if (!cmdList || !dispatchedThisFrame_ || !settings_.denoise) {
+            return;
+        }
+        GpuResource& resolved = GetResolved();
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(resolved, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        }
+        cmdList->SetComputeRootSignature(resolvePass_.rootSigMgr.GetRootSignature());
+        cmdList->SetPipelineState(resolvePass_.pipelineState.Get());
+        {
+            ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+            const BindingTable& table = resolvePass_.bindings;
+            binder.Set(table[ResolveBind::RTReflectionConstants], constantsAddress_);
+            binder.Set(table[ResolveBind::gReflectionTrace], GetTraceSRV());
+            binder.Set(table[ResolveBind::gReflectionDirection], textures_.GetSRVHandle(kSlotDirection));
+            binder.Set(table[ResolveBind::gSceneDepth], guides.sceneDepthSRV);
+            binder.Set(table[ResolveBind::gNormalRoughness], guides.normalRoughnessSRV);
+            binder.Set(table[ResolveBind::gResolvedOutput], textures_.GetUAVHandle(kSlotResolved));
+            binder.ValidateBeforeDraw(table);
+            cmdList->Dispatch(DivRoundUp(dispatchInfo_.width, 8u), DivRoundUp(dispatchInfo_.height, 8u), 1);
+        }
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(resolved, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
+    }
+
+    void RTReflection::Blur(ID3D12GraphicsCommandList* cmdList, const RTDenoiseGuides& guides)
+    {
+        if (!cmdList || !dispatchedThisFrame_) {
+            return;
+        }
+        GpuResource& output = GetOutput();
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(output, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        }
+        cmdList->SetComputeRootSignature(blurPass_.rootSigMgr.GetRootSignature());
+        cmdList->SetPipelineState(blurPass_.pipelineState.Get());
+        {
+            ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+            const BindingTable& table = blurPass_.bindings;
+            binder.Set(table[BlurBind::RTReflectionConstants], constantsAddress_);
+            binder.Set(table[BlurBind::gReflectionInput], settings_.denoise ? GetResolvedSRV() : GetTraceSRV());
+            binder.Set(table[BlurBind::gSceneDepth], guides.sceneDepthSRV);
+            binder.Set(table[BlurBind::gNormalRoughness], guides.normalRoughnessSRV);
+            binder.Set(table[BlurBind::gReflectionOutput], textures_.GetUAVHandle(kSlotOutput));
+            binder.ValidateBeforeDraw(table);
+            cmdList->Dispatch(DivRoundUp(dispatchInfo_.width, 8u), DivRoundUp(dispatchInfo_.height, 8u), 1);
+        }
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(output, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        }
     }
 
 #ifdef CORE_EDITOR
@@ -286,7 +434,7 @@ namespace CoreEngine
             return nullptr;
         }
         recordPipelineState_ = ComputePipelineUtil::Create(
-            dxCommon_->GetDevice(), rootSigMgr_.GetRootSignature(), program->GetCS(), "RTReflection.Record");
+            dxCommon_->GetDevice(), tracePass_.rootSigMgr.GetRootSignature(), program->GetCS(), "RTReflection.Record");
         recordPipelineFailed_ = !recordPipelineState_;
         return recordPipelineState_.Get();
     }

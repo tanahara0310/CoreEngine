@@ -1,0 +1,99 @@
+// ============================================================
+// 物の映り込み：残ったざらざらを、向き・奥行き・粗さの近い画素とならして仕上げる
+// ならす幅は映り込みのぼけの半径より小さく取り、鏡と物に接している所はならさない。
+// 出力 = (面に入ってくる光の明るさ, 空の映り込みを置き換える割合)。撃っていない画素は 0。
+// ============================================================
+
+#include "../Include/Common/ColorSpace.hlsli"
+#include "../Include/RayTracing/RTReflectionCommon.hlsli"
+
+Texture2D<float4> gReflectionInput : register(t0);
+Texture2D<float> gSceneDepth : register(t1);
+Texture2D<float4> gNormalRoughness : register(t2);
+RWTexture2D<float4> gReflectionOutput : register(u0);
+
+/// @brief ならす幅（映り込みのぼけの半径に対する割合）
+static const float kSigmaScale = 0.25f;
+/// @brief ならす幅の上限 [画素]
+static const float kMaxSigma = 1.5f;
+/// @brief 同じ面とみなす、面の高さの差（カメラからの距離に対する割合）
+static const float kPlaneTolerance = 0.003f;
+
+[numthreads(8, 8, 1)]
+void main(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    const uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= uint2(gWidth, gHeight)))
+    {
+        return;
+    }
+    const float4 center = gReflectionInput.Load(int3(pixel, 0));
+    if (center.a < 0.0f)
+    {
+        gReflectionOutput[pixel] = float4(0.0f, 0.0f, 0.0f, 0.0f);
+        return;
+    }
+    const float4 normalRoughness = gNormalRoughness.Load(int3(pixel, 0));
+    const float roughness = saturate(normalRoughness.a);
+    const float alpha = roughness * roughness;
+    gReflectionOutput[pixel] = float4(center.rgb, ReflectionWeight(roughness));
+    if (gDenoise == 0)
+    {
+        return;
+    }
+
+    const float3 N = DecodeGBufferNormal(normalRoughness);
+    const float3 position = PixelWorldPosition(pixel, gSceneDepth.Load(int3(pixel, 0)));
+    const float viewDistance = max(length(gViewPosition - position), 1.0e-4f);
+    const float sigma = min(
+        ReflectionBlurRadius(alpha, center.a / (center.a + viewDistance)) * kSigmaScale, kMaxSigma);
+    if (sigma < 0.3f)
+    {
+        return;
+    }
+
+    // 法線の差は、反射した光の広がりの半分まで許す
+    const float normalTolerance = max(alpha, 0.01f);
+    float3 radianceSum = float3(0.0f, 0.0f, 0.0f);
+    float weightSum = 0.0f;
+    float brightestNeighbor = 0.0f;
+    [unroll]
+    for (int y = -2; y <= 2; ++y)
+    {
+        [unroll]
+        for (int x = -2; x <= 2; ++x)
+        {
+            const int2 neighbor = int2(pixel) + int2(x, y);
+            if ((x == 0 && y == 0) || any(neighbor < 0) || any(neighbor >= int2(gWidth, gHeight)))
+            {
+                continue;
+            }
+            const float4 value = gReflectionInput.Load(int3(neighbor, 0));
+            if (value.a < 0.0f)
+            {
+                continue;
+            }
+            const float4 neighborNormalRoughness = gNormalRoughness.Load(int3(neighbor, 0));
+            const float3 offset = PixelWorldPosition(uint2(neighbor), gSceneDepth.Load(int3(neighbor, 0))) - position;
+            const float normalDifference =
+                2.0f * (1.0f - dot(N, DecodeGBufferNormal(neighborNormalRoughness))) / (normalTolerance * normalTolerance);
+            const float planeDifference = abs(dot(offset, N)) / (kPlaneTolerance * viewDistance);
+            const float roughnessDifference = abs(saturate(neighborNormalRoughness.a) - roughness) * 20.0f;
+            if (max(abs(x), abs(y)) == 1)
+            {
+                brightestNeighbor = max(brightestNeighbor, Luminance(value.rgb));
+            }
+            const float weight = exp(-0.5f * float(x * x + y * y) / (sigma * sigma)
+                - normalDifference - planeDifference - roughnessDifference);
+            radianceSum += value.rgb * weight;
+            weightSum += weight;
+        }
+    }
+
+    // となりのどれよりも明るい 1 点は、いちばん明るいとなりまで下げる
+    const float luminance = Luminance(center.rgb);
+    const float scale = (brightestNeighbor > 0.0f && luminance > brightestNeighbor) ? brightestNeighbor / luminance : 1.0f;
+    radianceSum += center.rgb * scale;
+    weightSum += 1.0f;
+    gReflectionOutput[pixel] = float4(radianceSum / weightSum, ReflectionWeight(roughness));
+}

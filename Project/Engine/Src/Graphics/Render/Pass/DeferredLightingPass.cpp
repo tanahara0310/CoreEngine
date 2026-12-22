@@ -70,7 +70,7 @@ namespace CoreEngine
         builder.Read(FrameBlackboard::RTWaterCaustics, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         // 画素ごとの動く光の照り返し（DDGIScreenPass が書く。点を測っていないフレームは登録されない）
         builder.Read(FrameBlackboard::DDGIScreen, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-        // レイで求めた物の映り込み（RTReflectionTracePass が書く。撃っていないフレームは登録されない）
+        // レイで求めた物の映り込み（RTReflectionBlurPass が書く。撃っていないフレームは登録されない）
         builder.Read(FrameBlackboard::RTReflection, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         if (context.viewSettings.enableRTShadow) {
             DeclareRTShadowMasks(builder, context, false);
@@ -208,7 +208,7 @@ namespace CoreEngine
             deferredLighting->SetDDGI(ddgi);
         }
 
-        // ===== 物の映り込み。RTReflectionTracePass がレイを撃ったときだけ読む =====
+        // ===== 物の映り込み。レイを撃ったフレームだけ読む =====
         {
             D3D12_GPU_DESCRIPTOR_HANDLE reflection{};
             if (!context.frameBlackboard

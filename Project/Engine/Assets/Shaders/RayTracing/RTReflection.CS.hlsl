@@ -1,35 +1,22 @@
 // ============================================================
-// 物の映り込み（レイトレーシング反射）：画素に写っている面から鏡の向きへレイを撃つ
-// 1 スレッド = 画面の 1 画素・レイ 1 本。当たった面は DeferredLighting と同じ式で照らす。
+// 物の映り込み（レイトレーシング反射）：画素に写っている面から反射の向きへレイを撃つ
+// 1 スレッド = 画面の 1 画素・レイ 1 本。向きは面の粗さに合わせて散らす。
+// 当たった面は DeferredLighting と同じ式で照らす。
 // 何にも当たらなかったレイは空の画像の色（空が無ければ背景色）を返す。
-// 出力 = (面に入ってくる光の明るさ, 空の映り込みを置き換える割合)。撃たない画素は 0。
+// 出力 = (面に入ってくる光の明るさ, 当たった距離) と、撃った向き。撃たない画素の距離は kNoReflectionRay。
 // ============================================================
 
-#include "../Include/Common/DepthReconstruction.hlsli"
+#include "../Include/Common/Octahedral.hlsli"
+#include "../Include/Common/Sampling.hlsli"
 #include "../Include/RayTracing/RTHitShading.hlsli"
+#include "../Include/RayTracing/RTReflectionCommon.hlsli"
 #include "../Include/RayTracing/RTTrace.hlsli"
-
-cbuffer RTReflectionConstants : register(b0)
-{
-    float4x4 gInvViewProj;     // View * Projection の逆行列（深度からワールド座標を戻す）
-    float3 gViewPosition;      // カメラの位置
-    uint gWidth;               // 画面の幅
-    uint gHeight;              // 画面の高さ
-    float gIntensity;          // レイの結果を使う割合
-    float gMaxRoughness;       // これ以上の粗さの面では撃たない
-    float gRoughnessFade;      // 粗さの上限の手前で、空の映り込みへ移す幅
-    float gMaxRayDistance;     // レイの長さ [m]
-    uint gWaterEnabled;        // 1 = 水面より下の画素では撃たない
-    float gWaterHeight;        // 水面の高さ [m]
-    float gPad0_;
-    float4 gWaterRegion;       // xy = 水面の範囲の中心 / zw = 範囲の半分の幅
-    float4 gBackgroundColor;   // 空が無いときに、当たらなかったレイが返す色（リニア）
-};
 
 RaytracingAccelerationStructure gScene : register(t0);
 Texture2D<float> gSceneDepth : register(t1);
 Texture2D<float4> gNormalRoughness : register(t2);
-RWTexture2D<float4> gReflectionOutput : register(u0);
+RWTexture2D<float4> gReflectionTrace : register(u0);
+RWTexture2D<float2> gReflectionDirection : register(u1);
 
 /// @brief D24_UNORM の深度の 1 コード
 static const float kDepthQuantum = 1.0f / 16777216.0f;
@@ -41,12 +28,12 @@ static const float kMinRise = 0.001f;
 static const float kDistanceFadeStart = 0.8f;
 /// @brief 出力に書く明るさの上限（半精度に収める）
 static const float kMaxRadiance = 65000.0f;
-
-/// @brief 画面の画素の中心の NDC
-float2 PixelToNDC(uint2 pixel)
-{
-    return ScreenUVToNDC((float2(pixel) + 0.5f) / float2(gWidth, gHeight));
-}
+/// @brief レイ 1 本が受け持つ広がり（反射した光の広がりに対する割合）
+static const float kRayLobeShare = 0.25f;
+/// @brief 映った物のてかりを広げる粗さ（映す面の粗さに対する倍率）
+static const float kHighlightWidening = 2.0f;
+/// @brief 乱数の列を 1 フレームごとに進める数
+static const uint kNoiseFrameStride = 288u;
 
 /// @brief 画素から axis の向きへ 1 画素進んだときの、面の上の移動量
 /// @details 前後の画素のうち、深度の近い方で測る（物の縁をまたがない）
@@ -61,9 +48,9 @@ float3 SurfaceStep(uint2 pixel, int2 axis, float ndcDepth, float3 worldPos)
     const bool hasBackward = any(backward != center);
     if (hasForward && (!hasBackward || abs(forwardDepth - ndcDepth) <= abs(backwardDepth - ndcDepth)))
     {
-        return ReconstructWorldPosition(PixelToNDC(uint2(forward)), forwardDepth, gInvViewProj) - worldPos;
+        return PixelWorldPosition(uint2(forward), forwardDepth) - worldPos;
     }
-    return worldPos - ReconstructWorldPosition(PixelToNDC(uint2(backward)), backwardDepth, gInvViewProj);
+    return worldPos - PixelWorldPosition(uint2(backward), backwardDepth);
 }
 
 /// @brief 画素に写っている三角形の面の向き（カメラの側を向く）を深度から求める
@@ -94,7 +81,7 @@ bool IsUnderwater(float3 position)
 }
 
 /// @brief 向き direction から届く空の明るさ（サーフェス光単位）
-/// @param roughness 映している面の粗さ（空の画像のぼけに使う）
+/// @param roughness レイ 1 本が受け持つ広がりに当たる粗さ（空の画像のぼけに使う）
 float3 EnvironmentRadiance(float3 direction, float roughness)
 {
     if (gSkyAmbientEnabled == 0)
@@ -139,6 +126,21 @@ float MainLightVisibility(RTHitSurface surface, float hitT, float coneWidth)
         ? 0.0f : 1.0f;
 }
 
+/// @brief 面の粗さに合わせて散らした反射の向き
+float3 SampleReflectionDirection(uint2 pixel, float3 N, float3 V, float alpha)
+{
+    float3 tangent;
+    float3 bitangent;
+    BuildOrthonormalBasis(N, tangent, bitangent);
+    const float3 localView = normalize(float3(dot(V, tangent), dot(V, bitangent), max(dot(V, N), 1.0e-3f)));
+
+    // 画面の近くの画素どうしと、前後のフレームどうしで、違う向きを選ぶ
+    const uint index = HilbertIndex64(pixel) + kNoiseFrameStride * (gFrameIndex & 63u);
+    const float2 xi = float2(R2SequenceFixed(index)) * (1.0f / 4294967296.0f);
+    const float3 local = SampleGGXBoundedVNDF(localView, alpha, xi);
+    return normalize(tangent * local.x + bitangent * local.y + N * local.z);
+}
+
 [numthreads(8, 8, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
@@ -148,7 +150,8 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         return;
     }
     RTRecordBeginPixel(pixel, 1);
-    gReflectionOutput[pixel] = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    gReflectionTrace[pixel] = float4(0.0f, 0.0f, 0.0f, kNoReflectionRay);
+    gReflectionDirection[pixel] = float2(0.0f, 0.0f);
 
     // 背景・ライティングしない材質（粗さ 0 の印）・粗さの上限以上の面では撃たない
     const float ndcDepth = gSceneDepth.Load(int3(pixel, 0));
@@ -158,15 +161,14 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     {
         return;
     }
-    const float weight = gIntensity * saturate((gMaxRoughness - roughness) / max(gRoughnessFade, 1.0e-4f));
 
     const float2 ndc = PixelToNDC(pixel);
     const float3 worldPos = ReconstructWorldPosition(ndc, ndcDepth, gInvViewProj);
-    if (weight <= 0.0f || IsUnderwater(worldPos))
+    if (ReflectionWeight(roughness) <= 0.0f || IsUnderwater(worldPos))
     {
         return;
     }
-    const float3 N = normalize(normalRoughness.rgb * 2.0f - 1.0f);
+    const float3 N = DecodeGBufferNormal(normalRoughness);
     const float viewDistance = max(length(gViewPosition - worldPos), 1.0e-4f);
     const float3 V = (gViewPosition - worldPos) / viewDistance;
 
@@ -179,7 +181,8 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     // 面の下へ潜る向きは、面に沿う所まで起こす
     const float normalTolerance = 0.002f + 2.0f * depthError / max(pixelFootprint, 1.0e-6f);
     const float3 faceNormal = ReconstructFaceNormal(pixel, ndcDepth, worldPos, N, V, normalTolerance);
-    float3 direction = reflect(-V, N);
+    const float alpha = roughness * roughness;
+    float3 direction = SampleReflectionDirection(pixel, N, V, alpha);
     const float rise = dot(direction, faceNormal);
     if (rise < kMinRise)
     {
@@ -192,25 +195,30 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     ray.TMin = 0.0f;
     ray.TMax = gMaxRayDistance;
 
-    // 1 画素の視線の広がりを、映った先の画像の細かさの選択に使う
-    const float coneSpread = pixelFootprint / viewDistance;
+    // 1 画素の視線の広がりと、粗さによる広がりのうちレイ 1 本の受け持ちを、映った先の画像の細かさの選択に使う
+    const float coneSpread = pixelFootprint / viewDistance + 2.0f * alpha * kRayLobeShare;
     const RTTraceHit hit = TraceRTClosestHit(
         gScene, GetHitShadingTables(), ray, kRTInstanceMaskReflected, pixelFootprint, coneSpread);
 
     float3 radiance = float3(0.0f, 0.0f, 0.0f);
     float environmentWeight = 1.0f;
+    float hitDistance = gMaxRayDistance;
     if (hit.hit)
     {
         const float coneWidth = pixelFootprint + coneSpread * hit.hitT;
-        const RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
+        RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
+        // 映った物のライトのてかりを、映す面の粗さに合わせて広げる
+        surface.roughness = max(surface.roughness, min(roughness * kHighlightWidening, 1.0f));
         radiance = ShadeHitSurface(
             surface, -ray.Direction, MainLightVisibility(surface, hit.hitT, coneWidth), AboveWaterLighting());
         // レイの長さの終わりに近い当たりは空の色へ溶かす
         environmentWeight = smoothstep(gMaxRayDistance * kDistanceFadeStart, gMaxRayDistance, hit.hitT);
+        hitDistance = hit.hitT;
     }
     if (environmentWeight > 0.0f)
     {
-        radiance = lerp(radiance, EnvironmentRadiance(ray.Direction, roughness), environmentWeight);
+        radiance = lerp(radiance, EnvironmentRadiance(ray.Direction, roughness * sqrt(kRayLobeShare)), environmentWeight);
     }
-    gReflectionOutput[pixel] = float4(clamp(radiance, 0.0f, kMaxRadiance), weight);
+    gReflectionTrace[pixel] = float4(clamp(radiance, 0.0f, kMaxRadiance), hitDistance);
+    gReflectionDirection[pixel] = OctahedralEncode(ray.Direction);
 }
