@@ -8,10 +8,8 @@
 
 #include "../Include/Common/Octahedral.hlsli"
 #include "../Include/Common/Sampling.hlsli"
-#include "../Include/RayTracing/RTHitLocalLights.hlsli"
-#include "../Include/RayTracing/RTHitShading.hlsli"
 #include "../Include/RayTracing/RTReflectionCommon.hlsli"
-#include "../Include/RayTracing/RTTrace.hlsli"
+#include "../Include/RayTracing/RTReflectionRay.hlsli"
 
 RaytracingAccelerationStructure gScene : register(t0);
 Texture2D<float> gSceneDepth : register(t1);
@@ -24,18 +22,6 @@ RWTexture2D<float2> gReflectionDirection : register(u1);
 static const float kDepthQuantum = 1.0f / 16777216.0f;
 /// @brief レイの始点を面から離す距離の下限 [m]
 static const float kMinOriginBias = 0.002f;
-/// @brief レイが面から起きる量の下限（面の向きとの内積）
-static const float kMinRise = 0.001f;
-/// @brief レイの長さのうち、当たった物を空の色へ溶かし始める割合
-static const float kDistanceFadeStart = 0.8f;
-/// @brief 出力に書く明るさの上限（半精度に収める）
-static const float kMaxRadiance = 65000.0f;
-/// @brief レイ 1 本が受け持つ広がり（反射した光の広がりに対する割合）
-static const float kRayLobeShare = 0.25f;
-/// @brief 映った物のてかりを広げる粗さ（映す面の粗さに対する倍率）
-static const float kHighlightWidening = 2.0f;
-/// @brief これより粗さの小さい面では、明るいライトを必ず照らす
-static const float kMirrorRoughness = 0.1f;
 /// @brief 乱数の列を 1 フレームごとに進める数
 static const uint kNoiseFrameStride = 288u;
 
@@ -75,52 +61,6 @@ float3 ReconstructFaceNormal(
     faceNormal *= rsqrt(length2);
     faceNormal = (dot(faceNormal, toViewer) < 0.0f) ? -faceNormal : faceNormal;
     return (dot(faceNormal, normal) > cos(min(tolerance, 1.5f))) ? normal : faceNormal;
-}
-
-/// @brief 向き direction から届く空の明るさ（サーフェス光単位）
-/// @param roughness レイ 1 本が受け持つ広がりに当たる粗さ（空の画像のぼけに使う）
-float3 EnvironmentRadiance(float3 direction, float roughness)
-{
-    if (gSkyAmbientEnabled == 0)
-    {
-        return gBackgroundColor.rgb;
-    }
-    if (gSkySpecularEnabled != 0)
-    {
-        TextureCube<float4> skySpecularMap = ResourceDescriptorHeap[gSkySpecularMapIndex];
-        return skySpecularMap.SampleLevel(
-            gLinearWrap, direction, roughness * (kRTHitSkySpecularMipCount - 1.0f)).rgb * gSkyAmbientScale;
-    }
-    StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
-    return EvaluateSkyRadianceSH9(skyIrradianceSH, direction) * gSkyAmbientScale;
-}
-
-/// @brief 当たった面にメインライトが届くか（1 = 届く / 0 = 遮られる）
-float MainLightVisibility(RTHitSurface surface, float hitT, float coneWidth)
-{
-    if (gDirectionalLightCount == 0 || !surface.lit)
-    {
-        return 1.0f;
-    }
-    StructuredBuffer<DirectionalLightData> lights = ResourceDescriptorHeap[gDirectionalLightsIndex];
-    const DirectionalLightData light = lights[0];
-    const float3 toLight = normalize(-light.direction);
-    if (!light.enabled)
-    {
-        return 1.0f;
-    }
-    // 空の光で照らすシーンでは、光に背を向けた面の日向率は色に効かない
-    if (gSkyAmbientEnabled != 0 && dot(surface.normal, toLight) <= 0.0f)
-    {
-        return 1.0f;
-    }
-    RayDesc ray;
-    ray.Origin = surface.position + surface.normal * max(0.02f, hitT * 1.0e-4f);
-    ray.Direction = toLight;
-    ray.TMin = 0.001f;
-    ray.TMax = gMaxRayDistance;
-    return TraceRTOcclusion(gScene, GetHitShadingTables(), ray, kRTInstanceMaskShadowCaster, coneWidth, 0.0f)
-        ? 0.0f : 1.0f;
 }
 
 /// @brief この定数のライトの配列
@@ -185,12 +125,7 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
     const float normalTolerance = 0.002f + 2.0f * depthError / max(pixelFootprint, 1.0e-6f);
     const float3 faceNormal = ReconstructFaceNormal(pixel, ndcDepth, worldPos, N, V, normalTolerance);
     const float alpha = roughness * roughness;
-    float3 direction = SampleReflectionDirection(pixel, N, V, alpha);
-    const float rise = dot(direction, faceNormal);
-    if (rise < kMinRise)
-    {
-        direction = normalize(direction + faceNormal * (kMinRise - rise));
-    }
+    const float3 direction = LiftAboveFace(SampleReflectionDirection(pixel, N, V, alpha), faceNormal);
 
     RayDesc ray;
     ray.Origin = worldPos + faceNormal * max(kMinOriginBias, depthError * 4.0f);
@@ -200,33 +135,9 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 
     // 1 画素の視線の広がりと、粗さによる広がりのうちレイ 1 本の受け持ちを、映った先の画像の細かさの選択に使う
     const float coneSpread = pixelFootprint / viewDistance + 2.0f * alpha * kRayLobeShare;
-    const RTTraceHit hit = TraceRTClosestHit(
-        gScene, GetHitShadingTables(), ray, kRTInstanceMaskReflected, pixelFootprint, coneSpread);
-
-    float3 radiance = float3(0.0f, 0.0f, 0.0f);
-    float environmentWeight = 1.0f;
-    float hitDistance = gMaxRayDistance;
-    bool movingHit = false;
-    if (hit.hit)
-    {
-        const float coneWidth = pixelFootprint + coneSpread * hit.hitT;
-        RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
-        // 映った物のライトのてかりを、映す面の粗さに合わせて広げる
-        surface.roughness = max(surface.roughness, min(roughness * kHighlightWidening, 1.0f));
-        radiance = ShadeHitSurface(
-            surface, -ray.Direction, MainLightVisibility(surface, hit.hitT, coneWidth), AboveWaterLighting());
-        const uint seed = PcgHash(pixel.x * 73856093u ^ pixel.y * 19349663u ^ gFrameIndex * 83492791u);
-        radiance += ShadeHitLocalLights(gScene, GetLocalLightTables(), surface, -ray.Direction, hit.hitT, coneWidth,
-            roughness < kMirrorRoughness, seed);
-        // レイの長さの終わりに近い当たりは空の色へ溶かす
-        environmentWeight = smoothstep(gMaxRayDistance * kDistanceFadeStart, gMaxRayDistance, hit.hitT);
-        hitDistance = hit.hitT;
-        movingHit = surface.moving || IsRTHitMoving(GetHitShadingTables(), hit.primitive);
-    }
-    if (environmentWeight > 0.0f)
-    {
-        radiance = lerp(radiance, EnvironmentRadiance(ray.Direction, roughness * sqrt(kRayLobeShare)), environmentWeight);
-    }
-    gReflectionTrace[pixel] = float4(clamp(radiance, 0.0f, kMaxRadiance), EncodeHitDistance(hitDistance, movingHit));
+    const uint seed = PcgHash(pixel.x * 73856093u ^ pixel.y * 19349663u ^ gFrameIndex * 83492791u);
+    const RTReflectionRayResult result = TraceReflectionRay(gScene, GetLocalLightTables(), ray, roughness,
+        pixelFootprint, coneSpread, gBackgroundColor.rgb, true, seed);
+    gReflectionTrace[pixel] = float4(result.radiance, EncodeHitDistance(result.hitDistance, result.movingHit));
     gReflectionDirection[pixel] = OctahedralEncode(ray.Direction);
 }

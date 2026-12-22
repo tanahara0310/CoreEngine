@@ -15,6 +15,8 @@
 namespace CoreEngine
 {
     class AtmosphereManager;
+    class WaterShoreMeshDisplacement;
+    struct WaterSurfaceData;
     class LightManager;
 
     /// @brief Deferred Lighting レンダリング技術
@@ -66,6 +68,16 @@ namespace CoreEngine
             float swashRestHeight = 0.0f;    ///< 今の静水面の高さ [m]
             Vector4 wetness[16] = {};        ///< 下端から上へ並べた濡れ具合（4 つずつ詰める）
         };
+
+        /// @brief 濡れ跡を差すための値（DeferredLighting と物の映り込みで共有する）
+        struct WetSurfaceBinding {
+            WetSurfaceConstants constants;
+            D3D12_GPU_DESCRIPTOR_HANDLE swashWetness{}; ///< 浜を上がった膜の濡れ跡（0 = 読まない）
+        };
+
+        /// @brief 今フレームの濡れ跡の値を水面から決める（水面が無ければ無効）
+        static WetSurfaceBinding ResolveWetSurface(
+            const WaterSurfaceData* surface, const WaterShoreMeshDisplacement* displacement);
 
         /// @brief 空の環境光（Sky Irradiance SH / 空スペキュラ IBL）の有効状態と強度（HLSL 側 SkyAmbientParams と一致させること）
         struct SkyAmbientParams {

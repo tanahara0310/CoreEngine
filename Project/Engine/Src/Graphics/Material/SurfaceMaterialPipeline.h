@@ -27,6 +27,22 @@ namespace CoreEngine
     /// @brief 3D モデルのマテリアルを描けないときに使うシェーダ（マゼンタ）
     inline constexpr const char* kErrorSurfaceShader = "Engine/Assets/Shaders/Object/ErrorSurface.Surface.hlsl";
 
+    /// @brief まわりの物を映す半透明の物の前方描画のシェーダ（ピクセルシェーダの中でレイを撃つ）
+    inline constexpr const char* kRayReflectionSurfaceShader = "Engine/Assets/Shaders/Object/RayReflection.Surface.hlsl";
+
+    /// @brief ピクセルシェーダの形式
+    enum class SurfacePixelProfile : uint8_t
+    {
+        Standard,   ///< ps_6_0
+        RayTracing, ///< ps_6_6（レイを撃ち、リソースをヒープの番号で引く。ルートシグネチャもそれに合わせる）
+    };
+
+    /// @brief ピクセルシェーダの形式の、コンパイラに渡す名前
+    inline constexpr const wchar_t* ToShaderProfile(SurfacePixelProfile profile)
+    {
+        return profile == SurfacePixelProfile::RayTracing ? L"ps_6_6" : L"ps_6_0";
+    }
+
     /// @brief 3D モデルのマテリアルの 1 通りの頂点シェーダとピクセルシェーダの入口
     struct SurfaceMaterialStage
     {
@@ -110,7 +126,8 @@ namespace CoreEngine
         enum class Pass : uint8_t { GBuffer, Forward };
 
         SurfaceMaterialPipeline(ID3D12Device* device, ShaderCompiler& compiler,
-            ShaderReflectionBuilder& reflectionBuilder, std::string shaderPath);
+            ShaderReflectionBuilder& reflectionBuilder, std::string shaderPath,
+            SurfacePixelProfile pixelProfile = SurfacePixelProfile::Standard);
         ~SurfaceMaterialPipeline();
 
         SurfaceMaterialPipeline(const SurfaceMaterialPipeline&) = delete;
@@ -164,6 +181,7 @@ namespace CoreEngine
         ShaderCompiler* compiler_ = nullptr;
         ShaderReflectionBuilder* reflectionBuilder_ = nullptr;
         std::string shaderPath_;
+        SurfacePixelProfile pixelProfile_ = SurfacePixelProfile::Standard;
         MaterialParamLayout layout_;
         std::array<std::unique_ptr<SurfaceMaterialVariant>, kVariantCount> variants_;
         std::array<bool, kVariantCount> attempted_{};

@@ -121,9 +121,10 @@ float3 ShadeWithLocalLight(RaytracingAccelerationStructure scene, RTHitSurface s
 /// @param hitT          レイの当たった距離 [m]
 /// @param coneWidth     交点でのレイの広がりの幅 [m]
 /// @param keepBrightest true = 明るい順に kSureLightCount 灯を必ず照らし、残りから 1 灯を選ぶ
+/// @param pickRest      false = keepBrightest で必ず照らす灯だけにして、残りから選ばない
 /// @param seed          乱数の種
 float3 ShadeHitLocalLights(RaytracingAccelerationStructure scene, RTLocalLightTables tables, RTHitSurface surface,
-    float3 toViewer, float hitT, float coneWidth, bool keepBrightest, uint seed)
+    float3 toViewer, float hitT, float coneWidth, bool keepBrightest, bool pickRest, uint seed)
 {
     if (!surface.lit)
     {
@@ -172,7 +173,7 @@ float3 ShadeHitLocalLights(RaytracingAccelerationStructure scene, RTLocalLightTa
     {
         color += ShadeWithLocalLight(scene, surface, toViewer, pick.brightest[i], originBias, coneWidth);
     }
-    if (pick.picked.weight > 0.0f)
+    if (pickRest && pick.picked.weight > 0.0f)
     {
         color += ShadeWithLocalLight(scene, surface, toViewer, pick.picked, originBias, coneWidth)
             * (pick.pickedWeightSum / pick.picked.weight);

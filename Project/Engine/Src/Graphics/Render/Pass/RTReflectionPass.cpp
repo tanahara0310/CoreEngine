@@ -14,6 +14,8 @@
 #include "Graphics/Render/Pass/DeferredLightingPass.h"
 #include "Graphics/Render/RenderGraph.h"
 #include "Graphics/Water/WaterSurfaceData.h"
+#include "Graphics/Render/RenderingTechnique/Lighting/DeferredLightingTechnique.h"
+#include "Graphics/RHI/Resource/UploadRing.h"
 
 namespace CoreEngine
 {
@@ -154,6 +156,8 @@ namespace CoreEngine
         }
         builder.Read(FrameBlackboard::SceneDepth, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         builder.Read(FrameBlackboard::GBufferNormalRoughness, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        // 濡れ跡を付けない動く物の印
+        builder.Read(FrameBlackboard::GBufferMotionVector, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         // 当たった面を照らすときの雲の影と、当たらなかったレイが映す空（使わないシーンでは登録されない）
         builder.Read(FrameBlackboard::CloudShadowMap, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         builder.Read(FrameBlackboard::SkySpecular,
@@ -195,6 +199,13 @@ namespace CoreEngine
         }
         input.hitShading = BuildRTHitShadingInput(context);
         input.localLights = BuildRTLocalLightInput(context);
+        const DeferredLightingTechnique::WetSurfaceBinding wetSurface =
+            DeferredLightingTechnique::ResolveWetSurface(context.waterSurfaceState, context.waterShoreMeshDisplacement);
+        if (wetSurface.constants.enabled != 0 && guides.motionVectorSRV.ptr != 0) {
+            input.wetSurfaceConstants = context.dxCommon->GetUploadRing().AllocateConstants(wetSurface.constants);
+            input.swashWetnessSRV = wetSurface.swashWetness;
+            input.motionVectorSRV = guides.motionVectorSRV;
+        }
 
         reflection->Trace(context.cmdList, input);
     }

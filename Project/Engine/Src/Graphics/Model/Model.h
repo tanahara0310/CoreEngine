@@ -185,6 +185,11 @@ namespace CoreEngine
         /// @brief 3D モデルのマテリアルの組み合わせを引く（指していなければ nullptr）
         const SurfaceMaterialVariant* ResolveSurfaceVariant(bool gBufferPass, bool skinned) const;
 
+        /// @brief まわりの物を映す材質なら、その前方描画の組を引く
+        /// @return 印の無い材質か、GBuffer か、独自のシェーダーで描くか、レイを撃てないフレームなら nullptr
+        const SurfaceMaterialVariant* ResolveRayReflectionVariant(
+            BaseModelRenderer& renderer, uint32_t materialIndex, bool gBufferPass, bool skinned) const;
+
         // 描画に必要な固定依存（ModelManager から注入される）
         ModelRenderContext renderContext_;
 

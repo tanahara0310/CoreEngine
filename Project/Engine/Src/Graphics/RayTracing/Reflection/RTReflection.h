@@ -56,8 +56,18 @@ namespace CoreEngine
         float waterHeight = 0.0f;                  ///< 水面の高さ [m]
         float waterRegionCenterXZ[2] = {};         ///< 水面の範囲の中心
         float waterRegionHalfExtentXZ[2] = {};     ///< 水面の範囲の半分の幅
+        // 濡れ跡のある面は粗さを下げてから映す（定数のアドレスが 0 なら、濡れ跡の無いシーン）
+        D3D12_GPU_VIRTUAL_ADDRESS wetSurfaceConstants = 0; ///< DeferredLightingTechnique::WetSurfaceConstants
+        D3D12_GPU_DESCRIPTOR_HANDLE swashWetnessSRV{};     ///< 浜を上がった膜の濡れ跡（0 = 読まない）
+        D3D12_GPU_DESCRIPTOR_HANDLE motionVectorSRV{};     ///< G バッファの動き（a = 1 は動く物）
         RTHitShadingInput hitShading{};            ///< 当たった面を照らす値
         RTLocalLightInput localLights{};           ///< 当たった面を照らす点光源・スポット・エリアライト
+    };
+
+    /// @brief 半透明の物の前方描画が、自分でレイを撃つための定数（撃てないフレームは 0）
+    struct RTForwardReflectionBinding {
+        D3D12_GPU_VIRTUAL_ADDRESS constants = 0;  ///< RTForwardReflection.hlsli の gForwardReflection
+        D3D12_GPU_VIRTUAL_ADDRESS hitShading = 0; ///< RTHitShading.hlsli の RTHitShadingConstants
     };
 
     /// @brief 物の映り込み（レイトレーシング反射）
@@ -93,6 +103,9 @@ namespace CoreEngine
         /// @brief 今フレームにレイを撃ったか
         bool IsDispatchedThisFrame() const { return dispatchedThisFrame_; }
 
+        /// @brief 半透明の物の前方描画に渡す、今フレームの定数
+        const RTForwardReflectionBinding& GetForwardBinding() const { return forwardBinding_; }
+
         /// @brief 出力の SRV と実体
         D3D12_GPU_DESCRIPTOR_HANDLE GetOutputSRV() const { return textures_.GetSRVHandle(kSlotOutput); }
         GpuResource& GetOutput() { return textures_.Resource(kSlotOutput); }
@@ -119,7 +132,7 @@ namespace CoreEngine
         /// @brief 画像のスロット
         enum TextureSlot : uint32_t {
             kSlotOutput = 0, kSlotTrace, kSlotDirection, kSlotResolved,
-            kSlotHistoryA, kSlotHistoryB, kSlotGuideA, kSlotGuideB, kSlotCount
+            kSlotHistoryA, kSlotHistoryB, kSlotGuideA, kSlotGuideB, kSlotWetSurface, kSlotCount
         };
         static constexpr uint32_t HistorySlot(uint32_t index) { return kSlotHistoryA + index; }
         static constexpr uint32_t GuideSlot(uint32_t index) { return kSlotGuideA + index; }
@@ -162,7 +175,7 @@ namespace CoreEngine
             const ShaderBindingDecl* decls, size_t declCount, ComputePass& outPass);
 
         /// @brief 画像を全部そろえる
-        bool EnsureTextures(uint32_t width, uint32_t height);
+        bool EnsureTextures(uint32_t width, uint32_t height, bool wetSurface);
 
         /// @brief 大きさの違う画像を手放す（0 × 0 なら全部）
         void ReleaseTextures(uint32_t width, uint32_t height);
@@ -172,6 +185,12 @@ namespace CoreEngine
 
         /// @brief 仕分けのバッファを手放す
         void ReleaseWorkBuffers();
+
+        /// @brief 半透明の物の前方描画に渡す定数を UploadRing に置く
+        void BuildForwardBinding(const RTReflectionInput& input, float pixelsPerTangent);
+
+        /// @brief 濡れ跡のある面の粗さを下げた画像を書き、後の段が読む面の値をそれに替える
+        void ApplyWetness(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input);
 
         /// @brief 画素を仕分けて、撃つ画素と升の一覧と、起動の引数を書く
         void Classify(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input);
@@ -195,6 +214,7 @@ namespace CoreEngine
         DescriptorAllocator* descriptorAllocator_ = nullptr;
         AccelerationStructureManager* asMgr_ = nullptr;
 
+        ComputePass wetnessPass_;
         ComputePass classifyPass_;
         ComputePass argumentsPass_;
         ComputePass tracePass_;
@@ -204,6 +224,7 @@ namespace CoreEngine
         bool initialized_ = false;
 
         RayTracingOutputViewSet textures_;
+        D3D12_GPU_DESCRIPTOR_HANDLE surfaceSRV_{}; ///< 今フレームの、面の法線と粗さ（G バッファか、濡れを反映した画像）
         std::array<WorkBuffer, kWorkBufferCount> workBuffers_;
         uint32_t workBufferWidth_ = 0;
         uint32_t workBufferHeight_ = 0;
@@ -214,6 +235,7 @@ namespace CoreEngine
         RayTracingDispatchInfo dispatchInfo_{};
         bool dispatchedThisFrame_ = false;
         D3D12_GPU_VIRTUAL_ADDRESS constantsAddress_ = 0; ///< 今フレームの定数（3 本で共用）
+        RTForwardReflectionBinding forwardBinding_{};    ///< 今フレームの、半透明の物の前方描画に渡す定数
         uint32_t frameCount_ = 0;                        ///< 乱数の列を進める番号
 
         uint32_t historyIndex_ = 0;          ///< いちばん新しい結果を持つ方の番号（0 / 1）

@@ -22,7 +22,7 @@
 
 // 表・テクスチャ・ライトは ResourceDescriptorHeap からヒープ内インデックスで引く
 // （ルートシグネチャに CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED が要る）
-cbuffer RTHitShadingConstants : register(b2)
+cbuffer RTHitShadingConstants : register(b2, RT_HIT_REGISTER_SPACE)
 {
     uint gHitInstanceTableIndex;   // RTHitInstance の表（TLAS のインスタンスと同じ並び）
     uint gHitSubMeshTableIndex;    // RTHitSubMesh の表

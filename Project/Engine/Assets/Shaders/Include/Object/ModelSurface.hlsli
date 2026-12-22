@@ -16,6 +16,7 @@
 //                          頂点シェーダの入口 SurfaceStaticVertexMain・SurfaceSkinnedVertexMain が増える。
 //   SURFACE_LIT    : MaterialComponent の Lighting によらずライトで照らす
 //   SURFACE_UNLIT  : MaterialComponent の Lighting によらずライトで照らさない
+//   SURFACE_RAY_REFLECTION : 前方描画で、まわりの物を鏡として映す（RTForwardReflection.hlsli。入口は ps_6_6 でコンパイルする）
 #ifndef MODEL_SURFACE_HLSLI
 #define MODEL_SURFACE_HLSLI
 
@@ -23,6 +24,9 @@
 #include "VertexAnimation.hlsli"
 #include "../Lighting/Translucency.hlsli"
 #include "../Lighting/DDGISampling.hlsli"
+#ifdef SURFACE_RAY_REFLECTION
+#include "../RayTracing/RTForwardReflection.hlsli"
+#endif
 
 #if defined(SURFACE_VERTEX) || defined(SURFACE_OBJECT_SPACE) || defined(SURFACE_VERTEX_COLOR)
 #define SURFACE_OWN_VERTEX_SHADER
@@ -309,11 +313,38 @@ float3 SurfaceForwardAmbient(VertexShaderOutput input, SurfaceOutput OUT, float3
             irradiance = DDGIBlendSkyIrradiance(skyIrradiance, ddgi, gDDGIVolume.intensity);
             specularScale *= DDGISkySpecularOcclusion(irradiance, skyIrradiance);
         }
+#ifdef SURFACE_RAY_REFLECTION
+        // 映り込みは SurfaceForwardMirror が受け持つ
+        const uint specularEnabled = 0u;
+#else
+        const uint specularEnabled = gSkyAmbient.specularEnabled;
+#endif
         return EvaluateSkyAmbientWithIrradiance(irradiance, 1.0f, gSkySpecularMap, gClampSampler,
-            specularScale, gSkyAmbient.specularEnabled, OUT.normalWS, toEye, albedo, metallic, roughness, ao, F0);
+            specularScale, specularEnabled, OUT.normalWS, toEye, albedo, metallic, roughness, ao, F0);
     }
     return CalculateFallbackAmbient(input, albedo, metallic, ao);
 }
+
+#ifdef SURFACE_RAY_REFLECTION
+/// @brief 映り込み：レイで求めた物の映り込みと、置き換えなかった分の空の映り込み
+/// @param reflectance [out] 映り込みの反射率（色ごと）
+float3 SurfaceForwardMirror(VertexShaderOutput input, SurfaceOutput OUT, float3 toEye, out float3 reflectance)
+{
+    const float metallic = saturate(OUT.metallic);
+    const float roughness = saturate(max(OUT.roughness, 0.01f));
+    const float3 F0 = lerp(float3(DIELECTRIC_F0, DIELECTRIC_F0, DIELECTRIC_F0), saturate(OUT.baseColor), metallic);
+    reflectance = EnvironmentSpecular(float3(1.0f, 1.0f, 1.0f), F0, roughness, saturate(dot(OUT.normalWS, toEye)));
+
+    const float4 reflection = TraceForwardReflection(input.worldPosition, OUT.normalWS, toEye, roughness);
+    float3 radiance = float3(0.0f, 0.0f, 0.0f);
+    if (gSkyAmbient.enabled != 0 && gSkyAmbient.specularEnabled != 0 && reflection.a < 1.0f)
+    {
+        radiance = gSkySpecularMap.SampleLevel(gClampSampler, reflect(-toEye, OUT.normalWS),
+            roughness * (kSkySpecularMipCount - 1.0f)).rgb * gSkyAmbient.scale;
+    }
+    return lerp(radiance, reflection.rgb, reflection.a) * reflectance * saturate(OUT.occlusion);
+}
+#endif
 
 /// @brief Surface() の結果をライトで照らして色を出す
 PixelShaderOutput SurfaceForward(VertexShaderOutput input)
@@ -351,6 +382,15 @@ PixelShaderOutput SurfaceForward(VertexShaderOutput input)
 
     // エミッシブ（自己発光: ライティングの影響を受けず加算）
     output.color.rgb += OUT.emission;
+
+#ifdef SURFACE_RAY_REFLECTION
+    // 映り込みは透明度で薄めず、映った光の割合だけ奥を隠す
+    float3 reflectance;
+    const float3 mirror = SurfaceForwardMirror(input, OUT, toEye, reflectance);
+    const float bodyAlpha = (gMaterial.enableDithering != 0) ? 1.0f : output.color.a;
+    const float coverage = lerp(bodyAlpha, 1.0f, saturate(max(reflectance.r, max(reflectance.g, reflectance.b))));
+    output.color = float4((output.color.rgb * bodyAlpha + mirror) / max(coverage, 1.0e-3f), coverage);
+#endif
 
     // フォグ（全画面合成パスと同じ数式）。不透明フォワードでは gFog が「何もしない」バリアント
     output.color.rgb = ApplyForwardFog(gFog, input.worldPosition, output.color.rgb);

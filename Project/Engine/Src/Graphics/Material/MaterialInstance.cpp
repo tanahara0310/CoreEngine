@@ -51,6 +51,7 @@ namespace CoreEngine
         m["vertexAnimStrength"] = GetVertexAnimStrength();
         m["vertexAnimSpeed"] = GetVertexAnimSpeed();
         m["translucency"] = GetTranslucency();
+        m["rayReflection"] = IsRayReflectionEnabled();
         return m;
     }
 
@@ -83,6 +84,7 @@ namespace CoreEngine
         SetVertexAnimStrength(JsonManager::SafeGet<float>(m, "vertexAnimStrength", GetVertexAnimStrength()));
         SetVertexAnimSpeed(JsonManager::SafeGet<float>(m, "vertexAnimSpeed", GetVertexAnimSpeed()));
         SetTranslucency(JsonManager::SafeGet<float>(m, "translucency", GetTranslucency()));
+        SetRayReflectionEnabled(JsonManager::SafeGet<bool>(m, "rayReflection", IsRayReflectionEnabled()));
     }
 
 } // namespace CoreEngine

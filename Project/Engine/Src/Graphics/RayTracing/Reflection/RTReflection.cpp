@@ -151,6 +151,52 @@ namespace CoreEngine
         CB_VERIFY_LAYOUT(RTReflectionConstants, kRTReflectionConstantsFields);
         CB_BIND_HLSL(RTReflectionConstants, kRTReflectionConstantsFields, "RTReflectionConstants");
 
+        /// @brief RTForwardReflection.hlsli の RTForwardReflectionConstants
+        struct alignas(16) RTForwardReflectionConstants {
+            Vector3 backgroundColor;
+            float intensity;
+            float maxRayDistance;
+            float pixelAngle;
+            uint32_t sceneIndex;
+            uint32_t pointLightsIndex;
+            uint32_t spotLightsIndex;
+            uint32_t areaLightsIndex;
+            uint32_t pointLightCount;
+            uint32_t spotLightCount;
+            uint32_t areaLightCount;
+            uint32_t pointSpotShadowMask;
+            uint32_t areaShadowMask;
+            uint32_t pad;
+        };
+        constexpr Cb::Field kRTForwardReflectionConstantsFields[] = {
+            CB_FIELD(RTForwardReflectionConstants, backgroundColor), CB_FIELD(RTForwardReflectionConstants, intensity),
+            CB_FIELD(RTForwardReflectionConstants, maxRayDistance), CB_FIELD(RTForwardReflectionConstants, pixelAngle),
+            CB_FIELD(RTForwardReflectionConstants, sceneIndex), CB_FIELD(RTForwardReflectionConstants, pointLightsIndex),
+            CB_FIELD(RTForwardReflectionConstants, spotLightsIndex), CB_FIELD(RTForwardReflectionConstants, areaLightsIndex),
+            CB_FIELD(RTForwardReflectionConstants, pointLightCount), CB_FIELD(RTForwardReflectionConstants, spotLightCount),
+            CB_FIELD(RTForwardReflectionConstants, areaLightCount), CB_FIELD(RTForwardReflectionConstants, pointSpotShadowMask),
+            CB_FIELD(RTForwardReflectionConstants, areaShadowMask), CB_FIELD(RTForwardReflectionConstants, pad),
+        };
+        CB_VERIFY_LAYOUT(RTForwardReflectionConstants, kRTForwardReflectionConstantsFields);
+        CB_BIND_HLSL(RTForwardReflectionConstants, kRTForwardReflectionConstantsFields, "gForwardReflection");
+
+        namespace WetnessBind {
+            enum Slot : size_t {
+                RTReflectionConstants, gWetSurface, gSceneDepth, gNormalRoughness, gGBufferMotion, gSwashWetness,
+                gWetNormalRoughness, Count
+            };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "RTReflectionConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "gWetSurface",           ShaderBindingType::CBV, BindingUsage::Required },
+                { "gSceneDepth",           ShaderBindingType::SRV, BindingUsage::Required },
+                { "gNormalRoughness",      ShaderBindingType::SRV, BindingUsage::Required },
+                { "gGBufferMotion",        ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSwashWetness",         ShaderBindingType::SRV, BindingUsage::Required },
+                { "gWetNormalRoughness",   ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
+
         namespace ClassifyBind {
             enum Slot : size_t {
                 RTReflectionConstants, gSceneDepth, gNormalRoughness, gReflectionTrace, gResolvedOutput,
@@ -279,7 +325,9 @@ namespace CoreEngine
 #endif
         ShaderProgramCache& cache = *init.shaderProgramCache;
         initialized_ =
-            CreatePass(cache, L"RTReflectionClassify.CS.hlsl", "RTReflectionClassify",
+            CreatePass(cache, L"RTReflectionWetness.CS.hlsl", "RTReflectionWetness",
+                WetnessBind::kDecls, WetnessBind::Count, wetnessPass_)
+            && CreatePass(cache, L"RTReflectionClassify.CS.hlsl", "RTReflectionClassify",
                 ClassifyBind::kDecls, ClassifyBind::Count, classifyPass_)
             && CreatePass(cache, L"RTReflectionArguments.CS.hlsl", "RTReflectionArguments",
                 ArgumentsBind::kDecls, ArgumentsBind::Count, argumentsPass_)
@@ -324,6 +372,7 @@ namespace CoreEngine
         RootSignatureConfig config;
         config.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED);
         config.ConfigureSampler("gLinearWrap", SamplerConfig::Linear());
+        config.ConfigureSampler("gSampler", SamplerConfig::LinearClamp());
         const auto buildResult = outPass.rootSigMgr.Build(dxCommon_->GetDevice(), program->GetReflection(), config);
         if (!buildResult.success) {
             log.Errorf(LogCategory::Graphics, LogSubCategory::Pipeline,
@@ -345,7 +394,7 @@ namespace CoreEngine
         return outPass.pipelineState != nullptr;
     }
 
-    bool RTReflection::EnsureTextures(uint32_t width, uint32_t height)
+    bool RTReflection::EnsureTextures(uint32_t width, uint32_t height, bool wetSurface)
     {
         struct TextureDesc { TextureSlot slot; const char* name; DXGI_FORMAT format; };
         static constexpr TextureDesc kTextures[] = {
@@ -357,6 +406,7 @@ namespace CoreEngine
             { kSlotHistoryB,  "RTReflection_HistoryB",  DXGI_FORMAT_R16G16B16A16_FLOAT },
             { kSlotGuideA,    "RTReflection_GuideA",    DXGI_FORMAT_R16G16B16A16_FLOAT },
             { kSlotGuideB,    "RTReflection_GuideB",    DXGI_FORMAT_R16G16B16A16_FLOAT },
+            { kSlotWetSurface, "RTReflection_WetSurface", DXGI_FORMAT_R16G16B16A16_FLOAT },
         };
         static_assert(std::size(kTextures) == kSlotCount, "画像の一覧とスロットの数が違う");
         // 大きさが変わったら、前の大きさの結果は使わない
@@ -365,6 +415,9 @@ namespace CoreEngine
             hasHistory_ = false;
         }
         for (const TextureDesc& desc : kTextures) {
+            if (desc.slot == kSlotWetSurface && !wetSurface) {
+                continue;
+            }
             RayTracingOutputViewSet::TextureOptions options{};
             options.format = desc.format;
             if (!textures_.EnsureTexture(
@@ -486,6 +539,7 @@ namespace CoreEngine
     void RTReflection::BeginFrame()
     {
         dispatchedThisFrame_ = false;
+        forwardBinding_ = {};
         // 切っている間は画像を持たない
         if (initialized_ && !cvEnabled.Get() && textures_.HasTexture(kSlotOutput)) {
             ReleaseTextures(0, 0);
@@ -550,7 +604,7 @@ namespace CoreEngine
             dispatchInfo_.status = RayTracingDispatchStatus::Skipped;
             return false;
         }
-        if (!EnsureTextures(input.width, input.height) || !EnsureWorkBuffers(input.width, input.height)) {
+        if (!EnsureTextures(input.width, input.height, input.wetSurfaceConstants != 0) || !EnsureWorkBuffers(input.width, input.height)) {
             dispatchInfo_.status = RayTracingDispatchStatus::OutputAllocationFailed;
             return false;
         }
@@ -609,7 +663,12 @@ namespace CoreEngine
         previousViewProjection_ = input.viewProjection;
         previousJitter_ = input.jitterNdc;
         constantsAddress_ = dxCommon_->GetUploadRing().AllocateConstants(constants);
+        BuildForwardBinding(input, constants.pixelsPerTangent);
 
+        surfaceSRV_ = input.normalRoughnessSRV;
+        if (input.wetSurfaceConstants != 0) {
+            ApplyWetness(cmdList, input);
+        }
         Classify(cmdList, input);
 
         GpuResource& trace = GetTrace();
@@ -636,10 +695,10 @@ namespace CoreEngine
             ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
             const BindingTable& table = tracePass_.bindings;
             binder.Set(table[TraceBind::RTReflectionConstants], constantsAddress_);
-            binder.Set(table[TraceBind::RTHitShadingConstants], UploadRTHitShadingConstants(*dxCommon_, input.hitShading));
+            binder.Set(table[TraceBind::RTHitShadingConstants], forwardBinding_.hitShading);
             binder.Set(table[TraceBind::gScene], asMgr_->GetTLASSRVHandle());
             binder.Set(table[TraceBind::gSceneDepth], input.sceneDepthSRV);
-            binder.Set(table[TraceBind::gNormalRoughness], input.normalRoughnessSRV);
+            binder.Set(table[TraceBind::gNormalRoughness], surfaceSRV_);
             binder.Set(table[TraceBind::gReflectionRays], workBuffers_[kBufferRays].srv.Gpu());
             binder.Set(table[TraceBind::gReflectionTrace], textures_.GetUAVHandle(kSlotTrace));
             binder.Set(table[TraceBind::gReflectionDirection], textures_.GetUAVHandle(kSlotDirection));
@@ -656,6 +715,59 @@ namespace CoreEngine
         dispatchedThisFrame_ = true;
         dispatchInfo_.status = RayTracingDispatchStatus::Dispatched;
         return true;
+    }
+
+    void RTReflection::BuildForwardBinding(const RTReflectionInput& input, float pixelsPerTangent)
+    {
+        RTForwardReflectionConstants constants{};
+        constants.backgroundColor = { input.backgroundColor.x, input.backgroundColor.y, input.backgroundColor.z };
+        constants.intensity = settings_.intensity;
+        constants.maxRayDistance = settings_.maxDistance;
+        constants.pixelAngle = 1.0f / (std::max)(pixelsPerTangent, 1.0f);
+        constants.sceneIndex = descriptorAllocator_->GetSRVHeapIndex(asMgr_->GetTLASSRVHandle());
+        if (settings_.localLights) {
+            constants.pointLightsIndex = input.localLights.pointLightsIndex;
+            constants.spotLightsIndex = input.localLights.spotLightsIndex;
+            constants.areaLightsIndex = input.localLights.areaLightsIndex;
+            constants.pointLightCount = input.localLights.pointLightCount;
+            constants.spotLightCount = input.localLights.spotLightCount;
+            constants.areaLightCount = input.localLights.areaLightCount;
+            constants.pointSpotShadowMask = input.localLights.pointSpotShadowMask;
+            constants.areaShadowMask = input.localLights.areaShadowMask;
+        }
+        forwardBinding_.constants = dxCommon_->GetUploadRing().AllocateConstants(constants);
+        forwardBinding_.hitShading = UploadRTHitShadingConstants(*dxCommon_, input.hitShading);
+    }
+
+    void RTReflection::ApplyWetness(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input)
+    {
+        GpuResource& surface = textures_.Resource(kSlotWetSurface);
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(surface, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        }
+        cmdList->SetComputeRootSignature(wetnessPass_.rootSigMgr.GetRootSignature());
+        cmdList->SetPipelineState(wetnessPass_.pipelineState.Get());
+        {
+            ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+            const BindingTable& table = wetnessPass_.bindings;
+            binder.Set(table[WetnessBind::RTReflectionConstants], constantsAddress_);
+            binder.Set(table[WetnessBind::gWetSurface], input.wetSurfaceConstants);
+            binder.Set(table[WetnessBind::gSceneDepth], input.sceneDepthSRV);
+            binder.Set(table[WetnessBind::gNormalRoughness], input.normalRoughnessSRV);
+            binder.Set(table[WetnessBind::gGBufferMotion], input.motionVectorSRV);
+            // 浜の濡れ跡が無いときは読まないので、代わりの画像を差す
+            binder.Set(table[WetnessBind::gSwashWetness],
+                input.swashWetnessSRV.ptr != 0 ? input.swashWetnessSRV : input.motionVectorSRV);
+            binder.Set(table[WetnessBind::gWetNormalRoughness], textures_.GetUAVHandle(kSlotWetSurface));
+            binder.ValidateBeforeDraw(table);
+            cmdList->Dispatch(DivRoundUp(input.width, 8u), DivRoundUp(input.height, 8u), 1);
+        }
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(surface, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
+        surfaceSRV_ = textures_.GetSRVHandle(kSlotWetSurface);
     }
 
     void RTReflection::Classify(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input)
@@ -683,7 +795,7 @@ namespace CoreEngine
             const BindingTable& table = classifyPass_.bindings;
             binder.Set(table[ClassifyBind::RTReflectionConstants], constantsAddress_);
             binder.Set(table[ClassifyBind::gSceneDepth], input.sceneDepthSRV);
-            binder.Set(table[ClassifyBind::gNormalRoughness], input.normalRoughnessSRV);
+            binder.Set(table[ClassifyBind::gNormalRoughness], surfaceSRV_);
             binder.Set(table[ClassifyBind::gReflectionTrace], textures_.GetUAVHandle(kSlotTrace));
             binder.Set(table[ClassifyBind::gResolvedOutput], textures_.GetUAVHandle(kSlotResolved));
             binder.Set(table[ClassifyBind::gHistoryOutput], textures_.GetUAVHandle(HistorySlot(nextHistory)));
@@ -756,7 +868,7 @@ namespace CoreEngine
             binder.Set(table[ResolveBind::gReflectionTrace], GetTraceSRV());
             binder.Set(table[ResolveBind::gReflectionDirection], textures_.GetSRVHandle(kSlotDirection));
             binder.Set(table[ResolveBind::gSceneDepth], guides.sceneDepthSRV);
-            binder.Set(table[ResolveBind::gNormalRoughness], guides.normalRoughnessSRV);
+            binder.Set(table[ResolveBind::gNormalRoughness], surfaceSRV_);
             binder.Set(table[ResolveBind::gReflectionTiles], workBuffers_[kBufferTiles].srv.Gpu());
             binder.Set(table[ResolveBind::gResolvedOutput], textures_.GetUAVHandle(kSlotResolved));
             binder.ValidateBeforeDraw(table);
@@ -792,7 +904,7 @@ namespace CoreEngine
             binder.Set(table[TemporalBind::RTReflectionConstants], constantsAddress_);
             binder.Set(table[TemporalBind::gResolved], GetResolvedSRV());
             binder.Set(table[TemporalBind::gSceneDepth], guides.sceneDepthSRV);
-            binder.Set(table[TemporalBind::gNormalRoughness], guides.normalRoughnessSRV);
+            binder.Set(table[TemporalBind::gNormalRoughness], surfaceSRV_);
             binder.Set(table[TemporalBind::gReflectionTiles], workBuffers_[kBufferTiles].srv.Gpu());
             binder.Set(table[TemporalBind::gMotionVector], guides.motionVectorSRV);
             binder.Set(table[TemporalBind::gHistory], textures_.GetSRVHandle(HistorySlot(previous)));
@@ -830,7 +942,7 @@ namespace CoreEngine
             binder.Set(table[BlurBind::gReflectionInput], settings_.denoise ? GetHistorySRV() : GetTraceSRV());
             binder.Set(table[BlurBind::gReflectionDistance], settings_.denoise ? GetResolvedSRV() : GetTraceSRV());
             binder.Set(table[BlurBind::gSceneDepth], guides.sceneDepthSRV);
-            binder.Set(table[BlurBind::gNormalRoughness], guides.normalRoughnessSRV);
+            binder.Set(table[BlurBind::gNormalRoughness], surfaceSRV_);
             binder.Set(table[BlurBind::gReflectionTiles], workBuffers_[kBufferTiles].srv.Gpu());
             binder.Set(table[BlurBind::gReflectionOutput], textures_.GetUAVHandle(kSlotOutput));
             binder.ValidateBeforeDraw(table);

@@ -277,9 +277,10 @@ namespace CoreEngine
                 cmdList->Dispatch(DivRoundUp(subMesh.indexCount, kThreadGroupSize), 1, 1);
             }
 
-            // BLAS の入力とレイトレーシングのシェーダーからの読み取りは NON_PIXEL_SHADER_RESOURCE
+            // BLAS の入力とコンピュートのレイは NON_PIXEL_SHADER_RESOURCE、前方描画のレイは PIXEL_SHADER_RESOURCE
             // （UAV の書き込みの完了もこの遷移が保証する）
-            toRead.Transition(entry->vertices, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            toRead.Transition(entry->vertices,
+                D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
             if (!bound) {
                 continue;
             }

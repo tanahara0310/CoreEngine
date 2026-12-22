@@ -82,6 +82,9 @@ namespace CoreEngine::Editor
             }
             targets.insert({ log.Utf8ToPath(kParticleMaterialVertexShader).generic_wstring(), L"vs_6_0", L"main" });
         };
+        // まわりの物を映す半透明の物の前方描画（使う場面を一度も描いていなくても入れる）
+        targets.insert({ log.Utf8ToPath(kRayReflectionSurfaceShader).generic_wstring(),
+            ToShaderProfile(SurfacePixelProfile::RayTracing), L"ForwardMain" });
         bool hasSurfaceMaterial = false;
         bool hasParticleMaterial = false;
         for (const AssetInfo* info : AssetDatabase::GetInstance().GetAssetsOfType(AssetType::Material)) {

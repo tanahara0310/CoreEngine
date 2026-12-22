@@ -16,6 +16,7 @@
 #include "Graphics/RayTracing/RayTracingShadowManager.h"
 #include "Graphics/RayTracing/Effect/RTEffectSet.h"
 #include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
+#include "Graphics/RayTracing/Reflection/RTReflection.h"
 #include "Graphics/Render/Pass/RTAOPass.h"
 #include "Graphics/Render/Pass/RTShadowPass.h"
 #include "Graphics/Render/RenderingTechnique/Lighting/WaterCausticsTechnique.h"
@@ -169,7 +170,8 @@ namespace CoreEngine
         // ===== フォワード描画物（葉・草・水面等）の受影用にマスクを共有 =====
         // gRTShadowMask(t6) としてバインドされる。マスク未提供フレームは white1x1 に戻し、
         // シェーダ側の寸法ガード（1x1→影なし）へ倒す（t6 未バインドを防ぐ）。
-        // 空の環境光と動く光の照り返しも DeferredLighting と同じ値を差す
+        // 空の環境光と動く光の照り返しも DeferredLighting と同じ値を差す。
+        // 物の映り込みは、まわりの物を映す材質が自分でレイを撃つので、その定数を差す
         if (context.renderManager) {
             if (mainLightMask.ptr == 0) {
                 mainLightMask = TextureManager::GetInstance().Load("white1x1.png").gpuHandle;
@@ -186,8 +188,13 @@ namespace CoreEngine
             const D3D12_GPU_VIRTUAL_ADDRESS ddgiVolumeCBV = context.dxCommon
                 ? context.dxCommon->GetUploadRing().AllocateConstants(ddgi.volume)
                 : 0;
+            RTForwardReflectionBinding rayReflection{};
+            if (const RTReflection* reflection = FindRTEffect<RTReflection>(context)) {
+                rayReflection = reflection->GetForwardBinding();
+            }
             for (auto passType : { RenderPassType::Model, RenderPassType::SkinnedModel }) {
                 if (auto* renderer = context.renderManager->GetRendererAs<BaseModelRenderer>(passType)) {
+                    renderer->SetRayReflection(rayReflection.constants, rayReflection.hitShading);
                     renderer->SetRTShadowMask(mainLightMask);
                     renderer->SetSkyAmbient(skyAmbientCBV, sky.irradianceSH, sky.specularMap);
                     renderer->SetDDGI(ddgiVolumeCBV, ddgi.irradiance, ddgi.distance, ddgi.probeData);
@@ -300,36 +307,10 @@ namespace CoreEngine
 
         // ===== 濡れ跡（水が引いたあとの濡れた面） =====
         {
-            DeferredLightingTechnique::WetSurfaceConstants wetSurface{};
-            D3D12_GPU_DESCRIPTOR_HANDLE swashWetness{};
-            const WaterSurfaceData* surface = context.waterSurfaceState;
-            if (surface && surface->regionValid != 0 && surface->wetness.enabled != 0) {
-                wetSurface.enabled = 1;
-                wetSurface.bottomHeight = surface->wetness.bottomHeight;
-                wetSurface.samplesPerMeter = surface->wetness.samplesPerMeter;
-                wetSurface.regionCenterXZ[0] = surface->regionCenterXZ[0];
-                wetSurface.regionCenterXZ[1] = surface->regionCenterXZ[1];
-                wetSurface.regionHalfExtentXZ[0] = surface->regionHalfExtentXZ[0];
-                wetSurface.regionHalfExtentXZ[1] = surface->regionHalfExtentXZ[1];
-                static_assert(sizeof(wetSurface.wetness) == sizeof(surface->wetness.wetness),
-                    "濡れ跡の表の標本数を C++ と HLSL でそろえる");
-                std::memcpy(wetSurface.wetness, surface->wetness.wetness, sizeof(wetSurface.wetness));
-
-                // 浜を上がった膜の濡れ跡（岸の格子の頂点の変位と同じフレームに書いたもの）
-                const WaterShoreMeshDisplacement* displacement = context.waterShoreMeshDisplacement;
-                if (surface->shoreMeshEnabled != 0 && surface->shoreRunupHeight > 0.0f
-                    && surface->shoreMeshCellSize > 0.0f && surface->fftOcean.displacementSRV.ptr != 0
-                    && displacement && displacement->IsInitialized()) {
-                    wetSurface.swashEnabled = 1;
-                    wetSurface.swashOriginXZ[0] = surface->shoreMeshOriginXZ[0];
-                    wetSurface.swashOriginXZ[1] = surface->shoreMeshOriginXZ[1];
-                    wetSurface.swashTexelsPerMeter = 1.0f / surface->shoreMeshCellSize;
-                    wetSurface.swashRestHeight = surface->waterHeight;
-                    swashWetness = displacement->GetWetnessSRV();
-                }
-            }
-            deferredLighting->SetWetSurfaceConstants(wetSurface);
-            deferredLighting->SetSwashWetnessHandle(swashWetness);
+            const DeferredLightingTechnique::WetSurfaceBinding wetSurface =
+                DeferredLightingTechnique::ResolveWetSurface(context.waterSurfaceState, context.waterShoreMeshDisplacement);
+            deferredLighting->SetWetSurfaceConstants(wetSurface.constants);
+            deferredLighting->SetSwashWetnessHandle(wetSurface.swashWetness);
         }
 
         if (caustics && caustics->GetParams().debugLogEnabled != 0) {

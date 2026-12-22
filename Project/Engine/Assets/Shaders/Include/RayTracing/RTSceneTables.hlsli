@@ -10,7 +10,11 @@
 // ============================================================
 
 // テクスチャを繰り返して引くサンプラ
-SamplerState gLinearWrap : register(s1);
+// RT_HIT_REGISTER_SPACE を定義してから include すると、サンプラーと定数を置くレジスタの組を選べる
+#ifndef RT_HIT_REGISTER_SPACE
+#define RT_HIT_REGISTER_SPACE space0
+#endif
+SamplerState gLinearWrap : register(s1, RT_HIT_REGISTER_SPACE);
 
 static const uint kRTHitNoTexture = 0xFFFFFFFFu;
 static const uint kRTHitSubMeshFlagLit = 1u << 0;
