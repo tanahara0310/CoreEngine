@@ -26,6 +26,7 @@ namespace CoreEngine
     class AccelerationStructureManager;
     class ShaderProgramCache;
     struct RTDenoiseGuides;
+    template <typename T> class CVar;
 
     /// @brief 物の映り込みの調整値（実体は CVar "r.RTReflection.*"）
     struct RTReflectionSettings {
@@ -86,6 +87,9 @@ namespace CoreEngine
 
         /// @brief CVar r.RTReflection.Enabled の値
         static bool IsEnabledByCVar();
+
+        /// @brief 有効の CVar r.RTReflection.Enabled（環境のコンポーネントのチェックと結ぶ）
+        static CVar<bool>& EnabledCVar();
 
         /// @brief レイを撃って、明るさ・当たった距離・向きを書く
         /// @return 書いたら true

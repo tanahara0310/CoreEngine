@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.157.0">
+<meta name="engine-version" content="0.158.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12008,7 +12008,7 @@ a.chip:hover {
     <li><strong>薄い壁</strong>：点の間隔より薄い壁は、向こう側の光が少し漏れることがあります（外から遠くの部屋を見たとき、粗い段で読む角など）。壁を点の間隔の半分より厚くするか、間隔を狭めます。</li>
     <li><strong>遅れ</strong>：点は 1 フレームに一部ずつ測ります。ライトや光る物が変わった後は点を多く測って前の値を残す割合も下げ、照り返しは 0.3 秒ほどで半分、1.5 秒ほどで 9 割追いつきます。光る物を動かしている間は照り返しが少し遅れて付いてきて、止めると 1 秒ほどで落ち着きます。光らない物を急に動かしたときは点をふだんの数だけ測るので、追いつくまで数秒かかります。カメラが速く動いたときは、新しく入った端の点を測るまで、その辺りは空の光で照らします。</li>
     <li><strong>小さな物</strong>：点の間隔より小さい物の照り返し（小さな箱のそばの色付きなど）は出ません。</li>
-    <li><strong>映り込み</strong>：映り込む絵は空のままで、暗さだけを合わせます。部屋の壁が映り込むわけではありません。</li>
+    <li><strong>映り込み</strong>：映り込む絵は空のままで、暗さだけを合わせます。部屋の壁や家具を映すには、<a href="#g3d-reflection">レイトレーシング反射</a> も入れます。</li>
   </ul></div>
   <p>スクリプトからは CVar で変えます。下の例は、洞窟や建物の入り口に置いたトリガーにプレイヤーが入っている間、照り返しの強さをなめらかに変えます（再生を止めると、シーンの値に戻ります）。</p>
   <script type="text/x-code" data-lang="as" data-file="GIIntensityZone.as">
@@ -12065,16 +12065,81 @@ a.chip:hover {
     }
   </script>
 
+  <h3 id="g3d-reflection">つやのある面に物を映す（レイトレーシング反射）</h3>
+  <p>つやのある床・金属・鏡に、まわりの物を映します。画面の画素から鏡の向きへレイを撃って調べるので、カメラの後ろや画面の外にある物も映ります。映った物も、太陽・影・空の光・ランプ・照り返し（GI）で照らします。切っているときは、これまでどおり空と雲だけが映ります。</p>
+  <ol class="steps">
+    <li><strong>入れる</strong>ヒエラルキーで空・雲・霧と同じオブジェクト（空を置いていないシーンでは <span class="ui">Environment</span>）を選び、インスペクタの <span class="ui">レイトレーシング反射</span> で <span class="ui">物を映す</span> を入れます。DXR 1.1 に対応した GPU だけで動きます（対応していない GPU では、入れても空だけが映ります）。</li>
+    <li><strong>面をつやつやにする</strong><a href="#api-Material">マテリアル</a> の <span class="ui">ラフネス</span> を下げます。0 で鏡になり、大きいほど映った物がぼけ、0.5 で空の映り込みだけになります。<span class="ui">メタリック</span> を 1 にすると、金属の色が付いてはっきり映ります。</li>
+    <li><strong>ガラスに映す</strong>半透明の物は、マテリアルの <span class="ui">まわりの物を映す</span> も入れます。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>インスペクタ</th><th>CVar</th><th>既定</th><th>はたらき</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">物を映す</span></td><td><code>r.RTReflection.Enabled</code></td><td>オフ</td><td>レイを撃って、まわりの物を映します</td></tr>
+      <tr><td><span class="ui">強さ</span></td><td><code>r.RTReflection.Intensity</code></td><td>1</td><td>0〜1。物の映り込みを使う割合。0 で空の映り込みだけになります</td></tr>
+      <tr><td><span class="ui">映す粗さの上限</span></td><td><code>r.RTReflection.MaxRoughness</code></td><td>0.5</td><td>0.05〜1。ラフネスがこれ以上の面には物を映しません。大きくすると粗い面にも映り、重くなります</td></tr>
+      <tr><td><span class="ui">映る距離</span></td><td><code>r.RTReflection.MaxDistance</code></td><td>500 m</td><td>1〜5000 m。これより遠い物は映りません。終わりに近い物は空の色へ溶けます</td></tr>
+      <tr><td><span class="ui">映った物をランプで照らす</span></td><td><code>r.RTReflection.LocalLights</code></td><td>オン</td><td>映った物に点光源・スポット・エリアライトの光と影を付けます。切ると、映った物には太陽と空の光だけが当たります</td></tr>
+      <tr><td><span class="ui">撃つ数を減らす粗さ</span></td><td><code>r.RTReflection.HalfRateRoughness</code></td><td>0.3</td><td>0〜1。ラフネスがこれ以上の面は、2×2 の画素に 1 本だけ撃ちます。1 にすると、どの面も全部の画素で撃ちます</td></tr>
+      <tr><td>（詳細設定）</td><td><code>r.RTReflection.RoughnessFade</code></td><td>0.1</td><td>0〜0.5。粗さの上限の手前で、空の映り込みへ移す幅</td></tr>
+      <tr><td>（詳細設定）</td><td><code>r.RTReflection.Denoise</code></td><td>オン</td><td>粗い面の映り込みのざらざらをならします。切ると撃ったままの絵になります（見比べる用）</td></tr>
+      <tr><td>（詳細設定）</td><td><code>r.RTReflection.MaxHistoryFrames</code></td><td>32</td><td>1〜64。前のフレームと重ねる数の上限。大きいほどざらざらが減り、動きへ追いつくのが遅くなります</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>値はシーンの見た目の設定として <span class="path">_environment.json</span> に保存されます（<kbd>Ctrl</kbd>+<kbd>S</kbd>）。物を映したくないとき（一人称の体など）は、<a href="#api-MeshRenderer">メッシュ描画</a> の <span class="ui">反射・屈折に映る</span> を <span class="ui">映らない</span> にします。水面にも映らなくなります。波に濡れた砂は、つやのある約 3 秒の間だけ、立っている物が映ります。</p>
+  <p>重さ（RTX 4060 Laptop・1920 × 1080）：つやのある面の広さで決まります。つやのある物が少しの屋外（Battlefield）で 0.19 ms、ランプの付いた部屋で 1.5 ms、画面のほとんどが鏡とつやのある床で 1.9 ms。ガラスは映る面の広さだけ足されます（画面の 1 割ほどのガラスで 0.2 ms、画面いっぱいのガラスで 0.7 ms。重なった枚数だけ増えます）。</p>
+  <div class="callout warn" data-title="苦手なこと"><ul>
+    <li><strong>鏡の中の鏡</strong>：映り込みは 1 回だけです。鏡に映った鏡やつやのある床には、空の色だけが映ります。</li>
+    <li><strong>半透明の物</strong>：半透明・加算の物とパーティクルは、既定では映りません。<span class="ui">反射・屈折に映る</span> を <span class="ui">映る</span> にすると、不透明な物として映ります。</li>
+    <li><strong>粗いガラス</strong>：ガラスに物が映るのは、ラフネスが 0.25 より小さい間だけです（0.1 から薄れ始めます）。すりガラスには空だけが映ります。</li>
+    <li><strong>自分で書いた半透明のシェーダー</strong>：<span class="ui">まわりの物を映す</span> は標準の材質だけで効きます。Surface シェーダーとシェーダーグラフの半透明には効きません（不透明なら、どのシェーダーの面にも映ります）。</li>
+    <li><strong>水面</strong>：水面の映り込みは、この設定とは別に動きます（<a href="#api-WaterSurface">水面</a>）。</li>
+  </ul></div>
+  <p>スクリプトからは CVar とマテリアルで変えます。下の例は、雨が降ると床が濡れてつやが出て、止むと乾きます。</p>
+  <script type="text/x-code" data-lang="as" data-file="WetFloor.as">
+    using namespace CoreEngine;
+
+    // 雨が降っている間、床のラフネスを下げて、まわりの物が映るようにする
+    [DisplayName("濡れる床")]
+    class WetFloor : ScriptComponent
+    {
+        [DisplayName("乾いたときのラフネス")]
+        float dryRoughness = 0.7f;
+        [DisplayName("濡れたときのラフネス")]
+        float wetRoughness = 0.08f;
+        [DisplayName("変わる時間（秒）")]
+        float seconds = 5.0f;
+
+        private bool raining_ = false;
+        private float wetness_ = 0.0f;
+
+        void SetRaining(bool raining)
+        {
+            raining_ = raining;
+        }
+
+        void Update()
+        {
+            const float target = raining_ ? 1.0f : 0.0f;
+            const float step = Time::DeltaTime() / Max(seconds, 0.01f);
+            wetness_ += Clamp(target - wetness_, -step, step);
+            owner.material.roughness = Lerp(dryRoughness, wetRoughness, wetness_);
+        }
+    }
+  </script>
+
   <h3 id="g3d-shadow-debug">影や映り込みがおかしいとき</h3>
   <p>エディタ（Debug・Development 版）の <span class="ui">Window ▸ Rendering ▸ Ray Tracing</span> の窓で、影と水面のレイがどう撃たれ、何に当たったかを調べられます。窓の上の帯には、DXR の Tier、TLAS に載った物の数と作り直しの様子、レイトレーシングにかかる GPU 時間の合計、チェックの誤りと警告の数が、どのタブでも出ます。誤りと警告の数を押すと <span class="ui">チェック</span> のタブへ移ります。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>タブ</th><th>見られるもの</th></tr></thead>
     <tbody>
-      <tr><td><span class="ui">概要</span></td><td>効果（影・環境光の遮り（RTAO）・動く光の照り返し（DDGI）・水のコースティクス・屈折・反射・海底の高さ・海の範囲・霧の物の影）ごとの状態・解像度・レイの数・GPU 時間。行を開くと、段ごとの時間と、その効果の設定（CVar）が出ます。<span class="ui">ON</span> を外すと、その効果だけ撃ちません</td></tr>
-      <tr><td><span class="ui">中間結果</span></td><td>効果の途中の画像（影の生の値・履歴・マスク、RTAO の生の値・履歴・AO、DDGI の点の照り返し・点から見た距離・点の状態・画面の照り返し、水面の映り込みの色など）。色の付け方・成分・範囲を選び、この窓・ゲーム画面いっぱい・ゲーム画面の左半分のどこに出すかを選べます。画像の上にマウスを置くと、その画素の生の値が出ます。NaN は紫、+Inf は白、−Inf は水色で出ます</td></tr>
+      <tr><td><span class="ui">概要</span></td><td>効果（影・環境光の遮り（RTAO）・動く光の照り返し（DDGI）・物の映り込み・水のコースティクス・屈折・反射・海底の高さ・海の範囲・霧の物の影）ごとの状態・解像度・レイの数・GPU 時間。行を開くと、段ごとの時間と、その効果の設定（CVar）が出ます。<span class="ui">ON</span> を外すと、その効果だけ撃ちません</td></tr>
+      <tr><td><span class="ui">中間結果</span></td><td>効果の途中の画像（影の生の値・履歴・マスク、RTAO の生の値・履歴・AO、DDGI の点の照り返し・点から見た距離・点の状態・画面の照り返し、物の映り込みの撃ったまま・借りて混ぜた後・重ねた結果、水面の映り込みの色など）。色の付け方・成分・範囲を選び、この窓・ゲーム画面いっぱい・ゲーム画面の左半分のどこに出すかを選べます。画像の上にマウスを置くと、その画素の生の値が出ます。NaN は紫、+Inf は白、−Inf は水色で出ます</td></tr>
       <tr><td><span class="ui">見え方</span></td><td>カメラから撃ったレイが何に当たったか（物・サブメッシュ・三角形・距離・法線・ベースカラー・印・表か裏か・動くか・ラスタの深度との差・調べた三角形の候補の数・アルファを調べた数）。当てる印と、アルファで抜ける所を通すかを選べます。マウスの下の画素で当たった物の名前とモデルが出ます</td></tr>
-      <tr><td><span class="ui">レイの追跡</span></td><td>選んだ 1 画素で、各効果（影・RTAO・水のコースティクス・屈折・反射）が実際に撃ったレイと、この窓が撃つカメラのレイの表。効果・撃ち方（いちばん近い所を探すか、遮られるかだけを見るか）・当たったか・距離・物・サブメッシュ・三角形・表か裏か・印・アルファを調べた数が出ます。<span class="ui">効果</span> で 1 つの効果に絞れます。<span class="ui">ゲーム画面で選ぶ</span> を押してゲーム画面をクリックするか、<span class="ui">マウスの下を追う</span> を入れて画素を決めます。レイはゲーム画面に線で描きます（白 = カメラ、ほかは表の左の印と同じ効果ごとの色。当たったレイは当たった所で止まり、十字が付きます）。効果のシェーダに書いた <code>RT_DEBUG_PRINT</code> の値もここに出ます</td></tr>
+      <tr><td><span class="ui">レイの追跡</span></td><td>選んだ 1 画素で、各効果（影・RTAO・物の映り込み・水のコースティクス・屈折・反射）が実際に撃ったレイと、この窓が撃つカメラのレイの表。効果・撃ち方（いちばん近い所を探すか、遮られるかだけを見るか）・当たったか・距離・物・サブメッシュ・三角形・表か裏か・印・アルファを調べた数が出ます。<span class="ui">効果</span> で 1 つの効果に絞れます。<span class="ui">ゲーム画面で選ぶ</span> を押してゲーム画面をクリックするか、<span class="ui">マウスの下を追う</span> を入れて画素を決めます。レイはゲーム画面に線で描きます（白 = カメラ、ほかは表の左の印と同じ効果ごとの色。当たったレイは当たった所で止まり、十字が付きます）。効果のシェーダに書いた <code>RT_DEBUG_PRINT</code> の値もここに出ます</td></tr>
       <tr><td><span class="ui">加速構造</span></td><td>BLAS と TLAS の数と大きさ、TLAS の行の一覧（物・モデル・出どころ・印・形・三角形の数・BLAS の大きさ）。名前・出どころ・形・印で絞り込めます。選んだ行の物の箱をゲーム画面に描きます</td></tr>
       <tr><td><span class="ui">チェック</span></td><td>TLAS ができているか・材質の表の番号がヒープの中か・物の行列に NaN や拡大率 0 が無いか・加速構造のメモリ・中間結果の NaN と Inf（<span class="ui">中間結果を見回る</span> を入れている間だけ数えます）。<span class="ui">今の結果を記録</span> を押しておくと、後で増えた結果に「新」が付きます</td></tr>
     </tbody>
@@ -14862,6 +14927,20 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-158-0">v0.158.0 <span class="dim">（2026-12-23）</span></h3>
+  <p>つやのある床・金属・鏡・ガラスに、まわりの物をレイトレーシングで映せるようにした Ver です（<a href="#g3d-reflection">つやのある面に物を映す</a>）。既定は切ってあり、入れないシーンの見た目と重さは、消えていた薄い半透明が見えるようになる分を除いて、前の Ver と同じです。シーンとプロジェクトの保存の形も同じで、マテリアルに <code>rayReflection</code> の欄が増えます。</p>
+  <ul>
+    <li><strong>レイトレーシング反射</strong>：コンポーネント「レイトレーシング反射」（<a href="#api-RayTracedReflection">RayTracedReflection</a>）を足しました。つやのある面の画素から鏡の向きへレイを撃ち、当たった物を太陽・影・空の光・ランプで照らして映します。カメラの後ろや画面の外の物も映ります。ラフネスが大きいほどぼけ、0.5 で空の映り込みだけになります。設定は CVar <code>r.RTReflection.*</code> です。</li>
+    <li><strong>動いてもぶれにくい映り込み</strong>：前のフレームの結果を、鏡の中の像の動きに合わせて重ねます。TAA も、鏡に近い面では像が動いたときに今の色を多く使います（<code>r.TAA.MirrorRoughness</code>。既定 0.2）。</li>
+    <li><strong>撃つ数を減らす</strong>：つやのある画素だけを処理し、ラフネス 0.3 以上の面は 2×2 の画素に 1 本だけ撃ちます。</li>
+    <li><strong>ランプ</strong>：映った物を点光源・スポット・エリアライトで照らし、影も付けます。</li>
+    <li><strong>濡れた砂</strong>：波が引いた後のつやのある砂に、立っている物が映ります。</li>
+    <li><strong>ガラス</strong>：マテリアルに <span class="ui">まわりの物を映す</span>（<code>rayReflection</code>）を足しました。半透明の物に入れると、奥が透けたまま、まわりの物が映ります。</li>
+    <li><strong>重さ</strong>：1920 × 1080・RTX 4060 Laptop で、屋外の Battlefield 0.19 ms・ランプの付いた部屋 1.5 ms・画面のほとんどがつやのある面で 1.9 ms。切っているときは 0 ms です。</li>
+    <li><strong>不具合の修正（薄い半透明）</strong>：ディザリングをオフにして不透明度を 0.5 以下にすると、物が丸ごと消えていました。半透明で描く間はアルファのしきい値で抜かないようにしたので、薄いガラスも作れます。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に RTReflection_Basic・RTReflection_LocalLights・RTReflection_WetSand・RTReflection_Glass を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-157-0">v0.157.0 <span class="dim">（2026-12-22）</span></h3>
   <p>雲の塊ごとに明るい所と暗い所が分かれ、もくもくして見えるようにした Ver です（<a href="#api-VolumetricCloud">ボリュメトリック雲</a>）。雲を使うシーンの見た目が変わります。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
@@ -21660,10 +21739,12 @@ void Update()
       ["法線マップ", "normalMap", "bool", "オフ", "法線マップを使うか（モデルが持っていれば自動でオン）。"],
       ["ディザリング", "dithering", "bool", "<strong>オン</strong>（glTF の MASK 材質はオフ）", "不透明度を下げたとき、細かい網目で透かすか。"],
       ["ディザリングの細かさ", "ditheringScale", "float", "1", "0.1〜5。網目の細かさ。"],
-      ["透け", "translucency", "float", "0", "0〜1。葉・紙・布のような薄い面として、裏から当たる光を透かす割合。"]
+      ["透け", "translucency", "float", "0", "0〜1。葉・紙・布のような薄い面として、裏から当たる光を透かす割合。"],
+      ["まわりの物を映す", "rayReflection", "bool", "オフ", "ガラスのような半透明の物に、まわりの物を鏡として映すか（レイトレーシング反射が入のとき）。"]
     ],
     notes: "<ul>" +
       "<li><strong>透け</strong>：0 より大きくすると、光源と反対の側から見たときに、光が面を抜けて明るく見えます。光に向かって見ると強く光ります。光が横から当たる所も、光の境目へ少し回り込んで柔らかく明るくなります。透けを入れた面は金属感を 0 として描きます。半透明（ディザリングをオフにして不透明度を下げた物）には効きません。</li>" +
+      "<li><strong>まわりの物を映す</strong>：ディザリングをオフにした半透明の物で、ラフネスが 0.25 より小さいときに効きます。ラフネス 0.1 まではくっきり映ります。シーンの <a href=\"#g3d-reflection\">レイトレーシング反射</a> も入れてください。不透明の物は、この欄が無くても映ります。骨入りのモデルは、先頭の材質の値で全体を決めます。</li>" +
       "<li>既定ではディザリングがオンなので、<code>color.w</code> を下げると<strong>網目で透けます</strong>（なめらかな半透明ではありません）。なめらかに透かすときはディザリングをオフにします（このときメッシュ描画のブレンドが自動でアルファになります）。</li>" +
       "<li>glTF の <code>alphaMode</code> が <code>MASK</code> のモデル（ヤシの葉など、テクスチャのアルファで輪郭を抜く物）は、読み込んだときにディザリングがオフになり、アルファがしきい値（<code>alphaCutoff</code>、既定 0.5）を超えた所だけがくっきり描かれます。</li>" +
       "<li>モデルを読み込む前に書いた値は、読み込んだときに反映されます。</li>" +
@@ -21999,6 +22080,16 @@ void LateUpdate()   // 追いかける相手が動いた後に動かす
     ],
     notes: "<ul><li><span class=\"ui\">GameObject</span> ▸ <span class=\"ui\">環境</span> ▸ <span class=\"ui\">局所の霧（FogVolume）</span> で、Game ビューの中央の地面に、底が着く高さで 10m の箱の霧を作れます。</li><li>カメラから <code>r.Fog.Volumetric.Distance</code>（既定 150m）までは、ボリュメトリックフォグの格子で描きます。霧は高さフォグと同じく、平行光源・空の光・点光源・スポット・エリアライトに照らされ、物の影と雲の影も落ちます。半透明の物・水面・パーティクルの手前の霧にもなります。</li><li>格子より奥の部分は、全画面の合成と半透明の物が、視線が形を通る区間を 16 か所で調べて足します。格子の端をまたぐ霧にも段は出ません。格子より奥の部分は太陽・空の光・雲の影・発光で光り、ノイズ・物の影・点光源・スポット・エリアライトは効きません。</li><li>高さフォグかボリュメトリックフォグ（<code>r.Fog.Enabled</code>・<code>r.Fog.Volumetric.Enabled</code>）を切ったシーンでは、格子に局所の霧だけを入れ、高さフォグは高さフォグの式のまま掛けます。両方入っているシーンでは、高さフォグと局所の霧を一緒に格子で描きます。両方入っていて <code>r.Fog.ApplyToSky</code> を切ったシーンでは、空の手前の局所の霧は描かれません。</li><li>1 フレームに格子へ入れるのは 32 個まで、格子より奥まで届くものは 16 個までです。超えたときは、カメラから遠いものから落とします。</li><li>格子より奥まで届く局所の霧があるフレームは、全画面の合成が重くなります（1920×1080 で、画面の広い範囲にかかる霧 3 個でおよそ 0.1ms）。</li><li>エディタの Game の窓には、形の輪郭が水色の線で重なります（選んだものは濃く。無効にしたものも選ぶと出ます。CVar <code>d.FogVolume.Visualize</code> で消せます）。</li><li>ノイズの模様は雲のノイズの画像（繰り返す 3D の模様）を使い回します。雲を使っていないシーンでも、ノイズが要るときだけ作ります。</li></ul>",
     see: [["api-HeightFog", "高さフォグ"], ["api-CVar", "CVar"]]
+  },
+
+  {
+    id: "RayTracedReflection", kind: "component", cat: "環境", display: "レイトレーシング反射", type: "RayTracedReflection",
+    accessor: "", title: "レイトレーシング反射（RayTracedReflection）", brief: "つやのある面に物を映す",
+    keywords: "反射 映り込み 鏡 ミラー 金属 床 つや 濡れた床 ガラス 窓 リフレクション reflection レイトレ レイトレーシング SSR",
+    summary: "つやのある床・金属・鏡・ガラスに、まわりの物を映します。インスペクタの <span class=\"ui\">物を映す</span> で入れ、面のラフネスを下げます（<a href=\"#g3d-reflection\">つやのある面に物を映す</a>）。",
+    intro: "<p>値は CVar <code>r.RTReflection.*</code> としてシーンの <span class=\"path\">_environment.json</span> に保存されます（<kbd>Ctrl</kbd>+<kbd>S</kbd>）。スクリプトからは <code>CVar::SetBool(\"r.RTReflection.Enabled\", true)</code> のように CVar で変えます。</p>",
+    notes: "<ul><li>空・雲・霧と同じく、シーンを開くとエンジンが空のオブジェクト（空を置いていないシーンでは保存されない Environment）に付けます。有効のチェックは <code>r.RTReflection.Enabled</code> と同じ値です。</li><li>DXR 1.1 に対応した GPU だけで動きます。対応していない GPU では、インスペクタにその旨が出て、空だけが映ります。</li><li>ガラスなどの半透明の物は、<a href=\"#api-Material\">マテリアル</a> の <span class=\"ui\">まわりの物を映す</span> も入れたものだけに映ります。</li><li>レイトレーシングの窓（<span class=\"ui\">Window ▸ Rendering ▸ Ray Tracing</span>）の <span class=\"ui\">概要</span> に撃ったレイの数と GPU 時間が、<span class=\"ui\">中間結果</span> に途中の画像が出ます（<a href=\"#g3d-shadow-debug\">影や映り込みがおかしいとき</a>）。</li></ul>",
+    see: [["api-Material", "マテリアル"], ["api-SkyBox", "空と大気散乱"], ["api-CVar", "CVar"]]
   },
 
   {

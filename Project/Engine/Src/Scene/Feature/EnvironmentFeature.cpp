@@ -10,6 +10,7 @@
 #include "GameObject/Component/Environment/FogVolumeComponent.h"
 #include "GameObject/Component/Environment/HeightFogComponent.h"
 #include "GameObject/Component/Environment/DynamicDiffuseGIComponent.h"
+#include "GameObject/Component/Environment/RayTracedReflectionComponent.h"
 #include "GameObject/Component/Environment/PostProcessComponent.h"
 #include "Graphics/Cloud/Settings/CloudCVars.h"
 #include "Graphics/Fog/Settings/FogCVars.h"
@@ -18,6 +19,7 @@
 #include "Graphics/Fog/FogManager.h"
 #include "Graphics/Light/LightManager.h"
 #include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
+#include "Graphics/RayTracing/Reflection/RTReflection.h"
 #include "Graphics/PostEffect/Effect/PostEffectManager.h"
 #include "Graphics/PostEffect/Effect/PostEffectNames.h"
 #include "Graphics/PostEffect/Effect/ToneMapping/ToneMapping.h"
@@ -84,6 +86,9 @@ namespace CoreEngine
         if (DynamicDiffuseGIComponent* const gi = gi_.Get()) {
             gi->BindEnabledCVar(nullptr);
         }
+        if (RayTracedReflectionComponent* const reflection = reflection_.Get()) {
+            reflection->BindEnabledCVar(nullptr);
+        }
 
         // 局所の霧を次のシーンへ持ち越さない
         auto* domainContext = ctx.engine ? ctx.engine->GetRenderDomainContext() : nullptr;
@@ -96,6 +101,7 @@ namespace CoreEngine
         cloud_.Reset();
         fog_.Reset();
         gi_.Reset();
+        reflection_.Reset();
         postProcess_.Reset();
     }
 
@@ -161,12 +167,14 @@ namespace CoreEngine
         VolumetricCloudComponent* cloud = objects->FindFirstComponent<VolumetricCloudComponent>();
         HeightFogComponent* fog = objects->FindFirstComponent<HeightFogComponent>();
         DynamicDiffuseGIComponent* gi = objects->FindFirstComponent<DynamicDiffuseGIComponent>();
+        RayTracedReflectionComponent* reflection = objects->FindFirstComponent<RayTracedReflectionComponent>();
         PostProcessComponent* postProcess = objects->FindFirstComponent<PostProcessComponent>();
-        if (skyBox && cloud && fog && gi && postProcess) {
+        if (skyBox && cloud && fog && gi && reflection && postProcess) {
             skyBox_.Set(skyBox);
             cloud_.Set(cloud);
             fog_.Set(fog);
             gi_.Set(gi);
+            reflection_.Set(reflection);
             postProcess_.Set(postProcess);
             Logger::GetInstance().Infof(LogCategory::System,
                 "EnvironmentFeature: シーンが置いた環境を採用");
@@ -190,17 +198,19 @@ namespace CoreEngine
         if (!cloud) { cloud = host->AddComponent<VolumetricCloudComponent>(); }
         if (!fog) { fog = host->AddComponent<HeightFogComponent>(); }
         if (!gi) { gi = host->AddComponent<DynamicDiffuseGIComponent>(); }
+        if (!reflection) { reflection = host->AddComponent<RayTracedReflectionComponent>(); }
         if (!postProcess) { postProcess = host->AddComponent<PostProcessComponent>(); }
         skyBox_.Set(skyBox);
         cloud_.Set(cloud);
         fog_.Set(fog);
         gi_.Set(gi);
+        reflection_.Set(reflection);
         postProcess_.Set(postProcess);
 
         BindComponentToggles();
 
         Logger::GetInstance().Infof(LogCategory::System,
-            "EnvironmentFeature: 既定の環境（空・雲・霧・照り返し・ポストエフェクト）を {} に載せた",
+            "EnvironmentFeature: 既定の環境（空・雲・霧・照り返し・反射・ポストエフェクト）を {} に載せた",
             host->GetName());
     }
 
@@ -218,6 +228,7 @@ namespace CoreEngine
         bind(cloud_.Get(), CloudCVars::Enabled, cloudEnabledRevision_);
         bind(fog_.Get(), FogCVars::Enabled, fogEnabledRevision_);
         bind(gi_.Get(), RTDynamicDiffuseGI::EnabledCVar(), giEnabledRevision_);
+        bind(reflection_.Get(), RTReflection::EnabledCVar(), reflectionEnabledRevision_);
     }
 
     void EnvironmentFeature::FollowToggleCVars()
@@ -235,6 +246,7 @@ namespace CoreEngine
         follow(cloud_.Get(), CloudCVars::Enabled, cloudEnabledRevision_);
         follow(fog_.Get(), FogCVars::Enabled, fogEnabledRevision_);
         follow(gi_.Get(), RTDynamicDiffuseGI::EnabledCVar(), giEnabledRevision_);
+        follow(reflection_.Get(), RTReflection::EnabledCVar(), reflectionEnabledRevision_);
     }
 
     void EnvironmentFeature::UpdateAtmosphere(SceneContext& ctx)

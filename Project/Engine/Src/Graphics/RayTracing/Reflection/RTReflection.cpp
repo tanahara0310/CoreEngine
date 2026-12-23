@@ -311,6 +311,11 @@ namespace CoreEngine
         return cvEnabled.Get();
     }
 
+    CVar<bool>& RTReflection::EnabledCVar()
+    {
+        return cvEnabled;
+    }
+
     bool RTReflection::Initialize(const RTEffectInitContext& init)
     {
         dxCommon_ = init.dxCommon;
