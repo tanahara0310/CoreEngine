@@ -63,6 +63,11 @@ struct SkinCluster {
 
     UniqueDescriptor sourceVertexSrvHandle; // 元頂点バッファのSRV（CS読み取り用）
 
+    /// @brief スキニング後の頂点を読むときの状態（頂点バッファ・BLAS の入力・レイが当たった面の取り出し）
+    static constexpr D3D12_RESOURCE_STATES kOutputVertexReadState =
+        D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER
+        | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+
     GpuResource outputVertexResource;                // CSが書き込むスキニング後頂点バッファ（UAV・ステート追跡込み）
     D3D12_VERTEX_BUFFER_VIEW outputVertexBufferView; // 上記をそのまま描画時の頂点バッファとして使う
     UniqueDescriptor outputUavHandle;                // 出力バッファのUAV

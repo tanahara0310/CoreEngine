@@ -82,6 +82,33 @@ float3 HemisphereSampleCosine(float2 xi)
     return float3(cos(phi) * sinTheta, sin(phi) * sinTheta, cosTheta);
 }
 
+/// @brief GGX の面が光を返す向きを、見えている微小面だけから選ぶ（bounded VNDF・接空間・+Z が法線）
+/// @param V     面から見る側への向き（正規化済み・V.z > 0）
+/// @param alpha 粗さの 2 乗
+/// @param xi    [0,1]^2 の一様乱数
+/// @return 反射した光の向き。選んだ向きの確率は「GGX の分布 D × V だけで決まる係数」になる
+float3 SampleGGXBoundedVNDF(float3 V, float alpha, float2 xi)
+{
+    // 粗さで潰した空間では、見えている微小面の反射の向きが球の帽子の形に一様に並ぶ
+    const float3 stretched = normalize(float3(V.xy * alpha, V.z));
+
+    // 面の下へ向く分を除いた帽子の下の端
+    const float alpha2 = alpha * alpha;
+    const float s = 1.0f + length(V.xy);
+    const float s2 = s * s;
+    const float bound = (1.0f - alpha2) * s2 / (s2 + alpha2 * V.z * V.z) * stretched.z;
+
+    const float phi = TWO_PI * xi.x;
+    const float z = (1.0f - xi.y) * (1.0f + bound) - bound;
+    const float sinTheta = sqrt(saturate(1.0f - z * z));
+    const float3 cap = float3(sinTheta * cos(phi), sinTheta * sin(phi), z);
+
+    // 微小面の向きへ戻して反射する
+    const float3 halfVector = stretched + cap;
+    const float3 H = normalize(float3(halfVector.xy * alpha, max(halfVector.z, 1.0e-6f)));
+    return 2.0f * dot(V, H) * H - V;
+}
+
 // ===================================================================
 // 整数の乱数と R2 列
 // ===================================================================
@@ -137,6 +164,29 @@ uint2 SampleRotation(uint2 pixel)
 {
     uint h = PcgHash(pixel.x * 73856093u ^ pixel.y * 19349663u);
     return uint2(h, PcgHash(h));
+}
+
+/// @brief 64x64 の升の中で、画素がヒルベルト曲線の何番目かを返す
+/// @details 近くの画素は番号も近い。番号で R2 列を引くと、となり合う画素の乱数が互いに違う値へ散る。
+uint HilbertIndex64(uint2 pixel)
+{
+    uint2 p = pixel & 63u;
+    uint index = 0;
+    [unroll]
+    for (uint level = 32u; level > 0u; level >>= 1u)
+    {
+        const uint2 region = uint2((p.x & level) != 0u ? 1u : 0u, (p.y & level) != 0u ? 1u : 0u);
+        index += level * level * ((3u * region.x) ^ region.y);
+        if (region.y == 0u)
+        {
+            if (region.x == 1u)
+            {
+                p = 63u - p;
+            }
+            p = p.yx;
+        }
+    }
+    return index;
 }
 
 #endif // SAMPLING_HLSLI

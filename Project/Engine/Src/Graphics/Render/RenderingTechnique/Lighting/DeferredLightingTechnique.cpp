@@ -16,6 +16,8 @@
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Texture/TextureManager.h"
 #include "Utility/Logger/Logger.h"
+#include "Graphics/Water/Surface/WaterShoreMeshDisplacement.h"
+#include <cstring>
 #include <cassert>
 
 namespace CoreEngine
@@ -23,6 +25,42 @@ namespace CoreEngine
     namespace
     {
         constexpr const char* kFallbackTexture = "white1x1.png";
+    }
+
+    // -------------------------------------------------------------------------
+    // 今フレームの濡れ跡の値
+    // -------------------------------------------------------------------------
+    DeferredLightingTechnique::WetSurfaceBinding DeferredLightingTechnique::ResolveWetSurface(
+        const WaterSurfaceData* surface, const WaterShoreMeshDisplacement* displacement)
+    {
+        WetSurfaceBinding wet{};
+        if (!surface || surface->regionValid == 0 || surface->wetness.enabled == 0) {
+            return wet;
+        }
+        WetSurfaceConstants& constants = wet.constants;
+        constants.enabled = 1;
+        constants.bottomHeight = surface->wetness.bottomHeight;
+        constants.samplesPerMeter = surface->wetness.samplesPerMeter;
+        constants.regionCenterXZ[0] = surface->regionCenterXZ[0];
+        constants.regionCenterXZ[1] = surface->regionCenterXZ[1];
+        constants.regionHalfExtentXZ[0] = surface->regionHalfExtentXZ[0];
+        constants.regionHalfExtentXZ[1] = surface->regionHalfExtentXZ[1];
+        static_assert(sizeof(constants.wetness) == sizeof(surface->wetness.wetness),
+            "濡れ跡の表の標本数を C++ と HLSL でそろえる");
+        std::memcpy(constants.wetness, surface->wetness.wetness, sizeof(constants.wetness));
+
+        // 浜を上がった膜の濡れ跡（岸の格子の頂点の変位と同じフレームに書いたもの）
+        if (surface->shoreMeshEnabled != 0 && surface->shoreRunupHeight > 0.0f
+            && surface->shoreMeshCellSize > 0.0f && surface->fftOcean.displacementSRV.ptr != 0
+            && displacement && displacement->IsInitialized()) {
+            constants.swashEnabled = 1;
+            constants.swashOriginXZ[0] = surface->shoreMeshOriginXZ[0];
+            constants.swashOriginXZ[1] = surface->shoreMeshOriginXZ[1];
+            constants.swashTexelsPerMeter = 1.0f / surface->shoreMeshCellSize;
+            constants.swashRestHeight = surface->waterHeight;
+            wet.swashWetness = displacement->GetWetnessSRV();
+        }
+        return wet;
     }
 
     // -------------------------------------------------------------------------
@@ -257,6 +295,9 @@ namespace CoreEngine
                 context.dxCommon->GetUploadRing().AllocateConstants(lighting));
             binder.Set(bindings_[DeferredLightingBind::gDDGIScreen], orFallback(ddgi_.screen));
         }
+
+        // ===== 物の映り込み（レイトレーシング反射） =====
+        binder.Set(bindings_[DeferredLightingBind::gRTReflection], orFallback(rtReflectionHandle_));
 
         // 必須リソースの差し忘れをここで捕まえる（Dev のみ）。
         // 通り抜けると GPU が前フレームの descriptor を読んだ絵が出る。

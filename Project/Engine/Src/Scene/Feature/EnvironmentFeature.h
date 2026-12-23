@@ -13,6 +13,7 @@ namespace CoreEngine
     class VolumetricCloudComponent;
     class HeightFogComponent;
     class DynamicDiffuseGIComponent;
+    class RayTracedReflectionComponent;
     class PostProcessComponent;
     class GameObject;
 
@@ -71,12 +72,14 @@ namespace CoreEngine
         ObjectRef<VolumetricCloudComponent> cloud_;
         ObjectRef<HeightFogComponent> fog_;
         ObjectRef<DynamicDiffuseGIComponent> gi_;
+        ObjectRef<RayTracedReflectionComponent> reflection_;
         ObjectRef<PostProcessComponent> postProcess_;
 
-        // 雲・霧・照り返しの有効の CVar を最後にチェックへ写したときの通番
+        // 雲・霧・照り返し・反射の有効の CVar を最後にチェックへ写したときの通番
         uint32_t cloudEnabledRevision_ = 0;
         uint32_t fogEnabledRevision_ = 0;
         uint32_t giEnabledRevision_ = 0;
+        uint32_t reflectionEnabledRevision_ = 0;
 
 #ifdef CORE_EDITOR
         // シーンが持つ値の変更を見張るための控え

@@ -15,6 +15,8 @@
 namespace CoreEngine
 {
     class AtmosphereManager;
+    class WaterShoreMeshDisplacement;
+    struct WaterSurfaceData;
     class LightManager;
 
     /// @brief Deferred Lighting レンダリング技術
@@ -66,6 +68,16 @@ namespace CoreEngine
             float swashRestHeight = 0.0f;    ///< 今の静水面の高さ [m]
             Vector4 wetness[16] = {};        ///< 下端から上へ並べた濡れ具合（4 つずつ詰める）
         };
+
+        /// @brief 濡れ跡を差すための値（DeferredLighting と物の映り込みで共有する）
+        struct WetSurfaceBinding {
+            WetSurfaceConstants constants;
+            D3D12_GPU_DESCRIPTOR_HANDLE swashWetness{}; ///< 浜を上がった膜の濡れ跡（0 = 読まない）
+        };
+
+        /// @brief 今フレームの濡れ跡の値を水面から決める（水面が無ければ無効）
+        static WetSurfaceBinding ResolveWetSurface(
+            const WaterSurfaceData* surface, const WaterShoreMeshDisplacement* displacement);
 
         /// @brief 空の環境光（Sky Irradiance SH / 空スペキュラ IBL）の有効状態と強度（HLSL 側 SkyAmbientParams と一致させること）
         struct SkyAmbientParams {
@@ -142,6 +154,9 @@ namespace CoreEngine
 
         /// @brief 動く光の照り返し（DDGI）の値を設定（使わないフレームは既定の値を渡す）
         void SetDDGI(const DDGIBinding& ddgi) { ddgi_ = ddgi; }
+
+        /// @brief レイで求めた物の映り込みの SRV を設定（撃っていないフレームは {} を渡す）
+        void SetRTReflectionHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle) { rtReflectionHandle_ = handle; }
 
         /// @brief RT シャドウマスク SRV を設定（DXR レイトレーシングシャドウ結果）
         /// @param handle  SRV ハンドル（無効時は {} を渡す）
@@ -271,5 +286,8 @@ namespace CoreEngine
         CB_BIND_HLSL(DDGILightingParams, kDDGILightingParamsFields, "gDDGILighting");
 
         DDGIBinding ddgi_{};
+
+        // ===== 物の映り込み（レイトレーシング反射） =====
+        D3D12_GPU_DESCRIPTOR_HANDLE rtReflectionHandle_{};
     };
 }

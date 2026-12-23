@@ -29,6 +29,7 @@
 #include "Editor/Environment/VolumetricCloudEditor.h"
 #include "Editor/Environment/FogEditor.h"
 #include "Editor/Environment/DDGIEditor.h"
+#include "Editor/Environment/RTReflectionEditor.h"
 #include "Editor/Scene/PlayModeController.h"
 #include "Editor/Scene/SceneFogVolumeGizmos.h"
 #include "Editor/Scene/SceneLightGizmos.h"
@@ -128,6 +129,7 @@ namespace CoreEngine
         std::unique_ptr<VolumetricCloudEditor> cloudEditor_;
         std::unique_ptr<FogEditor> fogEditor_;
         std::unique_ptr<DDGIEditor> ddgiEditor_;
+        std::unique_ptr<RTReflectionEditor> rtReflectionEditor_;
 
         // シーンビューのライトのアイコンと範囲の線
         std::unique_ptr<Editor::SceneLightGizmos> lightGizmos_;

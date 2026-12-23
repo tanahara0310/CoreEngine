@@ -41,6 +41,7 @@ namespace CoreEngine
         }
         if (pendingVertexAnimSpeed_) { SetVertexAnimSpeed(*pendingVertexAnimSpeed_); pendingVertexAnimSpeed_.reset(); }
         if (pendingTranslucency_) { SetTranslucency(*pendingTranslucency_); pendingTranslucency_.reset(); }
+        if (pendingRayReflection_) { SetRayReflectionEnabled(*pendingRayReflection_); pendingRayReflection_.reset(); }
     }
 
     bool MaterialComponent::ForEachMaterial(const std::function<void(MaterialInstance*)>& fn) const
@@ -76,9 +77,29 @@ namespace CoreEngine
         // α < 1 かつディザリング OFF → アルファブレンドで段階的透明。
         // ディザリング ON なら不透明のままディザに任せる。
         const bool needsAlphaBlend = mat->GetColor().w < 1.0f && !mat->IsDitheringEnabled();
+        // 半透明では、薄い所をアルファのしきい値で抜かない。不透明へ戻したら、しきい値をモデルの値に戻す
+        if (needsAlphaBlend) {
+            ForEachMaterial([](MaterialInstance* material) { material->SetAlphaCutoff(0.0f); });
+        } else if (current == BlendMode::kBlendModeNormal) {
+            RestoreModelAlphaCutoff();
+        }
         renderer_->SetBlendMode(needsAlphaBlend
             ? BlendMode::kBlendModeNormal
             : BlendMode::kBlendModeNone);
+    }
+
+    void MaterialComponent::RestoreModelAlphaCutoff() const
+    {
+        Model* model = renderer_ ? renderer_->GetModel() : nullptr;
+        const ModelResource* resource = model ? model->GetModelResource() : nullptr;
+        if (!resource) { return; }
+        for (size_t i = 0; i < model->GetMaterialCount(); ++i) {
+            const MaterialInstance* defaults = resource->GetDefaultMaterial(static_cast<uint32_t>(i));
+            MaterialInstance* material = model->GetMaterial(i);
+            if (defaults && material) {
+                material->SetAlphaCutoff(defaults->GetAlphaCutoff());
+            }
+        }
     }
 
     void MaterialComponent::SetPBR(float metallic, float roughness, float occlusionStrength)
@@ -195,6 +216,13 @@ namespace CoreEngine
         }
     }
 
+    void MaterialComponent::SetRayReflectionEnabled(bool enable)
+    {
+        if (!ForEachMaterial([enable](MaterialInstance* mat) { mat->SetRayReflectionEnabled(enable); })) {
+            pendingRayReflection_ = enable;
+        }
+    }
+
     // ===== 取得 =====
     // 実体（MaterialInstance）が出来るのはメッシュを読み終えた後なので、
     // それまでは Start で流し込む控えを返す。どちらも無ければエンジン既定値
@@ -277,5 +305,11 @@ namespace CoreEngine
     {
         if (const MaterialInstance* mat = GetMaterial()) { return mat->GetTranslucency(); }
         return pendingTranslucency_.value_or(0.0f);
+    }
+
+    bool MaterialComponent::IsRayReflectionEnabled() const
+    {
+        if (const MaterialInstance* mat = GetMaterial()) { return mat->IsRayReflectionEnabled(); }
+        return pendingRayReflection_.value_or(false);
     }
 }

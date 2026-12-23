@@ -1041,6 +1041,8 @@ class Material {
 	void set_vertexAnimSpeed(float) property;
 	float get_translucency() const property;
 	void set_translucency(float) property;
+	bool get_rayReflection() const property;
+	void set_rayReflection(bool) property;
 }
 class MeshRenderer {
 	bool get_exists() const property;

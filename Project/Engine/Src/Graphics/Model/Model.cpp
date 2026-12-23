@@ -118,10 +118,7 @@ namespace CoreEngine
         // 描画より先に今フレームの姿勢で変形しておく（描画側はフラグを見て再計算しない）
         outChanged = skinCluster_->needsGPUSkinning;
         EnsureGPUSkinning(cmdList, nullptr);
-        // BLAS の入力は NON_PIXEL_SHADER_RESOURCE を含む状態でなければならない。
-        // このあと頂点バッファとしても読むので両方を立てる（次のスキニングの先頭で UAV へ戻る）
-        Barrier::Transition(cmdList, skinCluster_->outputVertexResource,
-            D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        Barrier::Transition(cmdList, skinCluster_->outputVertexResource, SkinCluster::kOutputVertexReadState);
         return skinCluster_->outputVertexResource.Get();
     }
 
@@ -140,7 +137,7 @@ namespace CoreEngine
             return resource_->GetVertexBufferView();
         }
         EnsureGPUSkinning(cmdList, nullptr);
-        Barrier::Transition(cmdList, skinCluster_->outputVertexResource, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
+        Barrier::Transition(cmdList, skinCluster_->outputVertexResource, SkinCluster::kOutputVertexReadState);
         return skinCluster_->outputVertexBufferView;
     }
 
@@ -200,6 +197,16 @@ namespace CoreEngine
         return surfaceFallback_ ? surfaceFallback_->GetVariant(pass, skinned) : nullptr;
     }
 
+    const SurfaceMaterialVariant* Model::ResolveRayReflectionVariant(
+        BaseModelRenderer& renderer, uint32_t materialIndex, bool gBufferPass, bool skinned) const
+    {
+        if (gBufferPass || customForwardPSO_) {
+            return nullptr;
+        }
+        const MaterialInstance* material = GetMaterial(materialIndex);
+        return (material && material->IsRayReflectionEnabled()) ? renderer.GetRayReflectionVariant(skinned) : nullptr;
+    }
+
     void Model::Draw(const WorldTransform& transform, const DrawViewInfo& view,
         D3D12_GPU_DESCRIPTOR_HANDLE textureHandle) {
 
@@ -227,7 +234,11 @@ namespace CoreEngine
             EnsureGPUSkinning(cmdList, renderer->GetCurrentPipelineState());
 
             // 3D モデルのマテリアルはそのシェーダーの RS と PSO に差し替えて描き、今のパスの既定へ戻す
+            // まわりの物を映すかは、先頭の材質の印で決める
             const SurfaceMaterialVariant* surface = ResolveSurfaceVariant(view.isGBufferPass, true);
+            if (!surface) {
+                surface = ResolveRayReflectionVariant(*renderer, 0, view.isGBufferPass, true);
+            }
             bool surfaceBound = true;
             if (surface) {
                 cmdList->SetGraphicsRootSignature(surface->GetRootSignature());
@@ -313,13 +324,15 @@ namespace CoreEngine
                 ? textureHandle : textures.baseColor;
 
             // lodIndex の実際の範囲は DrawBatch 側で SubMeshData::GetLod がクランプする
+            const SurfaceMaterialVariant* subMeshSurface = surface ? surface
+                : ResolveRayReflectionVariant(*renderContext_.modelRenderer, subMesh.materialIndex, isGBufferPass, false);
             const InstanceBatchKey key = InstanceBatchKey::Make(
                 resource_, i, lodIndex,
                 baseColorTex, textures.normal, textures.metallicRoughness,
                 textures.occlusion, textures.emissive,
                 materialCBV, isGBufferPass,
                 customForwardPSO_, customRootSignature_, customProvider_, customPipeline_,
-                surface, surfaceMaterial);
+                subMeshSurface, surfaceMaterial);
 
             batch->Submit(key, mtx, materialCBV, surface ? surfaceSlot_ : nullptr);
         }

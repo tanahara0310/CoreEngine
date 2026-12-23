@@ -1,5 +1,6 @@
 #include "FullScreen.hlsli"
 #include "../Include/Lighting/LightStructures.hlsli"
+#include "../Include/Lighting/LocalLightSample.hlsli"
 #include "../Include/PBR/PBR.hlsli"
 #include "../Include/Common/DepthReconstruction.hlsli"
 #include "../Include/Common/ColorSpace.hlsli" // Luminance / ACESFilm
@@ -150,6 +151,13 @@ struct DDGILightingParams
 ConstantBuffer<DDGILightingParams> gDDGILighting : register(b12);
 
 // ============================================================
+// 物の映り込み（レイトレーシング反射）
+// ============================================================
+// RTReflection.CS.hlsl が画面の解像度で書く（rgb = 面に入ってくる光の明るさ / a = 空の映り込みを置き換える割合）。
+// レイを撃っていないフレームは 1x1 の白なので、寸法で見分ける
+Texture2D<float4> gRTReflection : register(t28);
+
+// ============================================================
 // 雲シャドウ（雲が地面へ落とす影）
 // ============================================================
 // CloudShadowMapPass が Deferred ライティングより前に生成する太陽方向の雲透過率。
@@ -163,56 +171,15 @@ ConstantBuffer<CloudShadowConstants> gCloudShadow : register(b8);
 // G-Buffer のモーションベクターの a = 1 は動く物（スキンメッシュ）。動く物には濡れ跡を付けない
 Texture2D<float4> gGBufferMotion : register(t21);
 
-// C++ 側 DeferredLightingTechnique::WetSurfaceConstants と一致させること
-struct WetSurfaceConstants
-{
-    uint enabled;              // 1 = 濡れ跡を描く
-    float bottomHeight;        // 表の下端（今の水面の高さ）[m]
-    float samplesPerMeter;     // 1 m あたりの標本の数
-    uint swashEnabled;         // 1 = 浜を上がった膜の濡れ跡（gSwashWetness）を読む
-    float2 regionCenterXZ;     // 水面の範囲
-    float2 regionHalfExtentXZ;
-    float2 swashOriginXZ;      // 浜を上がった膜の濡れ跡のテクセル (0, 0) のワールド XZ [m]
-    float swashTexelsPerMeter; // 浜を上がった膜の濡れ跡の 1 m あたりのテクセル数
-    float swashRestHeight;     // 今の静水面の高さ [m]
-    float4 wetness[kWetSurfaceTableVectorCount]; // 下端から上へ並べた濡れ具合（4 つずつ詰める）
-};
 ConstantBuffer<WetSurfaceConstants> gWetSurface : register(b9);
-
-float LoadWetSurfaceSample(uint n)
-{
-    return gWetSurface.wetness[n >> 2][n & 3u];
-}
 
 // 浜を上がった膜の濡れ跡（岸の格子の頂点ごとの値。WaterShoreMeshDisplacement.CS）。
 // x = 砂の暗さ・y = 砂のつや [0,1]、z = 今の静水面からの砂の高さ [m]
 Texture2D<float4> gSwashWetness : register(t26);
 
-/// @brief 砂の高さからこの高さまで上の面は、浜を上がった膜の濡れ跡をそのまま付け、その倍の高さで 0 にする [m]
-static const float kSwashWetSurfaceMargin = 0.25f;
-
 SamplerState gSampler : register(s0);
 
-/// @brief 浜を上がった膜の濡れ跡（x = 暗さ・y = つや [0,1]）
-/// @details 岸の格子の頂点の値を位置で補間する。砂の高さより上の面ほど弱める。水面の範囲と格子の外は 0
-float2 SampleSwashWetness(float3 worldPos)
-{
-    if (any(abs(worldPos.xz - gWetSurface.regionCenterXZ) > gWetSurface.regionHalfExtentXZ))
-    {
-        return float2(0.0f, 0.0f);
-    }
-    uint width;
-    uint height;
-    gSwashWetness.GetDimensions(width, height);
-    const float2 texel = (worldPos.xz - gWetSurface.swashOriginXZ) * gWetSurface.swashTexelsPerMeter;
-    if (any(texel < 0.0f) || any(texel > float2(width - 1u, height - 1u)))
-    {
-        return float2(0.0f, 0.0f);
-    }
-    const float4 wet = gSwashWetness.SampleLevel(gSampler, (texel + 0.5f) / float2(width, height), 0.0f);
-    const float aboveSand = worldPos.y - (gWetSurface.swashRestHeight + wet.z);
-    return saturate(wet.xy) * (1.0f - smoothstep(kSwashWetSurfaceMargin, 2.0f * kSwashWetSurfaceMargin, aboveSand));
-}
+#include "../Include/Lighting/WetSurfacePixel.hlsli"
 
 /// @brief 画面より粗い結果の引き伸ばしで、面からの距離の比に掛ける鋭さ（比 1/鋭さ で重みが 1/e）
 static const float kTraceUpsamplePlaneSharpness = 100.0f;
@@ -371,7 +338,8 @@ PixelShaderOutput main(PixelShaderInput input)
     // ============================================================
     // PBR ライティングパス（常にここに到達）
     // ============================================================
-    float ao = saturate(albedoAO.a);
+    const float materialAO = saturate(albedoAO.a);
+    float ao = materialAO;
 
     // SSAO テクスチャが有効な場合（幅 > 1）は AO 値に乗算する
     {
@@ -419,28 +387,17 @@ PixelShaderOutput main(PixelShaderInput input)
     const float underwaterFactor = underwater.factor;
     const float3 underwaterAmbientT = underwater.ambientTransmittance;
 
-    // 濡れ跡（水が引いたあとの濡れた面）。動く物には付けない。
-    // 潮の濡れ跡は暗さとつやに同じ値、浜を上がった膜の濡れ跡は暗さとつやに別の値を使い、大きい方を取る
-    float wetness = 0.0f;
-    float glossWetness = 0.0f;
+    // 濡れ跡（水が引いたあとの濡れた面。x = 暗さ・y = つや）。動く物には付けない
+    float2 wetness = float2(0.0f, 0.0f);
     if (gWetSurface.enabled != 0 && gGBufferMotion.Load(loadCoord).a < 0.5f)
     {
-        wetness = SampleWetSurface(
-            worldPos, gWetSurface.bottomHeight, gWetSurface.samplesPerMeter,
-            gWetSurface.regionCenterXZ, gWetSurface.regionHalfExtentXZ);
-        glossWetness = wetness;
-        if (gWetSurface.swashEnabled != 0)
-        {
-            const float2 swashWetness = SampleSwashWetness(worldPos);
-            wetness = max(wetness, swashWetness.x);
-            glossWetness = max(glossWetness, swashWetness.y);
-        }
+        wetness = SamplePixelWetness(worldPos);
     }
     // 水中の面の粗さは変えない（水中の照らし方に任せる）
-    roughness = ApplyWetRoughness(roughness, glossWetness * (1.0f - underwaterFactor));
+    roughness = ApplyWetRoughness(roughness, wetness.y * (1.0f - underwaterFactor));
 
     // 濡れ暗色化（★F0 計算の後・albedo を使うすべてのライティングの前★）
-    albedo = ApplyWetDarkening(albedo, max(underwaterFactor, wetness));
+    albedo = ApplyWetDarkening(albedo, max(underwaterFactor, wetness.x));
 
     float3 Lo = float3(0.0f, 0.0f, 0.0f);
 
@@ -508,18 +465,11 @@ PixelShaderOutput main(PixelShaderInput input)
     for (uint pi = 0; pi < gLightCounts.pointLightCount; ++pi)
     {
         PointLightData pL = gPointLights[pi];
-        if (!pL.enabled)
+        LocalLightSample light;
+        if (!SamplePointLight(pL, worldPos, light))
             continue;
-        float3 tv = pL.position - worldPos;
-        float d = length(tv);
-        if (d >= pL.radius)
-            continue;
-        float3 L = normalize(tv);
-        // 物理ベース: 純粋な逆二乗則（intensity は光度 [cd] 由来。最小距離 10cm でクランプ）
-        float attenuation = 1.0f / max(d * d, 0.01f);
-        float distRatio = d / pL.radius;
-        float rangeFactor = saturate(1.0f - distRatio * distRatio * distRatio * distRatio);
-        attenuation *= rangeFactor * rangeFactor;
+        float3 L = light.direction;
+        float attenuation = light.attenuation;
         float3 pointContribution =
             CalculatePBRLighting(N, V, L, pL.color.rgb, pL.intensity * attenuation, albedo, metallic, roughness, ao);
         if (translucency > 0.0f)
@@ -533,23 +483,11 @@ PixelShaderOutput main(PixelShaderInput input)
     for (uint si = 0; si < gLightCounts.spotLightCount; ++si)
     {
         SpotLightData sL = gSpotLights[si];
-        if (!sL.enabled)
+        LocalLightSample light;
+        if (!SampleSpotLight(sL, worldPos, light))
             continue;
-        float3 tv = sL.position - worldPos;
-        float d = length(tv);
-        if (d >= sL.distance)
-            continue;
-        float3 L = normalize(tv);
-        // 物理ベース: 純粋な逆二乗則（ポイントライトと同一式）
-        float attenuation = 1.0f / max(d * d, 0.01f);
-        float sDistRatio = d / sL.distance;
-        float sRangeFactor = saturate(1.0f - sDistRatio * sDistRatio * sDistRatio * sDistRatio);
-        attenuation *= sRangeFactor * sRangeFactor;
-        float cosTheta = dot(-L, normalize(sL.direction));
-        if (cosTheta < sL.cosAngle)
-            continue;
-        float spotFactor = saturate((cosTheta - sL.cosAngle) / (sL.cosFalloffStart - sL.cosAngle));
-        attenuation *= spotFactor;
+        float3 L = light.direction;
+        float attenuation = light.attenuation;
         float3 spotContribution =
             CalculatePBRLighting(N, V, L, sL.color.rgb, sL.intensity * attenuation, albedo, metallic, roughness, ao);
         if (translucency > 0.0f)
@@ -563,48 +501,10 @@ PixelShaderOutput main(PixelShaderInput input)
     for (uint ai = 0; ai < gLightCounts.areaLightCount; ++ai)
     {
         AreaLightData aL = gAreaLights[ai];
-        if (!aL.enabled)
+        LocalLightSample light;
+        if (!SampleAreaLight(aL, worldPos, light))
             continue;
-
-        // 最近接点計算（Forward の Lighting.hlsli CalculateAreaLight と同等）
-        float3 toLight = aL.position - worldPos;
-        float distToPlane = dot(toLight, aL.normal);
-        float3 projectedPoint = worldPos + aL.normal * distToPlane;
-        float3 offset = projectedPoint - aL.position;
-        float u = dot(offset, aL.right);
-        float v = dot(offset, aL.up);
-        float halfW = aL.width * 0.5f;
-        float halfH = aL.height * 0.5f;
-        float clampedU = clamp(u, -halfW, halfW);
-        float clampedV = clamp(v, -halfH, halfH);
-        float3 closestPoint = aL.position + aL.right * clampedU + aL.up * clampedV;
-
-        float3 toClosest = closestPoint - worldPos;
-        float dist = length(toClosest);
-        if (dist >= aL.range)
-            continue;
-        float3 L = toClosest / max(dist, 0.001f);
-
-        // 物理ベース: 純粋な逆二乗則 + 範囲窓関数（intensity は 輝度[nt]×面積 由来）
-        float aDistRatio = dist / aL.range;
-        float aRangeFactor = saturate(1.0f - aDistRatio * aDistRatio * aDistRatio * aDistRatio);
-        float distAttenuation = aRangeFactor * aRangeFactor / max(dist * dist, 0.01f);
-
-        float shapeFactor = 1.0f;
-        float outsideU = max(0.0f, abs(u) - halfW);
-        float outsideV = max(0.0f, abs(v) - halfH);
-        float outsideDist = sqrt(outsideU * outsideU + outsideV * outsideV);
-        if (outsideDist > 0.001f)
-        {
-            float falloffRange = max(halfW, halfH);
-            shapeFactor = 1.0f - saturate(outsideDist / falloffRange);
-            shapeFactor = shapeFactor * shapeFactor * shapeFactor;
-        }
-
-        float facingFactor = max(0.0f, dot(aL.normal, -L));
-        float finalAttenuation = distAttenuation * shapeFactor * facingFactor;
-
-        Lo += CalculatePBRLighting(N, V, L, aL.color.rgb, aL.intensity * finalAttenuation, albedo, metallic, roughness, ao)
+        Lo += CalculatePBRLighting(N, V, light.direction, aL.color.rgb, aL.intensity * light.attenuation, albedo, metallic, roughness, ao)
             * LoadRTLocalShadow(kRTLocalShadowArea, ai, loadCoord);
     }
 
@@ -613,6 +513,17 @@ PixelShaderOutput main(PixelShaderInput input)
     float3 ambient = float3(0.0f, 0.0f, 0.0f);
     float3 diffuseIrradiance = float3(0.0f, 0.0f, 0.0f);
     float3 ddgiCascadeWeights = float3(0.0f, 0.0f, 0.0f);
+    // レイで求めた物の映り込み。まわりの物の遮りはレイが見ているので、材質の AO だけを掛ける
+    float4 reflection = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    {
+        float reflectionW, reflectionH;
+        gRTReflection.GetDimensions(reflectionW, reflectionH);
+        if (reflectionW > 1.0f && reflectionH > 1.0f)
+        {
+            reflection = gRTReflection.Load(loadCoord);
+            reflection.a = abs(reflection.a);
+        }
+    }
     {
         if (gSkyAmbient.enabled != 0)
         {
@@ -641,8 +552,9 @@ PixelShaderOutput main(PixelShaderInput input)
                 }
             }
             diffuseIrradiance = irradiance * irradianceScale;
-            ambient = EvaluateSkyAmbientWithIrradiance(irradiance, irradianceScale, gSkySpecularMap, gSampler,
-                specularScale, gSkyAmbient.specularEnabled, N, V, albedo, metallic, roughness, ao, F0);
+            ambient = EvaluateSkyAmbientWithReflection(irradiance, irradianceScale, gSkySpecularMap, gSampler,
+                specularScale, gSkyAmbient.specularEnabled, N, V, albedo, metallic, roughness, ao, F0,
+                reflection, materialAO);
         }
         else
         {
@@ -668,6 +580,7 @@ PixelShaderOutput main(PixelShaderInput input)
 
                 ambient += CalculateHalfLambertAmbient(N, L, hL.color.rgb, hL.intensity, albedo, metallic, ao) * ambientShadow;
             }
+            ambient += EnvironmentSpecular(reflection.rgb * materialAO, F0, roughness, saturate(dot(N, V))) * reflection.a;
         }
 
         // 水中では空のアンビエントも水柱を通過して届くため Beer–Lambert で減衰させる

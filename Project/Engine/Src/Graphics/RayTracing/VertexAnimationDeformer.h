@@ -97,7 +97,7 @@ namespace CoreEngine
 
         /// @brief DeformBatch の結果（依頼 1 つにつき 1 つ）
         struct Output {
-            ID3D12Resource* vertices = nullptr;       ///< 揺れた頂点（VertexData の並び。NON_PIXEL_SHADER_RESOURCE 状態）
+            ID3D12Resource* vertices = nullptr;       ///< 揺れた頂点（VertexData の並び。シェーダーから読む状態）
             uint32_t vertexBufferIndex = UINT32_MAX;  ///< その ByteAddressBuffer SRV のヒープ内インデックス
         };
 

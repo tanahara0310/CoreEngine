@@ -3,6 +3,7 @@
 #include "Camera/Camera.h"
 #include "Graphics/Light/LightManager.h"
 #include "Graphics/Material/MaterialConstants.h"
+#include "Graphics/Material/SurfaceMaterialPipeline.h"
 #include "Graphics/Model/TransformationMatrix.h"
 #include "Graphics/Shader/ShaderReflectionData.h"
 #include "Graphics/Pipeline/CustomShaderPipeline.h"
@@ -22,6 +23,17 @@
 
 namespace CoreEngine
 {
+    BaseModelRenderer::BaseModelRenderer() = default;
+    BaseModelRenderer::~BaseModelRenderer() = default;
+
+    const SurfaceMaterialVariant* BaseModelRenderer::GetRayReflectionVariant(bool skinned)
+    {
+        if (rayReflectionCBV_ == 0 || rayReflectionHitShadingCBV_ == 0 || !rayReflectionPipeline_) {
+            return nullptr;
+        }
+        return rayReflectionPipeline_->GetVariant(SurfaceMaterialPipeline::Pass::Forward, skinned);
+    }
+
     void BaseModelRenderer::BuildPipelines(ID3D12Device* device, const PipelineDesc& desc)
     {
         shaderCompiler_->Initialize();
@@ -96,6 +108,10 @@ namespace CoreEngine
         // 初期状態として BlendModeNone の PSO を保持
         forwardPipelineState_ = forwardPsoMg_->GetPipelineState(BlendMode::kBlendModeNone);
         gBufferPipelineState_ = gBufferPsoMg_->GetPipelineState(BlendMode::kBlendModeNone);
+
+        // シェーダーのコンパイルと PSO の組み立ては、初めて使うときに行う
+        rayReflectionPipeline_ = std::make_unique<SurfaceMaterialPipeline>(
+            device, *shaderCompiler_, *reflectionBuilder_, kRayReflectionSurfaceShader, SurfacePixelProfile::RayTracing);
     }
 
     void BaseModelRenderer::ResolveBindings(
@@ -246,6 +262,11 @@ namespace CoreEngine
             binder.Set(table[ModelBind::gDDGIIrradiance], ddgiIrradianceHandle_);
             binder.Set(table[ModelBind::gDDGIDistance], ddgiDistanceHandle_);
             binder.Set(table[ModelBind::gDDGIProbeData], ddgiProbeDataHandle_);
+        }
+        // 半透明の物が自分で撃つレイ（まわりの物を映す組だけが読む）
+        if (rayReflectionCBV_ != 0 && rayReflectionHitShadingCBV_ != 0) {
+            binder.Set(table[ModelBind::gForwardReflection], rayReflectionCBV_);
+            binder.Set(table[ModelBind::RTHitShadingConstants], rayReflectionHitShadingCBV_);
         }
         // フォグはブレンドモードで差すバリアントを選ぶ。
         // 不透明フォワードは全画面パス（FogPass）が深度から掛けるので、ここで掛けると二重になる。

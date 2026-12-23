@@ -22,6 +22,8 @@ Texture2D<float4> gSceneColor   : register(t0); // 現フレーム（ジッタ�
 Texture2D<float4> gHistoryColor : register(t1); // 前フレームの TAA 出力
 Texture2D<float4> gMotionVector : register(t2); // rg=NDC 差分 / b=水面フラグ（GBuffer 産）
 Texture2D<float>  gSceneDepth   : register(t3); // 背景画素の判定と再投影に使う深度
+Texture2D<float4> gRTReflection : register(t4); // 物の映り込み（a = レイの結果を使う割合・動く物が映っている画素は負。gMirrorRoughness が 0 のフレームは読まない）
+Texture2D<float4> gNormalRoughness : register(t5); // a = 粗さ
 
 SamplerState gSampler : register(s0); // 履歴のバイリニア再投影用
 
@@ -32,9 +34,13 @@ cbuffer TAAParams : register(b0)
     float gBlendAlpha;     // 現フレームの寄与率（0.1 = 履歴 90%）
     float gClampScale;     // 近傍 AABB の拡張率（大きいほどゴースト寄り・小さいほどちらつき寄り）
     float gDisableHistory; // 1.0 で履歴を完全無効化（初回フレーム・リサイズ直後）
-    float gBlendAlphaMax;  // 水面の画素で履歴が食い違うときに使う寄与率の上限
+    float gBlendAlphaMax;  // 水面と鏡のような面の画素で、履歴が食い違うときに使う寄与率の上限
     float4x4 gInvViewProj;  // 今フレームの View*Projection の逆行列（ジッタ込み）
     float4x4 gPrevViewProj; // 前フレームの View*Projection（ジッタ込み）
+    float gMirrorRoughness; // 物が映る面のうち、この粗さより小さい面を鏡として扱う（0 = 映り込みが無い）
+    float gPad0_;
+    float gPad1_;
+    float gPad2_;
 };
 
 struct PixelShaderInput
@@ -117,6 +123,9 @@ float2 ComputeBackgroundMotion(float2 currentUV)
     return ndc - prevClip.xy / prevClip.w;
 }
 
+/// @brief 止まっているとみなす動き [画素]（左以下 = 止まっている・右以上 = 動いている）
+static const float2 kStillMotionPixels = float2(0.1f, 0.5f);
+
 PixelShaderOutput main(PixelShaderInput input)
 {
     PixelShaderOutput output;
@@ -188,15 +197,30 @@ PixelShaderOutput main(PixelShaderInput input)
 
     // ===== 寄与率 =====
     // 通常の画素は固定の gBlendAlpha。
-    // 水面の画素だけ、履歴と現フレームの輝度差を近傍のコントラストで正規化した値で
-    // gBlendAlpha 〜 gBlendAlphaMax を補間し、食い違うほど現フレーム寄りにする。
+    // 水面の画素と、物が映る鏡のような面の画素は、履歴と現フレームの輝度差を近傍のコントラストで
+    // 正規化した値で gBlendAlpha 〜 gBlendAlphaMax を補間し、食い違うほど現フレーム寄りにする。
     float blendAlpha = gBlendAlpha;
-    if (isWater)
+    float imageAmount = isWater ? 1.0f : 0.0f;
+    if (!isWater && gMirrorRoughness > 0.0f)
+    {
+        const float roughness = gNormalRoughness.Load(int3(coord, 0)).a;
+        const float reflectionWeight = gRTReflection.Load(int3(coord, 0)).a;
+        imageAmount = saturate(abs(reflectionWeight)) * saturate(2.0f - 2.0f * roughness / gMirrorRoughness);
+        // 像が動くのは、カメラか面か、映っている物が動いたときだけ
+        if (reflectionWeight >= 0.0f)
+        {
+            const float2 cameraMotion = ComputeBackgroundMotion(currentUV) - gJitterDelta;
+            const float motionPixels = 0.5f * sqrt(max(
+                dot(motion * gScreenSize, motion * gScreenSize), dot(cameraMotion * gScreenSize, cameraMotion * gScreenSize)));
+            imageAmount *= smoothstep(kStillMotionPixels.x, kStillMotionPixels.y, motionPixels);
+        }
+    }
+    if (imageAmount > 0.0f)
     {
         const float neighborLumaExtent = max(neighborMax.x - neighborMin.x, 1.0e-4f);
         const float temporalDisagreement =
             saturate(abs(currentYCoCg.x - historyClippedYCoCg.x) / neighborLumaExtent);
-        blendAlpha = lerp(gBlendAlpha, gBlendAlphaMax, temporalDisagreement);
+        blendAlpha = lerp(gBlendAlpha, gBlendAlphaMax, temporalDisagreement * imageAmount);
     }
 
     // ===== 蓄積 =====

@@ -368,6 +368,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\ASBuildPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTAOPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\DDGIPass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTReflectionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTVolumetricShadowPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTShadowPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTDebugPass.cpp" />
@@ -545,6 +546,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\RayTracing\VertexAnimationDeformer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\RayTracingDispatchInfo.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\RayTracing\Reflection\RTReflection.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\VolumetricShadow\RTVolumetricShadow.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\Denoise\RTDenoiser.cpp" />
@@ -654,6 +656,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\FogVolumeComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\HeightFogComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.cpp" />
+    <ClCompile Include="Engine\Src\GameObject\Component\Environment\RayTracedReflectionComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\VolumetricCloudComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Light\LightComponent.cpp" />
@@ -1599,6 +1602,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Camera\Widget\CameraTimelineWidget.cpp" />
     <ClCompile Include="Engine\Src\Editor\Environment\FogEditor.cpp" />
     <ClCompile Include="Engine\Src\Editor\Environment\DDGIEditor.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Environment\RTReflectionEditor.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Fog\FogManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Fog\Settings\FogCVars.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Fog\Volumetric\VolumetricFog.cpp" />
@@ -1937,6 +1941,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\RayTracing\RTObjectSettings.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\Denoise\RTDenoiseBindings.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.h" />
+    <ClInclude Include="Engine\Src\Graphics\RayTracing\Reflection\RTReflection.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\DDGIVolumeGpu.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\VolumetricShadow\RTVolumetricShadow.h" />
@@ -2015,6 +2020,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\ASBuildPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTAOPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\DDGIPass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTReflectionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTVolumetricShadowPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTShadowPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTDebugPass.h" />
@@ -2171,6 +2177,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\FogVolumeComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\HeightFogComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.h" />
+    <ClInclude Include="Engine\Src\GameObject\Component\Environment\RayTracedReflectionComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\VolumetricCloudComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Light\LightComponent.h" />
@@ -2560,6 +2567,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Camera\Widget\CameraTimelineWidget.h" />
     <ClInclude Include="Engine\Src\Editor\Environment\FogEditor.h" />
     <ClInclude Include="Engine\Src\Editor\Environment\DDGIEditor.h" />
+    <ClInclude Include="Engine\Src\Editor\Environment\RTReflectionEditor.h" />
     <ClInclude Include="Engine\Src\Graphics\Fog\FogManager.h" />
     <ClInclude Include="Engine\Src\Graphics\Fog\FogVolumetricResources.h" />
     <ClInclude Include="Engine\Src\Graphics\Fog\Settings\FogCVars.h" />

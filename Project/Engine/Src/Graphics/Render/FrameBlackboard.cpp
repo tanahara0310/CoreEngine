@@ -13,6 +13,7 @@ namespace CoreEngine
     const char* const FrameBlackboard::SSAO = "SSAO";
     const char* const FrameBlackboard::RTAO = "RTAO";
     const char* const FrameBlackboard::DDGIScreen = "DDGIScreen";
+    const char* const FrameBlackboard::RTReflection = "RTReflection";
     const char* const FrameBlackboard::ShadowMask = "ShadowMask";
     const char* const FrameBlackboard::RTShadowMask = "RTShadowMask";
     const char* const FrameBlackboard::CloudBuffer = "CloudBuffer";

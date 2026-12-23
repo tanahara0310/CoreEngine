@@ -24,6 +24,8 @@ namespace CoreEngine {
     class ShaderBinder;
     class SceneDepth;
     class SceneColorRead;
+    class SurfaceMaterialPipeline;
+    struct SurfaceMaterialVariant;
 }
 
 namespace CoreEngine
@@ -31,6 +33,9 @@ namespace CoreEngine
     /// @brief ModelRenderer / SkinnedModelRenderer 共通基底クラス
     class BaseModelRenderer : public IRenderer, public IGBufferRenderer {
     public:
+        BaseModelRenderer();
+        ~BaseModelRenderer() override;
+
         /// @brief フォワードパスを開始（RootSignature・PSO・シーン定数をバインド）
         void BeginPass(ID3D12GraphicsCommandList* cmdList, BlendMode blendMode) override;
         /// @brief GBuffer パスを開始（GBuffer 用 RootSignature・PSO をバインド）
@@ -94,6 +99,18 @@ namespace CoreEngine
             ddgiDistanceHandle_ = distance;
             ddgiProbeDataHandle_ = probeData;
         }
+
+        /// @brief 半透明の物が自分で撃つレイの設定（gForwardReflection）と、当たった面を照らす値（RTHitShadingConstants）を設定
+        /// @details 毎フレーム DeferredLightingPass::Setup が供給する。レイを撃てないフレームは両方 0
+        void SetRayReflection(D3D12_GPU_VIRTUAL_ADDRESS constants, D3D12_GPU_VIRTUAL_ADDRESS hitShading)
+        {
+            rayReflectionCBV_ = constants;
+            rayReflectionHitShadingCBV_ = hitShading;
+        }
+
+        /// @brief まわりの物を映す前方描画の組を引く（初めてなら組む）
+        /// @return レイを撃てないフレームか、組めなければ nullptr（既定のシェーダーで描く）
+        const SurfaceMaterialVariant* GetRayReflectionVariant(bool skinned);
 
         /// @brief 今フレームのフォグ定数とボリュメトリックの格子を受け取る（gFog b7・space6）
         /// @details FogPass が毎フレーム供給する。どれを差すかはブレンドモードで決まる
@@ -188,6 +205,11 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE ddgiIrradianceHandle_ = {};
         D3D12_GPU_DESCRIPTOR_HANDLE ddgiDistanceHandle_ = {};
         D3D12_GPU_DESCRIPTOR_HANDLE ddgiProbeDataHandle_ = {};
+
+        // 半透明の物が自分で撃つレイの定数（DeferredLightingPass が供給。0 = 撃たない）
+        D3D12_GPU_VIRTUAL_ADDRESS rayReflectionCBV_ = 0;
+        D3D12_GPU_VIRTUAL_ADDRESS rayReflectionHitShadingCBV_ = 0;
+        std::unique_ptr<SurfaceMaterialPipeline> rayReflectionPipeline_; ///< まわりの物を映す前方描画の組
 
         // 今フレームのフォグ定数（FogPass が供給。0 = 未供給で差さない）
         D3D12_GPU_VIRTUAL_ADDRESS fogFullCBV_ = 0;

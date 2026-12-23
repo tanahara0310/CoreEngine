@@ -38,6 +38,8 @@ namespace CoreEngine::ModelBind
         gDDGIIrradiance,
         gDDGIDistance,
         gDDGIProbeData,
+        gForwardReflection,
+        RTHitShadingConstants,
         gVolumetricFogIntegrated,
         gVolumetricFogFarLight,
         gVolumetricFogFarMedia,
@@ -82,6 +84,8 @@ namespace CoreEngine::ModelBind
         { "gDDGIIrradiance",       kSRV, kCond },  // 照り返しの点を測り終えたフレームだけ読む
         { "gDDGIDistance",         kSRV, kCond },
         { "gDDGIProbeData",        kSRV, kCond },
+        { "gForwardReflection",    kCBV, kOpt  },  // 半透明の物が自分で撃つレイの設定（RayReflection.Surface.hlsl だけ）
+        { "RTHitShadingConstants", kCBV, kOpt  },  // そのレイが当たった面を照らす値
         { "gVolumetricFogIntegrated", kSRV, kCond },  // ボリュメトリックの格子を使うビューだけ読む
         { "gVolumetricFogFarLight",   kSRV, kCond },
         { "gVolumetricFogFarMedia",   kCBV, kCond },
@@ -119,6 +123,8 @@ namespace CoreEngine::ModelBind
         { "gDDGIIrradiance",       kSRV, kOpt  },
         { "gDDGIDistance",         kSRV, kOpt  },
         { "gDDGIProbeData",        kSRV, kOpt  },
+        { "gForwardReflection",    kCBV, kOpt  },  // 半透明の物が自分で撃つレイの設定（RayReflection.Surface.hlsl だけ）
+        { "RTHitShadingConstants", kCBV, kOpt  },  // そのレイが当たった面を照らす値
         { "gVolumetricFogIntegrated", kSRV, kOpt },  // G-Buffer には無い（全画面パスが掛ける）
         { "gVolumetricFogFarLight",   kSRV, kOpt },
         { "gVolumetricFogFarMedia",   kCBV, kOpt },
@@ -155,6 +161,8 @@ namespace CoreEngine::ModelBind
         { "gDDGIIrradiance",       kSRV, kCond },  // 照り返しの点を測り終えたフレームだけ読む
         { "gDDGIDistance",         kSRV, kCond },
         { "gDDGIProbeData",        kSRV, kCond },
+        { "gForwardReflection",    kCBV, kOpt  },  // 半透明の物が自分で撃つレイの設定（RayReflection.Surface.hlsl だけ）
+        { "RTHitShadingConstants", kCBV, kOpt  },  // そのレイが当たった面を照らす値
         { "gVolumetricFogIntegrated", kSRV, kCond },  // ボリュメトリックの格子を使うビューだけ読む
         { "gVolumetricFogFarLight",   kSRV, kCond },
         { "gVolumetricFogFarMedia",   kCBV, kCond },
@@ -191,6 +199,8 @@ namespace CoreEngine::ModelBind
         { "gDDGIIrradiance",       kSRV, kOpt  },
         { "gDDGIDistance",         kSRV, kOpt  },
         { "gDDGIProbeData",        kSRV, kOpt  },
+        { "gForwardReflection",    kCBV, kOpt  },  // 半透明の物が自分で撃つレイの設定（RayReflection.Surface.hlsl だけ）
+        { "RTHitShadingConstants", kCBV, kOpt  },  // そのレイが当たった面を照らす値
         { "gVolumetricFogIntegrated", kSRV, kOpt },
         { "gVolumetricFogFarLight",   kSRV, kOpt },
         { "gVolumetricFogFarMedia",   kCBV, kOpt },
@@ -227,6 +237,8 @@ namespace CoreEngine::ModelBind
         { "gDDGIIrradiance",       kSRV, kOpt  },
         { "gDDGIDistance",         kSRV, kOpt  },
         { "gDDGIProbeData",        kSRV, kOpt  },
+        { "gForwardReflection",    kCBV, kOpt  },  // 半透明の物が自分で撃つレイの設定（RayReflection.Surface.hlsl だけ）
+        { "RTHitShadingConstants", kCBV, kOpt  },  // そのレイが当たった面を照らす値
         { "gVolumetricFogIntegrated", kSRV, kOpt },
         { "gVolumetricFogFarLight",   kSRV, kOpt },
         { "gVolumetricFogFarMedia",   kCBV, kOpt },

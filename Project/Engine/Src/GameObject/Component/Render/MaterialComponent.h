@@ -48,6 +48,8 @@ public:
         REFLECT_ACCESSOR("translucency", "透け", GetTranslucency, SetTranslucency,
             p.range = Range(0.0f, 1.0f),
             p.tooltip = "葉や草のような薄い面で、裏から当たる光が抜けて見える強さ。不透明と抜きの材質だけで効き、金属度は 0 として扱う")
+        REFLECT_ACCESSOR("rayReflection", "まわりの物を映す", IsRayReflectionEnabled, SetRayReflectionEnabled,
+            p.tooltip = "ガラスのような半透明の物に、まわりの物を鏡として映す（レイトレーシング反射が入のとき）。ラフネス 0.1 までは物がくっきり映り、0.25 以上は空の映り込みだけになる。不透明の物は、この印が無くても映る")
     REFLECT_END()
 
     /// @brief 兄弟のメッシュ描画を捕まえ、遅延適用していた値を反映する
@@ -92,6 +94,9 @@ public:
     /// @brief 透け（全マテリアルスロットへ適用）
     void SetTranslucency(float value);
 
+    /// @brief 半透明の物に、まわりの物を映すか（全マテリアルスロットへ適用）
+    void SetRayReflectionEnabled(bool enable);
+
     // ===== 取得 =====
 
     /// @brief 代表マテリアル（スロット 0）。モデル未ロードなら nullptr
@@ -113,6 +118,7 @@ public:
     float GetVertexAnimStrength() const;
     float GetVertexAnimSpeed() const;
     float GetTranslucency() const;
+    bool IsRayReflectionEnabled() const;
 
 private:
     /// @brief 全マテリアルスロットへ関数を適用する（未ロードなら false）
@@ -121,6 +127,9 @@ private:
     /// @brief α<1 かつディザリング OFF ならアルファブレンドへ、それ以外はブレンドなしへ切り替える
     /// @note メッシュ描画のブレンドが「なし」「アルファ」以外なら変えない。
     void UpdateBlendModeForAlpha() const;
+
+    /// @brief アルファのしきい値を、モデルの既定の値へ戻す
+    void RestoreModelAlphaCutoff() const;
 
     mutable MeshRendererComponent* renderer_ = nullptr;
 
@@ -138,5 +147,6 @@ private:
     std::optional<float> pendingVertexAnimStrength_;
     std::optional<float> pendingVertexAnimSpeed_;
     std::optional<float> pendingTranslucency_;
+    std::optional<bool> pendingRayReflection_;
 };
 }

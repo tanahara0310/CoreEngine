@@ -35,6 +35,7 @@ namespace CoreEngine
         config.ConfigureSampler("gShadowSampler", SamplerConfig::Shadow());
         config.ConfigureSampler("gPointSampler", SamplerConfig::Point());
         config.ConfigureSampler("gClampSampler", SamplerConfig::LinearClamp());
+        config.ConfigureSampler("gLinearWrap", SamplerConfig::Linear());
         return config;
     }
 
@@ -156,8 +157,9 @@ namespace CoreEngine
     }
 
     SurfaceMaterialPipeline::SurfaceMaterialPipeline(ID3D12Device* device, ShaderCompiler& compiler,
-        ShaderReflectionBuilder& reflectionBuilder, std::string shaderPath)
-        : device_(device), compiler_(&compiler), reflectionBuilder_(&reflectionBuilder), shaderPath_(std::move(shaderPath))
+        ShaderReflectionBuilder& reflectionBuilder, std::string shaderPath, SurfacePixelProfile pixelProfile)
+        : device_(device), compiler_(&compiler), reflectionBuilder_(&reflectionBuilder), shaderPath_(std::move(shaderPath)),
+          pixelProfile_(pixelProfile)
     {
         const std::string text = ReadShaderText(shaderPath_);
         hasVertexFunction_ = SurfaceShaderTextHasVertexFunction(text);
@@ -207,7 +209,7 @@ namespace CoreEngine
         }
         const SurfaceMaterialStage& spec = kSurfaceMaterialStages[VariantIndex(pass, skinned)];
         Microsoft::WRL::ComPtr<IDxcBlob> blob = compiler_->CompileShader(
-            Logger::GetInstance().Utf8ToPath(shaderPath_).wstring(), L"ps_6_0", spec.entryPoint, &error);
+            Logger::GetInstance().Utf8ToPath(shaderPath_).wstring(), ToShaderProfile(pixelProfile_), spec.entryPoint, &error);
         if (pass == Pass::Forward) {
             forwardPixelShader_ = blob;
         }
@@ -252,7 +254,11 @@ namespace CoreEngine
 
         auto variant = std::make_unique<SurfaceMaterialVariant>();
         variant->rootSignature = std::make_unique<RootSignatureManager>();
-        const auto rootResult = variant->rootSignature->Build(device_, *reflection, MakeSurfaceMaterialRootSignatureConfig());
+        RootSignatureConfig rootConfig = MakeSurfaceMaterialRootSignatureConfig();
+        if (pixelProfile_ == SurfacePixelProfile::RayTracing) {
+            rootConfig.SetFlags(rootConfig.GetFlags() | D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED);
+        }
+        const auto rootResult = variant->rootSignature->Build(device_, *reflection, rootConfig);
         if (!rootResult.success) {
             log.Logf(LogLevel::Error, LogCategory::Shader, "3D モデルのマテリアルのシェーダ {} のルートシグネチャを作れません: {}",
                 shaderPath_, rootResult.errorMessage);

@@ -100,6 +100,38 @@ namespace CoreEngine
         CB_BIND_HLSL(RTHitShadingConstants, kRTHitShadingConstantsFields, "RTHitShadingConstants");
     }
 
+    RTLocalLightInput BuildRTLocalLightInput(const RenderContext& context)
+    {
+        RTLocalLightInput input{};
+        const DescriptorAllocator* descriptors = context.dxCommon ? context.dxCommon->GetDescriptorAllocator() : nullptr;
+        const LightManager* lights = context.lightManager;
+        if (!descriptors || !lights) {
+            return input;
+        }
+        const auto readArray = [&](LightType type, D3D12_GPU_DESCRIPTOR_HANDLE srv, uint32_t& outIndex, uint32_t& outCount) {
+            outIndex = descriptors->GetSRVHeapIndex(srv);
+            outCount = (outIndex != UINT32_MAX)
+                ? (std::min)(lights->GetLightCount(type), LightManager::GetMaxLightCount(type)) : 0u;
+        };
+        readArray(LightType::Point, lights->GetPointLightsSRVHandle(), input.pointLightsIndex, input.pointLightCount);
+        readArray(LightType::Spot, lights->GetSpotLightsSRVHandle(), input.spotLightsIndex, input.spotLightCount);
+        readArray(LightType::Area, lights->GetAreaLightsSRVHandle(), input.areaLightsIndex, input.areaLightCount);
+
+        static_assert(LightManager::MAX_POINT_LIGHTS <= 16 && LightManager::MAX_SPOT_LIGHTS <= 16
+            && LightManager::MAX_AREA_LIGHTS <= 32, "影を落とすライトの印のビット数が足りない");
+        lights->ForEachLocalLight([&](LightType type, uint32_t gpuIndex, LightHandle, const Light& light) {
+            if (!light.castShadows) {
+                return;
+            }
+            if (type == LightType::Area) {
+                input.areaShadowMask |= 1u << gpuIndex;
+            } else {
+                input.pointSpotShadowMask |= 1u << (gpuIndex + (type == LightType::Spot ? 16u : 0u));
+            }
+        });
+        return input;
+    }
+
     RTHitShadingInput BuildRTHitShadingInput(const RenderContext& context)
     {
         RTHitShadingInput input{};

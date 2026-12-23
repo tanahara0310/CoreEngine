@@ -101,12 +101,11 @@ namespace CoreEngine
         const UINT groupCount = DivRoundUp(vertexCount, 64);
         cmdList->Dispatch(groupCount, 1, 1);
 
-        // 出力バッファを頂点バッファとして、前の姿勢の位置を頂点シェーダの SRV として読めるように遷移
+        // 出力バッファを頂点バッファとレイの SRV として、前の姿勢の位置を頂点シェーダの SRV として読めるように遷移
         BarrierBatch batch(cmdList);
         batch.UAV(skinCluster.outputVertexResource);
         batch.UAV(skinCluster.prevPositionResource);
-        batch.Transition(skinCluster.outputVertexResource,
-            D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
+        batch.Transition(skinCluster.outputVertexResource, SkinCluster::kOutputVertexReadState);
         batch.Transition(skinCluster.prevPositionResource,
             D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
     }

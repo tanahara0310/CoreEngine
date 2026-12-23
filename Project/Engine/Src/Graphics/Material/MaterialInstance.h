@@ -76,6 +76,11 @@ namespace CoreEngine
         void SetTranslucency(float value) { materialData_.translucency = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value); Upload(); }
         float GetTranslucency() const     { return materialData_.translucency; }
 
+        // ===== 物の映り込み（Shaders/Object/RayReflection.Surface.hlsl） =====
+        /// @brief まわりの物を鏡として映すか（標準のシェーダーの半透明の物で、r.RTReflection.Enabled が入のときだけ効く）
+        void SetRayReflectionEnabled(bool enable) { rayReflection_ = enable; }
+        bool IsRayReflectionEnabled() const       { return rayReflection_; }
+
         // ===== Serialization =====
         /// @brief マテリアルパラメータを JSON に書き出す
         nlohmann::json ToJson() const;
@@ -83,6 +88,9 @@ namespace CoreEngine
         /// @brief JSON からマテリアルパラメータを復元する
         /// @note 旧フォーマットのキー（"ao"）も読み替えて互換を維持する
         void FromJson(const nlohmann::json& j);
+
+    private:
+        bool rayReflection_ = false;
     };
 
 } // namespace CoreEngine

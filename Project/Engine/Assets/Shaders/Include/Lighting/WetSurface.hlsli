@@ -24,6 +24,22 @@ static const float kWetSurfaceBelowFadeDepth = 0.5f;
 /// @brief 濡れきった面の粗さの上限（水の膜で表面がなめらかになる）
 static const float kWetSurfaceRoughness = 0.25f;
 
+/// @brief 画面の画素の濡れ具合を求める値
+// C++ 側 DeferredLightingTechnique::WetSurfaceConstants と一致させること
+struct WetSurfaceConstants
+{
+    uint enabled;              // 1 = 濡れ跡を描く
+    float bottomHeight;        // 表の下端（今の水面の高さ）[m]
+    float samplesPerMeter;     // 1 m あたりの標本の数
+    uint swashEnabled;         // 1 = 浜を上がった膜の濡れ跡（gSwashWetness）を読む
+    float2 regionCenterXZ;     // 水面の範囲
+    float2 regionHalfExtentXZ;
+    float2 swashOriginXZ;      // 浜を上がった膜の濡れ跡のテクセル (0, 0) のワールド XZ [m]
+    float swashTexelsPerMeter; // 浜を上がった膜の濡れ跡の 1 m あたりのテクセル数
+    float swashRestHeight;     // 今の静水面の高さ [m]
+    float4 wetness[kWetSurfaceTableVectorCount]; // 下端から上へ並べた濡れ具合（4 つずつ詰める）
+};
+
 /// @brief 面の濡れ具合 [0,1]
 /// @param bottomHeight    表の下端（今の水面の高さ）[m]
 /// @param samplesPerMeter 1 m あたりの標本の数

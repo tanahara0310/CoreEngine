@@ -19,6 +19,7 @@ namespace CoreEngine
             "r.Cloud",
             "r.DDGI",
             "r.Fog",
+            "r.RTReflection",
             "r.TimeOfDay",
             "r.Wind",
 
