@@ -21,8 +21,6 @@ namespace {
         "VertexData を変えたら Skinning.CS.hlsl の SkinnedVertexGPU も合わせること");
     // GPUスキニング用Influence1つ分のバイトサイズ（Skinning.CS.hlsl の InfluenceGPU と一致）
     constexpr size_t kInfluenceStride = sizeof(VertexInfluence);
-    // 前のフレームの姿勢の位置 1 つ分のバイトサイズ（Skinning.CS.hlsl の gPrevPositions の float4）
-    constexpr size_t kPrevPositionStride = sizeof(float) * 4;
 }
 
 CoreEngine::SkinCluster SkinClusterGenerator::CreateSkinCluster(
@@ -102,75 +100,6 @@ CoreEngine::SkinCluster SkinClusterGenerator::CreateSkinCluster(
     sourceVertexSrvDesc.Buffer.StructureByteStride = UINT(kSkinnedVertexStride);
     skinCluster.sourceVertexSrvHandle = UniqueDescriptor(*descriptorAllocator,
         descriptorAllocator->CreateSRV(sourceVertexBuffer, sourceVertexSrvDesc, "SkinCluster SourceVertexSRV"));
-
-    // GPUスキニング出力バッファ（UAV）を作成し、そのままVBVとしても使えるようにする
-    {
-        const size_t outputSizeInBytes = kSkinnedVertexStride * vertexCount;
-
-        const D3D12_RESOURCE_DESC outputDesc =
-            ResourceFactory::MakeBufferDesc(outputSizeInBytes, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
-
-        skinCluster.outputVertexResource.Reset(
-            ResourceFactory::CreateTextureResource(
-                device, outputDesc, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
-            D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-
-        D3D12_UNORDERED_ACCESS_VIEW_DESC outputUavDesc{};
-        outputUavDesc.Format = DXGI_FORMAT_UNKNOWN;
-        outputUavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
-        outputUavDesc.Buffer.FirstElement = 0;
-        outputUavDesc.Buffer.NumElements = vertexCount;
-        outputUavDesc.Buffer.StructureByteStride = UINT(kSkinnedVertexStride);
-        outputUavDesc.Buffer.Flags = D3D12_BUFFER_UAV_FLAG_NONE;
-        skinCluster.outputUavHandle = UniqueDescriptor(*descriptorAllocator,
-            descriptorAllocator->CreateUAV(skinCluster.outputVertexResource.Get(), outputUavDesc, "SkinCluster OutputVertexUAV"));
-
-        // 水面の映り込みのヒットシェーディングが、変形後の頂点（VertexData の並び）を読むための SRV
-        D3D12_SHADER_RESOURCE_VIEW_DESC outputRawSrvDesc{};
-        outputRawSrvDesc.Format = DXGI_FORMAT_R32_TYPELESS;
-        outputRawSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
-        outputRawSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-        outputRawSrvDesc.Buffer.FirstElement = 0;
-        outputRawSrvDesc.Buffer.NumElements = UINT(outputSizeInBytes / sizeof(uint32_t));
-        outputRawSrvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_RAW;
-        skinCluster.outputRawSrvHandle = UniqueDescriptor(*descriptorAllocator, descriptorAllocator->CreateSRV(
-            skinCluster.outputVertexResource.Get(), outputRawSrvDesc, "SkinCluster OutputVertexRawSRV"));
-
-        skinCluster.outputVertexBufferView.BufferLocation = skinCluster.outputVertexResource.GpuAddress();
-        skinCluster.outputVertexBufferView.SizeInBytes = UINT(outputSizeInBytes);
-        skinCluster.outputVertexBufferView.StrideInBytes = UINT(kSkinnedVertexStride);
-    }
-
-    // 前のフレームの姿勢の位置（CS が UAV で書き、頂点シェーダが StructuredBuffer<float4> で読む）
-    {
-        const D3D12_RESOURCE_DESC prevDesc = ResourceFactory::MakeBufferDesc(
-            kPrevPositionStride * vertexCount, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
-
-        skinCluster.prevPositionResource.Reset(
-            ResourceFactory::CreateTextureResource(device, prevDesc, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
-            D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-
-        D3D12_UNORDERED_ACCESS_VIEW_DESC prevUavDesc{};
-        prevUavDesc.Format = DXGI_FORMAT_UNKNOWN;
-        prevUavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
-        prevUavDesc.Buffer.FirstElement = 0;
-        prevUavDesc.Buffer.NumElements = vertexCount;
-        prevUavDesc.Buffer.StructureByteStride = UINT(kPrevPositionStride);
-        prevUavDesc.Buffer.Flags = D3D12_BUFFER_UAV_FLAG_NONE;
-        skinCluster.prevPositionUavHandle = UniqueDescriptor(*descriptorAllocator,
-            descriptorAllocator->CreateUAV(skinCluster.prevPositionResource.Get(), prevUavDesc, "SkinCluster PrevPositionUAV"));
-
-        D3D12_SHADER_RESOURCE_VIEW_DESC prevSrvDesc{};
-        prevSrvDesc.Format = DXGI_FORMAT_UNKNOWN;
-        prevSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-        prevSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
-        prevSrvDesc.Buffer.FirstElement = 0;
-        prevSrvDesc.Buffer.NumElements = vertexCount;
-        prevSrvDesc.Buffer.StructureByteStride = UINT(kPrevPositionStride);
-        prevSrvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
-        skinCluster.prevPositionSrvHandle = UniqueDescriptor(*descriptorAllocator,
-            descriptorAllocator->CreateSRV(skinCluster.prevPositionResource.Get(), prevSrvDesc, "SkinCluster PrevPositionSRV"));
-    }
 
     // SkinningParams（頂点数）用の定数バッファを作成（頂点数はモデル固有で不変のため一度だけ書き込む）
     {

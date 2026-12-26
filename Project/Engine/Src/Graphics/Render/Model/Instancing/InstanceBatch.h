@@ -35,6 +35,7 @@ namespace CoreEngine
         const CustomShaderPipeline* customPipeline = nullptr; ///< BindCustomResources に渡すパイプライン情報
         const SurfaceMaterialVariant* surfaceVariant = nullptr; ///< 3D モデルのマテリアル（nullptr = 既定のシェーダー）
         const void* surfaceMaterial = nullptr; ///< 3D モデルのマテリアルの値の印（ShaderMaterialSlot::GetBatchIdentity）
+        bool twoSided = false;                    ///< 裏の面も描くか
 
         /// @brief キーを組み立てる（生成箇所を一本化するファクトリ）
         /// @details 「GBuffer パスではカスタムシェーダーを無効化する」規則をここに集約する。
@@ -47,7 +48,8 @@ namespace CoreEngine
             D3D12_GPU_VIRTUAL_ADDRESS materialCBV, bool isGBufferPass,
             ID3D12PipelineState* customForwardPSO, ID3D12RootSignature* customRootSignature,
             const ICustomShaderProvider* customProvider, const CustomShaderPipeline* customPipeline,
-            const SurfaceMaterialVariant* surfaceVariant = nullptr, const void* surfaceMaterial = nullptr)
+            const SurfaceMaterialVariant* surfaceVariant = nullptr, const void* surfaceMaterial = nullptr,
+            bool twoSided = false)
         {
             InstanceBatchKey key{};
             key.resource = resource;
@@ -67,6 +69,8 @@ namespace CoreEngine
             key.customPipeline = isGBufferPass ? nullptr : customPipeline;
             key.surfaceVariant = surfaceVariant;
             key.surfaceMaterial = surfaceVariant ? surfaceMaterial : nullptr;
+            // カスタムシェーダーは自分の PSO のカリングで描く
+            key.twoSided = key.customForwardPSO ? false : twoSided;
             return key;
         }
 
@@ -77,7 +81,7 @@ namespace CoreEngine
                 baseColorSRV, normalMapSRV, metallicRoughnessSRV, occlusionSRV, emissiveSRV,
                 materialCBV, isGBufferPass,
                 customForwardPSO, customRootSignature, customProvider, customPipeline,
-                surfaceVariant, surfaceMaterial);
+                surfaceVariant, surfaceMaterial, twoSided);
         }
 
         bool operator==(const InstanceBatchKey& other) const {

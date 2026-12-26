@@ -37,7 +37,7 @@ namespace CoreEngine
         float vertexAnimStrength;   ///< 振幅の倍率（1 = モデル作成時の想定。デフォルト: 1.0）
         float vertexAnimSpeed;      ///< 速さの倍率（1 = 既定の周期。デフォルト: 1.0）
         float translucency;         ///< 透け（0〜1。裏から当たる光が抜けて見える薄い面。G バッファへ書く材質だけで効く）
-        float padding;              ///< 16 バイト境界合わせ（未使用）
+        int32_t twoSided;           ///< 両面フラグ（1 = 裏の面も描き、法線を見ている側へ向ける）
     };
 
     static_assert(sizeof(MaterialConstants) % 16 == 0,
@@ -62,7 +62,7 @@ namespace CoreEngine
         CB_FIELD(MaterialConstants, alphaCutoff),
         CB_FIELD(MaterialConstants, vertexAnimation), CB_FIELD(MaterialConstants, vertexAnimStrength),
         CB_FIELD(MaterialConstants, vertexAnimSpeed), CB_FIELD(MaterialConstants, translucency),
-        CB_FIELD(MaterialConstants, padding),
+        CB_FIELD(MaterialConstants, twoSided),
     };
     CB_VERIFY_LAYOUT(MaterialConstants, kMaterialConstantsFields);
     // HLSL 側の照合（CB_BIND_HLSL）は入れていない。"gMaterial" という変数名を

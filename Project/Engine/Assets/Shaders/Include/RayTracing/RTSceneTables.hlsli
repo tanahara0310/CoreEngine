@@ -21,6 +21,9 @@ static const uint kRTHitSubMeshFlagLit = 1u << 0;
 static const uint kRTHitSubMeshFlagDither = 1u << 1;
 static const uint kRTHitSubMeshFlagMoving = 1u << 2;
 static const uint kRTHitSubMeshFlagAlphaTest = 1u << 3;
+static const uint kRTHitSubMeshFlagTwoSided = 1u << 4;
+/// 裏からも見える薄い物の印（アルファで抜く材質か、両面の材質）
+static const uint kRTHitSubMeshFlagThin = kRTHitSubMeshFlagAlphaTest | kRTHitSubMeshFlagTwoSided;
 // 動いている形の決まった不透明な物（TLAS の印 kRTInstanceMaskMovingSolid と同じ物）
 static const uint kRTHitInstanceFlagMoving = 1u << 0;
 
@@ -243,8 +246,8 @@ bool IsRTHitMoving(RTSceneTables tables, RTHitPrimitive hit)
     return (instances[hit.instanceIndex].flags & kRTHitInstanceFlagMoving) != 0;
 }
 
-/// @brief 当たった三角形がアルファで抜く材質か（葉など、裏からも見える薄い物。表が無いときは false）
-bool IsRTHitAlphaTested(RTSceneTables tables, RTHitPrimitive hit)
+/// @brief 当たった三角形が裏からも見える薄い物か（葉のようなアルファで抜く材質と、旗のような両面の材質。表が無いときは false）
+bool IsRTHitThin(RTSceneTables tables, RTHitPrimitive hit)
 {
     if (!tables.valid)
     {
@@ -252,7 +255,7 @@ bool IsRTHitAlphaTested(RTSceneTables tables, RTHitPrimitive hit)
     }
     StructuredBuffer<RTHitInstance> instances = ResourceDescriptorHeap[tables.instanceTableIndex];
     const RTHitSubMesh subMesh = LoadRTHitSubMesh(tables, instances[hit.instanceIndex], hit.geometryIndex);
-    return (subMesh.flags & kRTHitSubMeshFlagAlphaTest) != 0;
+    return (subMesh.flags & kRTHitSubMeshFlagThin) != 0;
 }
 
 /// @brief 当たった所がアルファで抜けるか（表が無いときと、アルファを調べない材質は false）

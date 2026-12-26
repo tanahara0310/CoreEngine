@@ -1,0 +1,71 @@
+#include "../Include/Cloth/ClothSimulation.hlsli"
+
+// 解いた位置を固定粒子から離れてよい距離に収め、動いた量から速度を求める
+
+static const float kClothMaxSpeed = 100.0f; // [m/s]
+// 持ち主からこの距離を超えた粒子は、計算が壊れたとみなす [m]
+static const float kClothMaxDistance = 10000.0f;
+
+/// @brief 数でない値か、持ち主から離れすぎた位置か
+bool IsClothPositionBroken(float3 position)
+{
+    return any((asuint(position) & 0x7f800000u) == 0x7f800000u) || any(abs(position) > kClothMaxDistance);
+}
+
+[numthreads(kClothGroupSize, 1, 1)]
+void main(uint3 dispatchId : SV_DispatchThreadID)
+{
+    const uint index = dispatchId.x;
+    if (index >= gClothPass.count)
+    {
+        return;
+    }
+
+    const ClothParticle particle = gClothParticles[index];
+    const int4 overflow = gClothOverflow[index];
+    if (overflow.w > 0)
+    {
+        gClothOverflow[index] = 0;
+    }
+    if (IsClothPinned(particle))
+    {
+        gClothVelocities[index] = 0.0f;
+        return;
+    }
+
+    const float4 solved = gClothPositions[index];
+    float3 position = solved.xyz;
+    if (overflow.w > 0)
+    {
+        position += float3(overflow.xyz) / (kClothOverflowScale * float(overflow.w));
+    }
+
+    if (particle.tetherAnchor != kClothNoParticle)
+    {
+        const float3 anchor = gClothPositions[particle.tetherAnchor].xyz;
+        const float3 offset = position - anchor;
+        const float distance = length(offset);
+        const float limit = particle.tetherLength * gClothInstances[particle.cloth].tetherScale;
+        if (distance > limit)
+        {
+            position = anchor + offset * (limit / distance);
+        }
+    }
+
+    float3 velocity = (position - gClothStart[index].xyz) / gClothPass.stepSeconds;
+    if (IsClothPositionBroken(position))
+    {
+        position = mul(float4(particle.restPosition, 1.0f), gClothInstances[particle.cloth].world).xyz;
+        velocity = 0.0f;
+        InterlockedAdd(gClothCounters[particle.cloth], 1);
+    }
+
+    const float speed = length(velocity);
+    if (speed > kClothMaxSpeed)
+    {
+        velocity *= kClothMaxSpeed / speed;
+    }
+
+    gClothPositions[index] = float4(position, solved.w);
+    gClothVelocities[index] = float4(velocity, 0.0f);
+}

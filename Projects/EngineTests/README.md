@@ -2,7 +2,7 @@
 
 エンジンの機能を 1 つずつ確かめるためのプロジェクトです。1 つの機能に 1 つのシーンを作ります。
 
-- 形はエンジン組み込みの立方体・球・板だけを使います。モデルは、骨のアニメーションを確かめる箱の人形（`Application/Assets/Models/AnimRobot`）と、メッシュの当たり判定を確かめる地形（`Application/Assets/Models/MeshCourse`・`MeshGround`）と、剛体のカプセルの見た目（`Application/Assets/Models/Capsule`）だけを入れています。どれも台本で作った物です。テクスチャは確かめる機能に要るときだけ、小さいものを `Application/Assets/Textures` に置きます（VolumetricFog_Shafts の穴の開いた板・VolumetricFog_Transparent の粒・Animator_Sprite の番号入りのコマ・UI_NineSlice の枠）。
+- 形はエンジン組み込みの立方体・球・板だけを使います。モデルは、骨のアニメーションを確かめる箱の人形（`Application/Assets/Models/AnimRobot`）と、メッシュの当たり判定を確かめる地形（`Application/Assets/Models/MeshCourse`・`MeshGround`）と、剛体のカプセルの見た目（`Application/Assets/Models/Capsule`）と、頂点カラーで固定する三角の旗（`Application/Assets/Models/ClothPennant`）だけを入れています。どれも台本で作った物です。テクスチャは確かめる機能に要るときだけ、小さいものを `Application/Assets/Textures` に置きます（VolumetricFog_Shafts の穴の開いた板・VolumetricFog_Transparent の粒・Animator_Sprite の番号入りのコマ・UI_NineSlice の枠）。
 - 既定で入るもの（既定の床・空の環境光・雲・霧・自動露出・ローカル露出・ブルーム・レンズフレア）は、シーンの `_scene.json` と `_environment.json` で切ります。TAA・CAS は `Application/Config/EngineSettings/CVars.json` で切っています。AO（`r.SSAO.Enabled`）は既定のまま入れています（RTAO を確かめるため）。AO は空の環境光だけを暗くするので、空の環境光を切ったシーンには効きません。
 - 背景は、エンジンの「機能テスト」の背景（1m のマス目と数字のマゼンタの床・高さの目盛りの壁・単色の背景）にします。新しいシーンは File ▸ 新しいシーン… で「機能テスト」を選んで作ります。光るエフェクトは、暗い色の「機能テスト（エフェクト）」を選びます。線の太さは 0.1m・1m・5m の順で、物の大きさと動いた距離を画面で読めます。壁の線が見たい物に重なるとき（粒の濃さの偏り・画面の文字など）は、壁を消します。
 - 光・影・照り返し・空・霧・水・地形・UI を見るシーンと、Vfx_Track（時間軸の光が柱と床を照らす）・SelectionOutline（白と黒の壁の前で線を見る）・Collider_DebugDraw（コライダーの線の色を見る）は、床の色が判断の邪魔になるので機能テストの背景にしません。
@@ -214,6 +214,42 @@ Water_ShoreRunup の浜に物を立てた画です。波が引いた後の砂は
 2. `r.RTReflection.Enabled` を切ると、左の窓と球が、右と同じ見た目になる。
 3. 命令の口から `script.call`（object `MainCamera`・function `SetSlide`・args `[1.5, 1.5]`）を送ると、カメラが左右へ往復する。窓に映った箱が、奥の景色と別の向きへ正しくずれる。args `[0, 1.5]` で止まる。
 4. 左の窓の Material の「ラフネス」を 0 から上げると、0.1 から映った物が薄れ、0.25 で空の映り込みだけになる。
+
+## Cloth_Flag
+
+布の揺れ（部品「布」）を確かめます。物の映り込みを見るには DXR 1.1 に対応した GPU が要ります。
+
+固定する所と硬さの違う布が 5 枚、つやのある床の上に並び、奥に鏡の壁があります。布は再生すると揺れ、停止すると平らな板に戻ります。風は `_environment.json` の `r.Wind.Speed`（10m/s）で、画面の右奥へ吹きます。
+
+| 物 | 見るところ |
+|---|---|
+| Flag_Silk | 左の辺を固定した、軽くて柔らかい旗（重さ 0.1・曲がりにくさ 0.05）。細かく波打つ。材質の「透け」が 0.6 |
+| Flag_Leather | 左の辺を固定した、重くて硬い旗（重さ 0.6・曲がりにくさ 0.9）。大きくゆっくり揺れ、下へ垂れる |
+| Curtain_TopEdge | 上の辺を固定したカーテン |
+| Cloth_TopCorners | 上の両角だけを固定した布。上の辺の真ん中がたるむ |
+| Pennant_VertexColor | 頂点カラーで固定した三角の旗。頂点の並びが不規則なモデル（ファイルから読む） |
+
+確かめ方:
+
+1. どの布も固定した所が柱と横棒から離れず、破れたり、ゴムのように伸びたりしない。
+2. 鏡の中に布の裏側が映る。裏も黒くならず、表と同じ色で見える。Scene ビューで旗の裏へまわると、Flag_Silk だけが日に透けて明るい。
+3. 床の影と、床と鏡に映った布が、本物の布と同じ形で、遅れずに動く。
+4. 布のインスペクタの「伸びの平均」が 2% より小さい。命令の口の `cloth.stats` でも 5 枚分を読める。
+5. `r.Cloth.DebugDraw` を入れると、粒子と制約が線で出る。赤い線（5% より伸びた所）がほとんど無い。
+6. 一時停止で止まり、再開すると続きから揺れる。停止すると、どれも最初の平らな形に戻る。
+7. `r.Cloth.Enabled` を切ると、再生中でも平らな板になる。
+
+## Material_TwoSided
+
+材質の「両面」を確かめます。
+
+赤い板は「両面」が切、青い板と緑の半透明の板は入です。名前に Back の付く板は、裏をカメラへ向けています。
+
+確かめ方:
+
+1. OneSided_Front（赤・左端）は見え、OneSided_Back（赤・左から 2 枚目）は、カメラからは見えない。奥の鏡では、見える側が入れ替わる。
+2. TwoSided_Front・TwoSided_Back（青）は、どちらも同じ明るさの青に見え、鏡の中にも両方が映る。
+3. TwoSided_BackGlass（緑・右端）は、裏からでも半透明の板に見える。
 
 ## 画素デバッガ（レイの追跡）
 

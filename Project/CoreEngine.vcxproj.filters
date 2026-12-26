@@ -538,6 +538,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\ClothPass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -636,6 +639,33 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Water\Ripple\WaterRippleSimulation.cpp">
       <Filter>Engine\Src\Graphics\Water\Ripple</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothCVars.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothComponent.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothMesh.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSheetComponent.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSheetMeshGenerator.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSimulation.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp">
+      <Filter>Engine\Src\Graphics\Model</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Pipeline\TwoSidedPipelineStates.cpp">
+      <Filter>Engine\Src\Graphics\Pipeline</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Water\Ripple\WaterRippleFootprint.cpp">
       <Filter>Engine\Src\Graphics\Water\Ripple</Filter>
@@ -1559,6 +1589,9 @@
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteObjectCommands.cpp">
+      <Filter>Engine\Src\Editor\Remote</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteClothCommands.cpp">
       <Filter>Engine\Src\Editor\Remote</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteScriptCommands.cpp">
@@ -3102,6 +3135,36 @@
     <ClInclude Include="Engine\Src\Graphics\Water\Ripple\WaterRippleSimulation.h">
       <Filter>Engine\Src\Graphics\Water\Ripple</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothCVars.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothComponent.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothGpuTypes.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMesh.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSheetComponent.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSheetMeshGenerator.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSimulation.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.h">
+      <Filter>Engine\Src\Graphics\Model</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Pipeline\TwoSidedPipelineStates.h">
+      <Filter>Engine\Src\Graphics\Pipeline</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Water\Ripple\WaterRippleFootprint.h">
       <Filter>Engine\Src\Graphics\Water\Ripple</Filter>
     </ClInclude>
@@ -3847,6 +3910,9 @@
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\ClothPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.h">
@@ -5761,6 +5827,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\Atmosphere">
       <UniqueIdentifier>{9D2C5E7F-3A4B-4C8D-B6E1-F0A9D8C7B654}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Cloth">
+      <UniqueIdentifier>{56693ADE-63CE-438F-AF5D-AAD5952BC188}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\Cloud">
       <UniqueIdentifier>{7E1B4A62-2C9D-4F3E-8A5B-1D6C0E2F9A73}</UniqueIdentifier>

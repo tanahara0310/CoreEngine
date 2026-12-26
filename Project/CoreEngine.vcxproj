@@ -379,6 +379,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterShoreMeshDisplacementPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterObjectFoamPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\ClothPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterReflectionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\SceneColorCopyPass.cpp" />
@@ -415,6 +416,15 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Water\Surface\WaterSurfaceMeshGenerator.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Water\Surface\WaterShoreMeshDisplacement.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Water\Ripple\WaterRippleSimulation.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothComponent.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothMesh.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSheetComponent.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSheetMeshGenerator.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSimulation.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Pipeline\TwoSidedPipelineStates.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Water\Ripple\WaterRippleFootprint.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Water\Ripple\WaterRippleEmitterComponent.cpp" />
     <ClCompile Include="Engine\Src\Camera\CameraManager.cpp" />
@@ -728,6 +738,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteInput.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteLogRelay.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteObjectCommands.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Remote\RemoteClothCommands.cpp" />
     <ClCompile Include="Engine\Src\Editor\Remote\RemoteScriptCommands.cpp" />
     <ClCompile Include="Engine\Src\Scene\PrefabSystem.cpp" />
     <ClCompile Include="Engine\Src\Scene\SceneHierarchy.cpp" />
@@ -1782,6 +1793,16 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Water\Surface\WaterSurfaceMeshGenerator.h" />
     <ClInclude Include="Engine\Src\Graphics\Water\Surface\WaterShoreMeshDisplacement.h" />
     <ClInclude Include="Engine\Src\Graphics\Water\Ripple\WaterRippleSimulation.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothCVars.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothComponent.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothGpuTypes.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMesh.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSheetComponent.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSheetMeshGenerator.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSimulation.h" />
+    <ClInclude Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.h" />
+    <ClInclude Include="Engine\Src\Graphics\Pipeline\TwoSidedPipelineStates.h" />
     <ClInclude Include="Engine\Src\Graphics\Water\Ripple\WaterRippleFootprint.h" />
     <ClInclude Include="Engine\Src\Graphics\Water\Ripple\WaterRippleEmitterComponent.h" />
     <ClInclude Include="Engine\Src\Graphics\Water\Surface\WaterRenderResources.h" />
@@ -2031,6 +2052,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterShoreMeshDisplacementPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterObjectFoamPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\ClothPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterReflectionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\SceneColorCopyPass.h" />

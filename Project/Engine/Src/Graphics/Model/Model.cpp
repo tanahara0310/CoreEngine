@@ -34,11 +34,10 @@ namespace CoreEngine
         if (skinCluster_) {
             SkinCluster& cluster = *skinCluster_;
             graphics->DeferRelease(std::move(cluster.influenceResource));
-            graphics->DeferRelease(cluster.outputVertexResource.Get());
-            cluster.outputVertexResource.Release();
-            graphics->DeferRelease(cluster.prevPositionResource.Get());
-            cluster.prevPositionResource.Release();
             graphics->DeferRelease(std::move(cluster.skinningParamsCB));
+        }
+        if (deformed_) {
+            deformed_->DeferRelease(*graphics);
         }
     }
 
@@ -76,7 +75,31 @@ namespace CoreEngine
             resource_->GetVertexBuffer(),
             resource_->GetVertexCount()
         );
+        DisableExternalDeformation();
+        deformed_.emplace();
+        deformed_->Create(*renderContext_.dxCommon, resource_->GetVertexCount(), "SkinCluster");
         return true;
+    }
+
+    DeformedVertexBuffers* Model::EnableExternalDeformation() {
+        assert(IsInitialized());
+        if (skinCluster_) {
+            return nullptr;
+        }
+        if (!deformed_) {
+            deformed_.emplace();
+            deformed_->Create(*renderContext_.dxCommon, resource_->GetVertexCount(), "Cloth");
+            rayTracedVersion_ = 0;
+        }
+        return &*deformed_;
+    }
+
+    void Model::DisableExternalDeformation() {
+        if (skinCluster_ || !deformed_) {
+            return;
+        }
+        deformed_->DeferRelease(*renderContext_.dxCommon);
+        deformed_.reset();
     }
 
     void Model::UpdateSkinCluster(std::span<const Matrix4x4> skeletonSpaceMatrices) {
@@ -89,6 +112,7 @@ namespace CoreEngine
         if (!skinCluster_) {
             return;
         }
+        const bool moved = skinCluster_->needsGPUSkinning;
         SkinClusterGenerator::SettlePrevPose(*skinCluster_);
         if (!skinCluster_->needsGPUSkinning) {
             return;
@@ -99,7 +123,9 @@ namespace CoreEngine
             cmdList,
             renderContext_.dxCommon->GetSRVHeap(),
             *skinCluster_,
-            resource_->GetVertexCount());
+            *deformed_,
+            resource_->GetVertexCount(),
+            moved);
         skinCluster_->needsGPUSkinning = false;
 
         // Dispatch がPSOスロットを書き換えるため、呼び出し元パスのグラフィックスPSOへ戻す
@@ -109,36 +135,34 @@ namespace CoreEngine
     }
 
 
-    ID3D12Resource* Model::PrepareSkinnedVerticesForRayTracing(ID3D12GraphicsCommandList* cmdList, bool& outChanged)
+    ID3D12Resource* Model::PrepareDeformedVerticesForRayTracing(ID3D12GraphicsCommandList* cmdList, bool& outChanged)
     {
         outChanged = false;
-        if (!skinCluster_ || !cmdList) {
+        if (!deformed_ || !cmdList) {
             return nullptr;
         }
         // 描画より先に今フレームの姿勢で変形しておく（描画側はフラグを見て再計算しない）
-        outChanged = skinCluster_->needsGPUSkinning;
         EnsureGPUSkinning(cmdList, nullptr);
-        Barrier::Transition(cmdList, skinCluster_->outputVertexResource, SkinCluster::kOutputVertexReadState);
-        return skinCluster_->outputVertexResource.Get();
+        deformed_->PrepareRead(cmdList);
+        outChanged = deformed_->GetVersion() != rayTracedVersion_;
+        rayTracedVersion_ = deformed_->GetVersion();
+        return deformed_->GetVertexResource();
     }
 
-    uint32_t Model::GetSkinnedVertexBufferHeapIndex() const
+    uint32_t Model::GetDeformedVertexBufferHeapIndex() const
     {
-        if (!skinCluster_ || !skinCluster_->outputRawSrvHandle.IsValid()) {
-            return UINT32_MAX;
-        }
-        return skinCluster_->outputRawSrvHandle.Index();
+        return deformed_ ? deformed_->GetVertexHeapIndex() : UINT32_MAX;
     }
 
     D3D12_VERTEX_BUFFER_VIEW Model::PrepareCurrentVertexBuffer(ID3D12GraphicsCommandList* cmdList)
     {
         assert(cmdList);
-        if (!skinCluster_) {
+        if (!deformed_) {
             return resource_->GetVertexBufferView();
         }
         EnsureGPUSkinning(cmdList, nullptr);
-        Barrier::Transition(cmdList, skinCluster_->outputVertexResource, SkinCluster::kOutputVertexReadState);
-        return skinCluster_->outputVertexBufferView;
+        deformed_->PrepareRead(cmdList);
+        return deformed_->GetVertexBufferView();
     }
 
     bool Model::IsMotionHistoryUsable(bool isGameView, uint64_t frame) const
@@ -222,10 +246,8 @@ namespace CoreEngine
         const auto& subMeshes = resource_->GetSubMeshes();
         assert(!subMeshes.empty() && "Model must have at least one submesh");
 
-        const bool isSkinned = HasSkinCluster();
-
-        if (isSkinned) {
-            // スキニングモデルは従来通り CBV 経由で即時描画する
+        if (HasDeformedVertices()) {
+            // 頂点を変形するモデルは、まとめずに 1 体ずつ描く
             UpdateTransformationMatrix(transform, view);
 
             BaseModelRenderer* renderer = renderContext_.skinnedRenderer;
@@ -240,24 +262,34 @@ namespace CoreEngine
                 surface = ResolveRayReflectionVariant(*renderer, 0, view.isGBufferPass, true);
             }
             bool surfaceBound = true;
+            const BlendMode blendMode = view.isGBufferPass ? BlendMode::kBlendModeNone : renderer->GetCurrentBlendMode();
             if (surface) {
                 cmdList->SetGraphicsRootSignature(surface->GetRootSignature());
-                cmdList->SetPipelineState(surface->GetPipelineState(
-                    view.isGBufferPass ? BlendMode::kBlendModeNone : renderer->GetCurrentBlendMode()));
+                cmdList->SetPipelineState(surface->GetPipelineState(blendMode));
                 renderer->BindPassSceneResources(cmdList, surface->modelBindings);
                 surfaceBound = !surfaceSlot_
                     || surfaceSlot_->BindSurface(cmdList, *surface, renderContext_.dxCommon->GetUploadRing());
             }
 
+            bool twoSidedBound = false;
             for (const auto& subMesh : subMeshes) {
                 if (!surfaceBound) {
                     break;
+                }
+                // 片面と両面の材質が混ざるモデルは、変わる所で PSO だけを差し替える
+                if (const bool twoSided = IsDrawnTwoSided(subMesh.materialIndex); twoSided != twoSidedBound) {
+                    twoSidedBound = twoSided;
+                    if (surface) {
+                        cmdList->SetPipelineState(surface->GetPipelineState(blendMode, twoSided));
+                    } else {
+                        renderer->SetTwoSided(cmdList, twoSided);
+                    }
                 }
                 const auto& textures = resource_->GetMaterialTextures(subMesh.materialIndex);
                 D3D12_GPU_DESCRIPTOR_HANDLE baseColorTex = (textureHandle.ptr != 0)
                     ? textureHandle : textures.baseColor;
 
-                ModelDrawPacket packet = BuildSkinningDrawPacket(
+                ModelDrawPacket packet = BuildDeformedDrawPacket(
                     subMesh, baseColorTex, textures.normal,
                     textures.metallicRoughness, textures.occlusion, textures.emissive);
 
@@ -269,6 +301,8 @@ namespace CoreEngine
             }
             if (surface) {
                 renderer->RestorePassPipeline(cmdList);
+            } else if (twoSidedBound) {
+                renderer->SetTwoSided(cmdList, false);
             }
             return;
         }
@@ -332,7 +366,7 @@ namespace CoreEngine
                 textures.occlusion, textures.emissive,
                 materialCBV, isGBufferPass,
                 customForwardPSO_, customRootSignature_, customProvider_, customPipeline_,
-                subMeshSurface, surfaceMaterial);
+                subMeshSurface, surfaceMaterial, IsDrawnTwoSided(subMesh.materialIndex));
 
             batch->Submit(key, mtx, materialCBV, surface ? surfaceSlot_ : nullptr);
         }
@@ -340,7 +374,7 @@ namespace CoreEngine
 
 // ===== ModelDrawPacket 組み立て =====
 
-ModelDrawPacket Model::BuildSkinningDrawPacket(
+ModelDrawPacket Model::BuildDeformedDrawPacket(
     const SubMeshData& subMesh,
     D3D12_GPU_DESCRIPTOR_HANDLE baseColorTexture,
     D3D12_GPU_DESCRIPTOR_HANDLE normalTexture,
@@ -349,12 +383,12 @@ ModelDrawPacket Model::BuildSkinningDrawPacket(
     D3D12_GPU_DESCRIPTOR_HANDLE emissiveTexture) const
 {
     assert(skinnedTransformAddress_ != 0 && "UpdateTransformationMatrix must run before building the packet");
-    assert(skinCluster_.has_value());
+    assert(deformed_.has_value());
     assert(renderContext_.skinnedRenderer);
 
     ModelDrawPacket packet;
-    // GPUスキニング(CS)で計算済みの頂点バッファをそのまま使う（Influence/MatrixPaletteは描画時には不要）
-    packet.vertexBufferViews[0] = skinCluster_->outputVertexBufferView;
+    // コンピュートシェーダが変形した後の頂点をそのまま使う
+    packet.vertexBufferViews[0] = deformed_->GetVertexBufferView();
     packet.vertexBufferViewCount = 1;
     packet.indexBufferView = resource_->GetIndexBufferView();
     packet.indexCount = subMesh.indexCount;
@@ -369,7 +403,7 @@ ModelDrawPacket Model::BuildSkinningDrawPacket(
     packet.emissiveSRV = emissiveTexture;
     packet.vertexColorSRV = resource_->GetVertexColorSRV();
     packet.isSkinned = true;
-    packet.prevSkinnedPositionSRV = skinCluster_->prevPositionSrvHandle.Gpu();
+    packet.prevSkinnedPositionSRV = deformed_->GetPrevPositionSrv();
     return packet;
 }
 
@@ -384,6 +418,12 @@ D3D12_GPU_VIRTUAL_ADDRESS Model::MaterialCBVForSlot(uint32_t materialIndex) cons
     }
     const MaterialInstance* def = resource_->GetDefaultMaterial(static_cast<uint32_t>(index));
     return def ? def->GetGPUVirtualAddress() : 0;
+}
+
+bool Model::IsDrawnTwoSided(uint32_t materialIndex) const {
+    // 範囲外の番号は、定数バッファと同じくスロット 0 の材質で描く
+    const MaterialInstance* const material = GetMaterial(materialIndex < materialInstances_.size() ? materialIndex : 0);
+    return material && material->IsDrawnTwoSided();
 }
 
 MaterialInstance* Model::GetMaterial(size_t materialIndex) {

@@ -7,6 +7,7 @@
 
 // レンダーパス（具象型を知るのはこの翻訳単位だけ）
 #include "Graphics/Render/Pass/ASBuildPass.h"
+#include "Graphics/Render/Pass/ClothPass.h"
 #include "Graphics/Render/Pass/GBufferPass.h"
 #include "Graphics/Render/Pass/HiZOcclusionPass.h"
 #include "Graphics/Render/Pass/SSAOPass.h"
@@ -46,6 +47,8 @@ namespace CoreEngine
         // 実行順・バリアは各パスの DeclareResources 宣言から RenderGraph が導出する。
 
         // フレーム前処理: DXR 加速構造構築（frameNumber ガードでフレーム内 1 回のみ実行）
+        // 布の頂点は、加速構造を作る前に書いておく
+        pipeline.AddPass(std::make_unique<ClothPass>(), RenderPassPhase::FrameSetup, -10);
         pipeline.AddPass(std::make_unique<ASBuildPass>(), RenderPassPhase::FrameSetup);
 #ifdef CORE_EDITOR
         // 画素デバッガが頼んだフレームだけ、レイを撃つどの効果よりも先に記録先を用意する

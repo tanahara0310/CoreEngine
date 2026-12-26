@@ -1096,6 +1096,20 @@ namespace CoreEngine
         }
     }
 
+    void SceneDebugEditor::CreateClothObject()
+    {
+        if (RefuseInPrefabMode()) {
+            return;
+        }
+        if (!gameObjectManager_) {
+            return;
+        }
+        if (GameObject* const created = ObjectEditing::CreateCloth(
+                MakeObjectEditingContext(), ComputeDropPosition(nullptr))) {
+            objectSelector_.SelectObject(created);
+        }
+    }
+
     void SceneDebugEditor::CreateSpriteObject()
     {
         if (RefuseInPrefabMode()) {

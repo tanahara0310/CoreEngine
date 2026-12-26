@@ -179,7 +179,7 @@ RTHitSurface FetchHitSurface(RTHitPrimitive hit, float3 rayDirection, float cone
     surface.roughness = saturate(max(roughness, 0.01f));
     surface.lit = (subMesh.flags & kRTHitSubMeshFlagLit) != 0;
     surface.moving = (subMesh.flags & kRTHitSubMeshFlagMoving) != 0;
-    surface.thin = (subMesh.flags & kRTHitSubMeshFlagAlphaTest) != 0;
+    surface.thin = (subMesh.flags & kRTHitSubMeshFlagThin) != 0;
     return surface;
 }
 

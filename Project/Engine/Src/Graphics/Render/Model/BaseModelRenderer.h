@@ -4,6 +4,7 @@
 #include "Graphics/Render/IGBufferRenderer.h"
 #include "Graphics/Render/Model/ModelDrawPacket.h"
 #include "Graphics/Pipeline/PipelineStateManager.h"
+#include "Graphics/Pipeline/TwoSidedPipelineStates.h"
 #include "Graphics/RootSignature/RootSignatureManager.h"
 #include "Graphics/Shader/ShaderCompiler.h"
 #include "Graphics/Shader/ShaderReflectionBuilder.h"
@@ -55,6 +56,10 @@ namespace CoreEngine
         ID3D12PipelineState* GetCurrentPipelineState() const {
             return isInGBufferPass_ ? gBufferPipelineState_ : forwardPipelineState_;
         }
+
+        /// @brief 今のパス（前方描画か GBuffer）の既定の PSO を、裏の面も描くものか片面のものに替える
+        /// @note ルートシグネチャは同じなので、差したリソースはそのまま使える
+        void SetTwoSided(ID3D12GraphicsCommandList* cmdList, bool twoSided);
 
         /// @brief ライトマネージャーを設定
         void SetLightManager(LightManager* lightManager) { lightManager_ = lightManager; }
@@ -181,6 +186,8 @@ namespace CoreEngine
         std::unique_ptr<RootSignatureManager> gBufferRootSignatureMg_ = std::make_unique<RootSignatureManager>();
         std::unique_ptr<PipelineStateManager> forwardPsoMg_ = std::make_unique<PipelineStateManager>();
         std::unique_ptr<PipelineStateManager> gBufferPsoMg_ = std::make_unique<PipelineStateManager>();
+        TwoSidedPipelineStates forwardTwoSidedPsos_; ///< 裏の面も描く前方描画の PSO
+        TwoSidedPipelineStates gBufferTwoSidedPsos_; ///< 裏の面も描く GBuffer の PSO
         std::unique_ptr<ShaderCompiler>        shaderCompiler_ = std::make_unique<ShaderCompiler>();
         std::unique_ptr<ShaderReflectionBuilder> reflectionBuilder_ = std::make_unique<ShaderReflectionBuilder>();
 

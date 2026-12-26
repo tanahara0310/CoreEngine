@@ -339,6 +339,12 @@ namespace CoreEngine
             }
             ImGui::EndMenu();
         }
+        if (ImGui::BeginMenu("3D", sceneDebugEditor_ != nullptr)) {
+            if (ImGui::MenuItem("布")) {
+                sceneDebugEditor_->CreateClothObject();
+            }
+            ImGui::EndMenu();
+        }
         if (ImGui::BeginMenu("エフェクト", sceneDebugEditor_ != nullptr)) {
             if (ImGui::MenuItem("パーティクル")) {
                 sceneDebugEditor_->CreateParticleObject(ObjectEditing::ParticleKind::Cpu);

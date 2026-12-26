@@ -47,7 +47,7 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
     const float3 offset = (gRelocation != 0) ? probeData.xyz : float3(0.0f, 0.0f, 0.0f);
     const float range = DDGIDistanceRange(gDDGIVolume, cascade);
 
-    // 決まった向きのレイを 1 本撃つ（アルファで抜く薄い物は、裏からでも表として数える）
+    // 決まった向きのレイを 1 本撃つ（葉や旗のような薄い物は、裏からでも表として数える）
     const float originBack = kDDGIStateRayOriginBack * spacing;
     RayDesc ray;
     ray.Direction = DDGISphericalFibonacci(groupIndex, kDDGIStateRayCount);
@@ -60,7 +60,7 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
     float rayDistance = range;
     if (hit.hit)
     {
-        const bool front = hit.frontFace || IsRTHitAlphaTested(GetHitShadingTables(), hit.primitive);
+        const bool front = hit.frontFace || IsRTHitThin(GetHitShadingTables(), hit.primitive);
         const float distanceFromProbe = max(hit.hitT - originBack, kDDGIStateMinHitDistance);
         rayDistance = front ? distanceFromProbe : -distanceFromProbe;
     }

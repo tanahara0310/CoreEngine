@@ -211,7 +211,7 @@ namespace CoreEngine::ComponentEditing
                 { "描画", { "MeshRenderer", "Material", "SpriteRenderer", "SpriteAnimator", "Text3DRenderer", "Animator", "SkeletonSocket", "Terrain", "Scatter" } },
                 { "環境", { "Light", "SkyBox", "VolumetricCloud", "HeightFog", "FogVolume", "DynamicDiffuseGI", "RayTracedReflection", "PostProcess", "WaterSurface", "WaterProbe", "WaterRippleEmitter" } },
                 { "エフェクト", { "VisualEffect", "ParticleSystem", "GpuParticleSystem" } },
-                { "物理", { "Collider", "Rigidbody", "CharacterController", "PhysicsMaterial", "Buoyancy" } },
+                { "物理", { "Collider", "Rigidbody", "CharacterController", "PhysicsMaterial", "Buoyancy", "Cloth", "ClothSheet" } },
                 { "UI", { "RectTransform", "UIImage", "UIText", "UIButton", "UISlider", "UIToggle", "UIMask",
                     "UILayoutGroup", "UILayoutElement", "UIContentSizeFitter", "UIScrollView" } },
                 { "音", { "AudioSource", "AudioListener" } },

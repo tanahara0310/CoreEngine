@@ -434,11 +434,11 @@ float4 PSMain(float4 position : SV_Position) : SV_Target
                 continue;
             }
 
-            // 骨で変形しないモデルはシーンと同じ LOD の形で描く
+            // 頂点を変形しないモデルはシーンと同じ LOD の形で描く
             MaskDraw draw;
             draw.model = model;
             draw.world = transform->Get().GetWorldMatrix();
-            draw.lodIndex = model->HasSkinCluster()
+            draw.lodIndex = model->HasDeformedVertices()
                 ? 0u
                 : ModelVisibility::SelectLod(*model->GetModelResource(), draw.world, camera_, mesh->GetBoundsPadding());
             draws.push_back(draw);
