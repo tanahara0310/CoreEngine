@@ -2,16 +2,21 @@
 #include "ClothComponent.h"
 
 #include "EngineSystem/EngineSystem.h"
+#include "EngineSystem/PlaybackState.h"
+#include "GameObject/Component/Animation/AnimatorComponent.h"
 #include "GameObject/Component/Core/ComponentFactory.h"
 #include "GameObject/Component/Render/MeshRendererComponent.h"
 #include "GameObject/Component/Transform/TransformComponent.h"
 #include "GameObject/GameObject.h"
 #include "Graphics/Cloth/ClothCVars.h"
+#include "Graphics/Cloth/ClothPaint.h"
 #include "Graphics/Material/MaterialInstance.h"
 #include "Graphics/Model/DeformedVertexBuffers.h"
 #include "Graphics/Model/Model.h"
 #include "Graphics/Model/ModelResource.h"
+#include "Graphics/Model/Skeleton/BindPoseMesh.h"
 #include "Graphics/Render/RenderDomainContext.h"
+#include "Math/MathCore.h"
 #include "Physics/CharacterControllerComponent.h"
 #include "Scene/Feature/PhysicsFeature.h"
 #include "Utility/FrameRate/Time.h"
@@ -34,6 +39,7 @@ namespace CoreEngine
         constexpr float kScaleTolerance = 0.001f;
         /// 布にできる拡大率の下限
         constexpr float kMinScale = 1.0e-4f;
+        constexpr const char* kPaintKey = "paint";
 
         uint64_t NextClothId()
         {
@@ -75,6 +81,7 @@ namespace CoreEngine
     void ClothComponent::OnDisable()
     {
         --activeCount_;
+        SetPreviewing(false);
         StopDeforming();
         if (Model* const model = FindModel(); model && model == twoSidedModel_) {
             for (const uint32_t index : twoSidedMaterials_) {
@@ -92,13 +99,44 @@ namespace CoreEngine
 
     void ClothComponent::LateUpdate()
     {
-        pendingSeconds_ += Time::DeltaTime();
+        SetPreviewing(false);
+        Advance(Time::DeltaTime());
+    }
+
+    void ClothComponent::SetPreviewing(bool isPreviewing)
+    {
+        if (isPreviewing == isPreviewing_) {
+            return;
+        }
+        isPreviewing_ = isPreviewing;
+        // 番号を変えて、最初の形から始めさせる
+        clothId_ = NextClothId();
+        pendingSeconds_ = 0.0f;
+    }
+
+    void ClothComponent::AdvancePreview()
+    {
+        if (!PlaybackStateManager::GetInstance().IsEditing()) {
+            return;
+        }
+        if (isPreviewing_) {
+            Advance(Time::UnscaledDeltaTime());
+        } else {
+            StopDeforming();
+        }
+    }
+
+    void ClothComponent::Advance(float deltaSeconds)
+    {
+        pendingSeconds_ += deltaSeconds;
 
         Model* const model = FindModel();
         if (!ClothCVars::Enabled.Get() || !model || !UpdateMesh(*model)) {
+            WarnAboutMesh();
             StopDeforming();
             return;
         }
+        WarnAboutMesh();
 
         EngineSystem* const engine = GetOwner()->GetEngineSystem();
         RenderDomainContext* const domain = engine ? engine->GetRenderDomainContext() : nullptr;
@@ -146,9 +184,70 @@ namespace CoreEngine
         meshSource_ = source;
         meshShape_ = shape_;
         meshScale_ = scale;
+        isMeshChecked_ = false;
         mesh_ = ClothMesh::Build(source->GetModelData(),
             model.HasSkinCluster() ? &*source->GetSkeleton() : nullptr, scale, shape_);
+        return mesh_ != nullptr;
+    }
 
+    std::shared_ptr<const ClothMesh> ClothComponent::FindMesh()
+    {
+        const Model* const model = FindModel();
+        return (model && UpdateMesh(*model)) ? mesh_ : nullptr;
+    }
+
+    std::vector<Vector3> ClothComponent::MakePosedParticles()
+    {
+        const std::shared_ptr<const ClothMesh> mesh = FindMesh();
+        const TransformComponent* const transform = meshRenderer_ ? meshRenderer_->GetTransformComponent() : nullptr;
+        if (!mesh || !transform) {
+            return {};
+        }
+        std::vector<Vector3> positions;
+        positions.reserve(mesh->particles.size());
+        if (mesh->isSkinned) {
+            std::vector<uint32_t> vertices;
+            vertices.reserve(mesh->particles.size());
+            for (const ClothGpu::Particle& particle : mesh->particles) {
+                vertices.push_back(particle.modelVertex);
+            }
+            const Skeleton& skeleton = *meshSource_->GetSkeleton();
+            positions = MakePosedPositions(meshSource_->GetModelData(), skeleton,
+                AnimatorComponent::CollectJointMatrices(*GetOwner(), skeleton), vertices);
+        } else {
+            for (const ClothGpu::Particle& particle : mesh->particles) {
+                positions.push_back(particle.restPosition);
+            }
+        }
+        const Matrix4x4 world = transform->Get().GetWorldMatrix();
+        for (Vector3& position : positions) {
+            position = MathCore::CoordinateTransform::TransformCoord(position, world);
+        }
+        return positions;
+    }
+
+    void ClothComponent::SetPaintedRatios(std::span<const float> ratios)
+    {
+        const std::shared_ptr<const ClothMesh> mesh = FindMesh();
+        if (!mesh || ratios.size() != mesh->particles.size()) {
+            return;
+        }
+        std::vector<Vector3> positions;
+        positions.reserve(mesh->particles.size());
+        for (const ClothGpu::Particle& particle : mesh->particles) {
+            const auto& position = meshSource_->GetModelData().vertices[particle.modelVertex].position;
+            positions.push_back({ position.x, position.y, position.z });
+        }
+        shape_.pinMode = ClothPinMode::Painted;
+        shape_.paint = std::make_shared<const ClothPaint>(positions, ratios);
+    }
+
+    void ClothComponent::WarnAboutMesh()
+    {
+        if (isMeshChecked_ || !meshSource_) {
+            return;
+        }
+        isMeshChecked_ = true;
         const char* const name = GetOwner()->GetName().c_str();
         if (!mesh_) {
             Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
@@ -158,7 +257,23 @@ namespace CoreEngine
                 "布: \"{}\" には固定する頂点が無いので、落ち続けます（固定する所: {}）", name,
                 kPinModeNames[static_cast<int>(shape_.pinMode)]);
         }
-        return mesh_ != nullptr;
+    }
+
+    void ClothComponent::SavePaintToJson(json& parameters) const
+    {
+        if (shape_.paint) {
+            parameters[kPaintKey] = shape_.paint->ToJson();
+        }
+    }
+
+    void ClothComponent::LoadPaintFromJson(const json& parameters)
+    {
+        const auto it = parameters.find(kPaintKey);
+        shape_.paint = (it != parameters.end()) ? ClothPaint::FromJson(*it) : nullptr;
+        if (it != parameters.end() && !shape_.paint) {
+            Logger::GetInstance().Warnf(LogCategory::System, "布: \"{}\" の塗った値を読めません",
+                GetOwner() ? GetOwner()->GetName() : std::string());
+        }
     }
 
     void ClothComponent::UpdateBounds(const Model& model)

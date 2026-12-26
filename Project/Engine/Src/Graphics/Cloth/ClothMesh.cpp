@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ClothMesh.h"
 
+#include "Graphics/Cloth/ClothPaint.h"
 #include "Graphics/Model/ModelData.h"
 #include "Graphics/Model/Skeleton/BindPoseMesh.h"
 #include "Graphics/Model/Skeleton/Skeleton.h"
@@ -35,8 +36,8 @@ namespace CoreEngine
         constexpr float kEdgeRatio = 0.01f;
         /// 角を固定するときに含める幅（布の幅に対する比）
         constexpr float kCornerRatio = 0.04f;
-        /// 頂点カラーで固定とみなす赤の上限（0〜255）
-        constexpr uint32_t kPinnedRed = 5;
+        /// 頂点カラーと塗った値で、固定とみなす動ける割合の上限
+        constexpr float kPinnedRatio = 5.0f / 255.0f;
         constexpr float kTinyLength = 1.0e-7f;
 
         struct Triangle {
@@ -243,6 +244,10 @@ namespace CoreEngine
                     PinByVertexColor();
                 } else if (shape_.pinMode == ClothPinMode::JointDistance && pinJoint_ >= 0) {
                     PinByJointDistance();
+                } else if (shape_.pinMode == ClothPinMode::Painted && shape_.paint) {
+                    for (ClothGpu::Particle& particle : mesh_.particles) {
+                        LimitDistance(particle, shape_.paint->Sample(PositionOf(model_.vertices[particle.modelVertex])));
+                    }
                 }
             }
 
@@ -253,12 +258,16 @@ namespace CoreEngine
                     if (particleOfVertex_[v] == kNoParticle) {
                         continue;
                     }
-                    const uint32_t red = model_.vertexColors[v] & 0xffu;
-                    ClothGpu::Particle& particle = mesh_.particles[particleOfVertex_[v]];
-                    particle.distanceRatio = (std::min)(particle.distanceRatio, float(red) / 255.0f);
-                    if (red <= kPinnedRed) {
-                        particle.flags |= ClothGpu::kParticlePinned;
-                    }
+                    LimitDistance(mesh_.particles[particleOfVertex_[v]], float(model_.vertexColors[v] & 0xffu) / 255.0f);
+                }
+            }
+
+            /// @brief 粒子の動ける割合を ratio までにし、ほとんど動けなければ固定する
+            static void LimitDistance(ClothGpu::Particle& particle, float ratio)
+            {
+                particle.distanceRatio = (std::min)(particle.distanceRatio, ratio);
+                if (ratio <= kPinnedRatio) {
+                    particle.flags |= ClothGpu::kParticlePinned;
                 }
             }
 
@@ -283,6 +292,7 @@ namespace CoreEngine
             /// @brief 布でない部分と同じ位置にある粒子を固定する
             void PinSeams()
             {
+                mesh_.isSeam.assign(mesh_.particles.size(), false);
                 if (shape_.pinMode == ClothPinMode::None) {
                     return;
                 }
@@ -290,6 +300,7 @@ namespace CoreEngine
                     for (const uint32_t vertex : corners) {
                         if (const auto it = cells_.find(WeldKey(vertex)); it != cells_.end()) {
                             mesh_.particles[it->second].flags |= ClothGpu::kParticlePinned;
+                            mesh_.isSeam[it->second] = true;
                         }
                     }
                 });

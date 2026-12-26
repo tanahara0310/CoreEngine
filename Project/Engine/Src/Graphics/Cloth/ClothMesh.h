@@ -13,6 +13,7 @@
 
 namespace CoreEngine
 {
+    class ClothPaint;
     struct ModelData;
     struct Skeleton;
 
@@ -26,6 +27,7 @@ namespace CoreEngine
         VertexColor = 5, ///< 頂点カラーの赤が 0 の所
         None = 6,       ///< どこも固定しない
         JointDistance = 7, ///< 骨に近い所
+        Painted = 8,    ///< 手で塗った動ける割合が 0 の所
     };
 
     /// @brief モデルのどこを布にして、どこを固定するか
@@ -34,6 +36,7 @@ namespace CoreEngine
         ClothPinMode pinMode = ClothPinMode::TopEdge;
         std::string pinJoint;     ///< 固定する所を測る骨（ClothPinMode::JointDistance のとき）
         float pinRadius = 0.15f;  ///< その骨からこの距離までを固定する [m]
+        std::shared_ptr<const ClothPaint> paint; ///< 手で塗った動ける割合（ClothPinMode::Painted のとき。無ければ全部 1）
 
         bool operator==(const ClothShape&) const = default;
 
@@ -53,6 +56,7 @@ namespace CoreEngine
         static constexpr uint32_t kMaxGroups = 16;
 
         std::vector<ClothGpu::Particle> particles;
+        std::vector<bool> isSeam; ///< 粒子ごとの、布でない部分とつながっていて、いつも固定する所か
         std::vector<ClothGpu::ParticleTriangle> particleTriangles; ///< 粒子ごとに並べた、まわりの三角形
         std::vector<ClothGpu::Constraint> constraints; ///< グループの順。どのグループにも入らない分が最後
         std::vector<uint32_t> groupOffsets;            ///< グループごとの始まり（最後は、グループに入る制約の数）

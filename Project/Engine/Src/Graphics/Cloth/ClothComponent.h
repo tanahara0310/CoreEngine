@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,7 @@ namespace CoreEngine
     public:
         static constexpr const char* kPinModeNames[] = {
             "上の辺", "下の辺", "左の辺", "右の辺", "上の両角", "頂点カラー", "なし", "骨からの距離",
+            "塗った値",
         };
 
         const char* GetTypeName() const override { return "Cloth"; }
@@ -37,7 +39,7 @@ namespace CoreEngine
             REFLECT_ENUM_ACCESSOR("pinMode", "固定する所", GetPinMode, SetPinMode, kPinModeNames,
                 p.tooltip = "持ち主と一緒に動く所。上下はモデルの Y、左右は X で見る（厚みの無い向きは Z で代える）。\n"
                             "頂点カラーは、赤が 0 の頂点を固定する。なしは、物の上にかぶせる布に使う。\n"
-                            "骨からの距離は、選んだ骨に近い所を固定する。\n"
+                            "骨からの距離は、選んだ骨に近い所を固定する。塗った値は、下の「塗る」の筆で決める。\n"
                             "布にしない材質の頂点と同じ位置にある所は、いつも固定する")
             REFLECT_PROPERTY(shape_.pinJoint, "固定する骨", p.name = "pinJoint", p.stringChoices = &ListJointNames,
                 p.visibleWhen = &PinsByJoint, p.tooltip = "この骨に近い所を固定する")
@@ -75,6 +77,7 @@ namespace CoreEngine
             REFLECT_READONLY_ACCESSOR("particleCount", "粒子の数", GetParticleCount)
             REFLECT_READONLY_ACCESSOR("averageStretch", "伸びの平均 [%]", GetAverageStretch)
             REFLECT_READONLY_ACCESSOR("maxStretch", "いちばんの伸び [%]", GetMaxStretch)
+            REFLECT_JSON(SavePaintToJson, LoadPaintFromJson)
         REFLECT_END()
 
         void Awake() override;
@@ -94,7 +97,29 @@ namespace CoreEngine
         std::string GetLayerName() const;
         void SetLayerName(const std::string& name);
 
-        /// @brief 布の粒子の数（再生して初めて布を作るまでは 0）
+        void SavePaintToJson(json& parameters) const;
+        void LoadPaintFromJson(const json& parameters);
+
+        /// @brief 停止中でも、この布だけを揺らす（「試しに揺らす」）。再生を始めるとやめる。保存しない
+        void SetPreviewing(bool isPreviewing);
+        bool IsPreviewing() const { return isPreviewing_; }
+        /// @brief 停止中の 1 フレームを進める（「試しに揺らす」の間は揺らし、やめたら最初の形へ戻す）
+        /// @note 描画の準備より前に、フレームに 1 回呼ぶ。
+        void AdvancePreview();
+
+        /// @brief 今の設定で作った布のデータ（停止中でも作る）
+        /// @return モデルが無いか、布にする三角形が無ければ nullptr
+        std::shared_ptr<const ClothMesh> FindMesh();
+
+        /// @brief 骨と持ち主の動きだけで決まる、粒子の今の位置（ワールド。並びは FindMesh の粒子と同じ）
+        /// @return 布のデータが無ければ空
+        std::vector<Vector3> MakePosedParticles();
+
+        /// @brief 粒子ごとの動ける割合（0 で固定、1 でいちばん大きい動ける距離まで）を手で決め、固定する所を「塗った値」にする
+        /// @param ratios 並びは FindMesh の粒子と同じ（数が違えば何もしない）
+        void SetPaintedRatios(std::span<const float> ratios);
+
+        /// @brief 布の粒子の数（布を作るまでは 0）
         int GetParticleCount() const;
         /// @brief 縦横の伸びの平均 [%]
         /// @note 読まれている間だけ GPU から読み戻す（数フレーム遅れる）。読み始めは 0。
@@ -133,6 +158,10 @@ namespace CoreEngine
         ClothSimulation* FindSimulation() const;
         const ClothMeasurement* RequestMeasurement() const;
 
+        /// @brief 1 フレーム進める（布のデータを用意し、モデルの頂点を布の計算で置き換えさせる）
+        void Advance(float deltaSeconds);
+        /// @brief 布にできない・固定する所が無いことを、布のデータを作り直すたびに 1 度だけログに出す
+        void WarnAboutMesh();
         /// @brief モデル・拡大率・布にする所・固定する所が変わっていたら、布のデータを作り直す
         /// @return 使える布のデータがあれば true
         bool UpdateMesh(const Model& model);
@@ -151,6 +180,7 @@ namespace CoreEngine
         MeshRendererComponent* meshRenderer_ = nullptr;
         float pendingSeconds_ = 0.0f;
         bool isDeforming_ = false;            ///< モデルの頂点を布の計算で置き換えているか
+        bool isPreviewing_ = false;           ///< 停止中でも揺らすか
         const Model* twoSidedModel_ = nullptr; ///< twoSidedMaterials_ を両面にしたモデル
         std::vector<uint32_t> twoSidedMaterials_; ///< 両面にした材質の番号
 
@@ -158,5 +188,6 @@ namespace CoreEngine
         const ModelResource* meshSource_ = nullptr; ///< mesh_ を作ったモデル
         Vector3 meshScale_{};                       ///< mesh_ を作ったときの拡大率
         ClothShape meshShape_;                      ///< mesh_ を作ったときの、布にする所と固定する所
+        bool isMeshChecked_ = false;                ///< mesh_ の具合をログに出したか
     };
 }

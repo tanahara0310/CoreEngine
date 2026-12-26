@@ -1,0 +1,90 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    3.141592653589793,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    2.65,
+                    0.0,
+                    0.3
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "clips": [
+                    {
+                        "name": "Idle",
+                        "sourceName": "Idle"
+                    },
+                    {
+                        "name": "Walk",
+                        "sourceName": "Walk"
+                    },
+                    {
+                        "name": "Run",
+                        "sourceName": "Run"
+                    },
+                    {
+                        "name": "Slash1",
+                        "sourceName": "Slash1"
+                    },
+                    {
+                        "name": "Slash2",
+                        "sourceName": "Slash2"
+                    },
+                    {
+                        "name": "Slash3",
+                        "sourceName": "Slash3"
+                    },
+                    {
+                        "name": "Dash",
+                        "sourceName": "Dash"
+                    }
+                ],
+                "model": "Application/Assets/Models/XBotCape/XBotCape.gltf"
+            },
+            "type": "Animator"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "damping": 0.4,
+                "density": 0.2,
+                "gravityScale": 1.0,
+                "inertia": 1.0,
+                "materials": [
+                    "Cape"
+                ],
+                "maxDistance": 0.6,
+                "pinMode": 5,
+                "stiffness": 0.2,
+                "stretchiness": 0.0,
+                "windScale": 0.8
+            },
+            "type": "Cloth"
+        },
+        {
+            "enabled": true,
+            "parameters": {},
+            "type": "ClothBody"
+        }
+    ],
+    "id": "ebe1af82f69f0f80",
+    "name": "WalkerPlain",
+    "order": 6
+}

@@ -1,0 +1,18 @@
+{
+    "r.Atmosphere.SkyAmbientEnabled": true,
+    "r.AutoExposure.Enabled": false,
+    "r.AutoExposure.ExposureEV": 0.0,
+    "r.Bloom.Enabled": false,
+    "r.Cloud.Enabled": false,
+    "r.Fog.Enabled": false,
+    "r.LensFlare.Enabled": false,
+    "r.LocalExposure.Enabled": false,
+    "r.RTReflection.Enabled": true,
+    "r.TimeOfDay.Advance": false,
+    "r.Wind.Direction": [
+        -0.35,
+        -0.94
+    ],
+    "r.Wind.Speed": 3.0,
+    "version": "1.0"
+}

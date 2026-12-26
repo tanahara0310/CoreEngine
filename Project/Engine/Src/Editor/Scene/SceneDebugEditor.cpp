@@ -387,7 +387,9 @@ namespace CoreEngine
             context.objects = gameObjectManager_;
             context.selected = objectSelector_.GetSelectedObject();
             tools.Draw(context);
-            objectSelector_.DrawGizmo(camera3D);
+            if (!tools.HidesTransformGizmo()) {
+                objectSelector_.DrawGizmo(camera3D);
+            }
 
             // カメラ編集の重ね描き（キーのアイコン・ギズモ）はオブジェクト選択の後。
             // 同じフレームで両方が掴めると、どちらが動いたのか分からなくなる。

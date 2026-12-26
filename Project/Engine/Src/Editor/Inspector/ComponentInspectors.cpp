@@ -5,6 +5,7 @@
 
 #include "Collision/ColliderComponent.h"
 #include "Editor/Inspector/ClothBodyInspector.h"
+#include "Editor/Inspector/ClothInspector.h"
 #include "Editor/Inspector/ColliderInspector.h"
 #include "Editor/Inspector/ComponentJsonUndo.h"
 #include "Editor/Inspector/RectTransformInspector.h"
@@ -30,6 +31,7 @@
 #include "Particle/Vfx/VisualEffectComponent.h"
 #include "Editor/Vfx/VfxEditor.h"
 #include "Graphics/Cloth/ClothBodyComponent.h"
+#include "Graphics/Cloth/ClothComponent.h"
 #include "Graphics/Light/LightManager.h"
 #include "Graphics/Scatter/ScatterComponent.h"
 #include "Graphics/Terrain/TerrainComponent.h"
@@ -175,6 +177,11 @@ namespace CoreEngine::Editor::ComponentInspectors
             },
             });
 
+        AddPermanent("Cloth", {
+            .drawProperties = [](IComponent& component, const InspectorRenderer::DrawContext& context) {
+                return ClothInspector::Draw(static_cast<ClothComponent&>(component), context);
+            },
+            });
         AddPermanent("ClothBody", {
             .drawBody = [](IComponent& component) {
                 return DrawWithJsonUndo<ClothBodyComponent>(component,

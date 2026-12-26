@@ -78,7 +78,7 @@ namespace ClothBodyInspector
         if (joints.empty()) {
             UI::Hint("骨で動くモデルが無いので、カプセルを付ける骨がありません");
         } else if (capsules.empty()) {
-            UI::Hint("カプセルがありません。再生を始めると、モデルの形から自動で作ります。");
+            UI::Hint("モデルの形から自動で作ったカプセル（水色の線）を使います。下のボタンで一覧に取り出すと、手で直せます。");
         }
         ImGui::PopTextWrapPos();
 
@@ -86,7 +86,7 @@ namespace ClothBodyInspector
         if (ImGui::Button("モデルの形から自動で作る")) {
             changed |= body.FitToModel();
         }
-        ImGui::SetItemTooltip("今のカプセルは捨てて、骨ごとに 1 つずつ作り直す。同じオブジェクトの「布」の材質は含めない");
+        ImGui::SetItemTooltip("今の一覧は捨てて、骨ごとに 1 つずつ作り直す。同じオブジェクトの「布」の材質は含めない");
         ImGui::EndDisabled();
 
         int removeIndex = -1;

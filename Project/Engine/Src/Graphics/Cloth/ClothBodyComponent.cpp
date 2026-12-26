@@ -9,12 +9,10 @@
 #include "Graphics/Cloth/ClothComponent.h"
 #include "Graphics/Model/Model.h"
 #include "Graphics/Model/ModelResource.h"
-#include "Graphics/Model/Skeleton/BindPoseMesh.h"
 #include "Math/MathCore.h"
 #include "Utility/Logger/Logger.h"
 
 #include <algorithm>
-#include <span>
 
 REFLECT_REGISTER(CoreEngine::ClothBodyComponent)
 COMPONENT_REGISTER(CoreEngine::ClothBodyComponent)
@@ -45,23 +43,27 @@ namespace CoreEngine
         return &other == static_cast<const IComponent*>(meshRenderer_);
     }
 
-    void ClothBodyComponent::LateUpdate()
-    {
-        if (isFitTried_ || !meshRenderer_ || !meshRenderer_->GetModel()) {
-            return;
-        }
-        isFitTried_ = true;
-        if (capsules_.empty() && !FitToModel()) {
-            Logger::GetInstance().Warnf(LogCategory::System,
-                "布に当たる体: \"{}\" のモデルは骨で動かないので、カプセルを作れません", GetOwner()->GetName());
-        }
-    }
-
     const Model* ClothBodyComponent::FindModel() const
     {
         const Model* const model = meshRenderer_ ? meshRenderer_->GetModel() : nullptr;
         return (model && model->HasSkinCluster() && model->GetModelResource()
             && model->GetModelResource()->GetSkeleton()) ? model : nullptr;
+    }
+
+    const std::vector<ClothBodyCapsule>& ClothBodyComponent::GetFittedCapsules(const Model& model)
+    {
+        const ModelResource* const source = model.GetModelResource();
+        const ClothComponent* const cloth = GetOwner()->GetComponent<ClothComponent>();
+        const std::vector<std::string> clothMaterials = cloth ? cloth->GetShape().materials : std::vector<std::string>();
+        if (source != fittedSource_ || clothMaterials != fittedClothMaterials_) {
+            fittedSource_ = source;
+            fittedClothMaterials_ = clothMaterials;
+            fittedCapsules_ = FitClothBody(source->GetModelData(), *source->GetSkeleton(), cloth ? &cloth->GetShape() : nullptr);
+            if (fittedCapsules_.size() > kMaxCapsules) {
+                fittedCapsules_.resize(kMaxCapsules);
+            }
+        }
+        return fittedCapsules_;
     }
 
     bool ClothBodyComponent::FitToModel()
@@ -70,12 +72,7 @@ namespace CoreEngine
         if (!model) {
             return false;
         }
-        const ClothComponent* const cloth = GetOwner()->GetComponent<ClothComponent>();
-        capsules_ = FitClothBody(model->GetModelResource()->GetModelData(), *model->GetModelResource()->GetSkeleton(),
-            cloth ? &cloth->GetShape() : nullptr);
-        if (capsules_.size() > kMaxCapsules) {
-            capsules_.resize(kMaxCapsules);
-        }
+        capsules_ = GetFittedCapsules(*model);
         return true;
     }
 
@@ -90,34 +87,30 @@ namespace CoreEngine
         return names;
     }
 
-    ClothBodyInput ClothBodyComponent::BuildFrameInput() const
+    ClothBodyInput ClothBodyComponent::BuildFrameInput()
     {
         ClothBodyInput input;
         input.id = bodyId_;
         input.layer = layer_;
         const Model* const model = FindModel();
         const TransformComponent* const transform = meshRenderer_ ? meshRenderer_->GetTransformComponent() : nullptr;
-        if (!model || !transform || capsules_.empty()) {
+        if (!model || !transform) {
+            if (!isModelChecked_ && meshRenderer_ && meshRenderer_->GetModel()) {
+                isModelChecked_ = true;
+                Logger::GetInstance().Warnf(LogCategory::System,
+                    "布に当たる体: \"{}\" のモデルは骨で動かないので、カプセルを付けられません", GetOwner()->GetName());
+            }
             return input;
         }
+        const std::vector<ClothBodyCapsule>& capsules = capsules_.empty() ? GetFittedCapsules(*model) : capsules_;
 
         const Skeleton& skeleton = *model->GetModelResource()->GetSkeleton();
-        const AnimatorComponent* const animator = GetOwner()->GetComponent<AnimatorComponent>();
-        std::vector<Matrix4x4> bindPose;
-        std::span<const Matrix4x4> joints;
-        if (animator) {
-            joints = animator->GetJointMatrices();
-        }
-        if (joints.size() != skeleton.joints.size()) {
-            bindPose = MakeBindPoseJoints(skeleton);
-            joints = bindPose;
-        }
-
+        const std::vector<Matrix4x4> joints = AnimatorComponent::CollectJointMatrices(*GetOwner(), skeleton);
         const Matrix4x4 world = transform->Get().GetWorldMatrix();
         const float scale =
             (std::max)({ Length(world.GetAxisX()), Length(world.GetAxisY()), Length(world.GetAxisZ()) });
-        input.capsules.reserve(capsules_.size());
-        for (const ClothBodyCapsule& capsule : capsules_) {
+        input.capsules.reserve(capsules.size());
+        for (const ClothBodyCapsule& capsule : capsules) {
             const auto joint = skeleton.jointMap.find(capsule.joint);
             if (joint == skeleton.jointMap.end()) {
                 continue;

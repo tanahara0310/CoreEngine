@@ -57,7 +57,7 @@ namespace CoreEngine
             const CollisionWorld* world = nullptr;
             if (!inputs_.empty() && deltaSeconds > 0.0f) {
                 objects->ForEachComponent<ClothBodyComponent>(
-                    [this](const ClothBodyComponent& body) { bodies_.push_back(body.BuildFrameInput()); });
+                    [this](ClothBodyComponent& body) { bodies_.push_back(body.BuildFrameInput()); });
                 world = FindCollisionWorld(*context.sceneManager, *objects);
             }
             simulation->Simulate(context.cmdList, context.frameNumber, inputs_, bodies_, world, deltaSeconds);

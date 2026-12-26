@@ -63,6 +63,12 @@ namespace CoreEngine::Editor
         /// @brief 前のフレームの道具がマウスを使ったか
         bool WantsMouse() const { return wantsMouse_; }
 
+        /// @brief このフレームは、選んだ物を動かす矢印を出さない（矢印に重なった所も塗れるようにする）
+        void HideTransformGizmo() { hidesTransformGizmo_ = true; }
+
+        /// @brief 道具が、選んだ物を動かす矢印を隠しているか（Draw の後に見る）
+        bool HidesTransformGizmo() const { return hidesTransformGizmo_; }
+
         /// @brief 塗る道具が選ばれているかを知らせる（選んでいる塗る道具は、最後に選ばれた 1 つだけにする）
         /// @details 選ばれていなかった道具が選ばれたら、それを選んでいる道具にする。選んでいる道具がほかへ移ったら false を返す
         /// @param tool 道具を見分ける値（道具ごとに変わらないもの）
@@ -82,6 +88,7 @@ namespace CoreEngine::Editor
         const SceneViewContext* current_ = nullptr;
         bool requested_ = false;
         bool wantsMouse_ = false;
+        bool hidesTransformGizmo_ = false;
         const void* selectedBrush_ = nullptr;
         std::unordered_map<const void*, bool> brushSelected_;
     };
@@ -123,6 +130,9 @@ namespace CoreEngine::Editor
 
         /// @brief 塗った四角形（4 点は周りの順。カメラの後ろにかかるときは描かない）
         void SolidQuad(const Vector3& a, const Vector3& b, const Vector3& c, const Vector3& d, ImU32 color);
+
+        /// @brief 塗った三角形（角ごとの色をなめらかにつなぐ。カメラの後ろにかかるときは描かない）
+        void SolidTriangle(const Vector3 (&corners)[3], const ImU32 (&colors)[3]);
 
         /// @brief 画面の上で size ピクセルの点
         void Dot(const Vector3& position, float size, ImU32 color);

@@ -10,6 +10,7 @@
 #include "Graphics/Model/Animation/Animation.h"
 #include "Graphics/Model/ModelManager.h"
 #include "Graphics/Model/ModelResource.h"
+#include "Graphics/Model/Skeleton/BindPoseMesh.h"
 #include "Math/MathCore.h"
 #include "GameObject/Component/Render/SpriteAnimatorComponent.h"
 #include "GameObject/Component/Render/SpriteRendererComponent.h"
@@ -626,6 +627,14 @@ namespace CoreEngine
     {
         EnsureBound();
         return runtime_.IsReady() ? std::span<const Matrix4x4>(runtime_.GetSkeletonSpaceMatrices()) : std::span<const Matrix4x4>{};
+    }
+
+    std::vector<Matrix4x4> AnimatorComponent::CollectJointMatrices(const GameObject& object, const Skeleton& skeleton)
+    {
+        const AnimatorComponent* const animator = object.GetComponent<AnimatorComponent>();
+        const std::span<const Matrix4x4> joints = animator ? animator->GetJointMatrices() : std::span<const Matrix4x4>{};
+        return (joints.size() == skeleton.joints.size()) ? std::vector<Matrix4x4>(joints.begin(), joints.end())
+                                                         : MakeBindPoseJoints(skeleton);
     }
 
     std::optional<Matrix4x4> AnimatorComponent::GetJointWorldMatrix(const std::string& jointName) const

@@ -423,6 +423,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothComponent.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothMesh.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothPaint.cpp" />
+    <ClCompile Include="Engine\Src\Utility\String\Base64.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSheetComponent.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSheetMeshGenerator.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSimulation.cpp" />
@@ -449,6 +451,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Inspector\ColliderInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ClothBodyInspector.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Inspector\ClothInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ShaderMaterialInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\ShaderGraph\ShaderGraph.cpp" />
     <ClCompile Include="Engine\Src\Editor\ShaderGraph\ShaderGraphAsset.cpp" />
@@ -710,6 +713,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Scene\Feature\CollisionFeature.cpp" />
     <ClCompile Include="Engine\Src\Scene\Feature\PhysicsFeature.cpp" />
     <ClCompile Include="Engine\Src\Scene\Feature\GridFeature.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Scene\ClothPreviewFeature.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\DebugEditorFeature.cpp" />
     <ClCompile Include="Engine\Src\Editor\Environment\AtmosphereEditor.cpp" />
     <ClCompile Include="Engine\Src\Editor\Environment\SkyMapWidget.cpp" />
@@ -1806,6 +1810,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothGpuTypes.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMesh.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothPaint.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSheetComponent.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSheetMeshGenerator.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSimulation.h" />
@@ -1841,6 +1846,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Inspector\ColliderInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ClothBodyInspector.h" />
+    <ClInclude Include="Engine\Src\Editor\Inspector\ClothInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ShaderMaterialInspector.h" />
     <ClInclude Include="Engine\Src\Editor\ShaderGraph\ShaderGraph.h" />
     <ClInclude Include="Engine\Src\Editor\ShaderGraph\ShaderGraphAsset.h" />
@@ -2264,6 +2270,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Scene\Feature\CollisionFeature.h" />
     <ClInclude Include="Engine\Src\Scene\Feature\PhysicsFeature.h" />
     <ClInclude Include="Engine\Src\Scene\Feature\GridFeature.h" />
+    <ClInclude Include="Engine\Src\Editor\Scene\ClothPreviewFeature.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\DebugEditorFeature.h" />
     <ClInclude Include="Engine\Src\Editor\Environment\AtmosphereEditor.h" />
     <ClInclude Include="Engine\Src\Editor\Environment\SkyMapWidget.h" />
@@ -2431,6 +2438,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Utility\Enum\EnumNames.h" />
     <ClInclude Include="Engine\Src\Utility\Hash\Fnv1a.h" />
     <ClInclude Include="Engine\Src\Utility\String\CopyToBuffer.h" />
+    <ClInclude Include="Engine\Src\Utility\String\Base64.h" />
     <ClInclude Include="Engine\Src\Utility\String\ContainsIgnoreCase.h" />
     <ClInclude Include="Engine\Src\Utility\String\FailWith.h" />
     <ClInclude Include="Engine\Src\Utility\String\Utf8.h" />

@@ -661,6 +661,12 @@
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothMesh.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothPaint.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Utility\String\Base64.cpp">
+      <Filter>Engine\Src\Utility\String</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSheetComponent.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClCompile>
@@ -737,6 +743,9 @@
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Inspector\ClothBodyInspector.cpp">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Inspector\ClothInspector.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Inspector\ShaderMaterialInspector.cpp">
@@ -1506,6 +1515,9 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Scene\Feature\GridFeature.cpp">
       <Filter>Engine\Src\Scene\Feature</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Scene\ClothPreviewFeature.cpp">
+      <Filter>Engine\Src\Editor\Scene</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Scene\DebugEditorFeature.cpp">
       <Filter>Engine\Src\Editor\Scene</Filter>
@@ -3174,6 +3186,9 @@
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMesh.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothPaint.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSheetComponent.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
@@ -3277,6 +3292,9 @@
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Inspector\ClothBodyInspector.h">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Inspector\ClothInspector.h">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Inspector\ShaderMaterialInspector.h">
@@ -4548,6 +4566,9 @@
     <ClInclude Include="Engine\Src\Scene\Feature\GridFeature.h">
       <Filter>Engine\Src\Scene\Feature</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Scene\ClothPreviewFeature.h">
+      <Filter>Engine\Src\Editor\Scene</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Scene\DebugEditorFeature.h">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClInclude>
@@ -5047,6 +5068,9 @@
       <Filter>Engine\Src\Utility\Hash</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Utility\String\CopyToBuffer.h">
+      <Filter>Engine\Src\Utility\String</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Utility\String\Base64.h">
       <Filter>Engine\Src\Utility\String</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Utility\String\ContainsIgnoreCase.h">

@@ -254,6 +254,7 @@ namespace CoreEngine::Editor
     void SceneViewTools::Draw(const SceneViewContext& context)
     {
         requested_ = false;
+        hidesTransformGizmo_ = false;
         if (!context.camera || context.size.x <= 0.0f || context.size.y <= 0.0f) {
             wantsMouse_ = false;
             return;
@@ -441,6 +442,23 @@ namespace CoreEngine::Editor
             ImDrawList& drawList = *DrawList();
             const int first = drawList.VtxBuffer.Size;
             drawList.AddQuadFilled(points[0].position, points[1].position, points[2].position, points[3].position, color);
+            TagVertices(drawList, first, points.data(), points.size());
+        }
+
+        void SolidTriangle(const Vector3 (&corners)[3], const ImU32 (&colors)[3])
+        {
+            const SceneViewContext* const context = Context();
+            const Vector3* const pointers[] = { &corners[0], &corners[1], &corners[2] };
+            std::array<ScreenPoint, 3> points;
+            if (!context || !ProjectCorners(*context, pointers, points)) {
+                return;
+            }
+            ImDrawList& drawList = *DrawList();
+            const int first = drawList.VtxBuffer.Size;
+            drawList.PrimReserve(3, 3);
+            for (int i = 0; i < 3; ++i) {
+                drawList.PrimVtx(points[i].position, ImGui::GetFontTexUvWhitePixel(), colors[i]);
+            }
             TagVertices(drawList, first, points.data(), points.size());
         }
 
