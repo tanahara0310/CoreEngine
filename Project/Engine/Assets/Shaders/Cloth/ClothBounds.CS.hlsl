@@ -10,10 +10,10 @@ static const uint kClothBoundsStride = 8;
 RWStructuredBuffer<int> gClothBounds : register(u7);
 
 [numthreads(kClothGroupSize, 1, 1)]
-void main(uint3 dispatchId : SV_DispatchThreadID)
+void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 {
-    const uint index = dispatchId.x;
-    if (index >= gClothPass.count)
+    const uint index = GetClothElement(groupId.x, groupIndex);
+    if (index == kClothNoElement)
     {
         return;
     }

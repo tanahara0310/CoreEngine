@@ -673,6 +673,18 @@
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSheetMeshGenerator.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothCoarsener.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothFollowers.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothMeasurement.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothScheduler.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSimulation.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClCompile>
@@ -3193,6 +3205,21 @@
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSheetMeshGenerator.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothCoarsener.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothFollowers.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothGrid.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMeasurement.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSimulation.h">

@@ -1,6 +1,9 @@
 #include "pch.h"
 #include "ClothMesh.h"
 
+#include "Graphics/Cloth/ClothCoarsener.h"
+#include "Graphics/Cloth/ClothFollowers.h"
+#include "Graphics/Cloth/ClothGrid.h"
 #include "Graphics/Cloth/ClothPaint.h"
 #include "Graphics/Model/ModelData.h"
 #include "Graphics/Model/Skeleton/BindPoseMesh.h"
@@ -67,28 +70,14 @@ namespace CoreEngine
             return (uint64_t((std::min)(a, b)) << 32) | (std::max)(a, b);
         }
 
-        struct CellKey {
-            int64_t x = 0;
-            int64_t y = 0;
-            int64_t z = 0;
-            bool operator==(const CellKey&) const = default;
-        };
-        struct CellKeyHash {
-            size_t operator()(const CellKey& key) const
-            {
-                uint64_t hash = uint64_t(key.x) * 0x9E3779B97F4A7C15ull;
-                hash = (hash ^ (hash >> 32) ^ uint64_t(key.y)) * 0xBF58476D1CE4E5B9ull;
-                hash = (hash ^ (hash >> 29) ^ uint64_t(key.z)) * 0x94D049BB133111EBull;
-                return size_t(hash ^ (hash >> 31));
-            }
-        };
-
         /// @brief 布のデータを順番に作る
         class Builder {
         public:
-            Builder(const ModelData& model, const Skeleton* skeleton, const Vector3& scale, const ClothShape& shape)
+            Builder(const ModelData& model, const Skeleton* skeleton, const Vector3& scale, const ClothShape& shape,
+                std::shared_ptr<const ClothCoarseSurface> coarseSurface = nullptr)
                 : model_(model), scale_(scale), shape_(shape)
             {
+                mesh_.coarseSurface = std::move(coarseSurface);
                 if (skeleton) {
                     mesh_.isSkinned = true;
                     bindPose_ = MakeBindPoseMesh(model, *skeleton);
@@ -104,6 +93,9 @@ namespace CoreEngine
                 if (triangles_.empty()) {
                     return nullptr;
                 }
+                if (shape_.particleSpacing > 0.0f) {
+                    Coarsen();
+                }
                 CollectEdges();
                 PinParticles();
                 PinSeams();
@@ -114,6 +106,18 @@ namespace CoreEngine
                 BuildParticleTriangles();
                 BuildFrames();
                 return std::make_shared<const ClothMesh>(std::move(mesh_));
+            }
+
+            /// @brief 布にする三角形の面積の合計 [m²]
+            float MeasureArea()
+            {
+                WeldVertices();
+                CollectTriangles();
+                float area = 0.0f;
+                for (const Triangle& triangle : triangles_) {
+                    area += Length(triangle.normal) * 0.5f;
+                }
+                return area;
             }
 
         private:
@@ -157,7 +161,7 @@ namespace CoreEngine
             /// @brief つぶれた三角形と、同じ 3 つの粒子を使う 2 枚目を除いて集める
             void CollectTriangles()
             {
-                std::unordered_set<CellKey, CellKeyHash> seen;
+                std::unordered_set<ClothCell, ClothCellHash> seen;
                 shape_.ForEachTriangle(model_, true, [this, &seen](const std::array<uint32_t, 3>& corners) {
                     Triangle triangle;
                     for (size_t i = 0; i < 3; ++i) {
@@ -174,7 +178,7 @@ namespace CoreEngine
                     }
                     std::array<uint32_t, 3> sorted = triangle.particles;
                     std::sort(sorted.begin(), sorted.end());
-                    if (!seen.insert(CellKey{ sorted[0], sorted[1], sorted[2] }).second) {
+                    if (!seen.insert(ClothCell{ sorted[0], sorted[1], sorted[2] }).second) {
                         return;
                     }
                     for (const uint32_t particle : triangle.particles) {
@@ -183,6 +187,58 @@ namespace CoreEngine
                     }
                     triangles_.push_back(triangle);
                 });
+            }
+
+            /// @brief 粒子をまばらに選び直し、三角形をその粒子の面に置き換える
+            void Coarsen()
+            {
+                std::vector<bool> isSeam(positions_.size(), false);
+                shape_.ForEachTriangle(model_, false, [this, &isSeam](const std::array<uint32_t, 3>& corners) {
+                    for (const uint32_t vertex : corners) {
+                        if (const auto it = cells_.find(WeldKey(vertex)); it != cells_.end()) {
+                            isSeam[it->second] = true;
+                        }
+                    }
+                });
+                if (!mesh_.coarseSurface) {
+                    std::optional<ClothCoarsening> coarsening =
+                        CoarsenCloth(positions_, CollectCorners(), isSeam, shape_.particleSpacing);
+                    if (!coarsening) {
+                        return;
+                    }
+                    newSurface_ = std::make_shared<ClothCoarseSurface>();
+                    newSurface_->coarsening = std::move(*coarsening);
+                    mesh_.coarseSurface = newSurface_;
+                }
+                const ClothCoarsening& coarse = mesh_.coarseSurface->coarsening;
+
+                std::vector<ClothGpu::Particle> particles;
+                std::vector<Vector3> positions;
+                for (size_t i = 0; i < coarse.sources.size(); ++i) {
+                    ClothGpu::Particle particle = mesh_.particles[coarse.sources[i]];
+                    particle.area = coarse.areas[i];
+                    particle.triangleCount = 0;
+                    particles.push_back(particle);
+                    positions.push_back(positions_[coarse.sources[i]]);
+                }
+                triangles_.clear();
+                for (const std::array<uint32_t, 3>& corners : coarse.triangles) {
+                    const auto& [a, b, c] = corners;
+                    triangles_.push_back({ corners, Cross(positions[b] - positions[a], positions[c] - positions[a]) });
+                    for (const uint32_t particle : corners) {
+                        ++particles[particle].triangleCount;
+                    }
+                }
+                mesh_.particles = std::move(particles);
+                mesh_.layerDepth = coarse.layerDepth;
+                fine_ = FinePoints{ std::move(positions_), particleOfVertex_, std::move(isSeam), coarse.sources };
+                positions_ = std::move(positions);
+                for (uint32_t& particle : particleOfVertex_) {
+                    particle = (particle != kNoParticle) ? coarse.owners[particle] : kNoParticle;
+                }
+                for (auto& [cell, particle] : cells_) {
+                    particle = coarse.owners[particle];
+                }
             }
 
             void CollectEdges()
@@ -255,7 +311,9 @@ namespace CoreEngine
             void PinByVertexColor()
             {
                 for (size_t v = 0; v < particleOfVertex_.size(); ++v) {
-                    if (particleOfVertex_[v] == kNoParticle) {
+                    // 粗い布では、粒子に選んだ所の頂点の色だけを使う
+                    if (particleOfVertex_[v] == kNoParticle
+                        || (fine_ && fine_->points[v] != fine_->sources[particleOfVertex_[v]])) {
                         continue;
                     }
                     LimitDistance(mesh_.particles[particleOfVertex_[v]], float(model_.vertexColors[v] & 0xffu) / 255.0f);
@@ -580,7 +638,10 @@ namespace CoreEngine
                     }
                 }
 
-                for (size_t v = 0; v < particleOfVertex_.size(); ++v) {
+                if (fine_) {
+                    BuildFollowers(normals);
+                }
+                for (size_t v = 0; v < particleOfVertex_.size() && !fine_; ++v) {
                     if (particleOfVertex_[v] == kNoParticle) {
                         continue;
                     }
@@ -612,6 +673,70 @@ namespace CoreEngine
                 }
             }
 
+            /// @brief 布の頂点を全部、粒子の面に付いて行かせる
+            /// @param normals 粒子ごとの法線（長さ 1）
+            void BuildFollowers(const std::vector<Vector3>& normals)
+            {
+                const std::vector<std::array<uint32_t, 3>> triangles = CollectCorners();
+                const ClothSurface surface{ positions_, normals, triangles };
+                if (newSurface_) {
+                    newSurface_->followers = AttachToCloth(surface, MakeFollowerPoints());
+                }
+
+                std::vector<ClothGpu::Follower> placed = mesh_.coarseSurface->followers;
+                for (size_t i = 0; i < placed.size(); ++i) {
+                    // 固定した粒子に付いた分と、布でない部分につながる所は、骨か持ち主の動きだけで決まる位置に合わせる
+                    const std::array<float, 3> weights{
+                        1.0f - placed[i].weightB - placed[i].weightC, placed[i].weightB, placed[i].weightC };
+                    placed[i].follow = 0.0f;
+                    for (size_t k = 0; k < 3 && !(fine_->isSeam[i] && shape_.pinMode != ClothPinMode::None); ++k) {
+                        placed[i].follow += IsPinned(mesh_.particles[placed[i].particles[k]]) ? 0.0f : weights[k];
+                    }
+                }
+
+                for (size_t v = 0; v < particleOfVertex_.size(); ++v) {
+                    if (particleOfVertex_[v] == kNoParticle) {
+                        continue;
+                    }
+                    const VertexData& source = PosedVertex(v);
+                    ClothGpu::Follower follower = placed[fine_->points[v]];
+                    const auto toFrame = [&](const Vector3& direction) {
+                        return Length(direction) > 0.0f ? ToFollowerFrame(surface, follower, Normalize(direction)) : Vector3{};
+                    };
+                    follower.modelVertex = uint32_t(v);
+                    follower.normal = toFrame(
+                        { source.normal.x / scale_.x, source.normal.y / scale_.y, source.normal.z / scale_.z });
+                    follower.tangent = toFrame(source.tangent * scale_);
+                    mesh_.followers.push_back(follower);
+                }
+            }
+
+            /// @brief 面に付いて行かせる点（頂点をまとめた点ごと）
+            std::vector<ClothFollowerPoint> MakeFollowerPoints() const
+            {
+                std::vector<ClothFollowerPoint> points(fine_->positions.size());
+                for (size_t i = 0; i < points.size(); ++i) {
+                    points[i].position = fine_->positions[i];
+                }
+                for (size_t v = 0; v < particleOfVertex_.size(); ++v) {
+                    if (particleOfVertex_[v] != kNoParticle) {
+                        points[fine_->points[v]].owner = particleOfVertex_[v];
+                    }
+                }
+                return points;
+            }
+
+            /// @brief 三角形ごとの、粒子の番号
+            std::vector<std::array<uint32_t, 3>> CollectCorners() const
+            {
+                std::vector<std::array<uint32_t, 3>> corners;
+                corners.reserve(triangles_.size());
+                for (const Triangle& triangle : triangles_) {
+                    corners.push_back(triangle.particles);
+                }
+                return corners;
+            }
+
             static Vector3 PositionOf(const VertexData& vertex)
             {
                 return { vertex.position.x, vertex.position.y, vertex.position.z };
@@ -632,7 +757,7 @@ namespace CoreEngine
             Vector3 LocalPosition(size_t vertex) const { return PositionOf(PosedVertex(vertex)); }
 
             /// @brief モデルの元の位置が同じ頂点を見分ける番号
-            CellKey WeldKey(size_t vertex) const
+            ClothCell WeldKey(size_t vertex) const
             {
                 const Vector3 offset = (PositionOf(model_.vertices[vertex]) - weldBounds_.min) * inverseCell_;
                 return { std::llround(offset.x), std::llround(offset.y), std::llround(offset.z) };
@@ -654,7 +779,7 @@ namespace CoreEngine
             float extent_ = 0.0f;                    ///< その箱のいちばん長い辺
             BoundingBox weldBounds_;                 ///< 布の頂点の、モデルの元の位置を囲む箱
             float inverseCell_ = 0.0f;               ///< 同じ位置とみなす距離の逆数
-            std::unordered_map<CellKey, uint32_t, CellKeyHash> cells_; ///< 元の位置 → 粒子
+            std::unordered_map<ClothCell, uint32_t, ClothCellHash> cells_; ///< 元の位置 → 粒子
             std::vector<uint32_t> particleOfVertex_; ///< 頂点 → 粒子（布でない頂点は kNoParticle）
             std::vector<Vector3> positions_;         ///< 拡大率を掛けた粒子の位置 [m]
             std::vector<Triangle> triangles_;
@@ -662,6 +787,16 @@ namespace CoreEngine
             std::vector<std::vector<uint32_t>> neighbors_; ///< 対角線でない辺でつながる粒子
             std::vector<Link> links_;
             std::unordered_set<uint64_t> linked_;    ///< もう結んだ粒子の組
+
+            /// @brief 粒子をまばらに選ぶ前の、頂点をまとめた点
+            struct FinePoints {
+                std::vector<Vector3> positions;      ///< 拡大率を掛けた位置 [m]
+                std::vector<uint32_t> points;        ///< 頂点 → 点（布でない頂点は kNoParticle）
+                std::vector<bool> isSeam;            ///< 布でない部分とつながっているか
+                std::vector<uint32_t> sources;       ///< 粒子 → 選んだ点
+            };
+            std::optional<FinePoints> fine_;         ///< 粗い布のときだけ
+            std::shared_ptr<ClothCoarseSurface> newSurface_; ///< 今回作っている mesh_.coarseSurface（使い回すときは無い）
         };
     }
 
@@ -690,9 +825,21 @@ namespace CoreEngine
         }
     }
 
-    std::shared_ptr<const ClothMesh> ClothMesh::Build(
-        const ModelData& model, const Skeleton* skeleton, const Vector3& scale, const ClothShape& shape)
+    std::shared_ptr<const ClothMesh> ClothMesh::Build(const ModelData& model, const Skeleton* skeleton,
+        const Vector3& scale, const ClothShape& shape, std::shared_ptr<const ClothCoarseSurface> coarseSurface)
     {
-        return Builder(model, skeleton, scale, shape).Build();
+        return Builder(model, skeleton, scale, shape, std::move(coarseSurface)).Build();
+    }
+
+    float ClothMesh::EstimateSpacing(const ModelData& model, const Skeleton* skeleton, const Vector3& scale,
+        const ClothShape& shape, uint32_t count)
+    {
+        // 正三角形に並べた粒子 1 つが受け持つ面積は、間隔の 2 乗の 0.866 倍
+        ClothShape trial = shape;
+        trial.particleSpacing =
+            std::sqrt(Builder(model, skeleton, scale, shape).MeasureArea() / (0.866f * static_cast<float>(count)));
+        const std::shared_ptr<const ClothMesh> mesh = Build(model, skeleton, scale, trial);
+        // 厚みのある服や縁の多い形では数がずれるので、作ってみた数で合わせる
+        return mesh ? trial.particleSpacing * std::sqrt(float(mesh->particles.size()) / float(count)) : 0.0f;
     }
 }

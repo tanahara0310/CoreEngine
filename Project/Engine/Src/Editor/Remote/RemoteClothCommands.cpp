@@ -39,10 +39,20 @@ namespace CoreEngine::Editor
             return result;
         }
 
+        const char* ToString(ClothRate rate)
+        {
+            switch (rate) {
+            case ClothRate::Rest: return "rest";
+            case ClothRate::Half: return "half";
+            default:              return "full";
+            }
+        }
+
         json Describe(const std::string& name, const ClothMeasurement& cloth, bool withPositions)
         {
             json result = {
                 { "name", name },
+                { "rate", ToString(cloth.rate) },
                 { "particles", cloth.positions.size() },
                 { "averageStretchPercent", ShortestDouble(cloth.averageStretch * 100.0f) },
                 { "maxStretchPercent", ShortestDouble(cloth.maxStretch * 100.0f) },

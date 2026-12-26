@@ -11,10 +11,10 @@ float3 MakeFirstVelocity(float3 restPosition)
 }
 
 [numthreads(kClothGroupSize, 1, 1)]
-void main(uint3 dispatchId : SV_DispatchThreadID)
+void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 {
-    const uint index = dispatchId.x;
-    if (index >= gClothPass.count)
+    const uint index = GetClothElement(groupId.x, groupIndex);
+    if (index == kClothNoElement)
     {
         return;
     }
@@ -41,6 +41,12 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         if ((flags & kClothInstanceClearVelocity) != 0)
         {
             velocity = 0.0f;
+        }
+        if ((flags & kClothInstanceResume) != 0)
+        {
+            position += gClothTargets[index].to - gClothTargets[index].from;
+            gClothTargets[index].from = gClothTargets[index].to;
+            previousLocal = mul(float4(position, 1.0f), gClothInstances[particle.cloth].toLocal).xyz;
         }
     }
 

@@ -4,14 +4,14 @@
 // 骨で動くモデルの布は、骨で変形した頂点を布ごとに差して求める
 
 [numthreads(kClothGroupSize, 1, 1)]
-void main(uint3 dispatchId : SV_DispatchThreadID)
+void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 {
-    if (dispatchId.x >= gClothPass.count)
+    const uint index = GetClothElement(groupId.x, groupIndex);
+    if (index == kClothNoElement)
     {
         return;
     }
 
-    const uint index = gClothPass.begin + dispatchId.x;
     const ClothParticle particle = gClothParticles[index];
     const uint flags = gClothInstances[particle.cloth].flags;
     const bool isSkinnedPass = (gClothPass.flags & kClothPassSkinned) != 0;

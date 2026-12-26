@@ -6,6 +6,7 @@
 
 static const uint kClothGroupSize = 64;
 static const uint kClothNoParticle = 0xffffffffu;
+static const uint kClothNoElement = 0xffffffffu;
 
 static const uint kClothParticlePinned = 1u << 0;
 
@@ -13,9 +14,12 @@ static const uint kClothInstanceReset = 1u << 0;
 static const uint kClothInstanceClearVelocity = 1u << 1;
 static const uint kClothInstanceSkinned = 1u << 2; // 骨で動くモデルの布
 static const uint kClothInstanceLimited = 1u << 3; // 付いていく先から離れてよい距離に限りがある
+static const uint kClothInstanceResume = 1u << 4;  // 休んでいた布を、付いていく先からのずれを保ったまま今の姿勢へ移す
 
 static const uint kClothPassStill = 1u << 0;   // 動いていない頂点を書く
-static const uint kClothPassSkinned = 1u << 1; // 骨で動くモデルの布の、付いていく先を求める
+static const uint kClothPassSkinned = 1u << 1; // 骨で動くモデルの布（付いていく先か、頂点の骨だけの位置を、骨で変形した頂点から取る）
+
+static const uint kClothBlockHalfRate = 1u << 31; // ブロックの数に付ける印：半分の回数で進める布
 
 static const uint kClothConstraintKindBits = 2;
 static const uint kClothConstraintBend = 2;
@@ -62,6 +66,18 @@ struct ClothVertex
     uint modelVertex; // モデルの頂点の番号
 };
 
+// 粒子の間にあって、3 つの粒子の面に付いて行く頂点
+struct ClothFollower
+{
+    uint3 particles;
+    float follow;     // 布の動きに付いて行く割合（0 で、骨か持ち主の動きだけで決まる位置）
+    float2 weights;   // 2 つ目と 3 つ目の粒子の重み（1 つ目は残り）
+    uint modelVertex; // モデルの頂点の番号
+    float3 offset;    // 面の上の点からのずれ（面の枠の (接線, 従法線, 法線) の成分）[m]
+    float3 normal;    // 面の枠の成分
+    float3 tangent;
+};
+
 struct ClothInstance
 {
     float4x4 world;         // モデルのローカル -> 計算の座標
@@ -90,14 +106,14 @@ struct ClothInstance
 
 struct ClothPassConstants
 {
-    uint begin;
+    uint begin; // 処理するブロックの始まりと数（頂点を書く段では、頂点の始まりと数）
     uint count;
-    float stepSeconds;
-    float stepEnd; // この回の終わりの、フレームの中での位置（0〜1）
+    float stepSeconds; // 1 回の時間と、この回の終わりの、フレームの中での位置（0〜1）。布ごとの値は gClothStep を使う
+    float stepEnd;
     uint cloth;
     uint flags;
     float frameSeconds; // フレームで進める時間の合計 [s]
-    uint padding;
+    float halfRateScale; // 半分の回数で進める布の、1 回の時間の倍率
 };
 
 // VertexData（64 バイト）。構造化バッファの詰め方を C++ と合わせるため、スカラーで並べる
@@ -118,6 +134,8 @@ StructuredBuffer<ClothConstraint> gClothConstraints : register(t2);
 StructuredBuffer<ClothInstance> gClothInstances : register(t3);
 StructuredBuffer<ClothVertex> gClothVertices : register(t4);
 StructuredBuffer<ClothMeshVertex> gClothSourceVertices : register(t5); // モデルの元の頂点
+StructuredBuffer<uint2> gClothBlocks : register(t8); // スレッドグループごとに処理する、連続した粒子か制約の始まりと数（数の上の桁は印）
+StructuredBuffer<ClothFollower> gClothFollowers : register(t9);
 
 RWStructuredBuffer<float4> gClothStart : register(u0);     // この回の始めの位置（w は重さの逆数。固定は 0）
 RWStructuredBuffer<float4> gClothPositions : register(u1); // この回で解いている位置
@@ -128,6 +146,22 @@ RWStructuredBuffer<ClothMeshVertex> gClothOutputVertices : register(u5);
 RWStructuredBuffer<float4> gClothPreviousPositions : register(u6);
 RWStructuredBuffer<ClothTarget> gClothTargets : register(u9);
 RWStructuredBuffer<float4> gClothPreviousLocals : register(u10); // 1 フレーム前の粒子の位置（モデルのローカル座標）
+RWStructuredBuffer<float4> gClothNormals : register(u11); // 粒子の法線（長さ 1。面がつぶれていれば 0）
+RWStructuredBuffer<float4> gClothFollowerPositions : register(u12); // 付いて行く頂点の、最後に書いた位置（モデルのローカル座標）
+
+/// このスレッドの布の、1 回の時間 [s] と、この回の終わりの、フレームの中での位置（0〜1）。GetClothElement が決める
+static float2 gClothStep = 0.0f;
+
+/// @brief このスレッドが処理する粒子か制約の番号（無ければ kClothNoElement）
+/// @param groupId ディスパッチの中のスレッドグループの番号
+/// @param groupIndex スレッドグループの中のスレッドの番号
+uint GetClothElement(uint groupId, uint groupIndex)
+{
+    const uint2 block = gClothBlocks[gClothPass.begin + groupId];
+    const bool isHalfRate = (block.y & kClothBlockHalfRate) != 0;
+    gClothStep = float2(gClothPass.stepSeconds, gClothPass.stepEnd) * (isHalfRate ? gClothPass.halfRateScale : 1.0f);
+    return groupIndex < (block.y & ~kClothBlockHalfRate) ? block.x + groupIndex : kClothNoElement;
+}
 
 bool IsClothPinned(ClothParticle particle)
 {
@@ -137,7 +171,7 @@ bool IsClothPinned(ClothParticle particle)
 /// @brief この回の終わりの、粒子が付いていく先の位置
 float3 GetClothTargetPosition(ClothTarget target)
 {
-    return lerp(target.from, target.to, gClothPass.stepEnd);
+    return lerp(target.from, target.to, gClothStep.y);
 }
 
 /// @brief 粒子のまわりの三角形の法線の合計（gClothStart の形から求める。長さは面積の 2 倍の合計）

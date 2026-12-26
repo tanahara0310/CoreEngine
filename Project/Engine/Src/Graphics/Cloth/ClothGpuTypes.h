@@ -26,10 +26,12 @@ namespace CoreEngine::ClothGpu
     inline constexpr uint32_t kInstanceSkinned = 1u << 2;
     /// @brief 付いていく先から離れてよい距離に限りがある
     inline constexpr uint32_t kInstanceLimited = 1u << 3;
+    /// @brief 休んでいた布を、付いていく先からのずれを保ったまま今の姿勢へ移す
+    inline constexpr uint32_t kInstanceResume = 1u << 4;
 
     /// @brief 動いていない頂点を書く（1 フレーム前の位置を今の位置と同じにする）
     inline constexpr uint32_t kPassStill = 1u << 0;
-    /// @brief 骨で動くモデルの布の、付いていく先を求める
+    /// @brief 骨で動くモデルの布（付いていく先か、頂点の骨だけの位置を、骨で変形した頂点から取る）
     inline constexpr uint32_t kPassSkinned = 1u << 1;
 
     /// @brief 制約の種類
@@ -109,6 +111,26 @@ namespace CoreEngine::ClothGpu
         CB_FIELD(Vertex, particle), CB_FIELD(Vertex, normal), CB_FIELD(Vertex, tangent), CB_FIELD(Vertex, modelVertex),
     };
     CB_VERIFY_STRIDE(Vertex, kVertexFields);
+
+    /// @brief 粒子の間にあって、3 つの粒子の面に付いて行く頂点（粗い布で計算する細かい服）
+    struct Follower {
+        uint32_t particles[3] = {};
+        float follow = 1.0f;      ///< 布の動きに付いて行く割合（0 で、骨か持ち主の動きだけで決まる位置）
+        float weightB = 0.0f;     ///< 2 つ目と 3 つ目の粒子の重み（1 つ目は残り）
+        float weightC = 0.0f;
+        uint32_t modelVertex = 0; ///< モデルの頂点の番号
+        Vector3 offset{};         ///< 面の上の点からのずれ（面の枠の (接線, 従法線, 法線) の成分）[m]
+        Vector3 normal{};         ///< 面の枠の成分
+        Vector3 tangent{};        ///< 面の枠の成分
+    };
+    static constexpr Cb::Field kFollowerFields[] = {
+        CB_FIELD(Follower, particles), CB_FIELD(Follower, follow), CB_FIELD(Follower, weightB),
+        CB_FIELD(Follower, weightC), CB_FIELD(Follower, modelVertex), CB_FIELD(Follower, offset),
+        CB_FIELD(Follower, normal), CB_FIELD(Follower, tangent),
+    };
+    CB_VERIFY_STRIDE(Follower, kFollowerFields);
+    /// @brief 3 つの粒子の平らな面から、粒子の法線に沿って丸めた面へ寄せる割合
+    inline constexpr float kFollowerCurve = 0.75f;
 
     /// @brief 布 1 枚ごとの、このフレームの値
     /// @details 計算の座標は、ワールドと同じ向きと大きさで、原点を持ち主の位置に置く
@@ -199,21 +221,34 @@ namespace CoreEngine::ClothGpu
     static_assert(sizeof(Bounds) == 32, "ClothBounds.CS.hlsl の kClothBoundsStride と合わせること");
     inline constexpr float kBoundsScale = 1024.0f;
 
+    /// Block::count に付ける印：半分の回数で進める布
+    inline constexpr uint32_t kBlockHalfRate = 1u << 31;
+
+    /// @brief スレッドグループ 1 つが処理する、連続した粒子か制約
+    struct Block {
+        uint32_t begin = 0;
+        uint32_t count = 0; ///< 数（半分の回数で進める布は、kBlockHalfRate を足す）
+    };
+    static constexpr Cb::Field kBlockFields[] = {
+        CB_FIELD(Block, begin), CB_FIELD(Block, count),
+    };
+    CB_VERIFY_STRIDE(Block, kBlockFields);
+
     /// @brief ディスパッチごとのルート定数
     struct PassConstants {
-        uint32_t begin = 0;       ///< 処理する要素の始まり
-        uint32_t count = 0;       ///< 処理する要素の数
+        uint32_t begin = 0;       ///< 処理するブロックの始まり（頂点を書く段では、頂点の始まり）
+        uint32_t count = 0;       ///< 処理するブロックの数（頂点を書く段では、頂点の数）
         float stepSeconds = 0.0f; ///< 細かく分けた 1 回の時間 [s]
         float stepEnd = 1.0f;     ///< この回の終わりの、フレームの中での位置（0〜1）
         uint32_t cloth = 0;       ///< 頂点を書く布の番号
         uint32_t flags = 0;       ///< kPassStill / kPassSkinned
         float frameSeconds = 0.0f; ///< フレームで進める時間の合計 [s]
-        uint32_t padding = 0;
+        float halfRateScale = 1.0f; ///< 半分の回数で進める布の、1 回の時間の倍率
     };
     static constexpr Cb::Field kPassConstantsFields[] = {
         CB_FIELD(PassConstants, begin), CB_FIELD(PassConstants, count), CB_FIELD(PassConstants, stepSeconds),
         CB_FIELD(PassConstants, stepEnd), CB_FIELD(PassConstants, cloth), CB_FIELD(PassConstants, flags),
-        CB_FIELD(PassConstants, frameSeconds), CB_FIELD(PassConstants, padding),
+        CB_FIELD(PassConstants, frameSeconds), CB_FIELD(PassConstants, halfRateScale),
     };
     CB_VERIFY_LAYOUT(PassConstants, kPassConstantsFields);
 }

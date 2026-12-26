@@ -7,10 +7,10 @@ static const float kClothNearMargin = 0.03f;
 static const float kClothNearExtraSpeed = 1.0f;
 
 [numthreads(kClothGroupSize, 1, 1)]
-void main(uint3 dispatchId : SV_DispatchThreadID)
+void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 {
-    const uint index = dispatchId.x;
-    if (index >= gClothPass.count)
+    const uint index = GetClothElement(groupId.x, groupIndex);
+    if (index == kClothNoElement)
     {
         return;
     }

@@ -42,6 +42,11 @@ namespace CoreEngine::Editor::ClothInspector
         constexpr const char* kSmoothLabel = "ならす";
         constexpr const char* kFillLabel = "全部をこの値にする";
         constexpr const char* kShowLabel = "色で見る";
+        constexpr const char* kCoarsenLabel = "粗い布を自動で作る";
+
+        /// 自動で作る粗い布の、粒子の数の目安と、間隔の下限 [m]
+        constexpr uint32_t kCoarseParticles = 1200;
+        constexpr float kMinSpacing = 0.02f;
 
         /// 強さ 1 の筆が、円の中心で 1 秒に寄せる速さ
         constexpr float kStrokeRate = 20.0f;
@@ -66,15 +71,23 @@ namespace CoreEngine::Editor::ClothInspector
             return PlaybackStateManager::GetInstance().IsEditing();
         }
 
-        /// @brief 動ける割合を書き換え、元へ戻す Undo を積む
-        void Commit(ClothComponent& cloth, const std::vector<float>& ratios, std::string label)
+        /// @brief 布の形の設定を変え、元へ戻す Undo を積む
+        /// @param change ClothComponent& を受け取って変える
+        template <class F>
+        void Commit(ClothComponent& cloth, std::string label, F&& change)
         {
             ClothShape before = cloth.GetShape();
-            cloth.SetPaintedRatios(ratios);
+            change(cloth);
             EditorCommandStack::Get().Push(std::make_unique<ComponentStateCommand<ClothComponent, ClothShape>>(
                 std::move(label), cloth, std::move(before),
                 [](ClothComponent& target) { return target.GetShape(); },
                 [](ClothComponent& target, const ClothShape& shape) { target.SetShape(shape); }));
+        }
+
+        /// @brief 動ける割合を書き換え、元へ戻す Undo を積む
+        void CommitRatios(ClothComponent& cloth, const std::vector<float>& ratios, std::string label)
+        {
+            Commit(cloth, std::move(label), [&ratios](ClothComponent& target) { target.SetPaintedRatios(ratios); });
         }
 
         /// @brief 布の動ける割合を、シーンビューで塗る筆
@@ -204,7 +217,7 @@ namespace CoreEngine::Editor::ClothInspector
                 } else if (isStroking_) {
                     isStroking_ = false;
                     if (isPainted_) {
-                        Commit(cloth, ratios_, "布の動ける割合を塗る");
+                        CommitRatios(cloth, ratios_, "布の動ける割合を塗る");
                     }
                 }
                 if (hit) {
@@ -335,6 +348,26 @@ namespace CoreEngine::Editor::ClothInspector
             return ratios;
         }
 
+        /// @brief 粒子の数が目安になる間隔で、粗い布を作るボタン
+        bool DrawCoarsen(ClothComponent& cloth)
+        {
+            InspectorLayout::AlignToRight(UI::Bar::ButtonWidth(kCoarsenLabel));
+            if (!UI::Bar::Button(kCoarsenLabel, false,
+                    "粒子が 1,200 個くらいになる間隔を、布の広さから決める。頂点の多い服に使う（元に戻すときは、間隔を 0 にする）")) {
+                return false;
+            }
+            const float spacing = cloth.EstimateSpacing(kCoarseParticles);
+            if (spacing <= 0.0f) {
+                return false;
+            }
+            Commit(cloth, "粗い布を作る", [spacing](ClothComponent& target) {
+                ClothShape shape = target.GetShape();
+                shape.particleSpacing = (std::max)(spacing, kMinSpacing);
+                target.SetShape(shape);
+            });
+            return true;
+        }
+
         bool DrawBrush(ClothComponent& cloth)
         {
             BrushTool& tool = BrushTool::Get();
@@ -358,7 +391,7 @@ namespace CoreEngine::Editor::ClothInspector
                 ImGui::SameLine();
                 if (UI::Bar::Button(kStartLabel, false,
                         "今の固定する所を写して、筆で直せるようにする（「固定する所」が「塗った値」に変わる）")) {
-                    Commit(cloth, CollectRatios(*mesh), "布を塗り始める");
+                    CommitRatios(cloth, CollectRatios(*mesh), "布を塗り始める");
                     tool.mode = BrushTool::Mode::Paint;
                     changed = true;
                 }
@@ -393,7 +426,7 @@ namespace CoreEngine::Editor::ClothInspector
             }
             InspectorLayout::AlignToRight(UI::Bar::ButtonWidth(kFillLabel));
             if (UI::Bar::Button(kFillLabel, false, "布の全部を「塗る値」にする（布でない部分との継ぎ目は、固定したまま）")) {
-                Commit(cloth, std::vector<float>(mesh->particles.size(), tool.ratio), "布の全部を塗る");
+                CommitRatios(cloth, std::vector<float>(mesh->particles.size(), tool.ratio), "布の全部を塗る");
                 changed = true;
             }
             return changed;
@@ -415,7 +448,9 @@ namespace CoreEngine::Editor::ClothInspector
             changed = InspectorRenderer::DrawProperties(
                 *cloth.GetTypeDescriptor(), cloth.GetReflectionInstance(), context, names) || changed;
         };
-        drawRows({ "materials", "pinMode", "pinJoint", "pinRadius", "maxDistance", "insideDistance" });
+        drawRows({ "materials", "particleSpacing" });
+        changed = DrawCoarsen(cloth) || changed;
+        drawRows({ "pinMode", "pinJoint", "pinRadius", "maxDistance", "insideDistance" });
         if (InspectorLayout::Foldout("動ける割合を塗る", true)) {
             changed = DrawBrush(cloth) || changed;
         }
@@ -426,7 +461,7 @@ namespace CoreEngine::Editor::ClothInspector
             drawRows({ "thickness", "friction", "layer" });
         }
         if (InspectorLayout::Foldout("計測", false)) {
-            drawRows({ "particleCount", "averageStretch", "maxStretch" });
+            drawRows({ "particleCount", "followerCount", "averageStretch", "maxStretch" });
         }
         return changed;
     }

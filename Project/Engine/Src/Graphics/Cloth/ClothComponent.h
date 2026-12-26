@@ -36,6 +36,10 @@ namespace CoreEngine
 
         REFLECT_BEGIN(ClothComponent, "布")
             d.properties.push_back(MakeMaterialsProperty());
+            REFLECT_PROPERTY(shape_.particleSpacing, "粗い布の間隔", p.name = "particleSpacing", p.range = Range(0.0f, 0.5f, 0.001f),
+                p.tooltip = "布の計算に使う粒子の間隔 [m]。頂点から、この間隔でまばらに選んで計算し、細かい頂点はその面に付いて行かせる。\n"
+                            "0 なら、頂点を全部そのまま計算する（1 枚 1,500 個くらいまでの布向け）。\n"
+                            "厚みのある服（表と裏が 3cm より近い 2 枚の面）は、1 枚の布として計算する")
             REFLECT_ENUM_ACCESSOR("pinMode", "固定する所", GetPinMode, SetPinMode, kPinModeNames,
                 p.tooltip = "持ち主と一緒に動く所。上下はモデルの Y、左右は X で見る（厚みの無い向きは Z で代える）。\n"
                             "頂点カラーは、赤が 0 の頂点を固定する。なしは、物の上にかぶせる布に使う。\n"
@@ -75,6 +79,7 @@ namespace CoreEngine
                 p.tooltip = "布をこのレイヤーの物として扱い、プロジェクト設定の当たりの表で当たる相手を決める。\n"
                             "Default は全部のレイヤーと当たる。トリガーと、布と同じオブジェクトのコライダーには当たらない")
             REFLECT_READONLY_ACCESSOR("particleCount", "粒子の数", GetParticleCount)
+            REFLECT_READONLY_ACCESSOR("followerCount", "付いて行く頂点の数", GetFollowerCount)
             REFLECT_READONLY_ACCESSOR("averageStretch", "伸びの平均 [%]", GetAverageStretch)
             REFLECT_READONLY_ACCESSOR("maxStretch", "いちばんの伸び [%]", GetMaxStretch)
             REFLECT_JSON(SavePaintToJson, LoadPaintFromJson)
@@ -111,6 +116,9 @@ namespace CoreEngine
         /// @return モデルが無いか、布にする三角形が無ければ nullptr
         std::shared_ptr<const ClothMesh> FindMesh();
 
+        /// @brief 今の布が particleCount 個くらいの粒子になる、粗い布の間隔 [m]（布にする三角形が無ければ 0）
+        float EstimateSpacing(uint32_t particleCount) const;
+
         /// @brief 骨と持ち主の動きだけで決まる、粒子の今の位置（ワールド。並びは FindMesh の粒子と同じ）
         /// @return 布のデータが無ければ空
         std::vector<Vector3> MakePosedParticles();
@@ -121,6 +129,8 @@ namespace CoreEngine
 
         /// @brief 布の粒子の数（布を作るまでは 0）
         int GetParticleCount() const;
+        /// @brief 粗い布の面に付いて行く頂点の数（粗い布でなければ 0）
+        int GetFollowerCount() const;
         /// @brief 縦横の伸びの平均 [%]
         /// @note 読まれている間だけ GPU から読み戻す（数フレーム遅れる）。読み始めは 0。
         float GetAverageStretch() const;
@@ -141,9 +151,17 @@ namespace CoreEngine
         /// @brief 前に取り出してから進んだ時間 [s] を取り出す
         float TakePendingSeconds();
 
-        /// @brief このフレームの計算の入力を作る（骨で動くモデルは、先に骨の変形を済ませる）
+        /// @brief このフレームの計算の入力を作る
         /// @return モデルの頂点を布の計算で置き換えていなければ無し
-        std::optional<ClothFrameInput> BuildFrameInput(ID3D12GraphicsCommandList* cmdList) const;
+        std::optional<ClothFrameInput> BuildFrameInput() const;
+
+        /// @brief 骨で動くモデルの頂点を、布の計算の前の状態にする（骨で動かないモデルには何もしない）
+        /// @details 計算する布は、骨の変形をやり直して input へ入れる。休み始めた布は、骨だけで変形した形へ戻す
+        /// @param wasResting 前のフレームから休んでいたか
+        void PrepareSkinnedVertices(ID3D12GraphicsCommandList* cmdList, ClothFrameInput& input, bool wasResting) const;
+
+        /// @brief 布が届く範囲（ワールド。どこまでも動く布なら無効な箱）
+        BoundingBox GetWorldBounds() const;
 
     private:
         Model* FindModel() const;

@@ -29,10 +29,10 @@ float3 ClothTurbulence(float3 position, float3 direction, float travel)
 }
 
 [numthreads(kClothGroupSize, 1, 1)]
-void main(uint3 dispatchId : SV_DispatchThreadID)
+void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 {
-    const uint index = dispatchId.x;
-    if (index >= gClothPass.count)
+    const uint index = GetClothElement(groupId.x, groupIndex);
+    if (index == kClothNoElement)
     {
         return;
     }
@@ -44,7 +44,7 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         return;
     }
 
-    const float dt = gClothPass.stepSeconds;
+    const float dt = gClothStep.x;
     const float4 start = gClothStart[index];
     float3 velocity = gClothVelocities[index].xyz;
 

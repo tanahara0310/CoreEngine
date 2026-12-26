@@ -665,7 +665,7 @@ namespace CoreEngine::Editor
             { "capture",         "画面を PNG に撮る {target, path}（書き終えるまで待つ）", RunCapture },
             { "object.find",     "オブジェクトを探す {name, tag}（無ければ全部）", RunObjectFind },
             { "object.get",      "オブジェクトの位置とコンポーネントの中身 {id か name}", RunObjectGet },
-            { "cloth.stats",     "布ごとの粒子の数・伸び・固定した所のずれ・動ける距離からのはみ出し・当たる物へ入った深さ・壊れた粒子の数（読み戻すまで待つ）。positions を true にすると粒子の位置・付いていく先の位置・当たる形も返す", RunClothStats },
+            { "cloth.stats",     "布ごとの計算の細かさ（full・half・rest）・粒子の数・伸び・固定した所のずれ・動ける距離からのはみ出し・当たる物へ入った深さ・壊れた粒子の数（読み戻すまで待つ）。positions を true にすると粒子の位置・付いていく先の位置・当たる形も返す", RunClothStats },
             { "script.call",     "スクリプトの関数を呼んで戻り値を返す {function, object, component, args}（再生中だけ）", RunScriptCall },
             { "ui.items",        "エディタの画面に描いた部品の一覧 {window, contains}", RunUiItems },
             { "ui.click",        "エディタの画面の部品を押す {label か x・y, window, button, double}（離すまで待つ）", RunUiClick },

@@ -26,7 +26,7 @@ bool SolveClothConstraint(ClothConstraint constraint, float4 a, float4 b, out fl
         const float scale = constraint.restLength * 10.0f;
         compliance *= (scale * scale) * (scale * scale);
     }
-    const float dt = gClothPass.stepSeconds;
+    const float dt = gClothStep.x;
     correction = offset * ((distance - constraint.restLength)
         / (distance * (inverseMass + compliance / (dt * dt))));
     return true;

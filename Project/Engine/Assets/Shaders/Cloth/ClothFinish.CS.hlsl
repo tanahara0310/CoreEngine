@@ -30,10 +30,10 @@ float3 LimitClothDistance(float3 position, ClothParticle particle, ClothTarget t
 }
 
 [numthreads(kClothGroupSize, 1, 1)]
-void main(uint3 dispatchId : SV_DispatchThreadID)
+void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 {
-    const uint index = dispatchId.x;
-    if (index >= gClothPass.count)
+    const uint index = GetClothElement(groupId.x, groupIndex);
+    if (index == kClothNoElement)
     {
         return;
     }
@@ -74,7 +74,7 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         position = LimitClothDistance(position, particle, gClothTargets[index]);
     }
 
-    float3 velocity = (position - gClothStart[index].xyz) / gClothPass.stepSeconds;
+    float3 velocity = (position - gClothStart[index].xyz) / gClothStep.x;
     if (IsClothPositionBroken(position))
     {
         position = gClothTargets[index].to;

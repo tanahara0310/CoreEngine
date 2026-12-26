@@ -40,6 +40,8 @@ namespace CoreEngine
         /// 布にできる拡大率の下限
         constexpr float kMinScale = 1.0e-4f;
         constexpr const char* kPaintKey = "paint";
+        /// 粒子がこれより多ければ、粗い布で計算するように知らせる
+        constexpr size_t kManyParticles = 4000;
 
         uint64_t NextClothId()
         {
@@ -181,12 +183,16 @@ namespace CoreEngine
             return false;
         }
 
+        const bool isSameSurface = mesh_ && meshSource_ == source && meshShape_.HasSameSurface(shape_)
+            && IsSameScale(scale, meshScale_);
+        std::shared_ptr<const ClothCoarseSurface> coarseSurface = isSameSurface ? mesh_->coarseSurface : nullptr;
+
         meshSource_ = source;
         meshShape_ = shape_;
         meshScale_ = scale;
         isMeshChecked_ = false;
         mesh_ = ClothMesh::Build(source->GetModelData(),
-            model.HasSkinCluster() ? &*source->GetSkeleton() : nullptr, scale, shape_);
+            model.HasSkinCluster() ? &*source->GetSkeleton() : nullptr, scale, shape_, std::move(coarseSurface));
         return mesh_ != nullptr;
     }
 
@@ -256,6 +262,11 @@ namespace CoreEngine
             Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
                 "布: \"{}\" には固定する頂点が無いので、落ち続けます（固定する所: {}）", name,
                 kPinModeNames[static_cast<int>(shape_.pinMode)]);
+        }
+        if (mesh_ && mesh_->particles.size() > kManyParticles) {
+            Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
+                "布: \"{}\" は粒子が {} 個あり、計算が重くなります（「粗い布を自動で作る」で減らせます）", name,
+                mesh_->particles.size());
         }
     }
 
@@ -337,7 +348,7 @@ namespace CoreEngine
         return std::exchange(pendingSeconds_, 0.0f);
     }
 
-    std::optional<ClothFrameInput> ClothComponent::BuildFrameInput(ID3D12GraphicsCommandList* cmdList) const
+    std::optional<ClothFrameInput> ClothComponent::BuildFrameInput() const
     {
         Model* const model = FindModel();
         const TransformComponent* const transform = meshRenderer_ ? meshRenderer_->GetTransformComponent() : nullptr;
@@ -357,11 +368,27 @@ namespace CoreEngine
         input.layer = layer_;
         input.output = model->EnableExternalDeformation();
         input.sourceVertices = model->GetModelResource()->GetVertexBuffer()->GetGPUVirtualAddress();
-        if (mesh_->isSkinned) {
+        return input;
+    }
+
+    void ClothComponent::PrepareSkinnedVertices(
+        ID3D12GraphicsCommandList* cmdList, ClothFrameInput& input, bool wasResting) const
+    {
+        Model* const model = FindModel();
+        if (!model || !input.mesh->isSkinned) {
+            return;
+        }
+        if (input.rate != ClothRate::Rest) {
             model->RedoGPUSkinning(cmdList);
             input.skinnedVertices = input.output->GetVertexBufferView().BufferLocation;
+        } else if (!wasResting) {
+            model->DisableExternalDeformation();
         }
-        return input;
+    }
+
+    BoundingBox ClothComponent::GetWorldBounds() const
+    {
+        return meshRenderer_ ? meshRenderer_->GetWorldBoundingBox() : BoundingBox();
     }
 
     std::string ClothComponent::GetLayerName() const
@@ -462,9 +489,26 @@ namespace CoreEngine
         return simulation->FindMeasurement(clothId_);
     }
 
+    float ClothComponent::EstimateSpacing(uint32_t particleCount) const
+    {
+        const Model* const model = FindModel();
+        const TransformComponent* const transform = meshRenderer_ ? meshRenderer_->GetTransformComponent() : nullptr;
+        if (!model || !transform) {
+            return 0.0f;
+        }
+        const ModelResource& source = *model->GetModelResource();
+        return ClothMesh::EstimateSpacing(source.GetModelData(), model->HasSkinCluster() ? &*source.GetSkeleton() : nullptr,
+            ExtractScale(transform->Get().GetWorldMatrix()), shape_, particleCount);
+    }
+
     int ClothComponent::GetParticleCount() const
     {
         return mesh_ ? static_cast<int>(mesh_->particles.size()) : 0;
+    }
+
+    int ClothComponent::GetFollowerCount() const
+    {
+        return mesh_ ? static_cast<int>(mesh_->followers.size()) : 0;
     }
 
     float ClothComponent::GetAverageStretch() const

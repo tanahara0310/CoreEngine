@@ -96,14 +96,14 @@ void ResolveClothContact(
     const float3 slide = relative - normal * leaving;
     const float slideSpeed = length(slide);
     const float kept = max(1.0f + friction * leaving / max(slideSpeed, 1.0e-6f), 0.0f);
-    state.position -= slide * ((1.0f - kept) * gClothPass.stepSeconds);
+    state.position -= slide * ((1.0f - kept) * gClothStep.x);
     state.velocity = surfaceVelocity + slide * kept;
 }
 
 /// @brief 角を丸めた箱の外へ押し出す
 void CollideClothWithShape(ClothCollider collider, float3 origin, float thickness, float friction, inout ClothContactState state)
 {
-    const ClothPose pose = EvaluateClothPose(collider, gClothPass.stepEnd);
+    const ClothPose pose = EvaluateClothPose(collider, gClothStep.y);
     const float3 local = ToClothPoseLocal(pose, state.position + origin);
     const float3 core = clamp(local, -collider.halfExtents, collider.halfExtents);
     const float3 offset = local - core;
