@@ -326,6 +326,8 @@ namespace Geometry
 
         mesh->stats_.triangles = triangleCount;
         mesh->stats_.vertices = static_cast<uint32_t>(vertexCount);
+        mesh->stats_.openEdges =
+            static_cast<uint32_t>(std::count(mesh->neighbors_.begin(), mesh->neighbors_.end(), kNoNeighbor));
         mesh->stats_.nodes = static_cast<uint32_t>(mesh->nodes_.size());
         mesh->stats_.memoryBytes = mesh->positions_.size() * sizeof(Vector3)
             + mesh->indices_.size() * sizeof(uint32_t)

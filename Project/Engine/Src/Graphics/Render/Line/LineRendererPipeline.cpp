@@ -115,7 +115,7 @@ namespace CoreEngine
         camera_ = camera;
     }
 
-    void LineRendererPipeline::UpdateVertexBuffer(const std::vector<LineVertex>& vertices) {
+    void LineRendererPipeline::UpdateVertexBuffer(std::span<const LineVertex> vertices) {
         vbView_.BufferLocation = 0;
         vbView_.SizeInBytes = 0;
 
@@ -134,8 +134,16 @@ namespace CoreEngine
         vbView_.SizeInBytes = allocation.size;
     }
 
-    void LineRendererPipeline::DrawLines(ID3D12GraphicsCommandList* cmdList, uint32_t vertexCount,
-        uint32_t startVertexLocation) {
+    void LineRendererPipeline::DrawVertices(std::span<const LineVertex> vertices) {
+        while (!vertices.empty()) {
+            const size_t count = (std::min)(vertices.size(), static_cast<size_t>(kMaxVertexCount));
+            UpdateVertexBuffer(vertices.first(count));
+            DrawLines(currentCmdList_, static_cast<uint32_t>(count));
+            vertices = vertices.subspan(count);
+        }
+    }
+
+    void LineRendererPipeline::DrawLines(ID3D12GraphicsCommandList* cmdList, uint32_t vertexCount) {
         // 頂点の確保に失敗したフレームは BufferLocation が 0 のままなので描かない
         if (vertexCount == 0 || !currentCmdList_ || vbView_.BufferLocation == 0) {
             return;
@@ -150,7 +158,7 @@ namespace CoreEngine
             binder.Set(bindings_[LineBind::Camera], wvpAddress_);
         }
         binder.ValidateBeforeDraw(bindings_);
-        cmdList->DrawInstanced(vertexCount, 1, startVertexLocation, 0);
+        cmdList->DrawInstanced(vertexCount, 1, 0, 0);
     }
 
     void LineRendererPipeline::SetWVPMatrix(const Matrix4x4& view, const Matrix4x4& proj) {
@@ -199,10 +207,7 @@ namespace CoreEngine
         Matrix4x4 proj = camera_->GetProjectionMatrix();
         SetWVPMatrix(view, proj);
 
-        // 深度テストの有無で PSO が変わるので 2 グループに分ける。
-        // ただし頂点バッファは 1 本なので、途中で作り直すと GPU が最初のドローを
-        // 実行する前に CPU が上書きしてしまう。そこで「深度あり → 深度なし」の順に
-        // 1 本の配列へ詰めて 1 回だけ転送し、開始頂点をずらした 2 回のドローに分ける。
+        // 深度テストの有無で PSO が変わるので、「深度あり → 深度なし」の順に詰めて別々に描く
         std::vector<LineVertex> vertices;
         vertices.reserve(lineBatch_.size() * 2);
 
@@ -214,24 +219,23 @@ namespace CoreEngine
         for (const Line& line : lineBatch_) {
             if (line.depthTest) appendVertices(line);
         }
-        const uint32_t depthTestedVertexCount = static_cast<uint32_t>(vertices.size());
+        const size_t depthTestedVertexCount = vertices.size();
 
         for (const Line& line : lineBatch_) {
             if (!line.depthTest) appendVertices(line);
         }
-        const uint32_t overlayVertexCount = static_cast<uint32_t>(vertices.size()) - depthTestedVertexCount;
+        const std::span<const LineVertex> depthTested = std::span(vertices).first(depthTestedVertexCount);
+        const std::span<const LineVertex> overlay = std::span(vertices).subspan(depthTestedVertexCount);
 
-        UpdateVertexBuffer(vertices);
-
-        if (depthTestedVertexCount > 0) {
+        if (!depthTested.empty()) {
             currentCmdList_->SetPipelineState(pipelineState_);
-            DrawLines(currentCmdList_, depthTestedVertexCount, 0);
+            DrawVertices(depthTested);
         }
 
-        if (overlayVertexCount > 0) {
+        if (!overlay.empty()) {
             if (ID3D12PipelineState* overlayPso = overlayPsoMg_->GetPipelineState(currentBlendMode_)) {
                 currentCmdList_->SetPipelineState(overlayPso);
-                DrawLines(currentCmdList_, overlayVertexCount, depthTestedVertexCount);
+                DrawVertices(overlay);
 
                 // 呼び出し元は通常 PSO が設定されている前提でいるため元に戻す
                 currentCmdList_->SetPipelineState(pipelineState_);

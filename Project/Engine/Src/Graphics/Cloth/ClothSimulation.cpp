@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ClothSimulation.h"
 
+#include "GameObject/GameObject.h"
 #include "Graphics/Cloth/ClothCVars.h"
 #include "Graphics/Model/DeformedVertexBuffers.h"
 #include "Graphics/Pipeline/ComputePipelineUtil.h"
@@ -45,14 +46,17 @@ namespace CoreEngine
         /// 突風の揺らぎの周波数 [Hz]（草木の揺れの基本の周波数と同じ）と、時刻を折り返す周期 [s]
         constexpr float kGustHz = 0.25f;
         constexpr float kGustWrapSeconds = 240.0f;
+        /// 当たる物を集める範囲に付ける余り [m]
+        constexpr float kReachMargin = 0.1f;
         /// 読み戻しを頼まれてから続けるフレーム数
         constexpr uint32_t kMeasureFrames = 60;
 
         /// @brief ClothSimulation.hlsli の入れ物
         enum Slot : size_t {
             gClothPass, gClothParticles, gClothTriangles, gClothConstraints, gClothInstances, gClothVertices,
-            gClothSourceVertices, gClothStart, gClothPositions, gClothVelocities, gClothOverflow, gClothCounters,
-            gClothOutputVertices, gClothPreviousPositions, SlotCount
+            gClothSourceVertices, gClothColliders, gClothCollisionTriangles, gClothStart, gClothPositions,
+            gClothVelocities, gClothOverflow, gClothCounters, gClothOutputVertices, gClothPreviousPositions,
+            gClothBounds, gClothNearTriangles, SlotCount
         };
         using StageDecls = std::array<ShaderBindingDecl, SlotCount>;
 
@@ -67,6 +71,8 @@ namespace CoreEngine
                 { "gClothInstances", ShaderBindingType::SRV, BindingUsage::Optional },
                 { "gClothVertices", ShaderBindingType::SRV, BindingUsage::Optional },
                 { "gClothSourceVertices", ShaderBindingType::SRV, BindingUsage::Optional },
+                { "gClothColliders", ShaderBindingType::SRV, BindingUsage::Optional },
+                { "gClothCollisionTriangles", ShaderBindingType::SRV, BindingUsage::Optional },
                 { "gClothStart", ShaderBindingType::UAV, BindingUsage::Optional },
                 { "gClothPositions", ShaderBindingType::UAV, BindingUsage::Optional },
                 { "gClothVelocities", ShaderBindingType::UAV, BindingUsage::Optional },
@@ -74,6 +80,8 @@ namespace CoreEngine
                 { "gClothCounters", ShaderBindingType::UAV, BindingUsage::Optional },
                 { "gClothOutputVertices", ShaderBindingType::UAV, BindingUsage::Optional },
                 { "gClothPreviousPositions", ShaderBindingType::UAV, BindingUsage::Optional },
+                { "gClothBounds", ShaderBindingType::UAV, BindingUsage::Optional },
+                { "gClothNearTriangles", ShaderBindingType::UAV, BindingUsage::Optional },
             } };
             for (const Slot slot : used) {
                 decls[slot].usage = BindingUsage::Required;
@@ -90,6 +98,9 @@ namespace CoreEngine
         constexpr StageDesc kStageDescs[] = {
             { L"Engine/Assets/Shaders/Cloth/ClothBegin.CS.hlsl", "ClothBegin",
                 MakeDecls({ gClothPass, gClothParticles, gClothInstances, gClothStart, gClothVelocities }) },
+            { L"Engine/Assets/Shaders/Cloth/ClothNear.CS.hlsl", "ClothNear",
+                MakeDecls({ gClothPass, gClothParticles, gClothInstances, gClothCollisionTriangles, gClothStart,
+                    gClothVelocities, gClothNearTriangles }) },
             { L"Engine/Assets/Shaders/Cloth/ClothPredict.CS.hlsl", "ClothPredict",
                 MakeDecls({ gClothPass, gClothParticles, gClothTriangles, gClothInstances, gClothStart, gClothPositions,
                     gClothVelocities }) },
@@ -98,8 +109,10 @@ namespace CoreEngine
             { L"Engine/Assets/Shaders/Cloth/ClothSolveOverflow.CS.hlsl", "ClothSolveOverflow",
                 MakeDecls({ gClothPass, gClothConstraints, gClothInstances, gClothPositions, gClothOverflow }) },
             { L"Engine/Assets/Shaders/Cloth/ClothFinish.CS.hlsl", "ClothFinish",
-                MakeDecls({ gClothPass, gClothParticles, gClothInstances, gClothStart, gClothPositions, gClothVelocities,
-                    gClothOverflow, gClothCounters }) },
+                MakeDecls({ gClothPass, gClothParticles, gClothInstances, gClothColliders, gClothCollisionTriangles,
+                    gClothStart, gClothPositions, gClothVelocities, gClothOverflow, gClothCounters, gClothNearTriangles }) },
+            { L"Engine/Assets/Shaders/Cloth/ClothBounds.CS.hlsl", "ClothBounds",
+                MakeDecls({ gClothPass, gClothParticles, gClothStart, gClothVelocities, gClothBounds }) },
             { L"Engine/Assets/Shaders/Cloth/ClothWriteVertices.CS.hlsl", "ClothWriteVertices",
                 MakeDecls({ gClothPass, gClothParticles, gClothTriangles, gClothInstances, gClothVertices,
                     gClothSourceVertices, gClothStart, gClothOutputVertices, gClothPreviousPositions }) },
@@ -130,6 +143,63 @@ namespace CoreEngine
             cmdList->CopyBufferRegion(out.Get(), 0, upload.Get(), 0, source.size_bytes());
             Barrier::Transition(cmdList, out, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             graphics.DeferRelease(std::move(upload));
+        }
+
+        /// @brief 読み戻しの輪を、bytes が入る大きさにする
+        template <class TMeta>
+        bool EnsureReadback(GraphicsCore& graphics, ReadbackRing<TMeta>& ring, size_t& capacity, size_t bytes)
+        {
+            if (bytes <= capacity) {
+                return true;
+            }
+            if (capacity > 0) {
+                for (uint32_t slot = 0; slot < kMaxFramesInFlight; ++slot) {
+                    graphics.DeferRelease(ring.Buffer(slot));
+                }
+            }
+            ring.Release();
+            capacity = ring.Create(graphics.GetDevice(), bytes) ? bytes : 0;
+            return capacity > 0;
+        }
+
+        /// @brief values を、シェーダが読む GPU のバッファへ写す（足りなければ大きいバッファに作り直す）
+        /// @return シェーダが読めるバッファになっていれば true
+        template <class T>
+        bool WriteReadOnly(GraphicsCore& graphics, ID3D12GraphicsCommandList* cmdList, const std::vector<T>& values,
+            GpuResource& out)
+        {
+            const size_t bytes = values.size() * sizeof(T);
+            if (!out.IsValid() || out.Get()->GetDesc().Width < bytes) {
+                if (out.IsValid()) {
+                    graphics.DeferRelease(out.Get());
+                }
+                out.Reset(ResourceFactory::CreateTextureResource(graphics.GetDevice(),
+                              ResourceFactory::MakeBufferDesc((std::max)(bytes, sizeof(T))), D3D12_RESOURCE_STATE_COPY_DEST),
+                    D3D12_RESOURCE_STATE_COPY_DEST);
+            }
+            if (!values.empty()) {
+                const UploadAllocation upload = graphics.GetUploadRing().AllocateArray<T>(values);
+                if (!upload.IsValid()) {
+                    return false;
+                }
+                Barrier::Transition(cmdList, out, D3D12_RESOURCE_STATE_COPY_DEST);
+                cmdList->CopyBufferRegion(out.Get(), 0, upload.resource, upload.resourceOffset, bytes);
+            }
+            Barrier::Transition(cmdList, out, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            return true;
+        }
+
+        /// @brief 2 つの箱を囲む箱
+        BoundingBox Merge(const BoundingBox& a, const BoundingBox& b)
+        {
+            return a.IsValid() ? (b.IsValid() ? a.Including(b.min).Including(b.max) : a) : b;
+        }
+
+        /// @brief 2 つの箱の重なり（重ならなければ無効な箱）
+        BoundingBox Overlap(const BoundingBox& a, const BoundingBox& b)
+        {
+            return { { (std::max)(a.min.x, b.min.x), (std::max)(a.min.y, b.min.y), (std::max)(a.min.z, b.min.z) },
+                { (std::min)(a.max.x, b.max.x), (std::min)(a.max.y, b.max.y), (std::min)(a.max.z, b.max.z) } };
         }
 
         /// @brief 平行移動を除いた行列
@@ -172,6 +242,25 @@ namespace CoreEngine
             const float stretch = 0.3f * settings.stretchiness * settings.stretchiness;
             const float bend = std::pow(10.0f, 1.5f - 5.5f * settings.stiffness);
             return { stretch, (std::max)(kShearCompliance, stretch), (std::max)(bend, stretch) };
+        }
+
+        /// @brief 当たる物の表面からの距離（中では負）
+        float DistanceToSurface(const ClothGpu::Collider& collider, const Vector3& position)
+        {
+            const Vector3 offset = position - collider.toCenter;
+            const Vector3 axisZ = Cross(collider.toAxisX, collider.toAxisY);
+            const Vector3 outside{ std::abs(Dot(offset, collider.toAxisX)) - collider.halfExtents.x,
+                std::abs(Dot(offset, collider.toAxisY)) - collider.halfExtents.y,
+                std::abs(Dot(offset, axisZ)) - collider.halfExtents.z };
+            const Vector3 above{ (std::max)(outside.x, 0.0f), (std::max)(outside.y, 0.0f), (std::max)(outside.z, 0.0f) };
+            return Length(above) + (std::min)((std::max)({ outside.x, outside.y, outside.z }), 0.0f) - collider.radius;
+        }
+
+        /// @brief 持ち主が world に留まっているとしたときの入力
+        ClothFrameInput OwnerStayed(ClothFrameInput input, const Matrix4x4& world)
+        {
+            input.world = world;
+            return input;
         }
 
         /// @brief 突風の揺らぎ（平均が 1 の、風の速さの倍率）
@@ -247,7 +336,7 @@ namespace CoreEngine
     }
 
     void ClothSimulation::Simulate(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber,
-        std::span<const ClothFrameInput> inputs, float deltaSeconds)
+        std::span<const ClothFrameInput> inputs, const CollisionWorld* world, float deltaSeconds)
     {
         if (!isInitialized_ || !cmdList || frameNumber == lastFrameNumber_) {
             return;
@@ -255,9 +344,12 @@ namespace CoreEngine
         lastFrameNumber_ = frameNumber;
 
         CollectMeasurements();
+        CollectBounds();
         if (inputs.empty()) {
             cloths_.clear();
             measurements_.clear();
+            colliders_.clear();
+            collisionTriangles_.clear();
             ReleaseBuffers(buffers_);
             return;
         }
@@ -270,9 +362,9 @@ namespace CoreEngine
         turbulenceTravel_ = std::fmod(
             turbulenceTravel_ + WindCVars::Speed.Get() * kTurbulenceDrift * seconds, kTurbulencePeriod);
 
+        simulatedSeconds_ += seconds;
+
         bool begin = advance;
-        std::vector<ClothGpu::Instance> constants;
-        constants.reserve(cloths_.size());
         for (size_t i = 0; i < cloths_.size(); ++i) {
             Cloth& cloth = cloths_[i];
             if (advance || !cloth.hasState) {
@@ -282,13 +374,21 @@ namespace CoreEngine
                 cloth.constants.carry = MathCore::Matrix::Identity();
                 cloth.constants.flags = 0;
             }
+        }
+        const bool areTrianglesChanged = advance && GatherColliders(inputs, world);
+        std::vector<ClothGpu::Instance> constants;
+        constants.reserve(cloths_.size());
+        for (const Cloth& cloth : cloths_) {
             constants.push_back(cloth.constants);
         }
-        const UploadAllocation allocation = graphics_->GetUploadRing().AllocateArray<ClothGpu::Instance>(constants);
-        if (!allocation.IsValid()) {
+        bool isReady = WriteReadOnly(*graphics_, cmdList, constants, buffers_.instances)
+            && WriteReadOnly(*graphics_, cmdList, colliders_, buffers_.colliders);
+        if (areTrianglesChanged || !buffers_.collisionTriangles.IsValid()) {
+            isReady = isReady && WriteReadOnly(*graphics_, cmdList, collisionTriangles_, buffers_.collisionTriangles);
+        }
+        if (!isReady) {
             return;
         }
-        instances_ = allocation.gpuAddress;
 
         if (begin) {
             Barrier::UAVAll(cmdList);
@@ -301,6 +401,7 @@ namespace CoreEngine
         }
         if (advance) {
             RunSubsteps(cmdList, seconds);
+            MeasureBounds(cmdList);
         }
         WriteVertices(cmdList, inputs, advance);
 
@@ -323,7 +424,7 @@ namespace CoreEngine
 
     void ClothSimulation::Rebuild(ID3D12GraphicsCommandList* cmdList, std::span<const ClothFrameInput> inputs)
     {
-        const std::vector<Cloth> oldCloths = std::move(cloths_);
+        std::vector<Cloth> oldCloths = std::move(cloths_);
         Buffers oldBuffers = std::move(buffers_);
         const size_t oldStartIndex = startIndex_;
         cloths_.clear();
@@ -408,6 +509,9 @@ namespace CoreEngine
         CreateWritable(*graphics_, particleBytes, buffers_.velocities);
         CreateWritable(*graphics_, particleBytes, buffers_.overflow);
         CreateWritable(*graphics_, cloths_.size() * sizeof(uint32_t), buffers_.counters);
+        CreateWritable(*graphics_, particles.size() * ClothGpu::kNearTriangles * sizeof(uint32_t), buffers_.nearTriangles);
+        CreateWritable(*graphics_, cloths_.size() * sizeof(ClothGpu::Bounds), buffers_.bounds);
+        CreateReadOnly(*graphics_, cmdList, std::vector<ClothGpu::Bounds>(cloths_.size()), buffers_.boundsClear);
 
         // 続きのある布の位置と速度を写す
         if (oldBuffers.velocities) {
@@ -436,6 +540,9 @@ namespace CoreEngine
                 cloth.gustPhase = old->gustPhase;
                 cloth.hasState = true;
                 cloth.needsSettle = old->needsSettle;
+                cloth.extent = old->extent;
+                cloth.collector = std::move(old->collector);
+                cloth.warnedTriangles = old->warnedTriangles;
             }
             BarrierBatch barriers(cmdList);
             barriers.Transition(buffers_.positions[0], D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
@@ -452,12 +559,74 @@ namespace CoreEngine
     {
         for (GpuResource* const resource : { &buffers.particles, &buffers.triangles, &buffers.constraints,
                  &buffers.vertices, &buffers.positions[0], &buffers.positions[1], &buffers.velocities, &buffers.overflow,
-                 &buffers.counters }) {
+                 &buffers.counters, &buffers.instances, &buffers.colliders, &buffers.collisionTriangles,
+                 &buffers.nearTriangles, &buffers.bounds, &buffers.boundsClear }) {
             if (resource->IsValid()) {
                 graphics_->DeferRelease(resource->Get());
                 resource->Release();
             }
         }
+    }
+
+    bool ClothSimulation::GatherColliders(std::span<const ClothFrameInput> inputs, const CollisionWorld* world)
+    {
+        std::vector<BoundingBox> reaches;
+        reaches.reserve(cloths_.size());
+        BoundingBox all;
+        for (size_t i = 0; i < cloths_.size(); ++i) {
+            reaches.push_back(EstimateReach(cloths_[i].extent, inputs[i]));
+            all = Merge(all, reaches.back());
+        }
+        candidates_.Rebuild(world, all);
+
+        colliders_.clear();
+        collisionTriangles_.clear();
+        bool areTrianglesChanged = false;
+        for (size_t i = 0; i < cloths_.size(); ++i) {
+            Cloth& cloth = cloths_[i];
+            const ClothFrameInput& input = inputs[i];
+            cloth.collector.Collect(candidates_, reaches[i], input.layer, input.owner);
+            areTrianglesChanged = areTrianglesChanged || cloth.collector.AreTrianglesChanged();
+            const std::span<const ClothGpu::Collider> shapes = cloth.collector.GetColliders();
+            const std::span<const ClothGpu::CollisionTriangle> triangles = cloth.collector.GetTriangles();
+            cloth.constants.colliderBegin = static_cast<uint32_t>(colliders_.size());
+            cloth.constants.colliderCount = static_cast<uint32_t>(shapes.size());
+            cloth.constants.collisionTriangleBegin = static_cast<uint32_t>(collisionTriangles_.size());
+            cloth.constants.collisionTriangleCount = static_cast<uint32_t>(triangles.size());
+            colliders_.insert(colliders_.end(), shapes.begin(), shapes.end());
+            collisionTriangles_.insert(collisionTriangles_.end(), triangles.begin(), triangles.end());
+
+            if (cloth.collector.GetDroppedTriangleCount() > 0 && !cloth.warnedTriangles) {
+                cloth.warnedTriangles = true;
+                Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
+                    "布: \"{}\" の近くの三角形が多すぎるので、近い {} 枚だけに当たります（{} 枚を省きました。上限は r.Cloth.MaxTriangles）",
+                    input.owner ? input.owner->GetName() : std::string(), triangles.size(),
+                    cloth.collector.GetDroppedTriangleCount());
+            }
+        }
+        return areTrianglesChanged;
+    }
+
+    BoundingBox ClothSimulation::EstimateReach(const Extent& extent, const ClothFrameInput& input) const
+    {
+        const ClothMesh& mesh = *input.mesh;
+        const ClothSettings& settings = input.settings;
+        const float elapsed = static_cast<float>(simulatedSeconds_ - extent.seconds);
+        const float drop = 0.5f * Length(input.gravity) * std::abs(settings.gravityScale) * elapsed * elapsed;
+
+        // その場に残った分と、持ち主と一緒に運ばれた分の、両方を囲む
+        const Matrix4x4 carry = MathCore::Matrix::Inverse(extent.world) * input.world;
+        BoundingBox reach = Merge(extent.box, extent.box.TransformBy(carry));
+        reach = reach.Expanded(extent.speed * elapsed + drop + settings.thickness + kReachMargin);
+
+        // 全部の粒子が固定した所につながっていれば、そこから届く所までに絞る
+        if (mesh.freeCount == 0 && mesh.pinnedCount > 0) {
+            const BoundingBox pinned =
+                Merge(mesh.pinnedBounds.TransformBy(extent.world), mesh.pinnedBounds.TransformBy(input.world));
+            reach = Overlap(reach, pinned.Expanded(mesh.reach * (1.0f + kTetherSlack + settings.stretchiness)
+                + settings.thickness + kReachMargin));
+        }
+        return reach;
     }
 
     void ClothSimulation::UpdateConstants(Cloth& cloth, const ClothFrameInput& input, float deltaSeconds) const
@@ -474,6 +643,8 @@ namespace CoreEngine
             constants.carry = MathCore::Matrix::Identity();
             constants.flags = ClothGpu::kInstanceReset;
             cloth.gustPhase = MakeGustPhase(origin);
+            cloth.extent = { .box = input.mesh->restBounds.TransformBy(input.world), .world = input.world,
+                .seconds = simulatedSeconds_, .version = cloth.extent.version + 1 };
         } else {
             const Vector3 movement = origin - cloth.world.GetTranslation();
             const Matrix4x4 turn =
@@ -490,6 +661,9 @@ namespace CoreEngine
             if (isWarp) {
                 constants.flags = ClothGpu::kInstanceClearVelocity;
                 cloth.gustPhase = MakeGustPhase(origin);
+                const Matrix4x4 carry = MathCore::Matrix::Inverse(cloth.world) * input.world;
+                cloth.extent = { .box = EstimateReach(cloth.extent, OwnerStayed(input, cloth.world)).TransformBy(carry),
+                    .world = input.world, .seconds = simulatedSeconds_, .version = cloth.extent.version + 1 };
             }
         }
         cloth.world = input.world;
@@ -504,6 +678,8 @@ namespace CoreEngine
         constants.tetherScale = 1.0f + kTetherSlack + settings.stretchiness;
         constants.origin = origin;
         constants.turbulenceTravel = turbulenceTravel_;
+        constants.thickness = (std::max)(settings.thickness, 0.0f);
+        constants.friction = (std::max)(settings.friction, 0.0f);
     }
 
     void ClothSimulation::RunSubsteps(ID3D12GraphicsCommandList* cmdList, float deltaSeconds)
@@ -514,6 +690,13 @@ namespace CoreEngine
 
         ClothGpu::PassConstants constants;
         constants.stepSeconds = deltaSeconds / static_cast<float>(stepCount);
+        constants.frameSeconds = deltaSeconds;
+        if (!collisionTriangles_.empty()) {
+            constants.count = particleCount_;
+            ShaderBinder binder = BindStage(cmdList, kNear);
+            Dispatch(cmdList, binder, kNear, constants);
+            Barrier::UAVAll(cmdList);
+        }
         for (int step = 0; step < stepCount; ++step) {
             constants.stepEnd = static_cast<float>(step + 1) / static_cast<float>(stepCount);
             constants.begin = 0;
@@ -604,13 +787,17 @@ namespace CoreEngine
         binder.Set(bindings[gClothParticles], buffers_.particles.GpuAddress());
         binder.Set(bindings[gClothTriangles], buffers_.triangles.GpuAddress());
         binder.Set(bindings[gClothConstraints], buffers_.constraints.GpuAddress());
-        binder.Set(bindings[gClothInstances], instances_);
+        binder.Set(bindings[gClothInstances], buffers_.instances.GpuAddress());
         binder.Set(bindings[gClothVertices], buffers_.vertices.GpuAddress());
+        binder.Set(bindings[gClothColliders], buffers_.colliders.GpuAddress());
+        binder.Set(bindings[gClothCollisionTriangles], buffers_.collisionTriangles.GpuAddress());
         binder.Set(bindings[gClothStart], buffers_.positions[startIndex_].GpuAddress());
         binder.Set(bindings[gClothPositions], buffers_.positions[1 - startIndex_].GpuAddress());
         binder.Set(bindings[gClothVelocities], buffers_.velocities.GpuAddress());
         binder.Set(bindings[gClothOverflow], buffers_.overflow.GpuAddress());
         binder.Set(bindings[gClothCounters], buffers_.counters.GpuAddress());
+        binder.Set(bindings[gClothBounds], buffers_.bounds.GpuAddress());
+        binder.Set(bindings[gClothNearTriangles], buffers_.nearTriangles.GpuAddress());
         return binder;
     }
 
@@ -624,6 +811,72 @@ namespace CoreEngine
         binder.SetConstants(bindings[gClothPass], constants);
         binder.ValidateBeforeDraw(bindings);
         cmdList->Dispatch(DivRoundUp(constants.count, kGroupSize), 1, 1);
+    }
+
+    void ClothSimulation::MeasureBounds(ID3D12GraphicsCommandList* cmdList)
+    {
+        const size_t bytes = cloths_.size() * sizeof(ClothGpu::Bounds);
+        if (!EnsureReadback(*graphics_, boundsReadback_, boundsReadbackBytes_, bytes)) {
+            return;
+        }
+        {
+            BarrierBatch barriers(cmdList);
+            barriers.Transition(buffers_.boundsClear, D3D12_RESOURCE_STATE_COPY_SOURCE);
+            barriers.Transition(buffers_.bounds, D3D12_RESOURCE_STATE_COPY_DEST);
+        }
+        cmdList->CopyBufferRegion(buffers_.bounds.Get(), 0, buffers_.boundsClear.Get(), 0, bytes);
+        Barrier::Transition(cmdList, buffers_.bounds, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        {
+            ShaderBinder binder = BindStage(cmdList, kBounds);
+            Dispatch(cmdList, binder, kBounds, { .count = particleCount_ });
+        }
+
+        const uint32_t slot = graphics_->Frame().FrameIndex();
+        BoundsFrame& frame = boundsReadback_.Meta(slot);
+        frame.cloths.clear();
+        frame.seconds = simulatedSeconds_;
+        for (const Cloth& cloth : cloths_) {
+            frame.cloths.push_back({ cloth.id, cloth.extent.version, cloth.world });
+        }
+        Barrier::Transition(cmdList, buffers_.bounds, D3D12_RESOURCE_STATE_COPY_SOURCE);
+        cmdList->CopyBufferRegion(boundsReadback_.Buffer(slot), 0, buffers_.bounds.Get(), 0, bytes);
+        Barrier::Transition(cmdList, buffers_.bounds, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        boundsReadback_.MarkSubmitted(slot, graphics_->Frame());
+    }
+
+    void ClothSimulation::CollectBounds()
+    {
+        if (boundsReadbackBytes_ == 0) {
+            return;
+        }
+        const FrameSync& sync = graphics_->Frame();
+        boundsReadback_.ForEachOldestFirst(sync, [&](uint32_t slot) {
+            if (!boundsReadback_.TryTakeCompleted(slot, sync)) {
+                return;
+            }
+            const BoundsFrame& frame = boundsReadback_.Meta(slot);
+            boundsReadback_.Read(slot, frame.cloths.size() * sizeof(ClothGpu::Bounds), [&](const void* mapped) {
+                const auto* const values = static_cast<const ClothGpu::Bounds*>(mapped);
+                for (size_t i = 0; i < frame.cloths.size(); ++i) {
+                    const BoundsFrame::Entry& entry = frame.cloths[i];
+                    const ClothGpu::Bounds& value = values[i];
+                    const auto cloth = std::find_if(cloths_.begin(), cloths_.end(), [&entry](const Cloth& candidate) {
+                        return candidate.id == entry.id && candidate.extent.version == entry.version;
+                    });
+                    if (cloth == cloths_.end() || value.low[0] > value.high[0]) {
+                        continue;
+                    }
+                    const auto toWorld = [origin = entry.world.GetTranslation()](const int32_t (&corner)[3]) {
+                        return Vector3{ static_cast<float>(corner[0]), static_cast<float>(corner[1]),
+                            static_cast<float>(corner[2]) } / ClothGpu::kBoundsScale + origin;
+                    };
+                    cloth->extent.box = BoundingBox(toWorld(value.low), toWorld(value.high));
+                    cloth->extent.speed = static_cast<float>(value.speed) / ClothGpu::kBoundsScale;
+                    cloth->extent.world = entry.world;
+                    cloth->extent.seconds = frame.seconds;
+                }
+            });
+        });
     }
 
     void ClothSimulation::RequestMeasurement()
@@ -643,17 +896,8 @@ namespace CoreEngine
         const size_t positionBytes = particleCount_ * sizeof(Vector4);
         const size_t counterBytes = cloths_.size() * sizeof(uint32_t);
         const size_t bytes = positionBytes + counterBytes;
-        if (bytes > readbackBytes_) {
-            if (readbackBytes_ > 0) {
-                for (uint32_t slot = 0; slot < kMaxFramesInFlight; ++slot) {
-                    graphics_->DeferRelease(readback_.Buffer(slot));
-                }
-            }
-            readback_.Release();
-            readbackBytes_ = readback_.Create(graphics_->GetDevice(), bytes) ? bytes : 0;
-            if (readbackBytes_ == 0) {
-                return;
-            }
+        if (!EnsureReadback(*graphics_, readback_, readbackBytes_, bytes)) {
+            return;
         }
 
         const uint32_t slot = graphics_->Frame().FrameIndex();
@@ -661,7 +905,9 @@ namespace CoreEngine
         frame.cloths.clear();
         frame.particleCount = particleCount_;
         for (const Cloth& cloth : cloths_) {
-            frame.cloths.push_back({ cloth.id, cloth.mesh, cloth.particleBegin, cloth.world });
+            const std::span<const ClothGpu::Collider> colliders = cloth.collector.GetColliders();
+            frame.cloths.push_back({ cloth.id, cloth.mesh, cloth.particleBegin, cloth.world,
+                { colliders.begin(), colliders.end() } });
         }
 
         GpuResource& positions = buffers_.positions[startIndex_];
@@ -722,6 +968,11 @@ namespace CoreEngine
             if ((mesh.particles[i].flags & ClothGpu::kParticlePinned) != 0) {
                 const Vector3 target = MathCore::CoordinateTransform::TransformCoord(mesh.particles[i].restPosition, entry.world);
                 result.maxPinError = (std::max)(result.maxPinError, Distance(result.positions[i], target));
+                continue;
+            }
+            for (const ClothGpu::Collider& collider : entry.colliders) {
+                result.maxPenetration =
+                    (std::max)(result.maxPenetration, -DistanceToSurface(collider, result.positions[i]));
             }
         }
 

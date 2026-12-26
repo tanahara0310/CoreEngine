@@ -1,6 +1,6 @@
-#include "../Include/Cloth/ClothSimulation.hlsli"
+#include "../Include/Cloth/ClothCollision.hlsli"
 
-// 解いた位置を固定粒子から離れてよい距離に収め、動いた量から速度を求める
+// 解いた位置を固定粒子から離れてよい距離に収め、当たる物の外へ押し出し、動いた量から速度を求める
 
 static const float kClothMaxSpeed = 100.0f; // [m/s]
 // 持ち主からこの距離を超えた粒子は、計算が壊れたとみなす [m]
@@ -58,6 +58,16 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         position = mul(float4(particle.restPosition, 1.0f), gClothInstances[particle.cloth].world).xyz;
         velocity = 0.0f;
         InterlockedAdd(gClothCounters[particle.cloth], 1);
+    }
+    else
+    {
+        ClothContactState contact;
+        contact.start = gClothStart[index].xyz;
+        contact.position = position;
+        contact.velocity = velocity;
+        CollideClothParticle(index, particle.cloth, contact);
+        position = contact.position;
+        velocity = contact.velocity;
     }
 
     const float speed = length(velocity);

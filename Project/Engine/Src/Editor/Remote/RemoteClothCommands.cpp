@@ -25,7 +25,12 @@ namespace CoreEngine::Editor
             return domain ? domain->GetClothSimulation() : nullptr;
         }
 
-        json Describe(const std::string& name, const ClothMeasurement& cloth)
+        json ToJson(const Vector3& value)
+        {
+            return { ShortestDouble(value.x), ShortestDouble(value.y), ShortestDouble(value.z) };
+        }
+
+        json Describe(const std::string& name, const ClothMeasurement& cloth, bool withPositions)
         {
             json result = {
                 { "name", name },
@@ -33,19 +38,31 @@ namespace CoreEngine::Editor
                 { "averageStretchPercent", ShortestDouble(cloth.averageStretch * 100.0f) },
                 { "maxStretchPercent", ShortestDouble(cloth.maxStretch * 100.0f) },
                 { "maxPinError", ShortestDouble(cloth.maxPinError) },
+                { "maxPenetration", ShortestDouble(cloth.maxPenetration) },
                 { "broken", cloth.brokenCount },
             };
             if (cloth.maxStretchParticle < cloth.positions.size()) {
-                const Vector3& at = cloth.positions[cloth.maxStretchParticle];
-                result["maxStretchAt"] = { ShortestDouble(at.x), ShortestDouble(at.y), ShortestDouble(at.z) };
+                result["maxStretchAt"] = ToJson(cloth.positions[cloth.maxStretchParticle]);
                 result["maxStretchParticle"] = cloth.maxStretchParticle;
+            }
+            if (withPositions) {
+                json positions = json::array();
+                for (const Vector3& position : cloth.positions) {
+                    positions.push_back(ToJson(position));
+                }
+                result["positions"] = std::move(positions);
             }
             return result;
         }
     }
 
-    RemoteOutcome RunClothStats(RemoteCommandContext& context, const nlohmann::json&)
+    RemoteOutcome RunClothStats(RemoteCommandContext& context, const nlohmann::json& arguments)
     {
+        RemoteArguments args(arguments);
+        const bool withPositions = args.Bool("positions", false);
+        if (args.HasError()) {
+            return RemoteReply::Fail(args.Error());
+        }
         std::string error;
         if (!FindRemoteObjectManager(context, error)) {
             return RemoteReply::Fail(error);
@@ -59,7 +76,7 @@ namespace CoreEngine::Editor
         EngineSystem* const engine = context.engine;
         const uint64_t target = Time::FrameCount() + kReadbackFrames;
         return RemoteOutcome::Wait(
-            [engine, target]() -> std::optional<RemoteReply> {
+            [engine, target, withPositions]() -> std::optional<RemoteReply> {
                 if (Time::FrameCount() < target) {
                     return std::nullopt;
                 }
@@ -72,7 +89,7 @@ namespace CoreEngine::Editor
                 json list = json::array();
                 objects->ForEachComponent<ClothComponent>([&](ClothComponent& cloth, GameObject& owner) {
                     if (const ClothMeasurement* const measured = current->FindMeasurement(cloth.GetClothId())) {
-                        list.push_back(Describe(owner.GetName(), *measured));
+                        list.push_back(Describe(owner.GetName(), *measured, withPositions));
                     }
                 });
                 return RemoteReply::Ok({ { "cloths", std::move(list) } });

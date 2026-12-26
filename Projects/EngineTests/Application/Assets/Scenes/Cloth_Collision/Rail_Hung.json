@@ -1,0 +1,133 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.5,
+                    0.04,
+                    0.04
+                ],
+                "translate": [
+                    2.0,
+                    2.32,
+                    2.4
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "boundsPadding": 0.0,
+                "castShadows": 0,
+                "drawOnScreen": true,
+                "material": null,
+                "materials": [
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.55,
+                            0.56,
+                            0.58,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "lighting": true,
+                        "metallic": 1.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "rayReflection": false,
+                        "roughness": 0.35,
+                        "translucency": 0.0,
+                        "vertexAnimSpeed": 1.0,
+                        "vertexAnimStrength": 1.0,
+                        "vertexAnimation": 0
+                    },
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.55,
+                            0.56,
+                            0.58,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "lighting": true,
+                        "metallic": 1.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "rayReflection": false,
+                        "roughness": 0.35,
+                        "translucency": 0.0,
+                        "vertexAnimSpeed": 1.0,
+                        "vertexAnimStrength": 1.0,
+                        "vertexAnimation": 0
+                    }
+                ],
+                "model": {
+                    "guid": "e8a79191-50ea-0673-1816-c257f280ba64",
+                    "path": "Engine/Assets/Models/Primitives/Box/cube.obj"
+                },
+                "rayTracing": true,
+                "texture": null,
+                "visibleInReflections": 0
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "color": [
+                    0.55,
+                    0.56,
+                    0.58,
+                    1.0
+                ],
+                "dithering": true,
+                "ditheringScale": 1.0,
+                "emissive": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "lighting": true,
+                "metallic": 1.0,
+                "normalMap": false,
+                "occlusionStrength": 1.0,
+                "rayReflection": false,
+                "roughness": 0.35,
+                "translucency": 0.0,
+                "twoSided": false,
+                "vertexAnimSpeed": 1.0,
+                "vertexAnimStrength": 1.0,
+                "vertexAnimation": 0
+            },
+            "type": "Material"
+        }
+    ],
+    "id": "181a7b165ce2fe57",
+    "name": "Rail_Hung",
+    "order": 15
+}

@@ -107,16 +107,75 @@ namespace CoreEngine::ClothGpu
         Vector3 origin{};          ///< 計算の座標の原点（ワールド）[m]
         float turbulenceTravel = 0.0f; ///< 風の乱れの模様が風下へ流れた距離 [m]
         uint32_t flags = 0;        ///< kInstanceReset / kInstanceClearVelocity
-        uint32_t padding[3] = { 0, 0, 0 };
+        uint32_t colliderBegin = 0; ///< 当たる球・カプセル・箱の始まりと数
+        uint32_t colliderCount = 0;
+        uint32_t collisionTriangleBegin = 0; ///< 当たる三角形の始まりと数
+        uint32_t collisionTriangleCount = 0;
+        float thickness = 0.0f;    ///< 当たる物の表面から浮かせる距離 [m]
+        float friction = 0.0f;
+        uint32_t padding = 0;
     };
     static constexpr Cb::Field kInstanceFields[] = {
         CB_FIELD(Instance, world), CB_FIELD(Instance, previousWorld), CB_FIELD(Instance, toLocal),
         CB_FIELD(Instance, carry), CB_FIELD(Instance, gravity), CB_FIELD(Instance, damping),
         CB_FIELD(Instance, wind), CB_FIELD(Instance, inverseDensity), CB_FIELD(Instance, compliance),
         CB_FIELD(Instance, tetherScale), CB_FIELD(Instance, origin), CB_FIELD(Instance, turbulenceTravel),
-        CB_FIELD(Instance, flags), CB_FIELD_AS(Instance, padding, Cb::Uint3),
+        CB_FIELD(Instance, flags), CB_FIELD(Instance, colliderBegin), CB_FIELD(Instance, colliderCount),
+        CB_FIELD(Instance, collisionTriangleBegin), CB_FIELD(Instance, collisionTriangleCount),
+        CB_FIELD(Instance, thickness), CB_FIELD(Instance, friction), CB_FIELD(Instance, padding),
     };
     CB_VERIFY_STRIDE(Instance, kInstanceFields);
+
+    /// @brief 布が当たる球・カプセル・箱
+    /// @details どれも、箱のまわりに半径を付けた形として持つ（球は大きさ 0 の箱、カプセルは Y だけ大きさのある箱）。位置はワールド。
+    struct Collider {
+        Vector3 fromCenter{};  ///< フレームの始めの中心
+        float radius = 0.0f;
+        Vector3 toCenter{};    ///< フレームの終わりの中心
+        Vector3 fromAxisX{};
+        Vector3 fromAxisY{};
+        Vector3 toAxisX{};
+        Vector3 toAxisY{};
+        Vector3 halfExtents{};
+    };
+    static constexpr Cb::Field kColliderFields[] = {
+        CB_FIELD(Collider, fromCenter), CB_FIELD(Collider, radius), CB_FIELD(Collider, toCenter),
+        CB_FIELD(Collider, fromAxisX), CB_FIELD(Collider, fromAxisY), CB_FIELD(Collider, toAxisX),
+        CB_FIELD(Collider, toAxisY), CB_FIELD(Collider, halfExtents),
+    };
+    CB_VERIFY_STRIDE(Collider, kColliderFields);
+
+    /// @brief 表からだけ当たる三角形
+    inline constexpr uint32_t kTriangleOneSided = 1u << 0;
+    /// @brief 内と外のはっきりした形の三角形（中へ入った粒子も、外へ戻す）
+    inline constexpr uint32_t kTriangleClosed = 1u << 1;
+
+    /// @brief 布が当たる三角形（位置はワールド）
+    struct CollisionTriangle {
+        Vector3 a{};
+        uint32_t flags = 0; ///< kTriangleOneSided / kTriangleClosed
+        Vector3 b{};
+        Vector3 c{};
+        Vector3 normal{};   ///< 表の向き（長さ 1）
+    };
+    static constexpr Cb::Field kCollisionTriangleFields[] = {
+        CB_FIELD(CollisionTriangle, a), CB_FIELD(CollisionTriangle, flags), CB_FIELD(CollisionTriangle, b),
+        CB_FIELD(CollisionTriangle, c), CB_FIELD(CollisionTriangle, normal),
+    };
+    CB_VERIFY_STRIDE(CollisionTriangle, kCollisionTriangleFields);
+
+    /// @brief 粒子 1 個がフレームの中で調べる三角形の数
+    inline constexpr uint32_t kNearTriangles = 8;
+
+    /// @brief 布 1 枚の粒子を囲む箱と、いちばん速い粒子の速さ（1m あたり kBoundsScale の整数。計算の座標で表す）
+    struct Bounds {
+        int32_t low[3] = { INT32_MAX, INT32_MAX, INT32_MAX };
+        int32_t speed = 0;
+        int32_t high[3] = { INT32_MIN, INT32_MIN, INT32_MIN };
+        int32_t padding = 0;
+    };
+    static_assert(sizeof(Bounds) == 32, "ClothBounds.CS.hlsl の kClothBoundsStride と合わせること");
+    inline constexpr float kBoundsScale = 1024.0f;
 
     /// @brief ディスパッチごとのルート定数
     struct PassConstants {
@@ -126,12 +185,13 @@ namespace CoreEngine::ClothGpu
         float stepEnd = 1.0f;     ///< この回の終わりの、フレームの中での位置（0〜1）
         uint32_t cloth = 0;       ///< 頂点を書く布の番号
         uint32_t flags = 0;       ///< kPassFirstWrite
-        uint32_t padding[2] = { 0, 0 };
+        float frameSeconds = 0.0f; ///< フレームで進める時間の合計 [s]
+        uint32_t padding = 0;
     };
     static constexpr Cb::Field kPassConstantsFields[] = {
         CB_FIELD(PassConstants, begin), CB_FIELD(PassConstants, count), CB_FIELD(PassConstants, stepSeconds),
         CB_FIELD(PassConstants, stepEnd), CB_FIELD(PassConstants, cloth), CB_FIELD(PassConstants, flags),
-        CB_FIELD_AS(PassConstants, padding, Cb::Uint2),
+        CB_FIELD(PassConstants, frameSeconds), CB_FIELD(PassConstants, padding),
     };
     CB_VERIFY_LAYOUT(PassConstants, kPassConstantsFields);
 }

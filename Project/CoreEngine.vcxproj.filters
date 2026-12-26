@@ -643,6 +643,9 @@
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothCVars.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothColliderCollector.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothComponent.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClCompile>
@@ -3136,6 +3139,9 @@
       <Filter>Engine\Src\Graphics\Water\Ripple</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothCVars.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothColliderCollector.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothComponent.h">

@@ -417,6 +417,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Water\Surface\WaterShoreMeshDisplacement.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Water\Ripple\WaterRippleSimulation.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothColliderCollector.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothComponent.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothMesh.cpp" />
@@ -1794,6 +1795,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Water\Surface\WaterShoreMeshDisplacement.h" />
     <ClInclude Include="Engine\Src\Graphics\Water\Ripple\WaterRippleSimulation.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothCVars.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothColliderCollector.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothComponent.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothGpuTypes.h" />

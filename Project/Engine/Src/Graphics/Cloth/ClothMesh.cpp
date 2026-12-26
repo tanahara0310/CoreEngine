@@ -240,6 +240,7 @@ namespace CoreEngine
                     });
                 }
                 for (const ClothGpu::Particle& particle : mesh_.particles) {
+                    mesh_.restBounds = mesh_.restBounds.Including(particle.restPosition);
                     if (IsPinned(particle)) {
                         mesh_.pinnedBounds = mesh_.pinnedBounds.Including(particle.restPosition);
                         ++mesh_.pinnedCount;

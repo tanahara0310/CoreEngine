@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Collision/CollisionLayer.h"
 #include "GameObject/Component/Core/IComponent.h"
 #include "Graphics/Cloth/ClothMesh.h"
 #include "Graphics/Cloth/ClothSimulation.h"
@@ -8,6 +9,8 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace CoreEngine
 {
@@ -22,7 +25,7 @@ namespace CoreEngine
     class ClothComponent final : public IComponent {
     public:
         static constexpr const char* kPinModeNames[] = {
-            "上の辺", "下の辺", "左の辺", "右の辺", "上の両角", "頂点カラー",
+            "上の辺", "下の辺", "左の辺", "右の辺", "上の両角", "頂点カラー", "なし",
         };
 
         const char* GetTypeName() const override { return "Cloth"; }
@@ -30,7 +33,7 @@ namespace CoreEngine
         REFLECT_BEGIN(ClothComponent, "布")
             REFLECT_ENUM_ACCESSOR("pinMode", "固定する所", GetPinMode, SetPinMode, kPinModeNames,
                 p.tooltip = "持ち主と一緒に動く所。上下はモデルの Y、左右は X で見る（厚みの無い向きは Z で代える）。\n"
-                            "頂点カラーは、赤が 0 の頂点を固定する")
+                            "頂点カラーは、赤が 0 の頂点を固定する。なしは、物の上にかぶせる布に使う")
             REFLECT_PROPERTY(settings_.density, "重さ", p.name = "density", p.range = Range(0.01f, 5.0f, 0.01f),
                 p.tooltip = "1m² あたりの重さ [kg]。0.1 で薄い絹、0.4 で厚い生地。軽いほど風に流される")
             REFLECT_PROPERTY(settings_.stretchiness, "伸びやすさ", p.name = "stretchiness", p.range = Range(0.0f, 1.0f, 0.01f),
@@ -45,6 +48,13 @@ namespace CoreEngine
                 p.tooltip = "持ち主の動きに遅れる量。1 で本物どおり、0 で持ち主に付いたまま運ばれる")
             REFLECT_PROPERTY(settings_.gravityScale, "重力の倍率", p.name = "gravityScale", p.range = Range(-1.0f, 2.0f, 0.01f),
                 p.tooltip = "0.5 でふわっと落ちる")
+            REFLECT_PROPERTY(settings_.thickness, "厚み", p.name = "thickness", p.range = Range(0.0f, 0.2f, 0.001f),
+                p.tooltip = "当たる物の表面から浮かせる距離 [m]。物の角が布から突き出るときは増やす（粒子の間隔の 0.4 倍くらいから出なくなる）")
+            REFLECT_PROPERTY(settings_.friction, "摩擦", p.name = "friction", p.range = Range(0.0f, 2.0f, 0.01f),
+                p.tooltip = "0 でつるつる滑る。大きいほど、かぶさった所から落ちにくい")
+            REFLECT_ACCESSOR("layer", "当たりのレイヤー", GetLayerName, SetLayerName, p.stringChoices = &ListLayerNames,
+                p.tooltip = "布をこのレイヤーの物として扱い、プロジェクト設定の当たりの表で当たる相手を決める。\n"
+                            "Default は全部のレイヤーと当たる。トリガーと、布と同じオブジェクトのコライダーには当たらない")
             REFLECT_READONLY_ACCESSOR("particleCount", "粒子の数", GetParticleCount)
             REFLECT_READONLY_ACCESSOR("averageStretch", "伸びの平均 [%]", GetAverageStretch)
             REFLECT_READONLY_ACCESSOR("maxStretch", "いちばんの伸び [%]", GetMaxStretch)
@@ -60,6 +70,10 @@ namespace CoreEngine
         void SetPinMode(ClothPinMode mode) { pinMode_ = mode; }
         const ClothSettings& GetSettings() const { return settings_; }
         void SetSettings(const ClothSettings& settings) { settings_ = settings; }
+        CollisionLayer GetLayer() const { return layer_; }
+        void SetLayer(CollisionLayer layer) { layer_ = layer; }
+        std::string GetLayerName() const;
+        void SetLayerName(const std::string& name);
 
         /// @brief 布の粒子の数（再生して初めて布を作るまでは 0）
         int GetParticleCount() const;
@@ -89,6 +103,7 @@ namespace CoreEngine
     private:
         /// @brief 布にできるモデル（無い、または骨で動くモデルなら nullptr）
         Model* FindClothModel() const;
+        static std::vector<std::string> ListLayerNames(const void* instance);
         ClothSimulation* FindSimulation() const;
         const ClothMeasurement* RequestMeasurement() const;
 
@@ -104,6 +119,7 @@ namespace CoreEngine
 
         ClothPinMode pinMode_ = ClothPinMode::TopEdge;
         ClothSettings settings_;
+        CollisionLayer layer_ = CollisionLayer::Default;
 
         uint64_t clothId_ = 0;
         MeshRendererComponent* meshRenderer_ = nullptr;

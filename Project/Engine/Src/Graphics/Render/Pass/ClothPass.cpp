@@ -3,6 +3,8 @@
 
 #include "GameObject/GameObjectManager.h"
 #include "Graphics/Cloth/ClothComponent.h"
+#include "Scene/Feature/CollisionFeature.h"
+#include "Scene/Scene.h"
 #include "Scene/SceneManager.h"
 
 #include <algorithm>
@@ -11,6 +13,17 @@
 
 namespace CoreEngine
 {
+    namespace
+    {
+        /// @brief 今のシーンの当たり判定の世界（このフレームのコライダーが登録済み）
+        const CollisionWorld* FindCollisionWorld(const SceneManager& scenes, GameObjectManager& objects)
+        {
+            const Scene* const scene = dynamic_cast<const Scene*>(scenes.GetCurrentScene());
+            CollisionFeature* const collision = scene ? scene->GetFeature<CollisionFeature>() : nullptr;
+            return collision ? &collision->GetQueryWorld(objects) : nullptr;
+        }
+    }
+
     void ClothPass::Execute(const RenderContext& context)
     {
         // 布の形はビューに依らないので、フレームに 1 回だけ進める
@@ -39,7 +52,9 @@ namespace CoreEngine
             });
         }
         if (simulation) {
-            simulation->Simulate(context.cmdList, context.frameNumber, inputs_, deltaSeconds);
+            const CollisionWorld* const world = (objects && deltaSeconds > 0.0f)
+                ? FindCollisionWorld(*context.sceneManager, *objects) : nullptr;
+            simulation->Simulate(context.cmdList, context.frameNumber, inputs_, world, deltaSeconds);
         }
         inputs_.clear();
     }

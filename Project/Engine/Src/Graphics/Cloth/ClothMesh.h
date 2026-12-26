@@ -20,6 +20,7 @@ namespace CoreEngine
         RightEdge = 3,  ///< 右の辺
         TopCorners = 4, ///< 上の両角
         VertexColor = 5, ///< 頂点カラーの赤が 0 の所
+        None = 6,       ///< どこも固定しない
     };
 
     /// @brief モデルの形から作った布の計算のデータ（作った後は変えない）
@@ -34,6 +35,7 @@ namespace CoreEngine
         std::vector<uint32_t> groupOffsets;            ///< グループごとの始まり（最後は、グループに入る制約の数）
         std::vector<ClothGpu::Vertex> vertices;        ///< モデルの頂点と同じ並び
 
+        BoundingBox restBounds;   ///< 最初の形の粒子を囲む箱（モデルのローカル座標）
         BoundingBox pinnedBounds; ///< 固定した粒子を囲む箱（モデルのローカル座標。固定が無ければ無効）
         float reach = 0.0f;       ///< 固定した粒子から最も遠い粒子までの、布の上の距離 [m]
         uint32_t pinnedCount = 0; ///< 固定した粒子の数

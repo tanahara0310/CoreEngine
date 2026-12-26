@@ -133,7 +133,7 @@ namespace CoreEngine
         if (!mesh_) {
             Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
                 "布: \"{}\" のモデルには三角形が無いので、布にできません", name);
-        } else if (mesh_->pinnedCount == 0) {
+        } else if (mesh_->pinnedCount == 0 && pinMode_ != ClothPinMode::None) {
             Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
                 "布: \"{}\" には固定する頂点が無いので、落ち続けます（固定する所: {}）", name,
                 kPinModeNames[static_cast<int>(pinMode_)]);
@@ -200,9 +200,26 @@ namespace CoreEngine
         input.settings = settings_;
         input.gravity = PhysicsFeature::GetGravity();
         input.world = transform->Get().GetWorldMatrix();
+        input.owner = GetOwner();
+        input.layer = layer_;
         input.output = model->EnableExternalDeformation();
         input.sourceVertices = model->GetModelResource()->GetVertexBuffer()->GetGPUVirtualAddress();
         return input;
+    }
+
+    std::string ClothComponent::GetLayerName() const
+    {
+        return ToString(layer_);
+    }
+
+    void ClothComponent::SetLayerName(const std::string& name)
+    {
+        TryParseCollisionLayer(name, layer_);
+    }
+
+    std::vector<std::string> ClothComponent::ListLayerNames(const void*)
+    {
+        return CollisionLayers::Names();
     }
 
     ClothSimulation* ClothComponent::FindSimulation() const

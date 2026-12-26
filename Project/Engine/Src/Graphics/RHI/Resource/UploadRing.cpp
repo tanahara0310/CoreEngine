@@ -128,6 +128,8 @@ namespace CoreEngine
                     allocation.cpu = page.cpuBase + start;
                     allocation.gpuAddress = page.gpuBase + start;
                     allocation.size = size;
+                    allocation.resource = page.resource.Get();
+                    allocation.resourceOffset = start;
                     return allocation;
                 }
 

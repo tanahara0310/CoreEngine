@@ -4,6 +4,7 @@
 #include "EngineSystem/EngineSystem.h"
 #include "Graphics/Cloth/ClothCVars.h"
 #include "Graphics/Cloth/ClothSimulation.h"
+#include "Graphics/Line/LineManager.h"
 #include "Graphics/Render/Line/LineRendererPipeline.h"
 #include "Graphics/Render/RenderDomainContext.h"
 
@@ -23,6 +24,24 @@ namespace CoreEngine
         /// 固定した粒子の印の大きさ [m]
         constexpr float kPinnedSize = 0.015f;
         constexpr float kAlpha = 0.9f;
+        /// 布が当たる物の色
+        const Vector3 kColliderColor{ 0.9f, 0.9f, 0.9f };
+        constexpr float kColliderAlpha = 0.6f;
+
+        std::vector<Line> MakeColliderLines(const ClothGpu::Collider& collider)
+        {
+            const Vector3& half = collider.halfExtents;
+            if (collider.radius <= 0.0f) {
+                return LineManager::GenerateBoxLines(collider.toCenter, half * 2.0f, collider.toAxisX, collider.toAxisY,
+                    Cross(collider.toAxisX, collider.toAxisY), kColliderColor, kColliderAlpha);
+            }
+            if (half.y <= 0.0f) {
+                return LineManager::GenerateSphereLines(collider.toCenter, collider.radius, kColliderColor, kColliderAlpha);
+            }
+            const Vector3 arm = collider.toAxisY * half.y;
+            return LineManager::GenerateCapsuleLines(
+                collider.toCenter - arm, collider.toCenter + arm, collider.radius, kColliderColor, kColliderAlpha);
+        }
 
         void AddCloth(const ClothMeasurement& cloth, std::vector<Line>& lines)
         {
@@ -75,6 +94,15 @@ namespace CoreEngine
         std::vector<Line> lines;
         for (const ClothMeasurement& cloth : simulation->GetMeasurements()) {
             AddCloth(cloth, lines);
+        }
+        for (const ClothGpu::Collider& collider : simulation->GetColliders()) {
+            const std::vector<Line> shape = MakeColliderLines(collider);
+            lines.insert(lines.end(), shape.begin(), shape.end());
+        }
+        for (const ClothGpu::CollisionTriangle& triangle : simulation->GetCollisionTriangles()) {
+            lines.push_back({ triangle.a, triangle.b, kColliderColor, kColliderAlpha });
+            lines.push_back({ triangle.b, triangle.c, kColliderColor, kColliderAlpha });
+            lines.push_back({ triangle.c, triangle.a, kColliderColor, kColliderAlpha });
         }
         pipeline.AddLines(lines);
     }

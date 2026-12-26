@@ -65,7 +65,13 @@ struct ClothInstance
     float3 origin;          // 計算の座標の原点（ワールド）
     float turbulenceTravel; // 風の乱れの模様が風下へ流れた距離 [m]
     uint flags;
-    uint3 padding;
+    uint colliderBegin;     // 当たる球・カプセル・箱の始まりと数
+    uint colliderCount;
+    uint collisionTriangleBegin; // 当たる三角形の始まりと数
+    uint collisionTriangleCount;
+    float thickness;        // 当たる物の表面から浮かせる距離 [m]
+    float friction;
+    uint padding;
 };
 
 struct ClothPassConstants
@@ -76,7 +82,8 @@ struct ClothPassConstants
     float stepEnd; // この回の終わりの、フレームの中での位置（0〜1）
     uint cloth;
     uint flags;
-    uint2 padding;
+    float frameSeconds; // フレームで進める時間の合計 [s]
+    uint padding;
 };
 
 // VertexData（64 バイト）。構造化バッファの詰め方を C++ と合わせるため、スカラーで並べる
