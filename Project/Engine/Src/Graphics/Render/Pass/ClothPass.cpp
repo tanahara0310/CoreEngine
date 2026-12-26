@@ -2,6 +2,7 @@
 #include "ClothPass.h"
 
 #include "GameObject/GameObjectManager.h"
+#include "Graphics/Cloth/ClothBodyComponent.h"
 #include "Graphics/Cloth/ClothComponent.h"
 #include "Scene/Feature/CollisionFeature.h"
 #include "Scene/Scene.h"
@@ -46,15 +47,20 @@ namespace CoreEngine
             objects->ForEachComponent<ClothComponent>([&](ClothComponent& cloth) {
                 cloth.ApplyTwoSided();
                 deltaSeconds = (std::max)(deltaSeconds, cloth.TakePendingSeconds());
-                if (std::optional<ClothFrameInput> input = cloth.BuildFrameInput()) {
+                if (std::optional<ClothFrameInput> input = cloth.BuildFrameInput(context.cmdList)) {
                     inputs_.push_back(std::move(*input));
                 }
             });
         }
         if (simulation) {
-            const CollisionWorld* const world = (objects && deltaSeconds > 0.0f)
-                ? FindCollisionWorld(*context.sceneManager, *objects) : nullptr;
-            simulation->Simulate(context.cmdList, context.frameNumber, inputs_, world, deltaSeconds);
+            bodies_.clear();
+            const CollisionWorld* world = nullptr;
+            if (!inputs_.empty() && deltaSeconds > 0.0f) {
+                objects->ForEachComponent<ClothBodyComponent>(
+                    [this](const ClothBodyComponent& body) { bodies_.push_back(body.BuildFrameInput()); });
+                world = FindCollisionWorld(*context.sceneManager, *objects);
+            }
+            simulation->Simulate(context.cmdList, context.frameNumber, inputs_, bodies_, world, deltaSeconds);
         }
         inputs_.clear();
     }

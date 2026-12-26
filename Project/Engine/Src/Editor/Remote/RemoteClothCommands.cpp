@@ -30,6 +30,15 @@ namespace CoreEngine::Editor
             return { ShortestDouble(value.x), ShortestDouble(value.y), ShortestDouble(value.z) };
         }
 
+        json ToJson(const std::vector<Vector3>& values)
+        {
+            json result = json::array();
+            for (const Vector3& value : values) {
+                result.push_back(ToJson(value));
+            }
+            return result;
+        }
+
         json Describe(const std::string& name, const ClothMeasurement& cloth, bool withPositions)
         {
             json result = {
@@ -39,6 +48,7 @@ namespace CoreEngine::Editor
                 { "maxStretchPercent", ShortestDouble(cloth.maxStretch * 100.0f) },
                 { "maxPinError", ShortestDouble(cloth.maxPinError) },
                 { "maxPenetration", ShortestDouble(cloth.maxPenetration) },
+                { "maxDistanceExcess", ShortestDouble(cloth.maxDistanceExcess) },
                 { "broken", cloth.brokenCount },
             };
             if (cloth.maxStretchParticle < cloth.positions.size()) {
@@ -46,11 +56,19 @@ namespace CoreEngine::Editor
                 result["maxStretchParticle"] = cloth.maxStretchParticle;
             }
             if (withPositions) {
-                json positions = json::array();
-                for (const Vector3& position : cloth.positions) {
-                    positions.push_back(ToJson(position));
+                result["positions"] = ToJson(cloth.positions);
+                result["targets"] = ToJson(cloth.targets);
+                json colliders = json::array();
+                for (const ClothGpu::Collider& collider : cloth.colliders) {
+                    colliders.push_back({
+                        { "center", ToJson(collider.toCenter) },
+                        { "axisX", ToJson(collider.toAxisX) },
+                        { "axisY", ToJson(collider.toAxisY) },
+                        { "halfExtents", ToJson(collider.halfExtents) },
+                        { "radius", ShortestDouble(collider.radius) },
+                    });
                 }
-                result["positions"] = std::move(positions);
+                result["colliders"] = std::move(colliders);
             }
             return result;
         }

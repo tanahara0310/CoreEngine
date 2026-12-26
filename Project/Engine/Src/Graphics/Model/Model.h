@@ -112,12 +112,16 @@ namespace CoreEngine
         bool HasDeformedVertices() const { return deformed_.has_value(); }
 
         /// @brief 外の計算（布）が書いた頂点で描くようにする
-        /// @return 書き先（骨で変形するモデルは nullptr）
+        /// @return 書き先。骨で変形するモデルは、骨の変形の書き先と同じ（RedoGPUSkinning の後に、変えたい頂点だけを書き換える）
         /// @note 次に描くまでに、頂点と 1 フレーム前の位置を書くこと
         DeformedVertexBuffers* EnableExternalDeformation();
 
-        /// @brief 外の計算が書いた頂点で描くのをやめ、元の頂点へ戻す（骨で変形するモデルには何もしない）
+        /// @brief 外の計算が書いた頂点で描くのをやめ、元の頂点へ戻す（骨で変形するモデルは、骨だけで変形した形へ戻す）
         void DisableExternalDeformation();
+
+        /// @brief 今の姿勢の骨の変形を、済んでいてもやり直す（骨で変形しないモデルには何もしない）
+        /// @note 変形した後の頂点を外の計算が書き換えるモデルは、計算の前に毎フレーム呼ぶ。
+        void RedoGPUSkinning(ID3D12GraphicsCommandList* cmdList) { EnsureGPUSkinning(cmdList, nullptr, true); }
 
         // ===== レイトレーシング（動く形の BLAS） =====
 
@@ -268,7 +272,8 @@ namespace CoreEngine
         ///          スキニング計算を1回に統合するためのガード。
         /// @param cmdList コマンドリスト
         /// @param restorePSO Dispatch後に復元するグラフィックスPSO（CSのDispatchでPSOスロットが上書きされるため）
-        void EnsureGPUSkinning(ID3D12GraphicsCommandList* cmdList, ID3D12PipelineState* restorePSO);
+        /// @param redo 済んでいても実行する
+        void EnsureGPUSkinning(ID3D12GraphicsCommandList* cmdList, ID3D12PipelineState* restorePSO, bool redo = false);
 
         /// @brief サブメッシュのマテリアルスロットに対応するマテリアル定数バッファのGPUアドレスを取得（範囲外はスロット0）
         /// @details オーバーライド未発生のスロットは ModelResource 共有のデフォルトマテリアルのアドレスを返す。

@@ -22,9 +22,15 @@ namespace CoreEngine::ClothGpu
     inline constexpr uint32_t kInstanceReset = 1u << 0;
     /// @brief 速度を 0 にする
     inline constexpr uint32_t kInstanceClearVelocity = 1u << 1;
+    /// @brief 骨で動くモデルの布（付いていく先を、骨で変形した頂点から取る）
+    inline constexpr uint32_t kInstanceSkinned = 1u << 2;
+    /// @brief 付いていく先から離れてよい距離に限りがある
+    inline constexpr uint32_t kInstanceLimited = 1u << 3;
 
-    /// @brief 頂点を初めて書く（1 フレーム前の位置を今の位置と同じにする）
-    inline constexpr uint32_t kPassFirstWrite = 1u << 0;
+    /// @brief 動いていない頂点を書く（1 フレーム前の位置を今の位置と同じにする）
+    inline constexpr uint32_t kPassStill = 1u << 0;
+    /// @brief 骨で動くモデルの布の、付いていく先を求める
+    inline constexpr uint32_t kPassSkinned = 1u << 1;
 
     /// @brief 制約の種類
     enum class ConstraintKind : uint32_t {
@@ -46,13 +52,15 @@ namespace CoreEngine::ClothGpu
         uint32_t tetherAnchor = kNoParticle; ///< 離れてよい距離を測る相手の固定粒子
         float tetherLength = 0.0f;         ///< 相手までの布の上の距離 [m]
         uint32_t frameNeighbor = 0;        ///< 接線の向きを決めるとなりの粒子
-        uint32_t padding = 0;
+        float distanceRatio = 1.0f;        ///< 動ける距離（Instance::maxDistance に対する比。0〜1）
+        uint32_t modelVertex = 0;          ///< 付いていく先を取るモデルの頂点（骨で動くモデル）
     };
     static constexpr Cb::Field kParticleFields[] = {
         CB_FIELD(Particle, restPosition), CB_FIELD(Particle, area), CB_FIELD(Particle, cloth),
         CB_FIELD(Particle, flags), CB_FIELD(Particle, triangleBegin), CB_FIELD(Particle, triangleCount),
         CB_FIELD(Particle, tetherAnchor), CB_FIELD(Particle, tetherLength), CB_FIELD(Particle, frameNeighbor),
-        CB_FIELD(Particle, padding),
+        CB_FIELD(Particle, distanceRatio),
+        CB_FIELD(Particle, modelVertex),
     };
     CB_VERIFY_STRIDE(Particle, kParticleFields);
 
@@ -65,6 +73,17 @@ namespace CoreEngine::ClothGpu
         CB_FIELD(ParticleTriangle, next), CB_FIELD(ParticleTriangle, previous),
     };
     CB_VERIFY_STRIDE(ParticleTriangle, kParticleTriangleFields);
+
+    /// @brief 粒子が付いていく先（骨か持ち主の動きだけで決まる位置。計算の座標）
+    struct Target {
+        Vector3 from{};   ///< フレームの始めの位置
+        Vector3 to{};     ///< フレームの終わりの位置
+        Vector3 normal{}; ///< 面の表の向き（骨で動くモデルだけ。ほかは 0）
+    };
+    static constexpr Cb::Field kTargetFields[] = {
+        CB_FIELD(Target, from), CB_FIELD(Target, to), CB_FIELD(Target, normal),
+    };
+    CB_VERIFY_STRIDE(Target, kTargetFields);
 
     /// @brief 2 つの粒子の距離の制約
     struct Constraint {
@@ -81,13 +100,13 @@ namespace CoreEngine::ClothGpu
 
     /// @brief 描く頂点が乗る粒子と、その粒子の枠で見た法線・接線
     struct Vertex {
-        uint32_t particle = 0;
+        uint32_t particle = 0; ///< kNoParticle なら、元の頂点のまま動かない
         Vector3 normal{};  ///< 枠の (接線, 従法線, 法線) の成分
         Vector3 tangent{}; ///< 枠の (接線, 従法線, 法線) の成分
-        float padding = 0.0f;
+        uint32_t modelVertex = 0; ///< モデルの頂点の番号
     };
     static constexpr Cb::Field kVertexFields[] = {
-        CB_FIELD(Vertex, particle), CB_FIELD(Vertex, normal), CB_FIELD(Vertex, tangent), CB_FIELD(Vertex, padding),
+        CB_FIELD(Vertex, particle), CB_FIELD(Vertex, normal), CB_FIELD(Vertex, tangent), CB_FIELD(Vertex, modelVertex),
     };
     CB_VERIFY_STRIDE(Vertex, kVertexFields);
 
@@ -95,8 +114,8 @@ namespace CoreEngine::ClothGpu
     /// @details 計算の座標は、ワールドと同じ向きと大きさで、原点を持ち主の位置に置く
     struct Instance {
         Matrix4x4 world{};         ///< モデルのローカル → 計算の座標
-        Matrix4x4 previousWorld{}; ///< 前に計算したときの world（今の計算の座標で表す）
         Matrix4x4 toLocal{};       ///< 計算の座標 → モデルのローカル
+        Matrix4x4 previousToLocal{}; ///< 前に計算したときの計算の座標 → モデルのローカル
         Matrix4x4 carry{};         ///< 前に計算したときの計算の座標 → 今の計算の座標
         Vector3 gravity{};         ///< [m/s²]
         float damping = 0.0f;      ///< 速度の減る速さ [1/s]
@@ -106,23 +125,26 @@ namespace CoreEngine::ClothGpu
         float tetherScale = 1.0f;  ///< 固定粒子から離れてよい距離の倍率
         Vector3 origin{};          ///< 計算の座標の原点（ワールド）[m]
         float turbulenceTravel = 0.0f; ///< 風の乱れの模様が風下へ流れた距離 [m]
-        uint32_t flags = 0;        ///< kInstanceReset / kInstanceClearVelocity
+        uint32_t flags = 0;        ///< kInstance で始まる印の組み合わせ
         uint32_t colliderBegin = 0; ///< 当たる球・カプセル・箱の始まりと数
         uint32_t colliderCount = 0;
         uint32_t collisionTriangleBegin = 0; ///< 当たる三角形の始まりと数
         uint32_t collisionTriangleCount = 0;
         float thickness = 0.0f;    ///< 当たる物の表面から浮かせる距離 [m]
         float friction = 0.0f;
-        uint32_t padding = 0;
+        float maxDistance = 0.0f;    ///< 付いていく先から離れてよい距離の上限 [m]
+        float insideDistance = 0.0f; ///< 付いていく先の面より裏へ入ってよい距離 [m]
+        uint32_t padding[3] = {};
     };
     static constexpr Cb::Field kInstanceFields[] = {
-        CB_FIELD(Instance, world), CB_FIELD(Instance, previousWorld), CB_FIELD(Instance, toLocal),
+        CB_FIELD(Instance, world), CB_FIELD(Instance, toLocal), CB_FIELD(Instance, previousToLocal),
         CB_FIELD(Instance, carry), CB_FIELD(Instance, gravity), CB_FIELD(Instance, damping),
         CB_FIELD(Instance, wind), CB_FIELD(Instance, inverseDensity), CB_FIELD(Instance, compliance),
         CB_FIELD(Instance, tetherScale), CB_FIELD(Instance, origin), CB_FIELD(Instance, turbulenceTravel),
         CB_FIELD(Instance, flags), CB_FIELD(Instance, colliderBegin), CB_FIELD(Instance, colliderCount),
         CB_FIELD(Instance, collisionTriangleBegin), CB_FIELD(Instance, collisionTriangleCount),
-        CB_FIELD(Instance, thickness), CB_FIELD(Instance, friction), CB_FIELD(Instance, padding),
+        CB_FIELD(Instance, thickness), CB_FIELD(Instance, friction), CB_FIELD(Instance, maxDistance),
+        CB_FIELD(Instance, insideDistance), CB_FIELD(Instance, padding),
     };
     CB_VERIFY_STRIDE(Instance, kInstanceFields);
 
@@ -184,7 +206,7 @@ namespace CoreEngine::ClothGpu
         float stepSeconds = 0.0f; ///< 細かく分けた 1 回の時間 [s]
         float stepEnd = 1.0f;     ///< この回の終わりの、フレームの中での位置（0〜1）
         uint32_t cloth = 0;       ///< 頂点を書く布の番号
-        uint32_t flags = 0;       ///< kPassFirstWrite
+        uint32_t flags = 0;       ///< kPassStill / kPassSkinned
         float frameSeconds = 0.0f; ///< フレームで進める時間の合計 [s]
         uint32_t padding = 0;
     };

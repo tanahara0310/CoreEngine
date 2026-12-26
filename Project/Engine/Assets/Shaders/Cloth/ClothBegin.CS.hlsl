@@ -1,6 +1,6 @@
 #include "../Include/Cloth/ClothSimulation.hlsli"
 
-// フレームの始めに、粒子を今の計算の座標へ移す。最初の形から始める布は、最初の形に置く
+// フレームの始めに、粒子を今の計算の座標へ移す。最初の形から始める布は、付いていく先に置く
 
 static const float kClothFirstSway = 0.03f; // [m/s]
 
@@ -24,15 +24,19 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
 
     float3 position;
     float3 velocity;
+    float3 previousLocal;
     if ((flags & kClothInstanceReset) != 0)
     {
-        position = mul(float4(particle.restPosition, 1.0f), gClothInstances[particle.cloth].world).xyz;
+        position = gClothTargets[index].to;
         velocity = MakeFirstVelocity(particle.restPosition);
+        previousLocal = mul(float4(position, 1.0f), gClothInstances[particle.cloth].toLocal).xyz;
     }
     else
     {
         const float4x4 carry = gClothInstances[particle.cloth].carry;
-        position = mul(float4(gClothStart[index].xyz, 1.0f), carry).xyz;
+        const float4 previous = float4(gClothStart[index].xyz, 1.0f);
+        previousLocal = mul(previous, gClothInstances[particle.cloth].previousToLocal).xyz;
+        position = mul(previous, carry).xyz;
         velocity = mul(gClothVelocities[index].xyz, (float3x3) carry);
         if ((flags & kClothInstanceClearVelocity) != 0)
         {
@@ -44,4 +48,5 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         ? 0.0f : gClothInstances[particle.cloth].inverseDensity / particle.area;
     gClothStart[index] = float4(position, inverseMass);
     gClothVelocities[index] = float4(velocity, 0.0f);
+    gClothPreviousLocals[index] = float4(previousLocal, 1.0f);
 }

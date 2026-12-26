@@ -1,0 +1,52 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -2.7,
+                    0.95,
+                    0.9
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "shapes": [
+                    {
+                        "enabled": true,
+                        "height": 1.35,
+                        "layer": "Default",
+                        "offset": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "radius": 0.27,
+                        "static": true,
+                        "trigger": false,
+                        "type": "Capsule"
+                    }
+                ]
+            },
+            "type": "Collider"
+        }
+    ],
+    "id": "bec25c9e1096a4b2",
+    "name": "StatueBody",
+    "order": 5
+}

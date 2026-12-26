@@ -42,6 +42,8 @@ namespace CoreEngine
         float gravityScale = 1.0f; ///< 重力の倍率
         float thickness = 0.01f;   ///< 当たる物の表面から浮かせる距離 [m]
         float friction = 0.3f;     ///< 当たった物の上での滑りにくさ
+        float maxDistance = 0.0f;  ///< 骨と持ち主の動きだけで決まる位置から離れてよい距離の上限 [m]（0 で制限なし）
+        float insideDistance = 0.15f; ///< その位置の面より裏へ入ってよい距離 [m]（骨で動くモデルだけ）
     };
 
     /// @brief 布 1 枚の、1 フレーム分の入力
@@ -52,9 +54,11 @@ namespace CoreEngine
         Vector3 gravity{};                       ///< シーンの重力 [m/s²]（布ごとの倍率を掛ける前）
         Matrix4x4 world{};                       ///< 持ち主のワールド行列
         const GameObject* owner = nullptr;       ///< 持ち主（自分に付いたコライダーには当たらない）
+        const GameObject* character = nullptr;   ///< 布を身に着けたキャラクター（移動用のコライダーには当たらない。いなければ nullptr）
         CollisionLayer layer = CollisionLayer::Default; ///< 当たる相手を決めるレイヤー
         DeformedVertexBuffers* output = nullptr; ///< 計算した頂点を書く先
         D3D12_GPU_VIRTUAL_ADDRESS sourceVertices = 0; ///< モデルの元の頂点
+        D3D12_GPU_VIRTUAL_ADDRESS skinnedVertices = 0; ///< このフレームの骨の動きで変形した頂点（骨で動かないモデルは 0）
     };
 
     /// @brief GPU から読み戻した布 1 枚の形と、伸びの測り
@@ -62,11 +66,15 @@ namespace CoreEngine
         uint64_t id = 0;
         std::shared_ptr<const ClothMesh> mesh;
         std::vector<Vector3> positions;  ///< 粒子の位置（ワールド）
+        std::vector<Vector3> targets;    ///< 粒子が付いていく先（ワールド）
+        std::vector<ClothGpu::Collider> colliders; ///< 当たる球・カプセル・箱（ワールド）
         float averageStretch = 0.0f;     ///< 縦横の制約の伸びの平均（0.01 = 1%。縮みは 0 と数える）
         float maxStretch = 0.0f;         ///< いちばん伸びた縦横の制約の伸び
         uint32_t maxStretchParticle = 0; ///< その制約の粒子の番号
         float maxPenetration = 0.0f;     ///< 当たる球・カプセル・箱の中へ入った深さの最大 [m]
-        float maxPinError = 0.0f;        ///< 固定した粒子が持ち主の動きからずれた距離の最大 [m]
+        float maxPinError = 0.0f;        ///< 固定した粒子が、付いていく先からずれた距離の最大 [m]
+        float maxDistanceExcess = 0.0f;  ///< 動ける距離からはみ出した距離の最大 [m]
+        bool isDistanceLimited = false;  ///< 動ける距離に限りがあるか
         uint32_t brokenCount = 0;        ///< 数でない値になって最初の形へ戻した粒子の数の合計
     };
 
@@ -83,10 +91,12 @@ namespace CoreEngine
         /// @brief 布を 1 フレーム分進め、頂点を書く
         /// @param frameNumber 同じフレームで 2 回進めないための番号
         /// @param inputs 今あるすべての布。前のフレームにあって今回無い布は忘れる
-        /// @param world 布が当たるコライダーのある世界（無ければ何にも当たらない）
+        /// @param bodies 布に当たる体
+        /// @param world 布が当たるコライダーのある世界（無ければコライダーには当たらない）
         /// @param deltaSeconds 進める時間 [s]。0 なら進めず、動きが止まったことだけを頂点へ書く
         void Simulate(ID3D12GraphicsCommandList* cmdList, uint64_t frameNumber,
-            std::span<const ClothFrameInput> inputs, const CollisionWorld* world, float deltaSeconds);
+            std::span<const ClothFrameInput> inputs, std::span<const ClothBodyInput> bodies,
+            const CollisionWorld* world, float deltaSeconds);
 
         /// @brief 計算中の布があるか
         bool HasCloths() const { return !cloths_.empty(); }
@@ -106,7 +116,9 @@ namespace CoreEngine
 
     private:
         /// @brief シェーダの段
-        enum StageIndex : size_t { kBegin, kNear, kPredict, kSolve, kSolveOverflow, kFinish, kBounds, kWriteVertices, kStageCount };
+        enum StageIndex : size_t {
+            kTarget, kBegin, kNear, kPredict, kSolve, kSolveOverflow, kFinish, kBounds, kWriteVertices, kStageCount
+        };
 
         struct Stage {
             RootSignatureManager rootSignature;
@@ -138,6 +150,9 @@ namespace CoreEngine
             ClothGpu::Instance constants{};
             float gustPhase = 0.0f;        ///< 突風の揺らぎの位相 [rad]
             bool hasState = false;         ///< 前のフレームの続きがあるか
+            bool hasWritten = false;       ///< 頂点を書いたことがあるか
+            Vector3 ownerVelocity{};       ///< 布へ伝えた持ち主の速度 [m/s]
+            float ownerSpin = 0.0f;        ///< 布へ伝えた持ち主の回る速さ [rad/s]
             bool needsSettle = false;      ///< 止まったことを、まだ頂点へ書いていないか
             Extent extent;
             ClothColliderCollector collector;
@@ -151,6 +166,8 @@ namespace CoreEngine
             GpuResource vertices;
             std::array<GpuResource, 2> positions; ///< 回ごとに「始めの位置」と「解いている位置」を入れ替える
             GpuResource velocities;
+            GpuResource targets;        ///< 粒子が付いていく先
+            GpuResource previousLocals; ///< 1 フレーム前の粒子の位置（モデルのローカル座標）
             GpuResource overflow;
             GpuResource counters;
             GpuResource instances;          ///< 布ごとの値（毎フレーム書き換える）
@@ -167,7 +184,8 @@ namespace CoreEngine
                 uint64_t id = 0;
                 std::shared_ptr<const ClothMesh> mesh;
                 uint32_t particleBegin = 0;
-                Matrix4x4 world{};
+                Vector3 origin{};      ///< 計算の座標の原点（ワールド）
+                float maxDistance = 0.0f;
                 std::vector<ClothGpu::Collider> colliders;
             };
             std::vector<Entry> cloths;
@@ -192,10 +210,13 @@ namespace CoreEngine
         void ReleaseBuffers(Buffers& buffers);
         /// @brief 布ごとに近くの当たる物を集め、布の値へ始まりと数を書く
         /// @return collisionTriangles_ の中身が変わったら true
-        bool GatherColliders(std::span<const ClothFrameInput> inputs, const CollisionWorld* world);
+        bool GatherColliders(std::span<const ClothFrameInput> inputs, std::span<const ClothBodyInput> bodies,
+            const CollisionWorld* world);
         /// @brief 布が、測ったときから今のフレームの終わりまでに動きうる範囲
         BoundingBox EstimateReach(const Extent& extent, const ClothFrameInput& input) const;
         void UpdateConstants(Cloth& cloth, const ClothFrameInput& input, float deltaSeconds) const;
+        /// @brief 粒子が付いていく先を求める
+        void UpdateTargets(ID3D12GraphicsCommandList* cmdList, std::span<const ClothFrameInput> inputs);
         void RunSubsteps(ID3D12GraphicsCommandList* cmdList, float deltaSeconds);
         void WriteVertices(ID3D12GraphicsCommandList* cmdList, std::span<const ClothFrameInput> inputs, bool moved);
         /// @brief 段のパイプラインと、段が使うバッファを差す
@@ -207,7 +228,8 @@ namespace CoreEngine
         void CollectBounds();
         void CopyForMeasurement(ID3D12GraphicsCommandList* cmdList);
         void CollectMeasurements();
-        static ClothMeasurement Measure(const MeasuredFrame::Entry& entry, const Vector4* positions);
+        static ClothMeasurement Measure(
+            const MeasuredFrame::Entry& entry, const Vector4* positions, const ClothGpu::Target* targets);
 
         GraphicsCore* graphics_ = nullptr;
         bool isInitialized_ = false;

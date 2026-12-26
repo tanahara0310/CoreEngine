@@ -646,6 +646,12 @@
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothColliderCollector.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothBodyComponent.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothBodyFitter.cpp">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothComponent.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClCompile>
@@ -728,6 +734,9 @@
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.cpp">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Inspector\ClothBodyInspector.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Inspector\ShaderMaterialInspector.cpp">
@@ -1118,6 +1127,9 @@
       <Filter>Engine\Src\Graphics\Model\Skeleton</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Model\Skeleton\SkinClusterGenerator.cpp">
+      <Filter>Engine\Src\Graphics\Model\Skeleton</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Model\Skeleton\BindPoseMesh.cpp">
       <Filter>Engine\Src\Graphics\Model\Skeleton</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Model\Skeleton\SkinningComputeDispatcher.cpp">
@@ -3144,6 +3156,12 @@
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothColliderCollector.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothBodyComponent.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothBodyFitter.h">
+      <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothComponent.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
@@ -3256,6 +3274,9 @@
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.h">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Inspector\ClothBodyInspector.h">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Inspector\ShaderMaterialInspector.h">
@@ -3784,6 +3805,9 @@
       <Filter>Engine\Src\Graphics\Model\Skeleton</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Model\Skeleton\SkinClusterGenerator.h">
+      <Filter>Engine\Src\Graphics\Model\Skeleton</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Model\Skeleton\BindPoseMesh.h">
       <Filter>Engine\Src\Graphics\Model\Skeleton</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\PostEffectNames.h">

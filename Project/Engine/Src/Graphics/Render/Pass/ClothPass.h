@@ -16,6 +16,7 @@ namespace CoreEngine
 
     private:
         std::vector<ClothFrameInput> inputs_;
+        std::vector<ClothBodyInput> bodies_;
         uint64_t lastFrameNumber_ = UINT64_MAX;
     };
 }

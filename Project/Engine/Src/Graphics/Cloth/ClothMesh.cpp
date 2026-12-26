@@ -2,12 +2,15 @@
 #include "ClothMesh.h"
 
 #include "Graphics/Model/ModelData.h"
+#include "Graphics/Model/Skeleton/BindPoseMesh.h"
+#include "Graphics/Model/Skeleton/Skeleton.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
 #include <limits>
+#include <optional>
 #include <queue>
 #include <unordered_map>
 #include <unordered_set>
@@ -82,9 +85,15 @@ namespace CoreEngine
         /// @brief 布のデータを順番に作る
         class Builder {
         public:
-            Builder(const ModelData& model, const Vector3& scale, ClothPinMode pinMode)
-                : model_(model), scale_(scale), pinMode_(pinMode)
+            Builder(const ModelData& model, const Skeleton* skeleton, const Vector3& scale, const ClothShape& shape)
+                : model_(model), scale_(scale), shape_(shape)
             {
+                if (skeleton) {
+                    mesh_.isSkinned = true;
+                    bindPose_ = MakeBindPoseMesh(model, *skeleton);
+                    const auto joint = skeleton->jointMap.find(shape.pinJoint);
+                    pinJoint_ = (joint != skeleton->jointMap.end()) ? joint->second : -1;
+                }
             }
 
             std::shared_ptr<const ClothMesh> Build()
@@ -96,6 +105,8 @@ namespace CoreEngine
                 }
                 CollectEdges();
                 PinParticles();
+                PinSeams();
+                MeasurePinned();
                 BuildConstraints();
                 BuildTethers();
                 ArrangeGroups();
@@ -105,11 +116,12 @@ namespace CoreEngine
             }
 
         private:
-            /// @brief 三角形に使う頂点を、位置ごとに 1 つの粒子へまとめる
+            /// @brief 布の三角形に使う頂点を、モデルの元の位置ごとに 1 つの粒子へまとめる
             void WeldVertices()
             {
+                particleOfVertex_.assign(model_.vertices.size(), kNoParticle);
                 std::vector<bool> used(model_.vertices.size(), false);
-                ForEachTriangle([&used](const std::array<uint32_t, 3>& corners) {
+                shape_.ForEachTriangle(model_, true, [&used](const std::array<uint32_t, 3>& corners) {
                     for (const uint32_t vertex : corners) {
                         used[vertex] = true;
                     }
@@ -118,25 +130,22 @@ namespace CoreEngine
                 for (size_t i = 0; i < used.size(); ++i) {
                     if (used[i]) {
                         localBounds_ = localBounds_.Including(LocalPosition(i));
+                        weldBounds_ = weldBounds_.Including(PositionOf(model_.vertices[i]));
                     }
                 }
-                const Vector3 size = localBounds_.IsValid() ? localBounds_.GetSize() : Vector3{};
-                extent_ = (std::max)({ size.x, size.y, size.z, 1.0e-6f });
+                extent_ = LongestSide(localBounds_);
+                inverseCell_ = 1.0f / (LongestSide(weldBounds_) * kWeldRatio);
 
-                const float inverseCell = 1.0f / (extent_ * kWeldRatio);
-                std::unordered_map<CellKey, uint32_t, CellKeyHash> cells;
-                particleOfVertex_.assign(model_.vertices.size(), 0);
                 for (size_t i = 0; i < used.size(); ++i) {
                     if (!used[i]) {
                         continue;
                     }
-                    const Vector3 local = LocalPosition(i);
-                    const Vector3 offset = (local - localBounds_.min) * inverseCell;
-                    const CellKey key{ std::llround(offset.x), std::llround(offset.y), std::llround(offset.z) };
-                    const auto [it, inserted] = cells.try_emplace(key, uint32_t(mesh_.particles.size()));
+                    const auto [it, inserted] = cells_.try_emplace(WeldKey(i), uint32_t(mesh_.particles.size()));
                     if (inserted) {
+                        const Vector3 local = LocalPosition(i);
                         ClothGpu::Particle particle;
                         particle.restPosition = local;
+                        particle.modelVertex = uint32_t(i);
                         mesh_.particles.push_back(particle);
                         positions_.push_back(local * scale_);
                     }
@@ -148,7 +157,7 @@ namespace CoreEngine
             void CollectTriangles()
             {
                 std::unordered_set<CellKey, CellKeyHash> seen;
-                ForEachTriangle([this, &seen](const std::array<uint32_t, 3>& corners) {
+                shape_.ForEachTriangle(model_, true, [this, &seen](const std::array<uint32_t, 3>& corners) {
                     Triangle triangle;
                     for (size_t i = 0; i < 3; ++i) {
                         triangle.particles[i] = particleOfVertex_[corners[i]];
@@ -214,7 +223,7 @@ namespace CoreEngine
 
                 const auto isPinned = [&](const Vector3& p) {
                     const bool top = p.*height >= high.*height - tolerance;
-                    switch (pinMode_) {
+                    switch (shape_.pinMode) {
                     case ClothPinMode::TopEdge:    return top;
                     case ClothPinMode::BottomEdge: return p.*height <= low.*height + tolerance;
                     case ClothPinMode::LeftEdge:   return p.*width <= low.*width + tolerance;
@@ -230,18 +239,68 @@ namespace CoreEngine
                         particle.flags |= ClothGpu::kParticlePinned;
                     }
                 }
-                if (pinMode_ == ClothPinMode::VertexColor && model_.vertexColors.size() == model_.vertices.size()) {
-                    ForEachTriangle([this](const std::array<uint32_t, 3>& corners) {
-                        for (const uint32_t vertex : corners) {
-                            if ((model_.vertexColors[vertex] & 0xffu) <= kPinnedRed) {
-                                mesh_.particles[particleOfVertex_[vertex]].flags |= ClothGpu::kParticlePinned;
-                            }
-                        }
-                    });
+                if (shape_.pinMode == ClothPinMode::VertexColor && model_.vertexColors.size() == model_.vertices.size()) {
+                    PinByVertexColor();
+                } else if (shape_.pinMode == ClothPinMode::JointDistance && pinJoint_ >= 0) {
+                    PinByJointDistance();
                 }
-                for (const ClothGpu::Particle& particle : mesh_.particles) {
+            }
+
+            /// @brief 頂点カラーの赤が 0 の所を固定し、赤いほど遠くまで動けるようにする
+            void PinByVertexColor()
+            {
+                for (size_t v = 0; v < particleOfVertex_.size(); ++v) {
+                    if (particleOfVertex_[v] == kNoParticle) {
+                        continue;
+                    }
+                    const uint32_t red = model_.vertexColors[v] & 0xffu;
+                    ClothGpu::Particle& particle = mesh_.particles[particleOfVertex_[v]];
+                    particle.distanceRatio = (std::min)(particle.distanceRatio, float(red) / 255.0f);
+                    if (red <= kPinnedRed) {
+                        particle.flags |= ClothGpu::kParticlePinned;
+                    }
+                }
+            }
+
+            /// @brief 骨に近い所を固定し、骨から遠いほど遠くまで動けるようにする
+            void PinByJointDistance()
+            {
+                const Vector3 joint = bindPose_->joints[size_t(pinJoint_)].GetTranslation() * scale_;
+                float farthest = 0.0f;
+                for (const Vector3& position : positions_) {
+                    farthest = (std::max)(farthest, Distance(position, joint));
+                }
+                const float range = (std::max)(farthest - shape_.pinRadius, kTinyLength);
+                for (size_t i = 0; i < mesh_.particles.size(); ++i) {
+                    const float beyond = Distance(positions_[i], joint) - shape_.pinRadius;
+                    mesh_.particles[i].distanceRatio = std::clamp(beyond / range, 0.0f, 1.0f);
+                    if (beyond <= 0.0f) {
+                        mesh_.particles[i].flags |= ClothGpu::kParticlePinned;
+                    }
+                }
+            }
+
+            /// @brief 布でない部分と同じ位置にある粒子を固定する
+            void PinSeams()
+            {
+                if (shape_.pinMode == ClothPinMode::None) {
+                    return;
+                }
+                shape_.ForEachTriangle(model_, false, [this](const std::array<uint32_t, 3>& corners) {
+                    for (const uint32_t vertex : corners) {
+                        if (const auto it = cells_.find(WeldKey(vertex)); it != cells_.end()) {
+                            mesh_.particles[it->second].flags |= ClothGpu::kParticlePinned;
+                        }
+                    }
+                });
+            }
+
+            void MeasurePinned()
+            {
+                for (ClothGpu::Particle& particle : mesh_.particles) {
                     mesh_.restBounds = mesh_.restBounds.Including(particle.restPosition);
                     if (IsPinned(particle)) {
+                        particle.distanceRatio = 0.0f;
                         mesh_.pinnedBounds = mesh_.pinnedBounds.Including(particle.restPosition);
                         ++mesh_.pinnedCount;
                     }
@@ -510,10 +569,13 @@ namespace CoreEngine
                     }
                 }
 
-                mesh_.vertices.resize(model_.vertices.size());
-                for (size_t v = 0; v < model_.vertices.size(); ++v) {
-                    const VertexData& source = model_.vertices[v];
-                    ClothGpu::Vertex& vertex = mesh_.vertices[v];
+                for (size_t v = 0; v < particleOfVertex_.size(); ++v) {
+                    if (particleOfVertex_[v] == kNoParticle) {
+                        continue;
+                    }
+                    const VertexData& source = PosedVertex(v);
+                    ClothGpu::Vertex vertex;
+                    vertex.modelVertex = uint32_t(v);
                     vertex.particle = particleOfVertex_[v];
                     const Vector3& n = normals[vertex.particle];
                     const Vector3& t = tangents[vertex.particle];
@@ -525,29 +587,44 @@ namespace CoreEngine
                     vertex.normal = toFrame(
                         { source.normal.x / scale_.x, source.normal.y / scale_.y, source.normal.z / scale_.z }, n);
                     vertex.tangent = toFrame(source.tangent * scale_, t);
+                    mesh_.vertices.push_back(vertex);
                 }
-            }
-
-            template <class Fn>
-            void ForEachTriangle(Fn&& fn) const
-            {
-                const size_t vertexCount = model_.vertices.size();
-                for (const SubMeshData& subMesh : model_.subMeshes) {
-                    const size_t end = (std::min)(size_t(subMesh.startIndex) + subMesh.indexCount, model_.indices.size());
-                    for (size_t i = subMesh.startIndex; i + 2 < end; i += 3) {
-                        const std::array<uint32_t, 3> corners{ uint32_t(model_.indices[i]),
-                            uint32_t(model_.indices[i + 1]), uint32_t(model_.indices[i + 2]) };
-                        if (corners[0] < vertexCount && corners[1] < vertexCount && corners[2] < vertexCount) {
-                            fn(corners);
-                        }
+                mesh_.clothVertexCount = uint32_t(mesh_.vertices.size());
+                // 骨で動くモデルの布でない頂点は、骨の変形が書く
+                for (size_t v = 0; v < particleOfVertex_.size() && !mesh_.isSkinned; ++v) {
+                    if (particleOfVertex_[v] == kNoParticle) {
+                        ClothGpu::Vertex vertex;
+                        vertex.modelVertex = uint32_t(v);
+                        vertex.particle = kNoParticle;
+                        mesh_.vertices.push_back(vertex);
                     }
                 }
             }
 
-            Vector3 LocalPosition(size_t vertex) const
+            static Vector3 PositionOf(const VertexData& vertex)
             {
-                const Vector4& position = model_.vertices[vertex].position;
-                return { position.x, position.y, position.z };
+                return { vertex.position.x, vertex.position.y, vertex.position.z };
+            }
+
+            static float LongestSide(const BoundingBox& box)
+            {
+                const Vector3 size = box.IsValid() ? box.GetSize() : Vector3{};
+                return (std::max)({ size.x, size.y, size.z, 1.0e-6f });
+            }
+
+            /// @brief 布の最初の形の頂点（骨で動くモデルは、骨の初期の姿勢）
+            const VertexData& PosedVertex(size_t vertex) const
+            {
+                return bindPose_ ? bindPose_->vertices[vertex] : model_.vertices[vertex];
+            }
+
+            Vector3 LocalPosition(size_t vertex) const { return PositionOf(PosedVertex(vertex)); }
+
+            /// @brief モデルの元の位置が同じ頂点を見分ける番号
+            CellKey WeldKey(size_t vertex) const
+            {
+                const Vector3 offset = (PositionOf(model_.vertices[vertex]) - weldBounds_.min) * inverseCell_;
+                return { std::llround(offset.x), std::llround(offset.y), std::llround(offset.z) };
             }
 
             static bool IsPinned(const ClothGpu::Particle& particle)
@@ -557,12 +634,17 @@ namespace CoreEngine
 
             const ModelData& model_;
             const Vector3 scale_;
-            const ClothPinMode pinMode_;
+            const ClothShape& shape_;
+            std::optional<BindPoseMesh> bindPose_;   ///< 骨の初期の姿勢の形（骨で動くモデルだけ）
+            int32_t pinJoint_ = -1;                  ///< shape_.pinJoint の番号（無ければ -1）
 
             ClothMesh mesh_;
-            BoundingBox localBounds_;
-            float extent_ = 0.0f;                    ///< 形のいちばん長い辺（モデルのローカル座標）
-            std::vector<uint32_t> particleOfVertex_;
+            BoundingBox localBounds_;                ///< 布の最初の形を囲む箱（モデルのローカル座標）
+            float extent_ = 0.0f;                    ///< その箱のいちばん長い辺
+            BoundingBox weldBounds_;                 ///< 布の頂点の、モデルの元の位置を囲む箱
+            float inverseCell_ = 0.0f;               ///< 同じ位置とみなす距離の逆数
+            std::unordered_map<CellKey, uint32_t, CellKeyHash> cells_; ///< 元の位置 → 粒子
+            std::vector<uint32_t> particleOfVertex_; ///< 頂点 → 粒子（布でない頂点は kNoParticle）
             std::vector<Vector3> positions_;         ///< 拡大率を掛けた粒子の位置 [m]
             std::vector<Triangle> triangles_;
             std::vector<Edge> edges_;
@@ -572,9 +654,34 @@ namespace CoreEngine
         };
     }
 
-    std::shared_ptr<const ClothMesh> ClothMesh::Build(
-        const ModelData& model, const Vector3& scale, ClothPinMode pinMode)
+    bool ClothShape::IsClothMaterial(const ModelData& model, uint32_t materialIndex) const
     {
-        return Builder(model, scale, pinMode).Build();
+        return materials.empty() || (materialIndex < model.materials.size()
+            && std::find(materials.begin(), materials.end(), model.materials[materialIndex].name) != materials.end());
+    }
+
+    void ClothShape::ForEachTriangle(const ModelData& model, bool isCloth,
+        const std::function<void(const std::array<uint32_t, 3>&)>& fn) const
+    {
+        const size_t vertexCount = model.vertices.size();
+        for (const SubMeshData& subMesh : model.subMeshes) {
+            if (IsClothMaterial(model, subMesh.materialIndex) != isCloth) {
+                continue;
+            }
+            const size_t end = (std::min)(size_t(subMesh.startIndex) + subMesh.indexCount, model.indices.size());
+            for (size_t i = subMesh.startIndex; i + 2 < end; i += 3) {
+                const std::array<uint32_t, 3> corners{
+                    uint32_t(model.indices[i]), uint32_t(model.indices[i + 1]), uint32_t(model.indices[i + 2]) };
+                if (corners[0] < vertexCount && corners[1] < vertexCount && corners[2] < vertexCount) {
+                    fn(corners);
+                }
+            }
+        }
+    }
+
+    std::shared_ptr<const ClothMesh> ClothMesh::Build(
+        const ModelData& model, const Skeleton* skeleton, const Vector3& scale, const ClothShape& shape)
+    {
+        return Builder(model, skeleton, scale, shape).Build();
     }
 }

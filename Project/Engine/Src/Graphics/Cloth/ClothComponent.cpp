@@ -8,16 +8,20 @@
 #include "GameObject/GameObject.h"
 #include "Graphics/Cloth/ClothCVars.h"
 #include "Graphics/Material/MaterialInstance.h"
+#include "Graphics/Model/DeformedVertexBuffers.h"
 #include "Graphics/Model/Model.h"
 #include "Graphics/Model/ModelResource.h"
 #include "Graphics/Render/RenderDomainContext.h"
+#include "Physics/CharacterControllerComponent.h"
 #include "Scene/Feature/PhysicsFeature.h"
 #include "Utility/FrameRate/Time.h"
 #include "Utility/Logger/Logger.h"
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
+#include <variant>
 
 REFLECT_REGISTER(CoreEngine::ClothComponent)
 COMPONENT_REGISTER(CoreEngine::ClothComponent)
@@ -72,11 +76,13 @@ namespace CoreEngine
     {
         --activeCount_;
         StopDeforming();
-        if (Model* const model = meshRenderer_ ? meshRenderer_->GetModel() : nullptr) {
-            for (size_t i = 0; i < model->GetMaterialCount(); ++i) {
-                model->GetMaterial(i)->SetForcedTwoSided(false);
+        if (Model* const model = FindModel(); model && model == twoSidedModel_) {
+            for (const uint32_t index : twoSidedMaterials_) {
+                model->GetMaterial(index)->SetForcedTwoSided(false);
             }
         }
+        twoSidedModel_ = nullptr;
+        twoSidedMaterials_.clear();
     }
 
     bool ClothComponent::RequiresComponent(const IComponent& other) const
@@ -88,7 +94,7 @@ namespace CoreEngine
     {
         pendingSeconds_ += Time::DeltaTime();
 
-        Model* const model = FindClothModel();
+        Model* const model = FindModel();
         if (!ClothCVars::Enabled.Get() || !model || !UpdateMesh(*model)) {
             StopDeforming();
             return;
@@ -100,13 +106,26 @@ namespace CoreEngine
             return;
         }
         model->EnableExternalDeformation();
-        UpdateBounds();
+        isDeforming_ = true;
+        UpdateBounds(*model);
     }
 
-    Model* ClothComponent::FindClothModel() const
+    Model* ClothComponent::FindModel() const
     {
         Model* const model = meshRenderer_ ? meshRenderer_->GetModel() : nullptr;
-        return (model && model->GetModelResource() && !model->HasSkinCluster()) ? model : nullptr;
+        return (model && model->GetModelResource()) ? model : nullptr;
+    }
+
+    const GameObject* ClothComponent::FindCharacter() const
+    {
+        const TransformComponent* transform = meshRenderer_ ? meshRenderer_->GetTransformComponent() : nullptr;
+        for (; transform; transform = transform->GetParent()) {
+            const GameObject* const object = transform->GetOwner();
+            if (object && object->GetComponent<CharacterControllerComponent>()) {
+                return object;
+            }
+        }
+        return nullptr;
     }
 
     bool ClothComponent::UpdateMesh(const Model& model)
@@ -117,7 +136,7 @@ namespace CoreEngine
             return false;
         }
         const Vector3 scale = ExtractScale(transform->Get().GetWorldMatrix());
-        if (meshSource_ == source && meshPinMode_ == pinMode_ && IsSameScale(scale, meshScale_)) {
+        if (meshSource_ == source && meshShape_ == shape_ && IsSameScale(scale, meshScale_)) {
             return mesh_ != nullptr;
         }
         if ((std::min)({ std::abs(scale.x), scale.y, scale.z }) < kMinScale) {
@@ -125,40 +144,48 @@ namespace CoreEngine
         }
 
         meshSource_ = source;
-        meshPinMode_ = pinMode_;
+        meshShape_ = shape_;
         meshScale_ = scale;
-        mesh_ = ClothMesh::Build(source->GetModelData(), scale, pinMode_);
+        mesh_ = ClothMesh::Build(source->GetModelData(),
+            model.HasSkinCluster() ? &*source->GetSkeleton() : nullptr, scale, shape_);
 
         const char* const name = GetOwner()->GetName().c_str();
         if (!mesh_) {
             Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
-                "布: \"{}\" のモデルには三角形が無いので、布にできません", name);
-        } else if (mesh_->pinnedCount == 0 && pinMode_ != ClothPinMode::None) {
+                "布: \"{}\" には布にする三角形が無いので、布にできません", name);
+        } else if (mesh_->pinnedCount == 0 && shape_.pinMode != ClothPinMode::None) {
             Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
                 "布: \"{}\" には固定する頂点が無いので、落ち続けます（固定する所: {}）", name,
-                kPinModeNames[static_cast<int>(pinMode_)]);
+                kPinModeNames[static_cast<int>(shape_.pinMode)]);
         }
         return mesh_ != nullptr;
     }
 
-    void ClothComponent::UpdateBounds()
+    void ClothComponent::UpdateBounds(const Model& model)
     {
-        // 固定した所につながらない粒子はどこまでも動くので、いつも描く
-        if (mesh_->freeCount > 0) {
+        // 固定した所から布の長さまでと、付いていく先から動ける距離までの、小さい方まで届く
+        constexpr float kUnlimited = (std::numeric_limits<float>::max)();
+        const float tether = (mesh_->freeCount == 0) ? mesh_->reach * (1.05f + settings_.stretchiness) : kUnlimited;
+        const float limit = (settings_.maxDistance > 0.0f) ? settings_.maxDistance : kUnlimited;
+        const float distance = (std::min)(tether, limit);
+        if (distance == kUnlimited) {
+            // どこまでも動くので、いつも描く
             meshRenderer_->SetLocalBounds(BoundingBox());
             return;
         }
-        const float reach = mesh_->reach * (1.05f + settings_.stretchiness);
-        meshRenderer_->SetLocalBounds(mesh_->pinnedBounds.Expanded(
-            Vector3{ reach / std::abs(meshScale_.x), reach / meshScale_.y, reach / meshScale_.z }));
+        const BoundingBox& start = mesh_->isSkinned ? model.GetModelResource()->GetLocalBoundingBox()
+            : (tether <= limit) ? mesh_->pinnedBounds : mesh_->restBounds;
+        meshRenderer_->SetLocalBounds(start.Expanded(
+            Vector3{ distance / std::abs(meshScale_.x), distance / meshScale_.y, distance / meshScale_.z }));
     }
 
     void ClothComponent::StopDeforming()
     {
-        if (!meshRenderer_) {
+        if (!isDeforming_) {
             return;
         }
-        if (Model* const model = meshRenderer_->GetModel()) {
+        isDeforming_ = false;
+        if (Model* const model = FindModel()) {
             model->DisableExternalDeformation();
         }
         meshRenderer_->ResetLocalBounds();
@@ -166,18 +193,28 @@ namespace CoreEngine
 
     void ClothComponent::ApplyTwoSided()
     {
-        Model* const model = FindClothModel();
+        Model* const model = FindModel();
         if (!model) {
-            if (!warnedUnusable_ && meshRenderer_ && meshRenderer_->GetModel()) {
-                warnedUnusable_ = true;
-                Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
-                    "布: \"{}\" は骨で動くモデルなので、布にできません", GetOwner()->GetName());
-            }
             return;
         }
-        for (size_t i = 0; i < model->GetMaterialCount(); ++i) {
-            model->GetMaterial(i)->SetForcedTwoSided(true);
+        if (model != twoSidedModel_) {
+            twoSidedModel_ = model;
+            twoSidedMaterials_.clear();
         }
+        const ModelData& data = model->GetModelResource()->GetModelData();
+        std::vector<uint32_t> materials;
+        for (uint32_t i = 0; i < static_cast<uint32_t>(model->GetMaterialCount()); ++i) {
+            const bool isCloth = shape_.IsClothMaterial(data, i);
+            const bool wasCloth =
+                std::find(twoSidedMaterials_.begin(), twoSidedMaterials_.end(), i) != twoSidedMaterials_.end();
+            if (isCloth || wasCloth) {
+                model->GetMaterial(i)->SetForcedTwoSided(isCloth);
+            }
+            if (isCloth) {
+                materials.push_back(i);
+            }
+        }
+        twoSidedMaterials_ = std::move(materials);
     }
 
     float ClothComponent::TakePendingSeconds()
@@ -185,12 +222,12 @@ namespace CoreEngine
         return std::exchange(pendingSeconds_, 0.0f);
     }
 
-    std::optional<ClothFrameInput> ClothComponent::BuildFrameInput() const
+    std::optional<ClothFrameInput> ClothComponent::BuildFrameInput(ID3D12GraphicsCommandList* cmdList) const
     {
-        Model* const model = FindClothModel();
+        Model* const model = FindModel();
         const TransformComponent* const transform = meshRenderer_ ? meshRenderer_->GetTransformComponent() : nullptr;
-        if (!mesh_ || !model || !transform || !model->HasDeformedVertices()
-            || model->GetModelResource() != meshSource_) {
+        if (!isDeforming_ || !mesh_ || !model || !transform || !model->HasDeformedVertices()
+            || model->GetModelResource() != meshSource_ || model->HasSkinCluster() != mesh_->isSkinned) {
             return std::nullopt;
         }
 
@@ -201,9 +238,14 @@ namespace CoreEngine
         input.gravity = PhysicsFeature::GetGravity();
         input.world = transform->Get().GetWorldMatrix();
         input.owner = GetOwner();
+        input.character = FindCharacter();
         input.layer = layer_;
         input.output = model->EnableExternalDeformation();
         input.sourceVertices = model->GetModelResource()->GetVertexBuffer()->GetGPUVirtualAddress();
+        if (mesh_->isSkinned) {
+            model->RedoGPUSkinning(cmdList);
+            input.skinnedVertices = input.output->GetVertexBufferView().BufferLocation;
+        }
         return input;
     }
 
@@ -220,6 +262,71 @@ namespace CoreEngine
     std::vector<std::string> ClothComponent::ListLayerNames(const void*)
     {
         return CollisionLayers::Names();
+    }
+
+    Reflection::PropertyDescriptor ClothComponent::MakeMaterialsProperty()
+    {
+        using Reflection::ArrayValue;
+        using Reflection::PropertyDescriptor;
+        PropertyDescriptor p;
+        p.name = "materials";
+        p.displayName = "布にする材質";
+        p.tooltip = "モデルのうち、この材質で描く部分だけを布にする。空なら全部を布にする";
+        p.type = Reflection::PropertyType::Array;
+        p.elementType = Reflection::PropertyType::String;
+        p.stringChoices = &ListMaterialNames;
+        p.get = [](const PropertyDescriptor&, const void* o, void* out) {
+            ArrayValue& array = *static_cast<ArrayValue*>(out);
+            array.elements.clear();
+            for (const std::string& name : static_cast<const ClothComponent*>(o)->shape_.materials) {
+                array.elements.emplace_back(std::in_place_type<std::string>, name);
+            }
+        };
+        p.set = [](const PropertyDescriptor&, void* o, const void* in) {
+            std::vector<std::string>& materials = static_cast<ClothComponent*>(o)->shape_.materials;
+            materials.clear();
+            for (const ArrayValue::Element& element : static_cast<const ArrayValue*>(in)->elements) {
+                const std::string* const name = std::get_if<std::string>(&element);
+                materials.push_back(name ? *name : std::string());
+            }
+        };
+        return p;
+    }
+
+    std::vector<std::string> ClothComponent::ListMaterialNames(const void* instance)
+    {
+        std::vector<std::string> names;
+        if (const Model* const model = static_cast<const ClothComponent*>(instance)->FindModel()) {
+            for (const MaterialAsset& material : model->GetModelResource()->GetModelData().materials) {
+                if (!material.name.empty() && std::find(names.begin(), names.end(), material.name) == names.end()) {
+                    names.push_back(material.name);
+                }
+            }
+        }
+        return names;
+    }
+
+    std::vector<std::string> ClothComponent::ListJointNames(const void* instance)
+    {
+        std::vector<std::string> names;
+        const Model* const model = static_cast<const ClothComponent*>(instance)->FindModel();
+        if (model && model->GetModelResource()->GetSkeleton()) {
+            for (const Joint& joint : model->GetModelResource()->GetSkeleton()->joints) {
+                names.push_back(joint.name);
+            }
+        }
+        return names;
+    }
+
+    bool ClothComponent::PinsByJoint(const void* instance)
+    {
+        return static_cast<const ClothComponent*>(instance)->shape_.pinMode == ClothPinMode::JointDistance;
+    }
+
+    bool ClothComponent::IsOnSkinnedModel(const void* instance)
+    {
+        const Model* const model = static_cast<const ClothComponent*>(instance)->FindModel();
+        return model && model->HasSkinCluster();
     }
 
     ClothSimulation* ClothComponent::FindSimulation() const

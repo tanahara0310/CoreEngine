@@ -1,6 +1,6 @@
 #include "../Include/Cloth/ClothSimulation.hlsli"
 
-// 布 1 枚の粒子の形から、描く頂点の位置・法線・接線を書く
+// 布 1 枚の粒子の形から、描く頂点の位置・法線・接線を書く。布でない頂点は、元の頂点を写す
 
 [numthreads(kClothGroupSize, 1, 1)]
 void main(uint3 dispatchId : SV_DispatchThreadID)
@@ -12,6 +12,14 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
     }
 
     const ClothVertex vertex = gClothVertices[gClothPass.begin + index];
+    ClothMeshVertex output = gClothSourceVertices[vertex.modelVertex];
+    if (vertex.particle == kClothNoParticle)
+    {
+        gClothPreviousPositions[vertex.modelVertex] = float4(output.posX, output.posY, output.posZ, 1.0f);
+        gClothOutputVertices[vertex.modelVertex] = output;
+        return;
+    }
+
     const ClothParticle particle = gClothParticles[vertex.particle];
     const float4x4 world = gClothInstances[gClothPass.cloth].world;
     const float4x4 toLocal = gClothInstances[gClothPass.cloth].toLocal;
@@ -32,11 +40,9 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
     const float3 localNormal = mul((float3x3) world, worldNormal);
     const float3 localTangent = mul(worldTangent, (float3x3) toLocal);
 
-    ClothMeshVertex output = gClothSourceVertices[index];
-    const bool isFirst = (gClothPass.flags & kClothPassFirstWrite) != 0;
-    const float3 previous = isFirst ? localPosition
-        : float3(gClothOutputVertices[index].posX, gClothOutputVertices[index].posY, gClothOutputVertices[index].posZ);
-    gClothPreviousPositions[index] = float4(previous, 1.0f);
+    const bool isStill = (gClothPass.flags & kClothPassStill) != 0;
+    const float3 previous = isStill ? localPosition : gClothPreviousLocals[vertex.particle].xyz;
+    gClothPreviousPositions[vertex.modelVertex] = float4(previous, 1.0f);
 
     output.posX = localPosition.x;
     output.posY = localPosition.y;
@@ -57,5 +63,5 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         output.tY = localTangent.y / tangentLength;
         output.tZ = localTangent.z / tangentLength;
     }
-    gClothOutputVertices[index] = output;
+    gClothOutputVertices[vertex.modelVertex] = output;
 }

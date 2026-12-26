@@ -24,6 +24,8 @@ namespace CoreEngine
         /// 固定した粒子の印の大きさ [m]
         constexpr float kPinnedSize = 0.015f;
         constexpr float kAlpha = 0.9f;
+        /// 動ける距離に限りのある粒子から、付いていく先へ引く線の色
+        const Vector3 kTargetColor{ 1.0f, 0.6f, 0.1f };
         /// 布が当たる物の色
         const Vector3 kColliderColor{ 0.9f, 0.9f, 0.9f };
         constexpr float kColliderAlpha = 0.6f;
@@ -66,6 +68,11 @@ namespace CoreEngine
                     break;
                 }
                 lines.push_back({ a, b, color, alpha });
+            }
+            if (cloth.isDistanceLimited) {
+                for (size_t i = 0; i < cloth.positions.size(); ++i) {
+                    lines.push_back({ cloth.positions[i], cloth.targets[i], kTargetColor, kAlpha });
+                }
             }
             for (size_t i = 0; i < cloth.positions.size(); ++i) {
                 if ((cloth.mesh->particles[i].flags & ClothGpu::kParticlePinned) == 0) {

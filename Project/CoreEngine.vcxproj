@@ -418,6 +418,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Water\Ripple\WaterRippleSimulation.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothCVars.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothColliderCollector.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothBodyComponent.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Cloth\ClothBodyFitter.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothComponent.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothMesh.cpp" />
@@ -446,6 +448,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Collision\Debug\ColliderDebugRenderer.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ColliderInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Inspector\ClothBodyInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ShaderMaterialInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\ShaderGraph\ShaderGraph.cpp" />
     <ClCompile Include="Engine\Src\Editor\ShaderGraph\ShaderGraphAsset.cpp" />
@@ -581,6 +584,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Model\Animation\AnimationUtils.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\Skeleton\SkeletonLoader.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\Skeleton\SkinClusterGenerator.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Model\Skeleton\BindPoseMesh.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\Skeleton\SkinningComputeDispatcher.cpp" />
     <ClCompile Include="Engine\Src\Graphics\PostEffect\Effect\PostEffectPresetManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Line\LineRendererPipeline.cpp" />
@@ -1796,6 +1800,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Water\Ripple\WaterRippleSimulation.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothCVars.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothColliderCollector.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothBodyComponent.h" />
+    <ClInclude Include="Engine\Src\Graphics\Cloth\ClothBodyFitter.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothComponent.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothDebugRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothGpuTypes.h" />
@@ -1834,6 +1840,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Collision\Debug\ColliderDebugRenderer.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ColliderInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.h" />
+    <ClInclude Include="Engine\Src\Editor\Inspector\ClothBodyInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ShaderMaterialInspector.h" />
     <ClInclude Include="Engine\Src\Editor\ShaderGraph\ShaderGraph.h" />
     <ClInclude Include="Engine\Src\Editor\ShaderGraph\ShaderGraphAsset.h" />
@@ -2010,6 +2017,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Model\Skeleton\Skeleton.h" />
     <ClInclude Include="Engine\Src\Graphics\Model\Skeleton\SkeletonLoader.h" />
     <ClInclude Include="Engine\Src\Graphics\Model\Skeleton\SkinClusterGenerator.h" />
+    <ClInclude Include="Engine\Src\Graphics\Model\Skeleton\BindPoseMesh.h" />
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\PostEffectNames.h" />
     <ClInclude Include="Engine\Src\Graphics\PostEffect\Effect\PostEffectPresetManager.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\IRenderer.h" />

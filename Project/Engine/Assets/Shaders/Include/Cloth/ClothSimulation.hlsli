@@ -11,8 +11,11 @@ static const uint kClothParticlePinned = 1u << 0;
 
 static const uint kClothInstanceReset = 1u << 0;
 static const uint kClothInstanceClearVelocity = 1u << 1;
+static const uint kClothInstanceSkinned = 1u << 2; // 骨で動くモデルの布
+static const uint kClothInstanceLimited = 1u << 3; // 付いていく先から離れてよい距離に限りがある
 
-static const uint kClothPassFirstWrite = 1u << 0;
+static const uint kClothPassStill = 1u << 0;   // 動いていない頂点を書く
+static const uint kClothPassSkinned = 1u << 1; // 骨で動くモデルの布の、付いていく先を求める
 
 static const uint kClothConstraintKindBits = 2;
 static const uint kClothConstraintBend = 2;
@@ -31,7 +34,16 @@ struct ClothParticle
     uint tetherAnchor;   // 離れてよい距離を測る相手の固定粒子
     float tetherLength;  // 相手までの布の上の距離 [m]
     uint frameNeighbor;  // 接線の向きを決めるとなりの粒子
-    uint padding;
+    float distanceRatio; // 動ける距離（ClothInstance::maxDistance に対する比）
+    uint modelVertex;    // 付いていく先を取るモデルの頂点（骨で動くモデル）
+};
+
+/// 粒子が付いていく先（骨か持ち主の動きだけで決まる位置。計算の座標）
+struct ClothTarget
+{
+    float3 from; // フレームの始めの位置
+    float3 to;   // フレームの終わりの位置
+    float3 normal; // 面の表の向き（骨で動くモデルだけ。ほかは 0）
 };
 
 struct ClothConstraint
@@ -44,17 +56,17 @@ struct ClothConstraint
 
 struct ClothVertex
 {
-    uint particle;
+    uint particle;  // kClothNoParticle なら、元の頂点のまま動かない
     float3 normal;  // 粒子の枠の (接線, 従法線, 法線) の成分
     float3 tangent;
-    float padding;
+    uint modelVertex; // モデルの頂点の番号
 };
 
 struct ClothInstance
 {
     float4x4 world;         // モデルのローカル -> 計算の座標
-    float4x4 previousWorld; // 前に計算したときの world（今の計算の座標で表す）
     float4x4 toLocal;       // 計算の座標 -> モデルのローカル
+    float4x4 previousToLocal; // 前に計算したときの計算の座標 -> モデルのローカル
     float4x4 carry;         // 前に計算したときの計算の座標 -> 今の計算の座標
     float3 gravity;
     float damping;
@@ -71,7 +83,9 @@ struct ClothInstance
     uint collisionTriangleCount;
     float thickness;        // 当たる物の表面から浮かせる距離 [m]
     float friction;
-    uint padding;
+    float maxDistance;      // 付いていく先から離れてよい距離の上限 [m]
+    float insideDistance;   // 付いていく先の面より裏へ入ってよい距離 [m]
+    uint3 padding;
 };
 
 struct ClothPassConstants
@@ -112,10 +126,18 @@ RWStructuredBuffer<int4> gClothOverflow : register(u3);    // グループに入
 RWStructuredBuffer<uint> gClothCounters : register(u4);    // 布ごとの、最初の形へ戻した粒子の数の合計
 RWStructuredBuffer<ClothMeshVertex> gClothOutputVertices : register(u5);
 RWStructuredBuffer<float4> gClothPreviousPositions : register(u6);
+RWStructuredBuffer<ClothTarget> gClothTargets : register(u9);
+RWStructuredBuffer<float4> gClothPreviousLocals : register(u10); // 1 フレーム前の粒子の位置（モデルのローカル座標）
 
 bool IsClothPinned(ClothParticle particle)
 {
     return (particle.flags & kClothParticlePinned) != 0;
+}
+
+/// @brief この回の終わりの、粒子が付いていく先の位置
+float3 GetClothTargetPosition(ClothTarget target)
+{
+    return lerp(target.from, target.to, gClothPass.stepEnd);
 }
 
 /// @brief 粒子のまわりの三角形の法線の合計（gClothStart の形から求める。長さは面積の 2 倍の合計）

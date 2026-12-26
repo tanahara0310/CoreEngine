@@ -12,28 +12,45 @@
 #include <string>
 #include <vector>
 
+struct ID3D12GraphicsCommandList;
+
 namespace CoreEngine
 {
     class MeshRendererComponent;
     class Model;
     class ModelResource;
 
-    /// @brief 同じオブジェクトのモデルを、重力と風で揺れる布にする
+    /// @brief 同じオブジェクトのモデルの全部か一部を、重力と風で揺れる布にする
     /// @details 再生中に、モデルの頂点を GPU の布の計算（ClothSimulation）の結果で置き換える。停止中は元の形で描く。
-    ///          固定した所は持ち主と一緒に動く。描く材質は自動で両面になる。
-    /// @note 骨で動くモデルには使えない。
+    ///          固定した所は、骨か持ち主と一緒に動く。布にする材質は自動で両面になる。
+    ///          骨で動くモデルの体には、ClothBodyComponent のカプセルで当たる。
     class ClothComponent final : public IComponent {
     public:
         static constexpr const char* kPinModeNames[] = {
-            "上の辺", "下の辺", "左の辺", "右の辺", "上の両角", "頂点カラー", "なし",
+            "上の辺", "下の辺", "左の辺", "右の辺", "上の両角", "頂点カラー", "なし", "骨からの距離",
         };
 
         const char* GetTypeName() const override { return "Cloth"; }
 
         REFLECT_BEGIN(ClothComponent, "布")
+            d.properties.push_back(MakeMaterialsProperty());
             REFLECT_ENUM_ACCESSOR("pinMode", "固定する所", GetPinMode, SetPinMode, kPinModeNames,
                 p.tooltip = "持ち主と一緒に動く所。上下はモデルの Y、左右は X で見る（厚みの無い向きは Z で代える）。\n"
-                            "頂点カラーは、赤が 0 の頂点を固定する。なしは、物の上にかぶせる布に使う")
+                            "頂点カラーは、赤が 0 の頂点を固定する。なしは、物の上にかぶせる布に使う。\n"
+                            "骨からの距離は、選んだ骨に近い所を固定する。\n"
+                            "布にしない材質の頂点と同じ位置にある所は、いつも固定する")
+            REFLECT_PROPERTY(shape_.pinJoint, "固定する骨", p.name = "pinJoint", p.stringChoices = &ListJointNames,
+                p.visibleWhen = &PinsByJoint, p.tooltip = "この骨に近い所を固定する")
+            REFLECT_PROPERTY(shape_.pinRadius, "固定する範囲", p.name = "pinRadius", p.range = Range(0.0f, 2.0f, 0.005f),
+                p.visibleWhen = &PinsByJoint, p.tooltip = "骨からこの距離までを固定する [m]。その先は、骨から遠いほど遠くまで動ける")
+            REFLECT_PROPERTY(settings_.maxDistance, "いちばん大きい動ける距離", p.name = "maxDistance",
+                p.range = Range(0.0f, 3.0f, 0.01f),
+                p.tooltip = "骨と持ち主の動きだけで決まる形から、離れてよい距離の上限 [m]。0 で制限なし。\n"
+                            "固定する所が頂点カラーなら、赤に掛けた値が頂点ごとの上限になる")
+            REFLECT_PROPERTY(settings_.insideDistance, "内側へ入れる距離", p.name = "insideDistance",
+                p.range = Range(0.0f, 3.0f, 0.01f), p.visibleWhen = &IsOnSkinnedModel,
+                p.tooltip = "骨の動きだけで決まる形より、面の裏の側へ入ってよい距離 [m]。\n"
+                            "小さいと体から浮いたままになり、大きいと体の形に沿う（体に入らないように、「布に当たる体」を付ける）")
             REFLECT_PROPERTY(settings_.density, "重さ", p.name = "density", p.range = Range(0.01f, 5.0f, 0.01f),
                 p.tooltip = "1m² あたりの重さ [kg]。0.1 で薄い絹、0.4 で厚い生地。軽いほど風に流される")
             REFLECT_PROPERTY(settings_.stretchiness, "伸びやすさ", p.name = "stretchiness", p.range = Range(0.0f, 1.0f, 0.01f),
@@ -66,8 +83,10 @@ namespace CoreEngine
         void LateUpdate() override;
         bool RequiresComponent(const IComponent& other) const override;
 
-        ClothPinMode GetPinMode() const { return pinMode_; }
-        void SetPinMode(ClothPinMode mode) { pinMode_ = mode; }
+        ClothPinMode GetPinMode() const { return shape_.pinMode; }
+        void SetPinMode(ClothPinMode mode) { shape_.pinMode = mode; }
+        const ClothShape& GetShape() const { return shape_; }
+        void SetShape(const ClothShape& shape) { shape_ = shape; }
         const ClothSettings& GetSettings() const { return settings_; }
         void SetSettings(const ClothSettings& settings) { settings_ = settings; }
         CollisionLayer GetLayer() const { return layer_; }
@@ -91,44 +110,53 @@ namespace CoreEngine
         /// @brief 有効な布の部品の数（0 なら、パスはシーンの物を調べない）
         static int GetActiveCount() { return activeCount_; }
 
-        /// @brief モデルの全部の材質を両面で描かせる
+        /// @brief 布にする材質を両面で描かせ、布でなくした材質は元へ戻す
         void ApplyTwoSided();
 
         /// @brief 前に取り出してから進んだ時間 [s] を取り出す
         float TakePendingSeconds();
 
-        /// @brief このフレームの計算の入力（モデルの頂点を布の計算で置き換えていなければ無し）
-        std::optional<ClothFrameInput> BuildFrameInput() const;
+        /// @brief このフレームの計算の入力を作る（骨で動くモデルは、先に骨の変形を済ませる）
+        /// @return モデルの頂点を布の計算で置き換えていなければ無し
+        std::optional<ClothFrameInput> BuildFrameInput(ID3D12GraphicsCommandList* cmdList) const;
 
     private:
-        /// @brief 布にできるモデル（無い、または骨で動くモデルなら nullptr）
-        Model* FindClothModel() const;
+        Model* FindModel() const;
+        /// @brief 布を身に着けたキャラクター（自分か、いちばん近い親の、移動の部品を持つオブジェクト。いなければ nullptr）
+        const GameObject* FindCharacter() const;
+        static Reflection::PropertyDescriptor MakeMaterialsProperty();
+        static std::vector<std::string> ListMaterialNames(const void* instance);
+        static std::vector<std::string> ListJointNames(const void* instance);
         static std::vector<std::string> ListLayerNames(const void* instance);
+        static bool PinsByJoint(const void* instance);
+        static bool IsOnSkinnedModel(const void* instance);
         ClothSimulation* FindSimulation() const;
         const ClothMeasurement* RequestMeasurement() const;
 
-        /// @brief モデル・拡大率・固定する所が変わっていたら、布のデータを作り直す
+        /// @brief モデル・拡大率・布にする所・固定する所が変わっていたら、布のデータを作り直す
         /// @return 使える布のデータがあれば true
         bool UpdateMesh(const Model& model);
         /// @brief 布が届く範囲を、画面に入っているかの判定に使う箱として渡す
-        void UpdateBounds();
+        void UpdateBounds(const Model& model);
         /// @brief モデルの頂点を元の形に戻す
         void StopDeforming();
 
         inline static int activeCount_ = 0;
 
-        ClothPinMode pinMode_ = ClothPinMode::TopEdge;
+        ClothShape shape_;
         ClothSettings settings_;
         CollisionLayer layer_ = CollisionLayer::Default;
 
         uint64_t clothId_ = 0;
         MeshRendererComponent* meshRenderer_ = nullptr;
         float pendingSeconds_ = 0.0f;
-        bool warnedUnusable_ = false; ///< 布にできない訳をもうログに出したか
+        bool isDeforming_ = false;            ///< モデルの頂点を布の計算で置き換えているか
+        const Model* twoSidedModel_ = nullptr; ///< twoSidedMaterials_ を両面にしたモデル
+        std::vector<uint32_t> twoSidedMaterials_; ///< 両面にした材質の番号
 
         std::shared_ptr<const ClothMesh> mesh_;
         const ModelResource* meshSource_ = nullptr; ///< mesh_ を作ったモデル
         Vector3 meshScale_{};                       ///< mesh_ を作ったときの拡大率
-        ClothPinMode meshPinMode_ = ClothPinMode::TopEdge;
+        ClothShape meshShape_;                      ///< mesh_ を作ったときの、布にする所と固定する所
     };
 }

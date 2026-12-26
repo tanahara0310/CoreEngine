@@ -20,18 +20,29 @@ namespace CoreEngine
         class TriangleMesh;
     }
 
-    /// @brief 布に当たりうる、このフレームのコライダーの一覧（全部の布で使い回す）
+    /// @brief 布に当たる体 1 つ分の、1 フレーム分の入力
+    struct ClothBodyInput {
+        uint64_t id = 0; ///< 体の番号（同じ番号なら、前のフレームからの動きとして扱う）
+        CollisionLayer layer = CollisionLayer::Default;
+        std::vector<Geometry::Capsule> capsules; ///< ワールド
+    };
+
+    /// @brief 布に当たりうる、このフレームのコライダーと体のカプセルの一覧（全部の布で使い回す）
     class ClothColliderCandidates {
     public:
         struct Entry {
-            Collider* collider = nullptr;
-            BoundingBox bounds; ///< ワールドの外接箱
+            const Collider* collider = nullptr;           ///< 体のカプセルなら nullptr
+            const Geometry::Capsule* capsule = nullptr;   ///< コライダーなら nullptr
+            uint64_t id = 0;                              ///< 前のフレームの置き方を引く番号
+            CollisionLayer layer = CollisionLayer::Default;
+            BoundingBox bounds;                           ///< ワールドの外接箱
         };
 
-        /// @brief 有効でトリガーでないコライダーのうち、範囲に入る物を並べ直す
-        /// @param world 当たり判定の世界（無ければ空にする）
+        /// @brief 有効でトリガーでないコライダーと体のカプセルのうち、範囲に入る物を並べ直す
+        /// @param world 当たり判定の世界（無ければコライダーは空にする）
+        /// @param bodies 布に当たる体（次に並べ直すまで、中身を動かさないこと）
         /// @param area 全部の布が動きうる範囲（ワールド）
-        void Rebuild(const CollisionWorld* world, const BoundingBox& area);
+        void Rebuild(const CollisionWorld* world, std::span<const ClothBodyInput> bodies, const BoundingBox& area);
 
         std::span<const Entry> GetEntries() const { return entries_; }
 
@@ -55,8 +66,9 @@ namespace CoreEngine
         /// @param area 布がこのフレームで動きうる範囲（ワールド）
         /// @param layer 布のレイヤー
         /// @param self 布の持ち主（自分に付いたコライダーには当たらない）
+        /// @param character 布を身に着けたキャラクター（移動用のコライダーには当たらない。いなければ nullptr）
         void Collect(const ClothColliderCandidates& candidates, const BoundingBox& area, CollisionLayer layer,
-            const GameObject* self);
+            const GameObject* self, const GameObject* character);
 
         /// @brief 集めた物と、覚えている置き方を忘れる
         void Reset();
@@ -90,7 +102,9 @@ namespace CoreEngine
             bool operator==(const MeshPlacement& other) const;
         };
 
-        void AddShape(const Collider& collider);
+        void AddShape(const ClothColliderCandidates::Entry& entry);
+        /// @brief 前の置き方につながる向きの、カプセルの置き方
+        Pose MakeCapsulePose(uint64_t id, const Geometry::Capsule& capsule) const;
         /// @brief 近くの三角形を取り出す（布とメッシュが前と同じ範囲にあれば、前に取り出した物を使う）
         void CollectTriangles(const BoundingBox& area);
         /// @brief placements_ の三角形のうち、範囲に入る物を triangles_ へ並べる
@@ -100,7 +114,7 @@ namespace CoreEngine
         std::vector<const Collider*> meshes_;
 
         std::vector<ClothGpu::Collider> colliders_;
-        std::unordered_map<uint64_t, Pose> poses_;    ///< 前に集めたときの置き方（コライダーの番号で引く）
+        std::unordered_map<uint64_t, Pose> poses_;    ///< 前に集めたときの置き方（Entry::id で引く）
         std::unordered_map<uint64_t, Pose> newPoses_;
 
         std::vector<ClothGpu::CollisionTriangle> triangles_;

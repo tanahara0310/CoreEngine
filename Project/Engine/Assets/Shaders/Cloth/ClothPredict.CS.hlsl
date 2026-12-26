@@ -1,6 +1,6 @@
 #include "../Include/Cloth/ClothSimulation.hlsli"
 
-// 重力と風で速度を進め、制約を解く前の位置を求める。固定した粒子は持ち主の動きに沿って置く
+// 重力と風で速度を進め、制約を解く前の位置を求める。固定した粒子は付いていく先に置く
 
 // 空気の密度の半分 × 面が受ける抵抗の係数 [kg/m^3]
 static const float kClothPressure = 0.6f;
@@ -40,10 +40,7 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
     const ClothParticle particle = gClothParticles[index];
     if (IsClothPinned(particle))
     {
-        const float4 rest = float4(particle.restPosition, 1.0f);
-        const float3 from = mul(rest, gClothInstances[particle.cloth].previousWorld).xyz;
-        const float3 to = mul(rest, gClothInstances[particle.cloth].world).xyz;
-        gClothPositions[index] = float4(lerp(from, to, gClothPass.stepEnd), 0.0f);
+        gClothPositions[index] = float4(GetClothTargetPosition(gClothTargets[index]), 0.0f);
         return;
     }
 

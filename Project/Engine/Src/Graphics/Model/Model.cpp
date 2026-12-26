@@ -68,6 +68,7 @@ namespace CoreEngine
         if (!skeleton || modelData.skinClusterData.empty()) {
             return false;
         }
+        DisableExternalDeformation();
         skinCluster_ = SkinClusterGenerator::CreateSkinCluster(
             *renderContext_.dxCommon,
             *skeleton,
@@ -75,7 +76,6 @@ namespace CoreEngine
             resource_->GetVertexBuffer(),
             resource_->GetVertexCount()
         );
-        DisableExternalDeformation();
         deformed_.emplace();
         deformed_->Create(*renderContext_.dxCommon, resource_->GetVertexCount(), "SkinCluster");
         return true;
@@ -83,9 +83,6 @@ namespace CoreEngine
 
     DeformedVertexBuffers* Model::EnableExternalDeformation() {
         assert(IsInitialized());
-        if (skinCluster_) {
-            return nullptr;
-        }
         if (!deformed_) {
             deformed_.emplace();
             deformed_->Create(*renderContext_.dxCommon, resource_->GetVertexCount(), "Cloth");
@@ -95,7 +92,11 @@ namespace CoreEngine
     }
 
     void Model::DisableExternalDeformation() {
-        if (skinCluster_ || !deformed_) {
+        if (skinCluster_) {
+            skinCluster_->needsGPUSkinning = true;
+            return;
+        }
+        if (!deformed_) {
             return;
         }
         deformed_->DeferRelease(*renderContext_.dxCommon);
@@ -108,13 +109,13 @@ namespace CoreEngine
         }
     }
 
-    void Model::EnsureGPUSkinning(ID3D12GraphicsCommandList* cmdList, ID3D12PipelineState* restorePSO) {
+    void Model::EnsureGPUSkinning(ID3D12GraphicsCommandList* cmdList, ID3D12PipelineState* restorePSO, bool redo) {
         if (!skinCluster_) {
             return;
         }
         const bool moved = skinCluster_->needsGPUSkinning;
         SkinClusterGenerator::SettlePrevPose(*skinCluster_);
-        if (!skinCluster_->needsGPUSkinning) {
+        if (!skinCluster_->needsGPUSkinning && !redo) {
             return;
         }
         assert(renderContext_.skinningDispatcher);

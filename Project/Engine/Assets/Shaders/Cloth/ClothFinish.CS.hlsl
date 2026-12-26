@@ -1,6 +1,6 @@
 #include "../Include/Cloth/ClothCollision.hlsli"
 
-// 解いた位置を固定粒子から離れてよい距離に収め、当たる物の外へ押し出し、動いた量から速度を求める
+// 解いた位置を、固定粒子と付いていく先から離れてよい距離に収め、当たる物の外へ押し出し、動いた量から速度を求める
 
 static const float kClothMaxSpeed = 100.0f; // [m/s]
 // 持ち主からこの距離を超えた粒子は、計算が壊れたとみなす [m]
@@ -10,6 +10,23 @@ static const float kClothMaxDistance = 10000.0f;
 bool IsClothPositionBroken(float3 position)
 {
     return any((asuint(position) & 0x7f800000u) == 0x7f800000u) || any(abs(position) > kClothMaxDistance);
+}
+
+/// @brief 付いていく先から離れてよい距離に収める
+float3 LimitClothDistance(float3 position, ClothParticle particle, ClothTarget target)
+{
+    const float3 center = GetClothTargetPosition(target);
+    const float3 offset = position - center;
+    const float distance = length(offset);
+    const float limit = particle.distanceRatio * gClothInstances[particle.cloth].maxDistance;
+    if (distance > limit)
+    {
+        position = center + offset * (limit / distance);
+    }
+
+    // 付いていく先の面より裏へ、決めた距離を超えて入らない（向きの無い布は 0 のベクトルなので動かない）
+    const float inside = dot(center - position, target.normal) - gClothInstances[particle.cloth].insideDistance;
+    return position + target.normal * max(inside, 0.0f);
 }
 
 [numthreads(kClothGroupSize, 1, 1)]
@@ -52,10 +69,15 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         }
     }
 
+    if ((gClothInstances[particle.cloth].flags & kClothInstanceLimited) != 0)
+    {
+        position = LimitClothDistance(position, particle, gClothTargets[index]);
+    }
+
     float3 velocity = (position - gClothStart[index].xyz) / gClothPass.stepSeconds;
     if (IsClothPositionBroken(position))
     {
-        position = mul(float4(particle.restPosition, 1.0f), gClothInstances[particle.cloth].world).xyz;
+        position = gClothTargets[index].to;
         velocity = 0.0f;
         InterlockedAdd(gClothCounters[particle.cloth], 1);
     }

@@ -5,12 +5,16 @@
 #include "Math/Vector/Vector3.h"
 
 #include <cstdint>
+#include <array>
+#include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace CoreEngine
 {
     struct ModelData;
+    struct Skeleton;
 
     /// @brief 布の固定する所の決め方
     enum class ClothPinMode : int {
@@ -21,6 +25,25 @@ namespace CoreEngine
         TopCorners = 4, ///< 上の両角
         VertexColor = 5, ///< 頂点カラーの赤が 0 の所
         None = 6,       ///< どこも固定しない
+        JointDistance = 7, ///< 骨に近い所
+    };
+
+    /// @brief モデルのどこを布にして、どこを固定するか
+    struct ClothShape {
+        std::vector<std::string> materials; ///< 布にする材質の名前（空なら全部）
+        ClothPinMode pinMode = ClothPinMode::TopEdge;
+        std::string pinJoint;     ///< 固定する所を測る骨（ClothPinMode::JointDistance のとき）
+        float pinRadius = 0.15f;  ///< その骨からこの距離までを固定する [m]
+
+        bool operator==(const ClothShape&) const = default;
+
+        /// @brief 布にする材質か
+        bool IsClothMaterial(const ModelData& model, uint32_t materialIndex) const;
+
+        /// @brief モデルの三角形を回る（いちばん細かい段。頂点の番号が範囲の外の物は飛ばす）
+        /// @param isCloth true なら布の三角形、false なら布でない三角形
+        void ForEachTriangle(const ModelData& model, bool isCloth,
+            const std::function<void(const std::array<uint32_t, 3>&)>& fn) const;
     };
 
     /// @brief モデルの形から作った布の計算のデータ（作った後は変えない）
@@ -33,13 +56,15 @@ namespace CoreEngine
         std::vector<ClothGpu::ParticleTriangle> particleTriangles; ///< 粒子ごとに並べた、まわりの三角形
         std::vector<ClothGpu::Constraint> constraints; ///< グループの順。どのグループにも入らない分が最後
         std::vector<uint32_t> groupOffsets;            ///< グループごとの始まり（最後は、グループに入る制約の数）
-        std::vector<ClothGpu::Vertex> vertices;        ///< モデルの頂点と同じ並び
+        std::vector<ClothGpu::Vertex> vertices;        ///< 描く頂点。布の頂点が先で、布でない頂点は後ろ（骨で動くモデルには無い）
 
         BoundingBox restBounds;   ///< 最初の形の粒子を囲む箱（モデルのローカル座標）
         BoundingBox pinnedBounds; ///< 固定した粒子を囲む箱（モデルのローカル座標。固定が無ければ無効）
         float reach = 0.0f;       ///< 固定した粒子から最も遠い粒子までの、布の上の距離 [m]
         uint32_t pinnedCount = 0; ///< 固定した粒子の数
         uint32_t freeCount = 0;   ///< どの固定粒子にもつながらない粒子の数
+        uint32_t clothVertexCount = 0; ///< vertices のうち、布の頂点の数
+        bool isSkinned = false;   ///< 骨で動くモデルか
 
         uint32_t GetGroupCount() const { return groupOffsets.empty() ? 0 : uint32_t(groupOffsets.size()) - 1; }
         uint32_t GetGroupBegin(uint32_t group) const { return groupOffsets[group]; }
@@ -48,9 +73,12 @@ namespace CoreEngine
         uint32_t GetOverflowCount() const { return uint32_t(constraints.size()) - groupOffsets.back(); }
 
         /// @brief モデルの形から布のデータを作る
+        /// @details 骨で動くモデルは、骨の初期の姿勢の形で長さを測る。布でない部分と同じ位置にある頂点は、
+        ///          継ぎ目が開かないように固定する（ClothPinMode::None のときはしない）。
+        /// @param skeleton 骨で動くモデルの骨（動かないモデルは nullptr）
         /// @param scale モデルの拡大率（制約の長さと面積に掛ける。裏返しなら 1 つの軸を負にする）
-        /// @return 三角形が 1 枚も無ければ nullptr
+        /// @return 布にする三角形が 1 枚も無ければ nullptr
         static std::shared_ptr<const ClothMesh> Build(
-            const ModelData& model, const Vector3& scale, ClothPinMode pinMode);
+            const ModelData& model, const Skeleton* skeleton, const Vector3& scale, const ClothShape& shape);
     };
 }

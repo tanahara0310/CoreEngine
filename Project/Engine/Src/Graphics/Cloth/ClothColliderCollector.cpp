@@ -10,6 +10,7 @@
 #include "Math/Geometry/Triangle.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 
 namespace CoreEngine
@@ -20,6 +21,14 @@ namespace CoreEngine
         constexpr float kWarpDistance = 2.0f;
         /// 三角形を取り出す範囲に付ける余り [m]（布が少し動いても取り出し直さずに済む）
         constexpr float kTriangleAreaMargin = 0.3f;
+        /// 体のカプセルの番号の印（コライダーの番号と重ならないようにする）と、体 1 つのカプセルの数の上限のビット数
+        constexpr uint64_t kBodyIdBit = 1ull << 63;
+        constexpr uint32_t kCapsuleIndexBits = 8;
+
+        BoundingBox BoundsOf(const Geometry::Capsule& capsule)
+        {
+            return BoundingBox(capsule.start, capsule.start).Including(capsule.end).Expanded(capsule.radius);
+        }
 
         bool Contains(const BoundingBox& outer, const BoundingBox& inner)
         {
@@ -33,10 +42,20 @@ namespace CoreEngine
         }
     }
 
-    void ClothColliderCandidates::Rebuild(const CollisionWorld* world, const BoundingBox& area)
+    void ClothColliderCandidates::Rebuild(
+        const CollisionWorld* world, std::span<const ClothBodyInput> bodies, const BoundingBox& area)
     {
         world_ = world;
         entries_.clear();
+        for (const ClothBodyInput& body : bodies) {
+            for (size_t i = 0; i < body.capsules.size(); ++i) {
+                const Geometry::Capsule& capsule = body.capsules[i];
+                const BoundingBox bounds = BoundsOf(capsule);
+                if (Geometry::Intersect(bounds, area)) {
+                    entries_.push_back({ nullptr, &capsule, kBodyIdBit | (body.id << kCapsuleIndexBits) | i, body.layer, bounds });
+                }
+            }
+        }
         if (!world) {
             return;
         }
@@ -46,14 +65,14 @@ namespace CoreEngine
             }
             const BoundingBox bounds = collider->GetWorldAABB();
             if (Geometry::Intersect(bounds, area)) {
-                entries_.push_back({ collider, bounds });
+                entries_.push_back({ collider, nullptr, collider->GetId(), collider->GetLayer(), bounds });
             }
         }
     }
 
     uint64_t ClothColliderCandidates::GetLayerMask(CollisionLayer layer) const
     {
-        return world_ ? world_->GetLayerMask(layer) : 0;
+        return world_ ? world_->GetLayerMask(layer) : ~0ull;
     }
 
     bool ClothColliderCollector::MeshPlacement::operator==(const MeshPlacement& other) const
@@ -74,17 +93,20 @@ namespace CoreEngine
     }
 
     void ClothColliderCollector::Collect(const ClothColliderCandidates& candidates, const BoundingBox& area,
-        CollisionLayer layer, const GameObject* self)
+        CollisionLayer layer, const GameObject* self, const GameObject* character)
     {
         const uint64_t layerMask = candidates.GetLayerMask(layer);
         shapes_.clear();
         meshes_.clear();
         for (const ClothColliderCandidates::Entry& entry : candidates.GetEntries()) {
-            if (!Geometry::Intersect(entry.bounds, area) || entry.collider->GetOwner() == self
-                || ((layerMask >> static_cast<uint32_t>(entry.collider->GetLayer())) & 1) == 0) {
+            if (!Geometry::Intersect(entry.bounds, area) || ((layerMask >> static_cast<uint32_t>(entry.layer)) & 1) == 0) {
                 continue;
             }
-            if (entry.collider->GetShapeType() == ColliderShapeType::Mesh) {
+            const GameObject* const owner = entry.collider ? entry.collider->GetOwner() : nullptr;
+            if (owner && (owner == self || owner == character)) {
+                continue;
+            }
+            if (entry.collider && entry.collider->GetShapeType() == ColliderShapeType::Mesh) {
                 meshes_.push_back(entry.collider);
             } else {
                 shapes_.push_back(&entry);
@@ -104,42 +126,70 @@ namespace CoreEngine
         colliders_.clear();
         newPoses_.clear();
         for (const ClothColliderCandidates::Entry* const entry : shapes_) {
-            AddShape(*entry->collider);
+            AddShape(*entry);
         }
         std::swap(poses_, newPoses_);
 
         CollectTriangles(area);
     }
 
-    void ClothColliderCollector::AddShape(const Collider& collider)
+    ClothColliderCollector::Pose ClothColliderCollector::MakeCapsulePose(
+        uint64_t id, const Geometry::Capsule& capsule) const
     {
-        const Geometry::OBB box = collider.GetWorldOBB();
-        ClothGpu::Collider shape;
-        switch (collider.GetShapeType()) {
-        case ColliderShapeType::Sphere:
-            shape.radius = box.halfExtents.x;
-            break;
-        case ColliderShapeType::Capsule: {
-            const Geometry::Capsule capsule = collider.GetWorldCapsule();
-            shape.radius = capsule.radius;
-            shape.halfExtents = { 0.0f, Distance(capsule.start, capsule.end) * 0.5f, 0.0f };
-            break;
+        const auto old = poses_.find(id);
+        const Vector3 along = capsule.end - capsule.start;
+        const float length = Length(along);
+        Pose pose;
+        pose.center = (capsule.start + capsule.end) * 0.5f;
+        pose.axisY = (length > 1.0e-5f) ? along / length
+            : (old != poses_.end()) ? old->second.axisY : Vector3{ 0.0f, 1.0f, 0.0f };
+
+        // 軸のまわりの向きは決まらないので、前の横の向きにいちばん近い向きにする
+        Vector3 side = (old != poses_.end()) ? old->second.axisX : Vector3{ 1.0f, 0.0f, 0.0f };
+        side = side - pose.axisY * Dot(side, pose.axisY);
+        if (Length(side) < 0.1f) {
+            side = Cross(pose.axisY, (std::abs(pose.axisY.z) < 0.9f) ? Vector3{ 0.0f, 0.0f, 1.0f } : Vector3{ 1.0f, 0.0f, 0.0f });
         }
-        default:
-            shape.halfExtents = box.halfExtents;
-            break;
+        pose.axisX = Normalize(side);
+        return pose;
+    }
+
+    void ClothColliderCollector::AddShape(const ClothColliderCandidates::Entry& entry)
+    {
+        ClothGpu::Collider shape;
+        Pose to;
+        if (entry.capsule) {
+            shape.radius = entry.capsule->radius;
+            shape.halfExtents = { 0.0f, Distance(entry.capsule->start, entry.capsule->end) * 0.5f, 0.0f };
+            to = MakeCapsulePose(entry.id, *entry.capsule);
+        } else {
+            const Geometry::OBB box = entry.collider->GetWorldOBB();
+            to = { box.center, box.axes[0], box.axes[1] };
+            switch (entry.collider->GetShapeType()) {
+            case ColliderShapeType::Sphere:
+                shape.radius = box.halfExtents.x;
+                break;
+            case ColliderShapeType::Capsule: {
+                const Geometry::Capsule capsule = entry.collider->GetWorldCapsule();
+                shape.radius = capsule.radius;
+                shape.halfExtents = { 0.0f, Distance(capsule.start, capsule.end) * 0.5f, 0.0f };
+                break;
+            }
+            default:
+                shape.halfExtents = box.halfExtents;
+                break;
+            }
         }
 
-        const Pose to{ box.center, box.axes[0], box.axes[1] };
         Pose from = to;
-        if (const auto it = poses_.find(collider.GetId()); it != poses_.end()) {
+        if (const auto it = poses_.find(entry.id); it != poses_.end()) {
             const Pose& old = it->second;
             if (Distance(old.center, to.center) < kWarpDistance && Dot(old.axisX, to.axisX) > 0.0f
                 && Dot(old.axisY, to.axisY) > 0.0f) {
                 from = old;
             }
         }
-        newPoses_.emplace(collider.GetId(), to);
+        newPoses_.emplace(entry.id, to);
 
         shape.fromCenter = from.center;
         shape.fromAxisX = from.axisX;
