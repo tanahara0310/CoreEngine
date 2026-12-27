@@ -23,7 +23,7 @@ namespace CoreEngine
     namespace MeshImporter
     {
         /// @brief 変換の中身を変えたら上げる版（派生データのキーに入り、古い .cmesh を作り直させる）
-        inline constexpr uint32_t kVersion = 1;
+        inline constexpr uint32_t kVersion = 2;
 
         /// @brief .meta の import.lod の値を読む（空・知らない値は Auto）
         MeshLodMode ParseLodMode(std::string_view value);

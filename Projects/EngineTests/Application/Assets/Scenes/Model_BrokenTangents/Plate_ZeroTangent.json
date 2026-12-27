@@ -1,0 +1,42 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    -0.7999999999999998,
+                    0.15,
+                    0.0
+                ],
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "blendMode": 0,
+                "model": {
+                    "guid": "9c8345a0-e380-530c-bdd9-cf0ebacbf502",
+                    "path": "Application/Assets/Models/BrokenTangents/Plate_ZeroTangent.gltf"
+                },
+                "texture": null
+            }
+        }
+    ],
+    "id": "9fa5786307975fe8",
+    "name": "Plate_ZeroTangent",
+    "order": 4
+}

@@ -1,0 +1,42 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    -2.4,
+                    0.15,
+                    0.0
+                ],
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "blendMode": 0,
+                "model": {
+                    "guid": "a1ae0a66-8fa4-5a17-b406-d4c2458e3cc4",
+                    "path": "Application/Assets/Models/BrokenTangents/Plate_Good.gltf"
+                },
+                "texture": null
+            }
+        }
+    ],
+    "id": "a55f001bdc3d5c40",
+    "name": "Plate_Good",
+    "order": 3
+}

@@ -643,6 +643,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Texture\Import\TextureImporter.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\Import\CmeshFile.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\Import\MeshImporter.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Model\Import\VertexFrameRepair.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\Derived\ModelDerivedData.cpp" />
     <ClCompile Include="Engine\Src\Editor\Export\MeshCooker.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Texture\Derived\TextureDerivedData.cpp" />
@@ -2135,6 +2136,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Model\Import\MeshAsset.h" />
     <ClInclude Include="Engine\Src\Graphics\Model\Import\CmeshFile.h" />
     <ClInclude Include="Engine\Src\Graphics\Model\Import\MeshImporter.h" />
+    <ClInclude Include="Engine\Src\Graphics\Model\Import\VertexFrameRepair.h" />
     <ClInclude Include="Engine\Src\Graphics\Model\Derived\ModelDerivedData.h" />
     <ClInclude Include="Engine\Src\Editor\Export\CookRecord.h" />
     <ClInclude Include="Engine\Src\Editor\Export\MeshCooker.h" />

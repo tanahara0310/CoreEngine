@@ -1,0 +1,42 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    0.8000000000000003,
+                    0.15,
+                    0.0
+                ],
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "blendMode": 0,
+                "model": {
+                    "guid": "010efe23-57cb-59a2-9c8f-ae4e5e4d6b07",
+                    "path": "Application/Assets/Models/BrokenTangents/Plate_OnePointUV.gltf"
+                },
+                "texture": null
+            }
+        }
+    ],
+    "id": "7ca706ec52cc5cbb",
+    "name": "Plate_OnePointUV",
+    "order": 5
+}

@@ -2,7 +2,7 @@
 
 エンジンの機能を 1 つずつ確かめるためのプロジェクトです。1 つの機能に 1 つのシーンを作ります。
 
-- 形はエンジン組み込みの立方体・球・板だけを使います。モデルは、骨のアニメーションを確かめる箱の人形（`Application/Assets/Models/AnimRobot`）と、メッシュの当たり判定を確かめる地形（`Application/Assets/Models/MeshCourse`・`MeshGround`）と、剛体のカプセルの見た目（`Application/Assets/Models/Capsule`）と、頂点カラーで固定する三角の旗（`Application/Assets/Models/ClothPennant`）だけを入れています。どれも台本で作った物です。テクスチャは確かめる機能に要るときだけ、小さいものを `Application/Assets/Textures` に置きます（VolumetricFog_Shafts の穴の開いた板・VolumetricFog_Transparent の粒・Animator_Sprite の番号入りのコマ・UI_NineSlice の枠）。
+- 形はエンジン組み込みの立方体・球・板だけを使います。モデルは、骨のアニメーションを確かめる箱の人形（`Application/Assets/Models/AnimRobot`）と、メッシュの当たり判定を確かめる地形（`Application/Assets/Models/MeshCourse`・`MeshGround`）と、剛体のカプセルの見た目（`Application/Assets/Models/Capsule`）と、頂点カラーで固定する三角の旗（`Application/Assets/Models/ClothPennant`）と、法線・接線・UV をわざと壊した板（`Application/Assets/Models/BrokenTangents`）だけを入れています。どれも台本で作った物です。テクスチャは確かめる機能に要るときだけ、小さいものを `Application/Assets/Textures` に置きます（VolumetricFog_Shafts の穴の開いた板・VolumetricFog_Transparent の粒・Animator_Sprite の番号入りのコマ・UI_NineSlice の枠）。
 - 既定で入るもの（既定の床・空の環境光・雲・霧・自動露出・ローカル露出・ブルーム・レンズフレア）は、シーンの `_scene.json` と `_environment.json` で切ります。TAA・CAS は `Application/Config/EngineSettings/CVars.json` で切っています。AO（`r.SSAO.Enabled`）は既定のまま入れています（RTAO を確かめるため）。AO は空の環境光だけを暗くするので、空の環境光を切ったシーンには効きません。
 - 背景は、エンジンの「機能テスト」の背景（1m のマス目と数字のマゼンタの床・高さの目盛りの壁・単色の背景）にします。新しいシーンは File ▸ 新しいシーン… で「機能テスト」を選んで作ります。光るエフェクトは、暗い色の「機能テスト（エフェクト）」を選びます。線の太さは 0.1m・1m・5m の順で、物の大きさと動いた距離を画面で読めます。壁の線が見たい物に重なるとき（粒の濃さの偏り・画面の文字など）は、壁を消します。
 - 光・影・照り返し・空・霧・水・地形・UI を見るシーンと、Vfx_Track（時間軸の光が柱と床を照らす）・SelectionOutline（白と黒の壁の前で線を見る）・Collider_DebugDraw（コライダーの線の色を見る）は、床の色が判断の邪魔になるので機能テストの背景にしません。
@@ -2085,3 +2085,21 @@ Hierarchy の検索欄と、行のドラッグでの親子づけ（3D と UI）�
 5. `r.LensFlare.Aperture.FNumber` を 8 から 2.8 へ下げると、ゴーストが大きく淡くなり、光芒が短く暗くなる。`r.LensFlare.Aperture.Roundness` を 1 にするとゴーストの角が丸くなり、光芒が扇に広がってぼんやりした光になる。`r.LensFlare.Aperture.Blades` を 6 にすると、光芒が 6 本になる。確かめたら元の値に戻す。
 6. Pole_AcrossSun の大きさ X を 0.12 から少しずつ 0.4 まで太くすると、太陽が隠れていき、ゴースト・光芒とにじみが少しずつ弱まって、全部隠れると消える（太陽の見えている明るさで強さが変わる）。0.12 に戻す。
 7. MainCamera の回転 Y を動かして太陽を画面の端へ寄せると、ゴーストは画面の中心をはさんで反対側へ動き、形が変わって大きく欠ける。太陽が画面の外へ出ると全部消える。
+
+## Model_BrokenTangents
+
+頂点の法線・接線・UV が壊れたモデルでも、面が黒くならないことを確かめます。
+
+同じ大きさ・同じ凹凸の画像の板を 4 枚並べています。空・大気の太陽・映り込み（`r.RTReflection.Enabled`）・ブルームを入れ、床は鏡に近い暗い色にしています。面の向きが計算できない画素が 1 つでもあると、ブルームでまわりへ広がり、大きな黒い四角になって見えます。
+
+| 物 | 見るところ |
+|---|---|
+| Plate_Good（左端） | 壊れていない板。丸い盛り上がりが並ぶ。ほかの板の手本 |
+| Plate_ZeroTangent（左から 2 枚目） | 面積 0 の三角形を 1 枚足して、角の接線が 0 になる板。Plate_Good と同じ模様になる |
+| Plate_OnePointUV（右から 2 枚目） | 4 つの角の UV が同じ点の板。画像の 1 点だけを引き伸ばすので盛り上がりは並ばず、斜めの明暗になる。黒くはならない |
+| Plate_ZeroNormal（右端） | 2 つの角の法線が 0 の板。Plate_Good と同じ模様になる |
+
+確かめ方:
+
+1. 開くと（再生しなくてよい）、画面のどこにも黒い四角が無い。
+2. Plate_ZeroTangent と Plate_ZeroNormal の模様が、Plate_Good と同じ向き・同じ細かさに見える。床の映り込みの中でも同じになる。

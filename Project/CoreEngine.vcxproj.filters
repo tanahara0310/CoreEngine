@@ -1306,6 +1306,9 @@
     <ClCompile Include="Engine\Src\Graphics\Model\Import\MeshImporter.cpp">
       <Filter>Engine\Src\Graphics\Model\Import</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Model\Import\VertexFrameRepair.cpp">
+      <Filter>Engine\Src\Graphics\Model\Import</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Model\Derived\ModelDerivedData.cpp">
       <Filter>Engine\Src\Graphics\Model\Derived</Filter>
     </ClCompile>
@@ -4159,6 +4162,9 @@
       <Filter>Engine\Src\Graphics\Model\Import</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Model\Import\MeshImporter.h">
+      <Filter>Engine\Src\Graphics\Model\Import</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Model\Import\VertexFrameRepair.h">
       <Filter>Engine\Src\Graphics\Model\Import</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Model\Derived\ModelDerivedData.h">
