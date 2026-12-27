@@ -351,6 +351,24 @@ Water_ShoreRunup の浜に物を立てた画です。波が引いた後の砂は
 4. `r.Cloth.ClothCollision` を切ると、右の半分もすり抜ける。入れ直しても、もう交わっている所はほどけない。再生し直すと、離れた形から始まる。
 5. Over_On の間隔だけを 0 にして再生し直すと、右の箱でも青い布が飛び出す。下の布は箱と上の布に挟まれて逃げられないため、重ねる布には両方に間隔を入れる。
 
+## Cloth_Script
+
+スクリプトから布を動かす命令を確かめます。吹き飛ばす布には、タグ `Cloth` を付けてあります。
+
+| 物 | 見るところ |
+|---|---|
+| Banner_A〜C・Blast（ClothBlastProbe） | 3 秒ごとに玉が膨らみ、`AddImpulse` で 3 枚の布が外へめくれる |
+| Noren・Sword（ClothSwordProbe） | コライダーの無い棒が布を斜めに突き抜け、`AddImpulse` で通った所が払われる |
+| Statue・StatueModel（ClothWarpProbe） | 3 秒ごとに 1.2m 瞬間移動し、`ResetShape` でマントが最初の形から始まる |
+
+確かめ方:
+
+1. 再生すると、玉が膨らむたびに 3 枚の布がめくれ、すぐに元の揺れへ戻る。近い所ほど大きくめくれる。
+2. Blast の `speed` を -8 にすると、布が玉へ吸い寄せられる。`radius` を 0.5 にすると、近い所だけが動く。
+3. 棒が通るたびに、青い布が進む向きへ払われる。
+4. Statue の `resetShape` を外すと、瞬間移動しても、マントはなびいた形のまま運ばれる。
+5. 命令の口の `script.call` で `Blast`（object は Blast）と `Warp`（object は Statue）を呼べる。
+
 ## Material_TwoSided
 
 材質の「両面」を確かめます。

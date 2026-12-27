@@ -166,7 +166,9 @@ namespace CoreEngine::ClothGpu
         float insideDistance = 0.0f; ///< 付いていく先の面より裏へ入ってよい距離 [m]
         float clothGap = 0.0f;       ///< ほかの布と、自分の折り重なりから離れる距離（2 枚の layerDepth を足して使う。0 で離れない）[m]
         float layerDepth = 0.0f;     ///< 厚みのある服の、粒子の面から裏の面までの深さ [m]
-        uint32_t padding = 0;
+        uint32_t impulseBegin = 0;   ///< 吹き飛ばす力の始まりと数
+        uint32_t impulseCount = 0;
+        uint32_t padding[3] = {};
     };
     static constexpr Cb::Field kInstanceFields[] = {
         CB_FIELD(Instance, world), CB_FIELD(Instance, toLocal), CB_FIELD(Instance, previousToLocal),
@@ -177,9 +179,21 @@ namespace CoreEngine::ClothGpu
         CB_FIELD(Instance, collisionTriangleBegin), CB_FIELD(Instance, collisionTriangleCount),
         CB_FIELD(Instance, thickness), CB_FIELD(Instance, friction), CB_FIELD(Instance, maxDistance),
         CB_FIELD(Instance, insideDistance), CB_FIELD(Instance, clothGap), CB_FIELD(Instance, layerDepth),
-        CB_FIELD(Instance, padding),
+        CB_FIELD(Instance, impulseBegin), CB_FIELD(Instance, impulseCount), CB_FIELD(Instance, padding),
     };
     CB_VERIFY_STRIDE(Instance, kInstanceFields);
+
+    /// @brief 1 点から外へ布を吹き飛ばす力（受けたフレームに 1 度だけ、速度を足す）
+    struct Impulse {
+        Vector3 center{};     ///< 中心（計算の座標）
+        float radius = 0.0f;  ///< 届く距離 [m]
+        float speed = 0.0f;   ///< 中心で足す速さ [m/s]（届く距離の端で 0 になる。負なら吸い寄せる）
+        float padding[3] = {};
+    };
+    static constexpr Cb::Field kImpulseFields[] = {
+        CB_FIELD(Impulse, center), CB_FIELD(Impulse, radius), CB_FIELD(Impulse, speed), CB_FIELD(Impulse, padding),
+    };
+    CB_VERIFY_STRIDE(Impulse, kImpulseFields);
 
     /// @brief 布が当たる球・カプセル・箱
     /// @details どれも、箱のまわりに半径を付けた形として持つ（球は大きさ 0 の箱、カプセルは Y だけ大きさのある箱）。位置はワールド。

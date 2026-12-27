@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.158.0">
+<meta name="engine-version" content="0.159.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3634,6 +3634,7 @@ a.chip:hover {
     <tbody>
       <tr><td><span class="ui">空のオブジェクトを作成</span></td><td></td><td>「GameObject」（Transform だけ）</td></tr>
       <tr><td><span class="ui">2D<span class="arrow">▸</span>スプライト</span></td><td></td><td>「Sprite」（Transform + SpriteRenderer）。1 単位の白い四角です</td></tr>
+      <tr><td><span class="ui">3D<span class="arrow">▸</span>布</span></td><td></td><td>「Cloth」（Transform + MeshRenderer + ClothSheet + Cloth）。1.5m × 1m の四角い布です（<a href="#physics-cloth">布を揺らす</a>）</td></tr>
       <tr><td><span class="ui">エフェクト<span class="arrow">▸</span>パーティクル</span></td><td></td><td>「Particle System」（Transform + ParticleSystem）</td></tr>
       <tr><td><span class="ui">エフェクト<span class="arrow">▸</span>GPU パーティクル</span></td><td></td><td>「GPU Particle System」（Transform + GpuParticleSystem）</td></tr>
       <tr><td><span class="ui">環境<span class="arrow">▸</span>局所の霧（FogVolume）</span></td><td></td><td>「Fog Volume」（Transform + FogVolume）。10m の箱の霧で、底が地面に着く高さに作られます</td></tr>
@@ -6712,6 +6713,189 @@ a.chip:hover {
     <li><strong>2D のソートレイヤー</strong>：スプライトの <span class="ui">ソートレイヤー</span>・<span class="ui">レイヤー内の順</span> は、描く順番を決める数です。当たり判定とは関係ありません（<a href="#g2d-order">重なりの順番</a>）。</li>
     <li><strong>Unity から来た人へ</strong>：Unity の Layer はオブジェクトに 1 つ付き、物理の Layer Collision Matrix のほか、カメラの Culling Mask やライトにも効きます。CoreEngine のレイヤーは当たり判定と物理だけに効き、形ごとに付きます（Unreal Engine の Collision の Object Type とチャンネルに近い考え方です）。カメラやライトでオブジェクトを選んで外す仕組みは今はありません。</li>
   </ul>
+</article>
+
+<article class="page" id="physics-cloth" data-group="物理" data-title="布を揺らす" data-nav="布" data-keywords="布 クロス cloth 旗 flag マント cape 服 着物 和装 腰布 スカート 袖 カーテン のれん 幕 旗 揺れる なびく はためく 風 wind ひだ しわ すり抜ける 突き抜ける 体 カプセル 重ね着 塗る 筆 固定 頂点カラー 吹き飛ばす 爆発 xpbd シミュレーション 物理">
+  <h1>布を揺らす</h1>
+  <p class="lead">旗・カーテン・のれん・マント・腰布を、重力と風で揺らします。計算は GPU で行い、床・壁・キャラクターの体に当たります。影・鏡・床の映り込みにも、揺れた形がそのまま映ります。</p>
+
+  <h2 id="cloth-flag">旗やカーテンを作る</h2>
+  <ol class="steps">
+    <li><strong>布を置く</strong><span class="ui">GameObject<span class="arrow">▸</span>3D<span class="arrow">▸</span>布</span> で、1.5m × 1m の四角い布ができます。大きさと細かさは、インスペクタの <span class="ui">四角い布の形</span> で変えます。</li>
+    <li><strong>固定する所を選ぶ</strong><span class="ui">布</span> の <span class="ui">固定する所</span> で、持ち主と一緒に動く所を決めます。旗なら <span class="ui">左の辺</span>、カーテンなら <span class="ui">上の辺</span>、物の上にかぶせる布なら <span class="ui">なし</span> です。</li>
+    <li><strong>風を吹かせる</strong>シーンの風（CVar の <code>r.Wind.Speed</code> と <code>r.Wind.Direction</code>）に、布ごとの <span class="ui">風の効き</span> を掛けて使います。屋内の布は <span class="ui">風の効き</span> を 0 にします。</li>
+    <li><strong>再生する</strong>停止中は最初の形で止まっています。再生しなくても、<span class="ui">試しに揺らす</span> を押すと、その布だけが動きます。</li>
+  </ol>
+  <p>自分で作ったモデルを布にするときは、モデルを描いているオブジェクトに <a href="#api-Cloth">布</a> を足します。三角の旗のような四角でない布は、<span class="ui">固定する所</span> を <span class="ui">頂点カラー</span> にすると、赤が 0 の頂点を固定できます。布は両面で描きます。</p>
+
+  <h3 id="cloth-feel">生地の目安</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>作りたい布</th><th>重さ</th><th>曲がりにくさ</th><th>風の効き</th><th>揺れの収まり</th></tr></thead>
+    <tbody>
+      <tr><td>薄い絹・のぼり旗</td><td>0.1</td><td>0〜0.1</td><td>0.5〜1</td><td>0.3</td></tr>
+      <tr><td>木綿の旗・カーテン</td><td>0.2</td><td>0.2</td><td>0.4</td><td>0.4</td></tr>
+      <tr><td>厚いマント・着物</td><td>0.4</td><td>0.4</td><td>0.2〜0.4</td><td>0.6</td></tr>
+      <tr><td>革・むしろ</td><td>0.8</td><td>1</td><td>0.2</td><td>1</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="cloth-hit">物に当てる</h2>
+  <p>布は、近くの <a href="#api-Collider">コライダー</a> に当たります。球・カプセル・箱・モデルの形・地形のどれにも当たります。トリガーと、布と同じオブジェクトのコライダーには当たりません。布から物を押し返すことはありません。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>困ったこと</th><th>直し方</th></tr></thead>
+    <tbody>
+      <tr><td>箱の角が布から突き出る</td><td><span class="ui">厚み</span> を増やします。粒子の間隔の 0.4 倍くらいで出なくなります（間隔 5cm なら 2cm）</td></tr>
+      <tr><td>かぶせた布が滑り落ちる</td><td><span class="ui">摩擦</span> を上げます</td></tr>
+      <tr><td>特定の物にだけ当てたくない</td><td><span class="ui">当たりのレイヤー</span> を変え、<a href="#script-layers">当たる組み合わせ</a> から外します</td></tr>
+      <tr><td>細かいモデルの一部をすり抜ける</td><td>布 1 枚が当たる三角形は、近い順に 256 枚までです（<code>r.Cloth.MaxTriangles</code>）。簡単な形のコライダーに替えると軽くなります</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="cloth-wear">マントや服を揺らす</h2>
+  <p>骨で動くモデルの一部だけを布にできます。マントや腰布には、体と別の材質を付けておきます。</p>
+  <ol class="steps">
+    <li><strong>布にする材質を選ぶ</strong>モデルのオブジェクトに <span class="ui">布</span> を足し、<span class="ui">布にする材質</span> で布の材質だけを選びます。残りは今までどおり骨で動きます。体とつながっている所は、自動で固定します。</li>
+    <li><strong>動ける距離を決める</strong><span class="ui">いちばん大きい動ける距離</span> を 0.3〜0.8 にします。骨だけで動いたときの形から、この距離より離れません。小さくすると体に張り付き、大きくすると大きくなびきます。</li>
+    <li><strong>体に当てる</strong>同じオブジェクトに <a href="#api-ClothBody">布に当たる体</a> を足します。はじめは、モデルの形から骨ごとのカプセルを自動で作ります。<span class="ui">モデルの形から自動で作る</span> を押すと一覧に書き出され、1 つずつ直せます。</li>
+    <li><strong>固定する所を直す</strong>肩が動いてしまうときは、<span class="ui">固定する所</span> を <span class="ui">骨からの距離</span> にして肩の骨を選ぶか、次の「塗る」で直します。</li>
+  </ol>
+
+  <h3 id="cloth-paint">動ける割合を塗る</h3>
+  <p><span class="ui">塗り始める</span> を押すと、今の固定する所を写してから、シーンビューで塗れるようになります。値は 0 で固定、1 で <span class="ui">いちばん大きい動ける距離</span> まで動けます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>筆</th><th>左ドラッグ</th><th><kbd>Shift</kbd> を押しながら</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">値を塗る</span></td><td>円の中を、中心ほど強く「塗る値」へ寄せる</td><td>固定する</td></tr>
+      <tr><td><span class="ui">固定する</span></td><td>円の中を全部固定する</td><td>固定する</td></tr>
+      <tr><td><span class="ui">ならす</span></td><td>となりの値の平均へ寄せる</td><td>固定する</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><span class="ui">色で見る</span> を入れると、固定した所と動ける割合が布の上に色で出ます。塗った値はシーン（かプレハブ）に入り、<kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます。</p>
+
+  <h3 id="cloth-fine">頂点の多い服・厚みのある服</h3>
+  <p>頂点が数千を超える服は、<span class="ui">粗い布を自動で作る</span> を押します。頂点からまばらに選んだ 1,200 個くらいの粒子だけを計算し、細かい頂点はその面に付いて行きます。ひだや縫い目の形は残ります。表と裏が 3cm より近い厚みのある服は、1 枚の布として計算します。</p>
+
+  <h3 id="cloth-layers">重ね着をすり抜けさせない</h3>
+  <p>マントと腰布、着物の合わせのように布が重なる所は、<span class="ui">布どうしの間隔</span> に 0.01（1cm）くらいを入れます。始めの値は 0 で、布どうしはすり抜けます。</p>
+  <ul>
+    <li>重ねる布の<strong>両方</strong>に入れます。片方だけなら外側の布に入れます。内側だけに入れると、体と外側の布に挟まれて逃げられず、効きません。</li>
+    <li>1 つの <span class="ui">布</span> に入っているマントと腰布どうしや、1 枚の布の折り重なりにも効きます。</li>
+    <li>始めから交わっている所は、ほどけません。モデルの段階で、重なる布を数 mm 離しておきます。</li>
+  </ul>
+
+  <h2 id="cloth-script">スクリプトから動かす</h2>
+  <p>インスペクタの欄は、<code>owner.cloth.windScale</code> のように読み書きできます。ほかに、次の 2 つの命令があります。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>命令</th><th>はたらき</th></tr></thead>
+    <tbody>
+      <tr><td><code>AddImpulse(中心, 届く距離, 速さ)</code></td><td>中心から外へ布を吹き飛ばします。中心で「速さ」[m/s]、離れるほど弱く、「届く距離」[m] で 0 になります。速さを負にすると吸い寄せます。布は空気に押されてすぐ遅くなるので、大きく揺らすには 5〜10 くらいを入れます</td></tr>
+      <tr><td><code>ResetShape()</code></td><td>揺れをやめて、今の姿勢の最初の形から始めます。瞬間移動させた後や、布が引っ掛かったときに使います</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>下の例は、爆発した場所のまわりの旗を吹き飛ばします。旗には、<span class="ui">Project Settings<span class="arrow">▸</span>Tags</span> で足したタグ <code>Cloth</code> を付けておきます。届かない布には何も起きないので、距離を調べる必要はありません。</p>
+  <script type="text/x-code" data-lang="as" data-file="Bomb.as">
+    using namespace CoreEngine;
+
+    // 爆発して、まわりの布を吹き飛ばす
+    [DisplayName("爆弾")]
+    class Bomb : ScriptComponent
+    {
+        [Tooltip("爆風が届く距離 [m]")]
+        float radius = 3.0f;
+
+        [Tooltip("中心で布へ足す速さ [m/s]")]
+        float speed = 8.0f;
+
+        void Explode()
+        {
+            array<GameObject@>@ cloths = owner.FindObjectsWithTag("Cloth");
+            for (uint i = 0; i < cloths.length(); ++i) {
+                cloths[i].cloth.AddImpulse(owner.transform.position, radius, speed);
+            }
+        }
+    }
+  </script>
+  <p>速く振る剣は、1 フレームで布を飛び越えてしまい、コライダーでは当たりません。剣の先の少し後ろから、進む向きへ弱く押し続けると、通った所が払われます。</p>
+  <script type="text/x-code" data-lang="as" data-file="SwordTip.as">
+    using namespace CoreEngine;
+
+    // 剣の先に付ける。通った所の布を払う
+    [DisplayName("布を払う剣先")]
+    class SwordTip : ScriptComponent
+    {
+        [ObjectRef] [Tooltip("払う布")]
+        GameObject@ target;
+
+        private Vector3 previous_;
+
+        void Start()
+        {
+            previous_ = owner.transform.worldPosition;
+        }
+
+        void Update()
+        {
+            const Vector3 position = owner.transform.worldPosition;
+            const Vector3 movement = position - previous_;
+            const float speed = Length(movement) / Max(Time::DeltaTime(), 0.001f);
+            if (speed > 1.0f && target !is null) {
+                target.cloth.AddImpulse(position - Normalize(movement) * 0.1f, 0.4f, speed * 0.3f);
+            }
+            previous_ = position;
+        }
+    }
+  </script>
+  <p>布の今の形は、スクリプトからは分かりません。「布に触れたら音を鳴らす」ような処理は、布の場所に <a href="#api-Collider">トリガー</a> を置いて作ります。</p>
+
+  <h2 id="cloth-cost">重さと、軽くする方法</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>場面（RTX 4060 Laptop・1920 × 1080）</th><th>計算する粒子</th><th>GPU</th></tr></thead>
+    <tbody>
+      <tr><td>旗とカーテン 5 枚</td><td>3,062</td><td>0.49 ms</td></tr>
+      <tr><td>マントと腰布を着けた人 1 人と像 1 体</td><td>1,780</td><td>0.82 ms</td></tr>
+      <tr><td>ひだ付きの厚い服（29,098 頂点）を、粗い布で計算</td><td>927</td><td>0.84 ms</td></tr>
+      <tr><td>同じ服を、頂点の全部で計算</td><td>27,834</td><td>2.00 ms</td></tr>
+      <tr><td>旗 64 本（奥の列は遠さで計算を減らす）</td><td>23,800</td><td>1.17 ms</td></tr>
+      <tr><td>「布どうしの間隔」を入れて増える分（人 2 人）</td><td>1,854</td><td>＋0.35 ms</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>粒子が増えても GPU の時間はゆっくりしか増えません。CPU は、布があるシーンで 0.4〜0.9 ms です。レイトレーシングを使う設定では、揺れた形を影や映り込みに渡すために、GPU がほかに 0.1〜0.5 ms かかります。布の無いシーンでは、どれも 0 です。</p>
+  <p>遠い布と見えない布は、自動で計算を減らします。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>CVar</th><th>既定</th><th>はたらき</th></tr></thead>
+    <tbody>
+      <tr><td><code>r.Cloth.HalfRateDistance</code></td><td>20 m</td><td>これより遠い布は、細かく分ける回数を半分にします。0 で減らしません</td></tr>
+      <tr><td><code>r.Cloth.UpdateDistance</code></td><td>50 m</td><td>これより遠い布は、その形で止めます。近づくと続きから動きます。0 で止めません</td></tr>
+      <tr><td><code>r.Cloth.RestOffscreen</code></td><td>オン</td><td>画面にも影にも入っていない布を止めます</td></tr>
+      <tr><td><code>r.Cloth.SubstepRate</code></td><td>480</td><td>1 秒あたり何回に分けて計算するか。下げると軽くなり、布が伸びやすくなります</td></tr>
+      <tr><td><code>r.Cloth.MaxTriangles</code></td><td>256</td><td>布 1 枚が当たる三角形の数の上限</td></tr>
+      <tr><td><code>r.Cloth.ClothCollision</code></td><td>オン</td><td>切ると、<span class="ui">布どうしの間隔</span> を入れた布も、布どうしはすり抜けます</td></tr>
+      <tr><td><code>r.Cloth.Enabled</code></td><td>オン</td><td>切ると、全部の布が最初の形で止まります</td></tr>
+      <tr><td><code>r.Cloth.DebugDraw</code></td><td>オフ</td><td>計算している布と、当たっている物を線で見ます（保存しません）</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="cloth-limits">苦手なこと</h2>
+  <div class="callout warn" data-title="先に知っておくこと"><ul>
+    <li><strong>物を押し返さない</strong>：布に箱を載せても、箱は布を通り抜けて落ちます。ハンモックやトランポリンは作れません。</li>
+    <li><strong>破る・結ぶ・切る</strong>：できません。破れた後のモデルに差し替えます。</li>
+    <li><strong>とても速い物</strong>：弾や剣は布を通り抜けます。上の <code>AddImpulse</code> で、通った所を揺らします。</li>
+    <li><strong>細い紐・髪・帯の端</strong>：粒子が 1 列しか無い形は、ねじれて暴れやすく、向きません。</li>
+    <li><strong>毎回同じ動きにはならない</strong>：fps が違うと、ひだの出方が少し変わります。勝ち負けに関わる判定には使いません。</li>
+  </ul></div>
+  <p>EngineTests の Cloth_Flag・Cloth_Collision・Cloth_Cape・Cloth_Paint・Cloth_FineWear・Cloth_Many・Cloth_Layers・Cloth_Script に、それぞれの使い方の見本があります。</p>
 </article>
 
 <article class="page" id="script-ui" data-group="UI と音" data-title="UI を作る" data-nav="UI" data-keywords="ui hud 画面 文字 テキスト uitext 画像 uiimage ボタン uibutton スライダー uislider トグル uitoggle アンカー anchor ピボット pivot recttransform フォーカス focus clearfocus メニュー タイトル スコア フォント font 親子 parent setparent findchild 伸ばす stretch 余白 9 スライス sliced ゲージ fill fillamount マスク uimask 切り抜き パネル 並べる レイアウト layout uilayoutgroup 格子 grid 余白 間隔 uilayoutelement uicontentsizefitter 大きさ合わせ スクロール uiscrollview 一覧 リスト ドロップダウン uidropdown 選択肢 プルダウン スクロールバー 入力欄 uiinputfield 文字入力 名前入力 テキストボックス 日本語 ime 変換 パスワード 伏せ字 コピー 貼り付け">
@@ -14184,6 +14368,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td><code>capture</code></td><td><code>target</code>（既定 <code>game</code>）・<code>path</code>・<code>timeoutSec</code>（既定 10）</td><td>画面を PNG に撮り、書き終えるまで待つ（<a href="#remote-capture">画面を撮る</a>）。書いたファイルと大きさを返す</td></tr>
       <tr><td><code>object.find</code></td><td><code>name</code>・<code>tag</code>（無ければ全部）</td><td>名前やタグが一致するオブジェクトの番号・名前・タグ・有効か・クリックで選ぶか（<code>pickable</code>）・位置（<a href="#remote-object">オブジェクトを読む</a>）</td></tr>
       <tr><td><code>object.get</code></td><td><code>id</code> か <code>name</code></td><td>1 つのオブジェクトの位置・大きさと、全部のコンポーネントの中身（シーンのファイルと同じ形）</td></tr>
+      <tr><td><code>cloth.stats</code></td><td><code>positions</code>（既定 false）</td><td>計算中の <a href="#physics-cloth">布</a> ごとの、計算の細かさ（<code>rate</code>。<code>full</code>・<code>half</code>・<code>rest</code>）・粒子の数・伸び・固定した所のずれ・当たる物へ入った深さ・壊れた粒子の数。<code>positions</code> を true にすると、粒子の位置も返す。GPU から読み戻すまで待つ</td></tr>
       <tr><td><code>script.call</code></td><td><code>function</code>・<code>object</code>（名前か番号）・<code>component</code>・<code>args</code>（配列）</td><td>スクリプトの関数を呼んで戻り値を返す（<a href="#remote-script-call">スクリプトの関数を呼ぶ</a>）。再生中と一時停止中だけ</td></tr>
       <tr><td><code>ui.items</code></td><td><code>window</code>・<code>contains</code>・<code>all</code>（既定 false）</td><td>エディタの画面に描いた部品の名前・窓・位置の一覧（<a href="#remote-ui">エディタの画面を操作する</a>）。<code>all</code> が false なら、見える名前の無い部品は入れない</td></tr>
       <tr><td><code>ui.click</code></td><td><code>label</code> か <code>x</code>・<code>y</code>、<code>window</code>・<code>button</code>（既定 <code>left</code>）・<code>double</code>（既定 false）</td><td>部品の真ん中か座標を押して離す。離したフレームが終わるまで待ち、押した部品を返す</td></tr>
@@ -14908,6 +15093,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
     <dt>ホットリロード</dt><dd>保存したスクリプトを、エディタを止めずにその場で差し替える仕組み。<a href="#debug-reload">ホットリロードの決まり</a></dd>
     <dt>ライフサイクル</dt><dd>Awake・Start・Update などが呼ばれる順番。<a href="#script-lifecycle">イベント関数とライフサイクル</a></dd>
     <dt>ラジアン</dt><dd>角度の単位。180 度 = π（約 3.14）。スクリプトの回転はラジアン、インスペクタは度で表示する。</dd>
+    <dt>粒子（布）</dt><dd>布の形を計算する点。モデルの頂点か、そこからまばらに選んだ点を使う。<a href="#physics-cloth">布を揺らす</a></dd>
     <dt>レイキャスト</dt><dd>光線を飛ばして、最初に当たった物を調べること。<code>Physics::Raycast</code></dd>
     <dt>レイヤー（当たり判定）</dt><dd>コライダーのグループ。どのグループどうしが当たるかをシーンごとに決める。</dd>
   </dl>
@@ -14927,6 +15113,24 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-159-0">v0.159.0 <span class="dim">（2026-12-27）</span></h3>
+  <p>旗・カーテン・マント・腰布を、重力と風で揺らせるようにした Ver です（<a href="#physics-cloth">布を揺らす</a>）。布を置かないシーンの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>旗とカーテン</strong>：コンポーネント「布」（<a href="#api-Cloth">Cloth</a>）を足しました。<span class="ui">GameObject<span class="arrow">▸</span>3D<span class="arrow">▸</span>布</span> で四角い布を置き、固定する所・重さ・曲がりにくさ・風の効きを選びます。影・鏡・床の映り込みにも、揺れた形が映ります。</li>
+    <li><strong>物に当たる</strong>：床・壁・箱・球・モデルの形・地形に当たり、かぶさり、こすれて止まります。</li>
+    <li><strong>マントと服</strong>：骨で動くモデルの一部の材質だけを布にできます。体とのつなぎ目は自動で固定し、体には「布に当たる体」（<a href="#api-ClothBody">ClothBody</a>）の骨ごとのカプセルで当たります。</li>
+    <li><strong>筆で塗る</strong>：布のどこがどれだけ動けるかを、シーンビューの筆で塗れます。再生しなくても、「試しに揺らす」でその布だけを動かせます。</li>
+    <li><strong>頂点の多い服</strong>：「粗い布を自動で作る」を押すと、まばらに選んだ粒子だけを計算し、細かい頂点をその面に付いて行かせます。29,098 頂点の服で、GPU 2.00 ms が 0.84 ms になります。</li>
+    <li><strong>重ね着</strong>：「布どうしの間隔」を入れると、マントと腰布のように重なる布がすり抜けなくなります。既定は 0（すり抜ける）です。</li>
+    <li><strong>遠い布は自動で軽く</strong>：20m より遠い布は計算の回数を半分にし、50m より遠い布と、画面にも影にも入っていない布は止めます（<code>r.Cloth.HalfRateDistance</code>・<code>r.Cloth.UpdateDistance</code>・<code>r.Cloth.RestOffscreen</code>）。</li>
+    <li><strong>スクリプト</strong>：<code>owner.cloth</code> の <code>AddImpulse</code> で布を吹き飛ばし、<code>ResetShape</code> で最初の形へ戻します。インスペクタの欄も読み書きできます。</li>
+    <li><strong>マテリアルの「両面」</strong>：裏の面も描けるようにしました（<a href="#api-Material">twoSided</a>）。旗や紙のような厚みの無い板に使います。既定はオフで、布は自動で両面になります。</li>
+    <li><strong>線の表示</strong>：デバッグの線が多すぎると全部消えていたのを直しました。</li>
+    <li><strong>命令の口</strong>：布ごとの粒子の数・伸び・計算の細かさを返す <code>cloth.stats</code> を足しました。</li>
+    <li><strong>重さ</strong>：1920 × 1080・RTX 4060 Laptop で、旗とカーテン 5 枚が GPU 0.49 ms、マントと腰布を着けた人 1 人と像 1 体が 0.82 ms、旗 64 本が 1.17 ms。CPU は布があるシーンで 0.4〜0.9 ms です。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に Cloth_Flag・Cloth_Collision・Cloth_Cape・Cloth_Paint・Cloth_FineWear・Cloth_Many・Cloth_Layers・Cloth_Script・Material_TwoSided を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-158-0">v0.158.0 <span class="dim">（2026-12-23）</span></h3>
   <p>つやのある床・金属・鏡・ガラスに、まわりの物をレイトレーシングで映せるようにした Ver です（<a href="#g3d-reflection">つやのある面に物を映す</a>）。既定は切ってあり、入れないシーンの見た目と重さは、消えていた薄い半透明が見えるようになる分を除いて、前の Ver と同じです。シーンとプロジェクトの保存の形も同じで、マテリアルに <code>rayReflection</code> の欄が増えます。</p>
@@ -21740,7 +21944,8 @@ void Update()
       ["ディザリング", "dithering", "bool", "<strong>オン</strong>（glTF の MASK 材質はオフ）", "不透明度を下げたとき、細かい網目で透かすか。"],
       ["ディザリングの細かさ", "ditheringScale", "float", "1", "0.1〜5。網目の細かさ。"],
       ["透け", "translucency", "float", "0", "0〜1。葉・紙・布のような薄い面として、裏から当たる光を透かす割合。"],
-      ["まわりの物を映す", "rayReflection", "bool", "オフ", "ガラスのような半透明の物に、まわりの物を鏡として映すか（レイトレーシング反射が入のとき）。"]
+      ["まわりの物を映す", "rayReflection", "bool", "オフ", "ガラスのような半透明の物に、まわりの物を鏡として映すか（レイトレーシング反射が入のとき）。"],
+      ["両面", "twoSided", "bool", "オフ", "裏の面も描くか。旗や紙のような厚みの無い板に使う。中の詰まった物に入れると、見えない裏の面の分だけ重くなる。"]
     ],
     notes: "<ul>" +
       "<li><strong>透け</strong>：0 より大きくすると、光源と反対の側から見たときに、光が面を抜けて明るく見えます。光に向かって見ると強く光ります。光が横から当たる所も、光の境目へ少し回り込んで柔らかく明るくなります。透けを入れた面は金属感を 0 として描きます。半透明（ディザリングをオフにして不透明度を下げた物）には効きません。</li>" +
@@ -22621,6 +22826,103 @@ void FixedUpdate()
       }
     ],
     see: [["script-physics", "物理と当たり判定"], ["api-Collider", "コライダー"], ["api-CharacterController", "キャラクタコントローラ"]]
+  },
+
+  {
+    id: "Cloth", kind: "component", cat: "物理", display: "布", type: "Cloth",
+    accessor: "owner.cloth", title: "布（Cloth）", brief: "旗・カーテン・マントを揺らす",
+    keywords: "布 クロス cloth 旗 マント 服 着物 腰布 スカート 袖 カーテン のれん 風 揺れる なびく 吹き飛ばす 重ね着 すり抜ける 塗る",
+    summary: "同じオブジェクトのモデルの全部か一部を、重力と風で揺れる布にします。計算は GPU で行います（<a href=\"#physics-cloth\">布を揺らす</a>）。",
+    requires: "メッシュ描画、または骨で動くモデルのアニメーター",
+    props: [
+      ["布にする材質", "", "", "なし（全部）", "モデルの一部だけを布にするとき、その材質を選ぶ。スクリプトからは変えられない。"],
+      ["粗い布の間隔", "particleSpacing", "float", "0", "m。計算に使う粒子の間隔。0 なら頂点を全部そのまま計算する。「粗い布を自動で作る」で、粒子が 1,200 個くらいになる値が入る。"],
+      ["固定する所", "pinMode", "int", "0", "0 = 上の辺、1 = 下の辺、2 = 左の辺、3 = 右の辺、4 = 上の両角、5 = 頂点カラー、6 = なし、7 = 骨からの距離、8 = 塗った値"],
+      ["固定する骨 ／ 固定する範囲", "pinJoint ／ pinRadius", "string ／ float", "なし ／ 0.15", "「骨からの距離」のとき。この骨から、この距離 [m] までを固定する。"],
+      ["いちばん大きい動ける距離", "maxDistance", "float", "0", "m。骨と持ち主の動きだけで決まる形から、離れてよい距離。0 で制限なし。"],
+      ["内側へ入れる距離", "insideDistance", "float", "0.15", "m。骨で動くモデルだけ。骨だけの形より、面の裏の側へ入ってよい距離。"],
+      ["重さ", "density", "float", "0.2", "kg/m²。0.1 で薄い絹、0.4 で厚い生地。"],
+      ["伸びやすさ", "stretchiness", "float", "0", "0〜1。上げるとゴムのように伸びる。"],
+      ["曲がりにくさ", "stiffness", "float", "0.2", "0 で絹、1 で革。大きいほど、ひだが大きくなる。"],
+      ["揺れの収まり", "damping", "float", "0.4", "1/s。大きいほど早く止まる。"],
+      ["風の効き", "windScale", "float", "0.4", "シーンの風（<code>r.Wind.Speed</code>）に掛ける倍率。屋内は 0。"],
+      ["慣性の効き", "inertia", "float", "1", "持ち主の動きに遅れる量。0 で、持ち主に付いたまま運ばれる。"],
+      ["重力の倍率", "gravityScale", "float", "1", "0.5 でふわっと落ちる。"],
+      ["厚み", "thickness", "float", "0.01", "m。当たる物の表面から浮かせる距離。"],
+      ["摩擦", "friction", "float", "0.3", "0 でつるつる滑る。"],
+      ["布どうしの間隔", "clothGap", "float", "0", "m。ほかの布と、自分の折り重なりから離す距離。0 ですり抜ける。重ねる布の両方に 0.01 くらいから入れる。"],
+      ["当たりのレイヤー", "layer", "string", "Default", "当たる相手を決めるレイヤーの名前。"],
+      ["粒子の数 ／ 付いて行く頂点の数", "particleCount ／ followerCount", "int", "", "読み取り専用。"],
+      ["伸びの平均 ／ いちばんの伸び", "averageStretch ／ maxStretch", "float", "", "%。読み取り専用。読んでいる間だけ GPU から取り出すので、数フレーム遅れる。"]
+    ],
+    sections: [
+      {
+        title: "操作（スクリプト）", members: [
+          { n: "AddImpulse", s: "void AddImpulse(const Vector3&in center, float radius, float speed)", t: "m", d: "中心から外へ布を吹き飛ばします。中心で speed [m/s]、離れるほど弱く、radius [m] で 0 になります。speed が負なら吸い寄せます。固定した所と、遠さや画面の外で計算を休んでいる布には効きません。" },
+          { n: "ResetShape", s: "void ResetShape()", t: "m", d: "揺れをやめて、今の姿勢の最初の形から始めます。瞬間移動させた後や、布が引っ掛かったときに使います。" }
+        ]
+      }
+    ],
+    notes: "<ul>" +
+      "<li>停止中は最初の形で止まっています。<span class=\"ui\">試しに揺らす</span> を押すと、その布だけが動きます（保存には影響しません）。</li>" +
+      "<li>一度に 2m より遠くへ動いたときは、布の形をそのまま一緒に運びます。最初の形へ戻したいときは <code>ResetShape</code> を呼びます。</li>" +
+      "<li>粒子が 4,000 個を超える布は、コンソールに警告を出します。<span class=\"ui\">粗い布を自動で作る</span> で減らせます。</li>" +
+      "<li>粗い布の間隔・固定する所を再生中に変えると、布は最初の形から始まります。</li>" +
+      "<li><code>AddImpulse</code> は、1 フレームに布 1 枚あたり 64 回までためます。1 回の速さは 1,000 m/s までです。時間を止めている間に呼んだ分は、動き始めたときに効きます。</li>" +
+      "<li>布は物を押し返しません。布に触れたことを知るには、<a href=\"#api-Collider\">トリガー</a> を置きます。</li>" +
+      "</ul>",
+    examples: [
+      {
+        title: "例：瞬間移動させて、布を最初の形へ戻す",
+        code: `
+void Warp(const Vector3&in to)
+{
+    owner.transform.position = to;
+    owner.cloth.ResetShape();
+}`
+      },
+      {
+        title: "例：嵐が来たら、旗を強くはためかせる",
+        code: `
+void SetStorm(bool isStorm)
+{
+    owner.cloth.windScale = isStorm ? 1.2f : 0.4f;
+}`
+      }
+    ],
+    see: [["physics-cloth", "布を揺らす"], ["api-ClothBody", "布に当たる体"], ["api-ClothSheet", "四角い布の形"], ["api-Collider", "コライダー"]]
+  },
+
+  {
+    id: "ClothBody", kind: "component", cat: "物理", display: "布に当たる体", type: "ClothBody",
+    accessor: "owner.clothBody", title: "布に当たる体（ClothBody）", brief: "骨に付いて動く、布だけが当たるカプセル",
+    keywords: "布 体 カプセル 骨 マント 服 突き抜ける めり込む 足 腕 cloth body",
+    summary: "骨で動くモデルの体に、布がめり込まないようにします。骨ごとのカプセルが骨と一緒に動き、布だけに当たります（<a href=\"#cloth-wear\">マントや服を揺らす</a>）。",
+    requires: "骨で動くモデル",
+    props: [
+      ["カプセルの一覧", "", "", "空（自動）", "空なら、モデルの形から骨ごとに自動で作る。スクリプトからは変えられない。"],
+      ["当たりのレイヤー", "layer", "string", "Default", "当たる布を決めるレイヤーの名前。"]
+    ],
+    notes: "<ul>" +
+      "<li><span class=\"ui\">モデルの形から自動で作る</span> を押すと、自動で作ったカプセルが一覧に入り、骨・半径・両端の位置を直せます。一覧の行にカーソルを乗せると、そのカプセルが橙色になります。</li>" +
+      "<li>ほかのキャラクターの布にも当たります。物理のコライダーではないので、剛体・レイキャスト・トリガーには当たりません。</li>" +
+      "</ul>",
+    see: [["physics-cloth", "布を揺らす"], ["api-Cloth", "布"]]
+  },
+
+  {
+    id: "ClothSheet", kind: "component", cat: "物理", display: "四角い布の形", type: "ClothSheet",
+    accessor: "owner.clothSheet", title: "四角い布の形（ClothSheet）", brief: "旗やカーテンに使う、四角い布のモデル",
+    keywords: "布 四角 旗 カーテン 大きさ 細かさ 粒子 間隔 cloth sheet",
+    summary: "四角い布のモデルを作ります。<span class=\"ui\">GameObject ▸ 3D ▸ 布</span> で作った布に付いています（<a href=\"#cloth-flag\">旗やカーテンを作る</a>）。",
+    requires: "メッシュ描画",
+    props: [
+      ["横の長さ", "width", "float", "1.5", "m。0.05〜20。"],
+      ["縦の長さ", "height", "float", "1", "m。0.05〜20。"],
+      ["粒子の間隔", "spacing", "float", "0.05", "m。狭いほど細かいひだができ、重くなる。半分にすると粒子は 4 倍。"]
+    ],
+    notes: "<p>オブジェクトの原点は、布の真ん中です。</p>",
+    see: [["physics-cloth", "布を揺らす"], ["api-Cloth", "布"]]
   },
 
   {

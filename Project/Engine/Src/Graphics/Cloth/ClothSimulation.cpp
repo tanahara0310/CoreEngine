@@ -64,7 +64,7 @@ namespace CoreEngine
             gClothVelocities, gClothOverflow, gClothCounters, gClothOutputVertices, gClothPreviousPositions,
             gClothBounds, gClothNearTriangles, gClothTargets, gClothPreviousLocals, gClothBlocks,
             gClothFollowers, gClothNormals, gClothFollowerPositions, gClothNearParticles, gClothGridHeads,
-            gClothGridNodes, gClothSeparations, SlotCount
+            gClothGridNodes, gClothSeparations, gClothImpulses, SlotCount
         };
         using StageDecls = std::array<ShaderBindingDecl, SlotCount>;
 
@@ -100,6 +100,7 @@ namespace CoreEngine
                 { "gClothGridHeads", ShaderBindingType::UAV, BindingUsage::Optional },
                 { "gClothGridNodes", ShaderBindingType::UAV, BindingUsage::Optional },
                 { "gClothSeparations", ShaderBindingType::UAV, BindingUsage::Optional },
+                { "gClothImpulses", ShaderBindingType::SRV, BindingUsage::Optional },
             } };
             for (const Slot slot : used) {
                 decls[slot].usage = BindingUsage::Required;
@@ -118,7 +119,7 @@ namespace CoreEngine
                 MakeDecls({ gClothPass, gClothBlocks, gClothParticles, gClothInstances, gClothSourceVertices, gClothTargets }) },
             { L"Engine/Assets/Shaders/Cloth/ClothBegin.CS.hlsl", "ClothBegin",
                 MakeDecls({ gClothPass, gClothBlocks, gClothParticles, gClothInstances, gClothStart, gClothVelocities, gClothTargets,
-                    gClothPreviousLocals }) },
+                    gClothPreviousLocals, gClothImpulses }) },
             { L"Engine/Assets/Shaders/Cloth/ClothNear.CS.hlsl", "ClothNear",
                 MakeDecls({ gClothPass, gClothBlocks, gClothParticles, gClothInstances, gClothCollisionTriangles, gClothStart,
                     gClothVelocities, gClothNearTriangles }) },
@@ -401,11 +402,18 @@ namespace CoreEngine
 
         simulatedSeconds_ += seconds;
 
+        impulses_.clear();
         for (size_t i = 0; i < cloths_.size(); ++i) {
             Cloth& cloth = cloths_[i];
+            if (inputs[i].resetShape) {
+                cloth.hasState = false;
+                cloth.hasFollowerHistory = false;
+                cloth.steppedSeconds = 0.0f;
+            }
             cloth.isActive = !cloth.hasState || (advance && inputs[i].rate != ClothRate::Rest);
             if (cloth.isActive) {
                 UpdateConstants(cloth, inputs[i], seconds);
+                QueueImpulses(cloth, inputs[i]);
                 cloth.rate = inputs[i].rate;
                 cloth.steppedSeconds += seconds;
             } else if (advance) {
@@ -421,6 +429,7 @@ namespace CoreEngine
             constants.push_back(cloth.constants);
         }
         bool isReady = WriteReadOnly(*graphics_, cmdList, constants, buffers_.instances)
+            && WriteReadOnly(*graphics_, cmdList, impulses_, buffers_.impulses)
             && WriteReadOnly(*graphics_, cmdList, colliders_, buffers_.colliders);
         if (areTrianglesChanged || !buffers_.collisionTriangles.IsValid()) {
             isReady = isReady && WriteReadOnly(*graphics_, cmdList, collisionTriangles_, buffers_.collisionTriangles);
@@ -741,7 +750,11 @@ namespace CoreEngine
         // その場に残った分と、持ち主と一緒に運ばれた分の、両方を囲む
         const Matrix4x4 carry = MathCore::Matrix::Inverse(extent.world) * input.world;
         BoundingBox reach = Merge(extent.box, extent.box.TransformBy(carry));
-        reach = reach.Expanded(extent.speed * elapsed + drop + thickness + kReachMargin);
+        float speed = extent.speed;
+        for (const Push& push : extent.pushes) {
+            speed += push.speed;
+        }
+        reach = reach.Expanded(speed * elapsed + drop + thickness + kReachMargin);
 
         // 全部の粒子が固定した所につながっていて、その所が骨で動かなければ、そこから届く所までに絞る
         if (!mesh.isSkinned && mesh.freeCount == 0 && mesh.pinnedCount > 0) {
@@ -770,7 +783,7 @@ namespace CoreEngine
             constants.flags |= ClothGpu::kInstanceReset;
             cloth.gustPhase = MakeGustPhase(origin);
             cloth.extent = { .box = MakePoseReach(input), .world = input.world,
-                .seconds = simulatedSeconds_, .version = cloth.extent.version + 1 };
+                .seconds = simulatedSeconds_ - deltaSeconds, .version = cloth.extent.version + 1 };
         } else {
             const Vector3 movement = origin - cloth.world.GetTranslation();
             const Matrix4x4 turn =
@@ -797,7 +810,8 @@ namespace CoreEngine
                 cloth.gustPhase = MakeGustPhase(origin);
                 const Matrix4x4 carry = MathCore::Matrix::Inverse(cloth.world) * input.world;
                 cloth.extent = { .box = EstimateReach(cloth.extent, OwnerStayed(input, cloth.world)).TransformBy(carry),
-                    .world = input.world, .seconds = simulatedSeconds_, .version = cloth.extent.version + 1 };
+                    .world = input.world, .seconds = simulatedSeconds_ - deltaSeconds,
+                    .version = cloth.extent.version + 1 };
             }
             if (wasResting && input.mesh->isSkinned) {
                 constants.flags |= ClothGpu::kInstanceResume;
@@ -827,6 +841,22 @@ namespace CoreEngine
         constants.layerDepth = input.mesh->layerDepth;
         constants.clothGap = ClothCVars::ClothCollision.Get() ? (std::max)(settings.clothGap, 0.0f) : 0.0f;
         constants.flags |= (constants.clothGap > 0.0f) ? ClothGpu::kInstanceSeparate : 0u;
+    }
+
+    void ClothSimulation::QueueImpulses(Cloth& cloth, const ClothFrameInput& input)
+    {
+        cloth.constants.impulseBegin = static_cast<uint32_t>(impulses_.size());
+        cloth.constants.impulseCount = static_cast<uint32_t>(input.impulses.size());
+        if (input.impulses.empty()) {
+            return;
+        }
+        Push push{ .seconds = simulatedSeconds_ };
+        for (const ClothImpulse& impulse : input.impulses) {
+            impulses_.push_back({ .center = impulse.center - cloth.constants.origin, .radius = impulse.radius,
+                .speed = impulse.speed });
+            push.speed += std::abs(impulse.speed);
+        }
+        cloth.extent.pushes.push_back(push);
     }
 
     void ClothSimulation::Rest(Cloth& cloth, const ClothFrameInput& input) const
@@ -1084,6 +1114,7 @@ namespace CoreEngine
         binder.Set(bindings[gClothGridHeads], buffers_.gridHeads.GpuAddress());
         binder.Set(bindings[gClothGridNodes], buffers_.gridNodes.GpuAddress());
         binder.Set(bindings[gClothSeparations], buffers_.separations.GpuAddress());
+        binder.Set(bindings[gClothImpulses], buffers_.impulses.GpuAddress());
         return binder;
     }
 
@@ -1174,6 +1205,8 @@ namespace CoreEngine
                     cloth->extent.speed = static_cast<float>(value.speed) / ClothGpu::kBoundsScale;
                     cloth->extent.world = entry.world;
                     cloth->extent.seconds = frame.seconds;
+                    std::erase_if(cloth->extent.pushes,
+                        [&frame](const Push& push) { return push.seconds <= frame.seconds; });
                 }
             });
         });
@@ -1193,6 +1226,9 @@ namespace CoreEngine
 
     const ClothSimulation::Cloth* ClothSimulation::FindState(const ClothFrameInput& input) const
     {
+        if (input.resetShape) {
+            return nullptr;
+        }
         const auto it = std::find_if(cloths_.begin(), cloths_.end(), [&input](const Cloth& cloth) {
             return cloth.id == input.id && cloth.mesh == input.mesh && cloth.hasState;
         });

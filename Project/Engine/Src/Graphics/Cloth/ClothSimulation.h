@@ -49,6 +49,13 @@ namespace CoreEngine
         float insideDistance = 0.15f; ///< その位置の面より裏へ入ってよい距離 [m]（骨で動くモデルだけ）
     };
 
+    /// @brief 1 点から外へ布を吹き飛ばす力
+    struct ClothImpulse {
+        Vector3 center{};    ///< 中心（ワールド）
+        float radius = 0.0f; ///< 届く距離 [m]
+        float speed = 0.0f;  ///< 中心で足す速さ [m/s]（届く距離の端で 0 になる。負なら吸い寄せる）
+    };
+
     /// @brief 布 1 枚の、1 フレーム分の入力
     struct ClothFrameInput {
         uint64_t id = 0;                        ///< 布の番号（同じ番号と同じ形なら、前のフレームの続きを計算する）
@@ -64,6 +71,8 @@ namespace CoreEngine
         DeformedVertexBuffers* output = nullptr; ///< 計算した頂点を書く先
         D3D12_GPU_VIRTUAL_ADDRESS sourceVertices = 0; ///< モデルの元の頂点
         D3D12_GPU_VIRTUAL_ADDRESS skinnedVertices = 0; ///< このフレームの骨の動きで変形した頂点（骨で動かないモデルは 0）
+        bool resetShape = false;                 ///< 前のフレームの続きをやめて、最初の形から始めるか
+        std::vector<ClothImpulse> impulses;      ///< このフレームに布が受ける、吹き飛ばす力（休む布には効かない）
     };
 
     /// @brief 布の揺れを GPU で計算する
@@ -138,6 +147,12 @@ namespace CoreEngine
             uint32_t fullCount = 0; ///< 毎回進める布だけの数
         };
 
+        /// @brief 布が 1 フレームに受けた、吹き飛ばす力の合計
+        struct Push {
+            double seconds = 0.0; ///< 受けた時刻（simulatedSeconds_）
+            float speed = 0.0f;   ///< 粒子に足す速さの上限 [m/s]
+        };
+
         /// @brief 布がある範囲（GPU で測った、数フレーム前のもの）
         struct Extent {
             BoundingBox box;       ///< 粒子を囲む箱（ワールド）
@@ -145,6 +160,7 @@ namespace CoreEngine
             Matrix4x4 world{};     ///< 測ったときの持ち主のワールド行列
             double seconds = 0.0;  ///< 測ったときの時刻（simulatedSeconds_）
             uint32_t version = 0;  ///< 布を置き直すたびに進む番号（置き直す前に測った値を捨てるため）
+            std::vector<Push> pushes; ///< 測った後に受けた、吹き飛ばす力
         };
 
         struct Cloth {
@@ -188,6 +204,7 @@ namespace CoreEngine
             GpuResource counters;
             GpuResource blocks;             ///< スレッドグループごとに処理する範囲（進める布が変わったときだけ書き換える）
             GpuResource instances;          ///< 布ごとの値（毎フレーム書き換える）
+            GpuResource impulses;           ///< 布を吹き飛ばす力（毎フレーム書き換える）
             GpuResource colliders;          ///< 布が当たる球・カプセル・箱（毎フレーム書き換える）
             GpuResource collisionTriangles; ///< 布が当たる三角形（変わったときだけ書き換える）
             GpuResource nearTriangles;      ///< 粒子ごとの、近くの三角形の番号
@@ -233,6 +250,8 @@ namespace CoreEngine
         /// @brief 布が、測ったときから今のフレームの終わりまでに動きうる範囲
         BoundingBox EstimateReach(const Extent& extent, const ClothFrameInput& input) const;
         void UpdateConstants(Cloth& cloth, const ClothFrameInput& input, float deltaSeconds) const;
+        /// @brief 布が受ける、吹き飛ばす力を GPU へ渡す一覧に足す
+        void QueueImpulses(Cloth& cloth, const ClothFrameInput& input);
         /// @brief 布を進めずに休ませる
         void Rest(Cloth& cloth, const ClothFrameInput& input) const;
         /// @brief 粒子が付いていく先を求める
@@ -279,6 +298,7 @@ namespace CoreEngine
         StepRange overflowBlocks_;           ///< どのグループにも入らない制約
 
         ClothColliderCandidates candidates_;
+        std::vector<ClothGpu::Impulse> impulses_;
         std::vector<ClothGpu::Collider> colliders_;
         std::vector<ClothGpu::CollisionTriangle> collisionTriangles_;
 

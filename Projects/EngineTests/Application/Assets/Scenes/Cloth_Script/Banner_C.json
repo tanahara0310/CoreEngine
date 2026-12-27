@@ -1,0 +1,112 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -1.55,
+                    1.65,
+                    0.7
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "height": 1.3,
+                "spacing": 0.05,
+                "width": 0.75
+            },
+            "type": "ClothSheet"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "materials": [
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.1,
+                            0.5,
+                            0.22,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "roughness": 0.8
+                    }
+                ],
+                "model": null,
+                "texture": null
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "alphaCutoff": 0.5,
+                "color": [
+                    0.1,
+                    0.5,
+                    0.22,
+                    1.0
+                ],
+                "dithering": true,
+                "ditheringScale": 1.0,
+                "emissive": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "lighting": true,
+                "metallic": 0.0,
+                "normalMap": false,
+                "occlusionStrength": 1.0,
+                "roughness": 0.8
+            },
+            "type": "Material"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "damping": 0.4,
+                "density": 0.2,
+                "gravityScale": 1.0,
+                "inertia": 1.0,
+                "pinMode": 0,
+                "stiffness": 0.2,
+                "stretchiness": 0.0,
+                "windScale": 0.2
+            },
+            "type": "Cloth"
+        }
+    ],
+    "id": "9031261b3cc6ab39",
+    "name": "Banner_C",
+    "order": 5,
+    "tag": "Cloth"
+}

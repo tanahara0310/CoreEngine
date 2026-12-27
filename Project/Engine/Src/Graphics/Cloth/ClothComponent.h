@@ -86,6 +86,11 @@ namespace CoreEngine
             REFLECT_READONLY_ACCESSOR("followerCount", "付いて行く頂点の数", GetFollowerCount)
             REFLECT_READONLY_ACCESSOR("averageStretch", "伸びの平均 [%]", GetAverageStretch)
             REFLECT_READONLY_ACCESSOR("maxStretch", "いちばんの伸び [%]", GetMaxStretch)
+            REFLECT_METHOD("ResetShape", "最初の形へ戻す", ResetShape,
+                m.tooltip = "揺れをやめて、今の姿勢の最初の形から始める。瞬間移動させた後や、布が引っ掛かったときに使う")
+            REFLECT_METHOD("AddImpulse", "吹き飛ばす", AddImpulse,
+                m.tooltip = "中心 [m]・届く距離 [m]・速さ [m/s]。中心から外へ速度を足す。端へ行くほど弱く、届く距離で 0 になる。\n"
+                            "速さが負なら吸い寄せる。固定した所と、計算を休んでいる布には効かない")
             REFLECT_JSON(SavePaintToJson, LoadPaintFromJson)
         REFLECT_END()
 
@@ -105,6 +110,15 @@ namespace CoreEngine
         void SetLayer(CollisionLayer layer) { layer_ = layer; }
         std::string GetLayerName() const;
         void SetLayerName(const std::string& name);
+
+        /// @brief 揺れをやめて、次のフレームに、今の姿勢の最初の形から始める
+        void ResetShape() { needsReset_ = true; }
+        /// @brief 1 点から外へ、布を吹き飛ばす（端へ行くほど弱い）
+        /// @param center 中心（ワールド）
+        /// @param radius 届く距離 [m]
+        /// @param speed 中心で足す速さ [m/s]（負なら吸い寄せる）
+        /// @note 次に布の時間が進むフレームで効く。計算を休んでいる布には効かない。
+        void AddImpulse(const Vector3& center, float radius, float speed);
 
         void SavePaintToJson(json& parameters) const;
         void LoadPaintFromJson(const json& parameters);
@@ -159,6 +173,10 @@ namespace CoreEngine
         /// @return モデルの頂点を布の計算で置き換えていなければ無し
         std::optional<ClothFrameInput> BuildFrameInput() const;
 
+        /// @brief 前のフレームの後に頼まれた、最初の形へ戻す・吹き飛ばすを input へ移す
+        /// @param isAdvancing このフレームに布の時間が進むか（進まなければ、吹き飛ばすのは次へ回す）
+        void TakeRequests(ClothFrameInput& input, bool isAdvancing);
+
         /// @brief 骨で動くモデルの頂点を、布の計算の前の状態にする（骨で動かないモデルには何もしない）
         /// @details 計算する布は、骨の変形をやり直して input へ入れる。休み始めた布は、骨だけで変形した形へ戻す
         /// @param wasResting 前のフレームから休んでいたか
@@ -201,6 +219,8 @@ namespace CoreEngine
         uint64_t clothId_ = 0;
         MeshRendererComponent* meshRenderer_ = nullptr;
         float pendingSeconds_ = 0.0f;
+        bool needsReset_ = false;             ///< 次のフレームに最初の形から始めるか
+        std::vector<ClothImpulse> impulses_;  ///< まだ計算へ渡していない、吹き飛ばす力
         bool isDeforming_ = false;            ///< モデルの頂点を布の計算で置き換えているか
         bool isPreviewing_ = false;           ///< 停止中でも揺らすか
         const Model* twoSidedModel_ = nullptr; ///< twoSidedMaterials_ を両面にしたモデル

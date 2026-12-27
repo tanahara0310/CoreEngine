@@ -10,6 +10,23 @@ float3 MakeFirstVelocity(float3 restPosition)
     return kClothFirstSway * sin(restPosition.yzx * 5.3f + restPosition.zxy * 3.7f + float3(0.0f, 2.0f, 4.0f));
 }
 
+/// @brief 吹き飛ばす力が、粒子へ足す速度
+float3 GatherClothImpulses(uint cloth, float3 position)
+{
+    const uint begin = gClothInstances[cloth].impulseBegin;
+    const uint count = gClothInstances[cloth].impulseCount;
+    float3 sum = 0.0f;
+    for (uint i = 0; i < count; ++i)
+    {
+        const ClothImpulse impulse = gClothImpulses[begin + i];
+        const float3 offset = position - impulse.center;
+        const float distance = length(offset);
+        const float3 direction = distance > 1.0e-4f ? offset / distance : float3(0.0f, 1.0f, 0.0f);
+        sum += direction * (impulse.speed * saturate(1.0f - distance / impulse.radius));
+    }
+    return sum;
+}
+
 [numthreads(kClothGroupSize, 1, 1)]
 void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 {
@@ -52,6 +69,10 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 
     const float inverseMass = IsClothPinned(particle)
         ? 0.0f : gClothInstances[particle.cloth].inverseDensity / particle.area;
+    if (inverseMass > 0.0f)
+    {
+        velocity += GatherClothImpulses(particle.cloth, position);
+    }
     gClothStart[index] = float4(position, inverseMass);
     gClothVelocities[index] = float4(velocity, 0.0f);
     gClothPreviousLocals[index] = float4(previousLocal, 1.0f);

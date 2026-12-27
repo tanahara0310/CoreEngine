@@ -1,0 +1,61 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": {
+                    "comp": "Transform",
+                    "ref": "a27994b918d10446"
+                },
+                "rotate": [
+                    0.0,
+                    3.491592653589793,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "model": {
+                    "guid": "d10ddbd2-bdd5-8165-844f-b16735c04064",
+                    "path": "Application/Assets/Models/XBotCape/XBotCape.gltf"
+                }
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "damping": 0.4,
+                "density": 0.2,
+                "gravityScale": 1.0,
+                "inertia": 1.0,
+                "materials": [
+                    "Cape"
+                ],
+                "maxDistance": 0.8,
+                "pinMode": 5,
+                "stiffness": 0.2,
+                "stretchiness": 0.0,
+                "windScale": 1.5
+            },
+            "type": "Cloth"
+        }
+    ],
+    "id": "1aa992b24a7b1efe",
+    "name": "StatueModel",
+    "order": 10
+}

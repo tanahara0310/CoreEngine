@@ -108,7 +108,18 @@ struct ClothInstance
     float insideDistance;   // 付いていく先の面より裏へ入ってよい距離 [m]
     float clothGap;         // ほかの布と、自分の折り重なりから離れる距離（2 枚の layerDepth を足して使う。0 で離れない）[m]
     float layerDepth;       // 厚みのある服の、粒子の面から裏の面までの深さ [m]
-    uint padding;
+    uint impulseBegin;      // 吹き飛ばす力の始まりと数
+    uint impulseCount;
+    uint3 padding;
+};
+
+// 1 点から外へ布を吹き飛ばす力
+struct ClothImpulse
+{
+    float3 center; // 計算の座標
+    float radius;  // 届く距離 [m]
+    float speed;   // 中心で足す速さ [m/s]（届く距離の端で 0）
+    float3 padding;
 };
 
 // 粒子が、近くの布の面から離れる動き
@@ -156,6 +167,7 @@ StructuredBuffer<ClothVertex> gClothVertices : register(t4);
 StructuredBuffer<ClothMeshVertex> gClothSourceVertices : register(t5); // モデルの元の頂点
 StructuredBuffer<uint2> gClothBlocks : register(t8); // スレッドグループごとに処理する、連続した粒子か制約の始まりと数（数の上の桁は印）
 StructuredBuffer<ClothFollower> gClothFollowers : register(t9);
+StructuredBuffer<ClothImpulse> gClothImpulses : register(t10);
 
 RWStructuredBuffer<float4> gClothStart : register(u0);     // この回の始めの位置（w は重さの逆数。固定は 0）
 RWStructuredBuffer<float4> gClothPositions : register(u1); // この回で解いている位置

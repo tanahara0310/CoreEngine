@@ -52,8 +52,10 @@ namespace CoreEngine
         if (objects) {
             objects->ForEachComponent<ClothComponent>([&](ClothComponent& cloth) {
                 cloth.ApplyTwoSided();
-                deltaSeconds = (std::max)(deltaSeconds, cloth.TakePendingSeconds());
+                const float seconds = cloth.TakePendingSeconds();
+                deltaSeconds = (std::max)(deltaSeconds, seconds);
                 if (std::optional<ClothFrameInput> input = cloth.BuildFrameInput()) {
+                    cloth.TakeRequests(*input, seconds > 0.0f);
                     inputs_.push_back(std::move(*input));
                     cloths_.push_back(&cloth);
                 }

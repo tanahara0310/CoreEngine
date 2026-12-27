@@ -467,6 +467,9 @@ class GameObject {
 	CoreEngine::Buoyancy@ get_buoyancy() property;
 	CoreEngine::Camera@ get_camera() property;
 	CoreEngine::CharacterController@ get_characterController() property;
+	CoreEngine::Cloth@ get_cloth() property;
+	CoreEngine::ClothBody@ get_clothBody() property;
+	CoreEngine::ClothSheet@ get_clothSheet() property;
 	CoreEngine::FogVolume@ get_fogVolume() property;
 	CoreEngine::GpuParticleSystem@ get_gpuParticleSystem() property;
 	CoreEngine::Light@ get_light() property;
@@ -958,6 +961,72 @@ class CharacterController {
 	void SimpleMove(const CoreEngine::Vector3&in);
 	void Jump(float);
 }
+class Cloth {
+	bool get_exists() const property;
+	bool get_enabled() const property;
+	void set_enabled(bool) property;
+	CoreEngine::GameObject@ get_gameObject() const property;
+	float get_particleSpacing() const property;
+	void set_particleSpacing(float) property;
+	int get_pinMode() const property;
+	void set_pinMode(int) property;
+	string get_pinJoint() const property;
+	void set_pinJoint(const string&in) property;
+	float get_pinRadius() const property;
+	void set_pinRadius(float) property;
+	float get_maxDistance() const property;
+	void set_maxDistance(float) property;
+	float get_insideDistance() const property;
+	void set_insideDistance(float) property;
+	float get_density() const property;
+	void set_density(float) property;
+	float get_stretchiness() const property;
+	void set_stretchiness(float) property;
+	float get_stiffness() const property;
+	void set_stiffness(float) property;
+	float get_damping() const property;
+	void set_damping(float) property;
+	float get_windScale() const property;
+	void set_windScale(float) property;
+	float get_inertia() const property;
+	void set_inertia(float) property;
+	float get_gravityScale() const property;
+	void set_gravityScale(float) property;
+	float get_thickness() const property;
+	void set_thickness(float) property;
+	float get_friction() const property;
+	void set_friction(float) property;
+	float get_clothGap() const property;
+	void set_clothGap(float) property;
+	string get_layer() const property;
+	void set_layer(const string&in) property;
+	int get_particleCount() const property;
+	int get_followerCount() const property;
+	float get_averageStretch() const property;
+	float get_maxStretch() const property;
+	void ResetShape();
+	void AddImpulse(const CoreEngine::Vector3&in, float, float);
+}
+class ClothBody {
+	bool get_exists() const property;
+	bool get_enabled() const property;
+	void set_enabled(bool) property;
+	CoreEngine::GameObject@ get_gameObject() const property;
+	string get_layer() const property;
+	void set_layer(const string&in) property;
+}
+class ClothSheet {
+	bool get_exists() const property;
+	bool get_enabled() const property;
+	void set_enabled(bool) property;
+	CoreEngine::GameObject@ get_gameObject() const property;
+	float get_width() const property;
+	void set_width(float) property;
+	float get_height() const property;
+	void set_height(float) property;
+	float get_spacing() const property;
+	void set_spacing(float) property;
+}
 class FogVolume {
 	bool get_exists() const property;
 	bool get_enabled() const property;
@@ -1066,6 +1135,8 @@ class Material {
 	void set_translucency(float) property;
 	bool get_rayReflection() const property;
 	void set_rayReflection(bool) property;
+	bool get_twoSided() const property;
+	void set_twoSided(bool) property;
 }
 class MeshRenderer {
 	bool get_exists() const property;

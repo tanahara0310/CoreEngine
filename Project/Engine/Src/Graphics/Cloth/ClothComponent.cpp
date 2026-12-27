@@ -42,6 +42,10 @@ namespace CoreEngine
         constexpr const char* kPaintKey = "paint";
         /// 粒子がこれより多ければ、粗い布で計算するように知らせる
         constexpr size_t kManyParticles = 4000;
+        /// 布が 1 度に受け取れる、吹き飛ばす力の数
+        constexpr size_t kMaxImpulses = 64;
+        /// 吹き飛ばす力 1 つが足せる速さの上限 [m/s]
+        constexpr float kMaxImpulseSpeed = 1000.0f;
 
         uint64_t NextClothId()
         {
@@ -85,6 +89,8 @@ namespace CoreEngine
         --activeCount_;
         SetPreviewing(false);
         StopDeforming();
+        needsReset_ = false;
+        impulses_.clear();
         if (Model* const model = FindModel(); model && model == twoSidedModel_) {
             for (const uint32_t index : twoSidedMaterials_) {
                 model->GetMaterial(index)->SetForcedTwoSided(false);
@@ -270,6 +276,15 @@ namespace CoreEngine
         }
     }
 
+    void ClothComponent::AddImpulse(const Vector3& center, float radius, float speed)
+    {
+        const bool isUsable = std::isfinite(center.x) && std::isfinite(center.y) && std::isfinite(center.z)
+            && std::isfinite(radius) && radius > 0.0f && std::isfinite(speed);
+        if (isUsable && impulses_.size() < kMaxImpulses) {
+            impulses_.push_back({ center, radius, std::clamp(speed, -kMaxImpulseSpeed, kMaxImpulseSpeed) });
+        }
+    }
+
     void ClothComponent::SavePaintToJson(json& parameters) const
     {
         if (shape_.paint) {
@@ -369,6 +384,14 @@ namespace CoreEngine
         input.output = model->EnableExternalDeformation();
         input.sourceVertices = model->GetModelResource()->GetVertexBuffer()->GetGPUVirtualAddress();
         return input;
+    }
+
+    void ClothComponent::TakeRequests(ClothFrameInput& input, bool isAdvancing)
+    {
+        input.resetShape = std::exchange(needsReset_, false);
+        if (isAdvancing) {
+            input.impulses = std::exchange(impulses_, {});
+        }
     }
 
     void ClothComponent::PrepareSkinnedVertices(
