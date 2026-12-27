@@ -9,11 +9,14 @@
 #include "Graphics/Model/Skeleton/BindPoseMesh.h"
 #include "Graphics/Model/Skeleton/Skeleton.h"
 
+#include <DirectXPackedVector.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
 #include <limits>
+#include <numeric>
 #include <optional>
 #include <queue>
 #include <unordered_map>
@@ -27,6 +30,9 @@ namespace CoreEngine
         using ClothGpu::ConstraintKind;
         using ClothGpu::kNoParticle;
 
+        /// 粒子のまわりの円い面の半径（となりまでの長さに対する比）と、その上限 [m]。となりの面と重なり、どこでも重みの合計がほぼ同じになる大きさ
+        constexpr float kRadiusRatio = 1.2f;
+        constexpr float kMaxRadius = 0.3f;
         /// 同じ位置とみなす頂点の距離（形の大きさに対する比）
         constexpr float kWeldRatio = 1.0e-6f;
         /// 四角形の対角線とみなす辺の長さ（ほかの辺に対する比）
@@ -97,6 +103,7 @@ namespace CoreEngine
                     Coarsen();
                 }
                 CollectEdges();
+                NumberSheets();
                 PinParticles();
                 PinSeams();
                 MeasurePinned();
@@ -267,6 +274,26 @@ namespace CoreEngine
                 }
             }
 
+            /// @brief 辺でつながった粒子に、同じ番号を付ける（番号は、つながりの代表の粒子の番号）
+            void NumberSheets()
+            {
+                std::vector<uint32_t> roots(mesh_.particles.size());
+                std::iota(roots.begin(), roots.end(), 0u);
+                const auto find = [&roots](uint32_t particle) {
+                    while (roots[particle] != particle) {
+                        roots[particle] = roots[roots[particle]];
+                        particle = roots[particle];
+                    }
+                    return particle;
+                };
+                for (const Edge& edge : edges_) {
+                    roots[find(edge.a)] = find(edge.b);
+                }
+                for (uint32_t i = 0; i < uint32_t(roots.size()); ++i) {
+                    mesh_.particles[i].sheet = find(i);
+                }
+            }
+
             void PinParticles()
             {
                 const Vector3 size = localBounds_.GetSize();
@@ -411,6 +438,7 @@ namespace CoreEngine
             void BuildConstraints()
             {
                 std::vector<std::vector<uint32_t>> neighbors(mesh_.particles.size());
+                std::vector<float> lengths(mesh_.particles.size(), 0.0f); // となりまでの長さの合計
                 std::vector<const Edge*> diagonals;
                 std::vector<const Edge*> sides;
                 for (const Edge& edge : edges_) {
@@ -421,6 +449,13 @@ namespace CoreEngine
                     sides.push_back(&edge);
                     neighbors[edge.a].push_back(edge.b);
                     neighbors[edge.b].push_back(edge.a);
+                    lengths[edge.a] += edge.length;
+                    lengths[edge.b] += edge.length;
+                }
+                for (size_t i = 0; i < neighbors.size(); ++i) {
+                    const float spacing = lengths[i] / float((std::max)(neighbors[i].size(), size_t(1)));
+                    mesh_.particles[i].radius = (std::min)(spacing * kRadiusRatio, kMaxRadius);
+                    mesh_.maxRadius = (std::max)(mesh_.maxRadius, mesh_.particles[i].radius);
                 }
 
                 for (const Edge* edge : sides) {
@@ -609,6 +644,20 @@ namespace CoreEngine
                 }
             }
 
+            /// @brief 向きを八面体の写像で正方形の座標にし、16 ビットずつ詰める（戻すのは ClothNeighbors.hlsli）
+            static uint32_t PackDirection(const Vector3& direction)
+            {
+                const float sum = std::abs(direction.x) + std::abs(direction.y) + std::abs(direction.z);
+                float x = direction.x / sum;
+                float y = direction.y / sum;
+                if (direction.z < 0.0f) {
+                    const float folded = std::copysign(1.0f - std::abs(y), x);
+                    y = std::copysign(1.0f - std::abs(x), y);
+                    x = folded;
+                }
+                return DirectX::PackedVector::XMSHORTN2(x, y).v;
+            }
+
             /// @brief 粒子ごとに接線の向きを決めるとなりを選び、頂点の法線と接線をその枠の成分で覚える
             void BuildFrames()
             {
@@ -623,6 +672,8 @@ namespace CoreEngine
                 for (uint32_t i = 0; i < uint32_t(mesh_.particles.size()); ++i) {
                     ClothGpu::Particle& particle = mesh_.particles[i];
                     normals[i] = (Length(normals[i]) > 0.0f) ? Normalize(normals[i]) : Vector3{ 0.0f, 0.0f, 1.0f };
+                    particle.restNormal = PackDirection(
+                        Vector3{ normals[i].x / scale_.x, normals[i].y / scale_.y, normals[i].z / scale_.z });
                     particle.frameNeighbor = i;
                     tangents[i] = Vector3{ 1.0f, 0.0f, 0.0f };
                     float best = 0.0f;

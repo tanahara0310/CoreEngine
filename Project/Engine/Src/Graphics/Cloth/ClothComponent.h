@@ -75,6 +75,10 @@ namespace CoreEngine
                 p.tooltip = "当たる物の表面から浮かせる距離 [m]。物の角が布から突き出るときは増やす（粒子の間隔の 0.4 倍くらいから出なくなる）")
             REFLECT_PROPERTY(settings_.friction, "摩擦", p.name = "friction", p.range = Range(0.0f, 2.0f, 0.01f),
                 p.tooltip = "0 でつるつる滑る。大きいほど、かぶさった所から落ちにくい")
+            REFLECT_PROPERTY(settings_.clothGap, "布どうしの間隔", p.name = "clothGap", p.range = Range(0.0f, 0.1f, 0.001f),
+                p.tooltip = "ほかの布と、自分の折り重なりから離す距離 [m]。0 なら、布どうしはすり抜ける。\n"
+                            "重ねる布の両方に、0.01 くらいから入れる。片方だけなら、外側の布に入れる（入れた布だけがよける）。\n"
+                            "始めから交わっている所は、ほどけない")
             REFLECT_ACCESSOR("layer", "当たりのレイヤー", GetLayerName, SetLayerName, p.stringChoices = &ListLayerNames,
                 p.tooltip = "布をこのレイヤーの物として扱い、プロジェクト設定の当たりの表で当たる相手を決める。\n"
                             "Default は全部のレイヤーと当たる。トリガーと、布と同じオブジェクトのコライダーには当たらない")

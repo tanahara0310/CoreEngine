@@ -18,6 +18,7 @@
 #include "Utility/Logger/Logger.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <exception>
@@ -62,7 +63,8 @@ namespace CoreEngine
             gClothSourceVertices, gClothColliders, gClothCollisionTriangles, gClothStart, gClothPositions,
             gClothVelocities, gClothOverflow, gClothCounters, gClothOutputVertices, gClothPreviousPositions,
             gClothBounds, gClothNearTriangles, gClothTargets, gClothPreviousLocals, gClothBlocks,
-            gClothFollowers, gClothNormals, gClothFollowerPositions, SlotCount
+            gClothFollowers, gClothNormals, gClothFollowerPositions, gClothNearParticles, gClothGridHeads,
+            gClothGridNodes, gClothSeparations, SlotCount
         };
         using StageDecls = std::array<ShaderBindingDecl, SlotCount>;
 
@@ -94,6 +96,10 @@ namespace CoreEngine
                 { "gClothFollowers", ShaderBindingType::SRV, BindingUsage::Optional },
                 { "gClothNormals", ShaderBindingType::UAV, BindingUsage::Optional },
                 { "gClothFollowerPositions", ShaderBindingType::UAV, BindingUsage::Optional },
+                { "gClothNearParticles", ShaderBindingType::UAV, BindingUsage::Optional },
+                { "gClothGridHeads", ShaderBindingType::UAV, BindingUsage::Optional },
+                { "gClothGridNodes", ShaderBindingType::UAV, BindingUsage::Optional },
+                { "gClothSeparations", ShaderBindingType::UAV, BindingUsage::Optional },
             } };
             for (const Slot slot : used) {
                 decls[slot].usage = BindingUsage::Required;
@@ -126,7 +132,7 @@ namespace CoreEngine
             { L"Engine/Assets/Shaders/Cloth/ClothFinish.CS.hlsl", "ClothFinish",
                 MakeDecls({ gClothPass, gClothBlocks, gClothParticles, gClothInstances, gClothColliders, gClothCollisionTriangles,
                     gClothStart, gClothPositions, gClothVelocities, gClothOverflow, gClothCounters, gClothNearTriangles,
-                    gClothTargets }) },
+                    gClothTargets, gClothSeparations }) },
             { L"Engine/Assets/Shaders/Cloth/ClothBounds.CS.hlsl", "ClothBounds",
                 MakeDecls({ gClothPass, gClothBlocks, gClothParticles, gClothStart, gClothVelocities, gClothBounds }) },
             { L"Engine/Assets/Shaders/Cloth/ClothWriteVertices.CS.hlsl", "ClothWriteVertices",
@@ -137,6 +143,19 @@ namespace CoreEngine
             { L"Engine/Assets/Shaders/Cloth/ClothWriteFollowers.CS.hlsl", "ClothWriteFollowers",
                 MakeDecls({ gClothPass, gClothFollowers, gClothInstances, gClothSourceVertices, gClothStart, gClothNormals,
                     gClothFollowerPositions, gClothOutputVertices, gClothPreviousPositions }) },
+            { L"Engine/Assets/Shaders/Cloth/ClothClearGrid.CS.hlsl", "ClothClearGrid",
+                MakeDecls({ gClothPass, gClothGridHeads }) },
+            { L"Engine/Assets/Shaders/Cloth/ClothFillGrid.CS.hlsl", "ClothFillGrid",
+                MakeDecls({ gClothPass, gClothBlocks, gClothParticles, gClothInstances, gClothStart, gClothVelocities,
+                    gClothGridHeads, gClothGridNodes }) },
+            { L"Engine/Assets/Shaders/Cloth/ClothNearCloth.CS.hlsl", "ClothNearCloth",
+                MakeDecls({ gClothPass, gClothBlocks, gClothParticles, gClothTriangles, gClothInstances,
+                    gClothTargets, gClothNormals, gClothNearParticles, gClothGridHeads, gClothGridNodes }) },
+            { L"Engine/Assets/Shaders/Cloth/ClothAgreeSides.CS.hlsl", "ClothAgreeSides",
+                MakeDecls({ gClothPass, gClothBlocks, gClothNormals, gClothNearParticles }) },
+            { L"Engine/Assets/Shaders/Cloth/ClothSeparate.CS.hlsl", "ClothSeparate",
+                MakeDecls({ gClothPass, gClothBlocks, gClothParticles, gClothInstances, gClothPositions, gClothVelocities,
+                    gClothNormals, gClothNearParticles, gClothSeparations }) },
         };
 
         /// @brief GPU だけが読み書きするバッファを作る
@@ -455,6 +474,7 @@ namespace CoreEngine
         cloths_.clear();
         buffers_ = Buffers{};
         blockRates_.clear();
+        hasSides_ = false;
 
         // 布の中の番号を、全部の布をつないだ番号へずらしながら並べる
         std::vector<ClothGpu::Particle> particles;
@@ -481,6 +501,7 @@ namespace CoreEngine
                 particle.cloth = clothIndex;
                 particle.triangleBegin += triangleBegin;
                 particle.frameNeighbor += particleBegin;
+                particle.sheet += particleBegin;
                 if (particle.tetherAnchor != ClothGpu::kNoParticle) {
                     particle.tetherAnchor += particleBegin;
                 }
@@ -526,6 +547,10 @@ namespace CoreEngine
         CreateWritable(*graphics_, particleBytes, buffers_.overflow);
         CreateWritable(*graphics_, cloths_.size() * sizeof(uint32_t), buffers_.counters);
         CreateWritable(*graphics_, particles.size() * ClothGpu::kNearTriangles * sizeof(uint32_t), buffers_.nearTriangles);
+        CreateWritable(*graphics_, size_t(GetGridSize()) * sizeof(uint32_t), buffers_.gridHeads);
+        CreateWritable(*graphics_, particles.size() * sizeof(ClothGpu::GridNode), buffers_.gridNodes);
+        CreateWritable(*graphics_, particles.size() * ClothGpu::kNearParticles * sizeof(uint32_t), buffers_.nearParticles);
+        CreateWritable(*graphics_, particles.size() * sizeof(ClothGpu::Separation), buffers_.separations);
         CreateWritable(*graphics_, cloths_.size() * sizeof(ClothGpu::Bounds), buffers_.bounds);
         CreateReadOnly(*graphics_, cmdList, std::vector<ClothGpu::Bounds>(cloths_.size()), buffers_.boundsClear);
 
@@ -587,7 +612,8 @@ namespace CoreEngine
                  &buffers.vertices, &buffers.followers, &buffers.positions[0], &buffers.positions[1], &buffers.velocities, &buffers.targets,
                  &buffers.previousLocals, &buffers.normals, &buffers.followerPositions, &buffers.overflow, &buffers.counters,
                  &buffers.blocks, &buffers.instances, &buffers.colliders, &buffers.collisionTriangles,
-                 &buffers.nearTriangles, &buffers.bounds, &buffers.boundsClear }) {
+                 &buffers.nearTriangles, &buffers.gridHeads, &buffers.gridNodes, &buffers.nearParticles, &buffers.separations,
+                 &buffers.bounds, &buffers.boundsClear }) {
             if (resource->IsValid()) {
                 graphics_->DeferRelease(resource->Get());
                 resource->Release();
@@ -798,6 +824,9 @@ namespace CoreEngine
             constants.maxDistance = (std::min)(constants.maxDistance, farthest) * (std::max)(input.motionScale, 0.0f);
         }
         constants.insideDistance = (std::max)(settings.insideDistance, 0.0f);
+        constants.layerDepth = input.mesh->layerDepth;
+        constants.clothGap = ClothCVars::ClothCollision.Get() ? (std::max)(settings.clothGap, 0.0f) : 0.0f;
+        constants.flags |= (constants.clothGap > 0.0f) ? ClothGpu::kInstanceSeparate : 0u;
     }
 
     void ClothSimulation::Rest(Cloth& cloth, const ClothFrameInput& input) const
@@ -830,8 +859,63 @@ namespace CoreEngine
         }
     }
 
+    uint32_t ClothSimulation::GetGridSize() const
+    {
+        return std::bit_ceil((std::max)(particleCount_ * 2, 1u));
+    }
+
+    bool ClothSimulation::HasSeparation() const
+    {
+        return std::any_of(cloths_.begin(), cloths_.end(), [](const Cloth& cloth) {
+            return cloth.isActive && (cloth.constants.flags & ClothGpu::kInstanceSeparate) != 0;
+        });
+    }
+
+    void ClothSimulation::FindNearCloth(ID3D12GraphicsCommandList* cmdList, float deltaSeconds)
+    {
+        // となりのマスまで見れば足りるように、マスを、面に触れそうなとみなす最も遠い距離にする
+        float radius = 0.0f;
+        float gap = 0.0f;
+        float depth = 0.0f;
+        for (const Cloth& cloth : cloths_) {
+            if (cloth.isActive) {
+                radius = (std::max)(radius, cloth.mesh->maxRadius);
+                gap = (std::max)(gap, cloth.constants.clothGap);
+                depth = (std::max)(depth, cloth.constants.layerDepth);
+            }
+        }
+        gap += depth * 2.0f;
+        const ClothGpu::PassConstants constants{
+            .count = GetGridSize(),
+            .flags = hasSides_ ? 0u : ClothGpu::kPassForgetSides,
+            .frameSeconds = deltaSeconds,
+            .gridCell = std::hypot(radius + ClothGpu::kNearClothMargin, gap + ClothGpu::kNearClothMargin),
+            .gridMask = GetGridSize() - 1,
+            .nearGap = gap,
+        };
+        {
+            ShaderBinder binder = BindStage(cmdList, kClearGrid);
+            DispatchElements(cmdList, binder, kClearGrid, constants);
+        }
+        {
+            ShaderBinder binder = BindStage(cmdList, kNormals);
+            DispatchBlocks(cmdList, binder, kNormals, particleBlocks_.all);
+        }
+        Barrier::UAVAll(cmdList);
+        for (const StageIndex index : { kFillGrid, kNearCloth, kAgreeSides }) {
+            ShaderBinder binder = BindStage(cmdList, index);
+            DispatchBlocks(cmdList, binder, index, particleBlocks_.all, constants);
+            Barrier::UAVAll(cmdList);
+        }
+    }
+
     void ClothSimulation::Step(ID3D12GraphicsCommandList* cmdList, float deltaSeconds)
     {
+        const bool hasSeparation = HasSeparation();
+        if (hasSeparation) {
+            FindNearCloth(cmdList, deltaSeconds);
+        }
+        hasSides_ = hasSeparation;
         if (!collisionTriangles_.empty()) {
             ShaderBinder binder = BindStage(cmdList, kNear);
             DispatchBlocks(cmdList, binder, kNear, particleBlocks_.all, { .frameSeconds = deltaSeconds });
@@ -865,6 +949,9 @@ namespace CoreEngine
             run(kSolve, groupBlocks_);
             if (overflowBlocks_.all.count > 0) {
                 run(kSolveOverflow, { &overflowBlocks_, 1 });
+            }
+            if (hasSeparation) {
+                run(kSeparate, { &particleBlocks_, 1 });
             }
             run(kFinish, { &particleBlocks_, 1 });
         }
@@ -993,6 +1080,10 @@ namespace CoreEngine
         binder.Set(bindings[gClothFollowers], buffers_.followers.GpuAddress());
         binder.Set(bindings[gClothNormals], buffers_.normals.GpuAddress());
         binder.Set(bindings[gClothFollowerPositions], buffers_.followerPositions.GpuAddress());
+        binder.Set(bindings[gClothNearParticles], buffers_.nearParticles.GpuAddress());
+        binder.Set(bindings[gClothGridHeads], buffers_.gridHeads.GpuAddress());
+        binder.Set(bindings[gClothGridNodes], buffers_.gridNodes.GpuAddress());
+        binder.Set(bindings[gClothSeparations], buffers_.separations.GpuAddress());
         return binder;
     }
 

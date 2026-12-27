@@ -15,9 +15,11 @@ static const uint kClothInstanceClearVelocity = 1u << 1;
 static const uint kClothInstanceSkinned = 1u << 2; // 骨で動くモデルの布
 static const uint kClothInstanceLimited = 1u << 3; // 付いていく先から離れてよい距離に限りがある
 static const uint kClothInstanceResume = 1u << 4;  // 休んでいた布を、付いていく先からのずれを保ったまま今の姿勢へ移す
+static const uint kClothInstanceSeparate = 1u << 5; // ほかの布と自分の折り重なりから離れる
 
 static const uint kClothPassStill = 1u << 0;   // 動いていない頂点を書く
 static const uint kClothPassSkinned = 1u << 1; // 骨で動くモデルの布（付いていく先か、頂点の骨だけの位置を、骨で変形した頂点から取る）
+static const uint kClothPassForgetSides = 1u << 2; // ほかの布のどちら側に居たかの記憶が無い
 
 static const uint kClothBlockHalfRate = 1u << 31; // ブロックの数に付ける印：半分の回数で進める布
 
@@ -40,6 +42,9 @@ struct ClothParticle
     uint frameNeighbor;  // 接線の向きを決めるとなりの粒子
     float distanceRatio; // 動ける距離（ClothInstance::maxDistance に対する比）
     uint modelVertex;    // 付いていく先を取るモデルの頂点（骨で動くモデル）
+    uint sheet;          // 三角形でつながった、ひとつながりの布の番号
+    float radius;        // ほかの布が触れる、粒子のまわりの円い面の半径 [m]
+    uint restNormal;     // 最初の形の法線（モデルのローカル座標。八面体の写像を 16 ビットずつ詰めた値）
 };
 
 /// 粒子が付いていく先（骨か持ち主の動きだけで決まる位置。計算の座標）
@@ -101,7 +106,18 @@ struct ClothInstance
     float friction;
     float maxDistance;      // 付いていく先から離れてよい距離の上限 [m]
     float insideDistance;   // 付いていく先の面より裏へ入ってよい距離 [m]
-    uint3 padding;
+    float clothGap;         // ほかの布と、自分の折り重なりから離れる距離（2 枚の layerDepth を足して使う。0 で離れない）[m]
+    float layerDepth;       // 厚みのある服の、粒子の面から裏の面までの深さ [m]
+    uint padding;
+};
+
+// 粒子が、近くの布の面から離れる動き
+struct ClothSeparation
+{
+    float3 offset;   // 動かす量 [m]（離れなくてよければ 0）
+    float padding0;
+    float3 velocity; // 触れている所の、2 枚の布の平均の速さ [m/s]
+    float padding1;
 };
 
 struct ClothPassConstants
@@ -114,6 +130,10 @@ struct ClothPassConstants
     uint flags;
     float frameSeconds; // フレームで進める時間の合計 [s]
     float halfRateScale; // 半分の回数で進める布の、1 回の時間の倍率
+    float gridCell; // 近くの布を探す格子の、マスの 1 辺 [m]
+    uint gridMask;  // 格子の表の大きさ - 1（表の大きさは 2 の累乗）
+    float nearGap;  // 布どうしを離す距離の、いちばん大きい値 [m]
+    uint padding;
 };
 
 // VertexData（64 バイト）。構造化バッファの詰め方を C++ と合わせるため、スカラーで並べる
@@ -148,6 +168,8 @@ RWStructuredBuffer<ClothTarget> gClothTargets : register(u9);
 RWStructuredBuffer<float4> gClothPreviousLocals : register(u10); // 1 フレーム前の粒子の位置（モデルのローカル座標）
 RWStructuredBuffer<float4> gClothNormals : register(u11); // 粒子の法線（長さ 1。面がつぶれていれば 0）
 RWStructuredBuffer<float4> gClothFollowerPositions : register(u12); // 付いて行く頂点の、最後に書いた位置（モデルのローカル座標）
+
+RWStructuredBuffer<ClothSeparation> gClothSeparations : register(u16); // 回ごとの、布どうしの離れる動き
 
 /// このスレッドの布の、1 回の時間 [s] と、この回の終わりの、フレームの中での位置（0〜1）。GetClothElement が決める
 static float2 gClothStep = 0.0f;

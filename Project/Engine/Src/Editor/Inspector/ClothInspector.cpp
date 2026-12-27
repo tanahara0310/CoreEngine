@@ -458,7 +458,7 @@ namespace CoreEngine::Editor::ClothInspector
             drawRows({ "density", "stretchiness", "stiffness", "damping", "windScale", "inertia", "gravityScale" });
         }
         if (InspectorLayout::Foldout("当たり", true)) {
-            drawRows({ "thickness", "friction", "layer" });
+            drawRows({ "thickness", "friction", "clothGap", "layer" });
         }
         if (InspectorLayout::Foldout("計測", false)) {
             drawRows({ "particleCount", "followerCount", "averageStretch", "maxStretch" });

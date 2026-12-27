@@ -12,6 +12,21 @@ bool IsClothPositionBroken(float3 position)
     return any((asuint(position) & 0x7f800000u) == 0x7f800000u) || any(abs(position) > kClothMaxDistance);
 }
 
+/// @brief ほかの布から離し、横滑りを摩擦で弱める
+float3 SeparateCloth(float3 position, uint index, float friction)
+{
+    const ClothSeparation separation = gClothSeparations[index];
+    const float depth = length(separation.offset);
+    if (depth <= 0.0f)
+    {
+        return position;
+    }
+    const float3 normal = separation.offset / depth;
+    const float3 movement = position - gClothStart[index].xyz - separation.velocity * gClothStep.x;
+    const float3 slide = movement - normal * dot(movement, normal);
+    return position + separation.offset - slide * min(friction * depth / max(length(slide), 1.0e-9f), 1.0f);
+}
+
 /// @brief 付いていく先から離れてよい距離に収める
 float3 LimitClothDistance(float3 position, ClothParticle particle, ClothTarget target)
 {
@@ -55,6 +70,11 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
     if (overflow.w > 0)
     {
         position += float3(overflow.xyz) / (kClothOverflowScale * float(overflow.w));
+    }
+
+    if ((gClothInstances[particle.cloth].flags & kClothInstanceSeparate) != 0)
+    {
+        position = SeparateCloth(position, index, gClothInstances[particle.cloth].friction);
     }
 
     if (particle.tetherAnchor != kClothNoParticle)

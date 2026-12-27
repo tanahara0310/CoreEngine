@@ -44,6 +44,7 @@ namespace CoreEngine
         float gravityScale = 1.0f; ///< 重力の倍率
         float thickness = 0.01f;   ///< 当たる物の表面から浮かせる距離 [m]
         float friction = 0.3f;     ///< 当たった物の上での滑りにくさ
+        float clothGap = 0.0f;     ///< ほかの布と、自分の折り重なりから離れる距離 [m]（0 で、すり抜ける）
         float maxDistance = 0.0f;  ///< 骨と持ち主の動きだけで決まる位置から離れてよい距離の上限 [m]（0 で制限なし）
         float insideDistance = 0.15f; ///< その位置の面より裏へ入ってよい距離 [m]（骨で動くモデルだけ）
     };
@@ -116,7 +117,7 @@ namespace CoreEngine
         /// @brief シェーダの段
         enum StageIndex : size_t {
             kTarget, kBegin, kNear, kPredict, kSolve, kSolveOverflow, kFinish, kBounds, kWriteVertices,
-            kNormals, kWriteFollowers, kStageCount
+            kNormals, kWriteFollowers, kClearGrid, kFillGrid, kNearCloth, kAgreeSides, kSeparate, kStageCount
         };
 
         struct Stage {
@@ -190,6 +191,10 @@ namespace CoreEngine
             GpuResource colliders;          ///< 布が当たる球・カプセル・箱（毎フレーム書き換える）
             GpuResource collisionTriangles; ///< 布が当たる三角形（変わったときだけ書き換える）
             GpuResource nearTriangles;      ///< 粒子ごとの、近くの三角形の番号
+            GpuResource gridHeads;     ///< 近くの布を探す格子の、マスごとの最初の粒子
+            GpuResource gridNodes;     ///< 近くの布を探す格子に入れた粒子
+            GpuResource nearParticles; ///< 粒子ごとの、近くの布の面
+            GpuResource separations;   ///< 粒子ごとの、近くの布から離れる動き
             GpuResource bounds;      ///< 布ごとの、粒子を囲む箱
             GpuResource boundsClear; ///< bounds の始めの値
         };
@@ -234,6 +239,12 @@ namespace CoreEngine
         void UpdateTargets(ID3D12GraphicsCommandList* cmdList, std::span<const ClothFrameInput> inputs);
         /// @brief 進める布を、細かく分けた回数だけ進める
         void Step(ID3D12GraphicsCommandList* cmdList, float deltaSeconds);
+        /// @brief 近くの布を探す格子の、表の大きさ（2 の累乗）
+        uint32_t GetGridSize() const;
+        /// @brief 進める布の中に、ほかの布から離れる布があるか
+        bool HasSeparation() const;
+        /// @brief ほかの布から離れる布の、近くの面を選ぶ
+        void FindNearCloth(ID3D12GraphicsCommandList* cmdList, float deltaSeconds);
         void WriteVertices(ID3D12GraphicsCommandList* cmdList, std::span<const ClothFrameInput> inputs, bool advance);
         /// @brief 頂点が粒子の面に付いて行く布があるか
         bool HasFollowers() const;
@@ -273,6 +284,7 @@ namespace CoreEngine
 
         uint64_t lastFrameNumber_ = UINT64_MAX;
         double simulatedSeconds_ = 0.0; ///< これまでに進めた時間の合計 [s]
+        bool hasSides_ = false;         ///< 前のフレームで、ほかの布のどちら側に居るかを決めたか
         float turbulenceTravel_ = 0.0f; ///< 風の乱れの模様が流れた距離 [m]
 
         ReadbackRing<BoundsFrame> boundsReadback_;

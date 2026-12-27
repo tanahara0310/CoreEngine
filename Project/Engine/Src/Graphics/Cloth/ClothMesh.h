@@ -88,6 +88,7 @@ namespace CoreEngine
         uint32_t freeCount = 0;   ///< どの固定粒子にもつながらない粒子の数
         uint32_t clothVertexCount = 0; ///< vertices のうち、布の頂点の数
         float layerDepth = 0.0f;  ///< 厚みのある服を 1 枚の粒子で計算するとき、粒子の面から裏の面までの深さ [m]
+        float maxRadius = 0.0f;   ///< 粒子のまわりの円い面の半径の、いちばん大きい値 [m]
         bool isSkinned = false;   ///< 骨で動くモデルか
 
         uint32_t GetGroupCount() const { return groupOffsets.empty() ? 0 : uint32_t(groupOffsets.size()) - 1; }

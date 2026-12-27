@@ -28,11 +28,15 @@ namespace CoreEngine::ClothGpu
     inline constexpr uint32_t kInstanceLimited = 1u << 3;
     /// @brief 休んでいた布を、付いていく先からのずれを保ったまま今の姿勢へ移す
     inline constexpr uint32_t kInstanceResume = 1u << 4;
+    /// @brief ほかの布と自分の折り重なりから離れる
+    inline constexpr uint32_t kInstanceSeparate = 1u << 5;
 
     /// @brief 動いていない頂点を書く（1 フレーム前の位置を今の位置と同じにする）
     inline constexpr uint32_t kPassStill = 1u << 0;
     /// @brief 骨で動くモデルの布（付いていく先か、頂点の骨だけの位置を、骨で変形した頂点から取る）
     inline constexpr uint32_t kPassSkinned = 1u << 1;
+    /// @brief ほかの布のどちら側に居たかの記憶が無い（前のフレームで、布どうしを離していない）
+    inline constexpr uint32_t kPassForgetSides = 1u << 2;
 
     /// @brief 制約の種類
     enum class ConstraintKind : uint32_t {
@@ -56,13 +60,17 @@ namespace CoreEngine::ClothGpu
         uint32_t frameNeighbor = 0;        ///< 接線の向きを決めるとなりの粒子
         float distanceRatio = 1.0f;        ///< 動ける距離（Instance::maxDistance に対する比。0〜1）
         uint32_t modelVertex = 0;          ///< 付いていく先を取るモデルの頂点（骨で動くモデル）
+        uint32_t sheet = 0;                ///< 三角形でつながった、ひとつながりの布の番号
+        float radius = 0.0f;               ///< ほかの布が触れる、粒子のまわりの円い面の半径 [m]
+        uint32_t restNormal = 0;           ///< 最初の形の法線（モデルのローカル座標。八面体の写像を 16 ビットずつ詰めた値）
     };
     static constexpr Cb::Field kParticleFields[] = {
         CB_FIELD(Particle, restPosition), CB_FIELD(Particle, area), CB_FIELD(Particle, cloth),
         CB_FIELD(Particle, flags), CB_FIELD(Particle, triangleBegin), CB_FIELD(Particle, triangleCount),
         CB_FIELD(Particle, tetherAnchor), CB_FIELD(Particle, tetherLength), CB_FIELD(Particle, frameNeighbor),
         CB_FIELD(Particle, distanceRatio),
-        CB_FIELD(Particle, modelVertex),
+        CB_FIELD(Particle, modelVertex), CB_FIELD(Particle, sheet), CB_FIELD(Particle, radius),
+        CB_FIELD(Particle, restNormal),
     };
     CB_VERIFY_STRIDE(Particle, kParticleFields);
 
@@ -156,7 +164,9 @@ namespace CoreEngine::ClothGpu
         float friction = 0.0f;
         float maxDistance = 0.0f;    ///< 付いていく先から離れてよい距離の上限 [m]
         float insideDistance = 0.0f; ///< 付いていく先の面より裏へ入ってよい距離 [m]
-        uint32_t padding[3] = {};
+        float clothGap = 0.0f;       ///< ほかの布と、自分の折り重なりから離れる距離（2 枚の layerDepth を足して使う。0 で離れない）[m]
+        float layerDepth = 0.0f;     ///< 厚みのある服の、粒子の面から裏の面までの深さ [m]
+        uint32_t padding = 0;
     };
     static constexpr Cb::Field kInstanceFields[] = {
         CB_FIELD(Instance, world), CB_FIELD(Instance, toLocal), CB_FIELD(Instance, previousToLocal),
@@ -166,7 +176,8 @@ namespace CoreEngine::ClothGpu
         CB_FIELD(Instance, flags), CB_FIELD(Instance, colliderBegin), CB_FIELD(Instance, colliderCount),
         CB_FIELD(Instance, collisionTriangleBegin), CB_FIELD(Instance, collisionTriangleCount),
         CB_FIELD(Instance, thickness), CB_FIELD(Instance, friction), CB_FIELD(Instance, maxDistance),
-        CB_FIELD(Instance, insideDistance), CB_FIELD(Instance, padding),
+        CB_FIELD(Instance, insideDistance), CB_FIELD(Instance, clothGap), CB_FIELD(Instance, layerDepth),
+        CB_FIELD(Instance, padding),
     };
     CB_VERIFY_STRIDE(Instance, kInstanceFields);
 
@@ -210,6 +221,36 @@ namespace CoreEngine::ClothGpu
 
     /// @brief 粒子 1 個がフレームの中で調べる三角形の数
     inline constexpr uint32_t kNearTriangles = 8;
+    /// @brief 粒子 1 個がフレームの中で離れる、ほかの粒子の面の数
+    inline constexpr uint32_t kNearParticles = 12;
+    /// @brief 近くの面を探す範囲に、動く分として付ける余りの上限 [m]
+    inline constexpr float kNearClothMargin = 0.05f;
+
+    /// @brief 近くの布を探す格子に入れた粒子
+    struct GridNode {
+        Vector3 position{};          ///< ワールドの位置
+        uint32_t next = kNoParticle; ///< 同じマスの次の粒子
+        Vector3 velocity{};          ///< 速度 [m/s]
+        float radius = 0.0f;         ///< 粒子のまわりの円い面の半径 [m]
+    };
+    static constexpr Cb::Field kGridNodeFields[] = {
+        CB_FIELD(GridNode, position), CB_FIELD(GridNode, next), CB_FIELD(GridNode, velocity),
+        CB_FIELD(GridNode, radius),
+    };
+    CB_VERIFY_STRIDE(GridNode, kGridNodeFields);
+
+    /// @brief 粒子が、近くの布の面から離れる動き
+    struct Separation {
+        Vector3 offset{};   ///< 動かす量 [m]（離れなくてよければ 0）
+        float padding0 = 0.0f;
+        Vector3 velocity{}; ///< 触れている所の、2 枚の布の平均の速さ [m/s]
+        float padding1 = 0.0f;
+    };
+    static constexpr Cb::Field kSeparationFields[] = {
+        CB_FIELD(Separation, offset), CB_FIELD(Separation, padding0), CB_FIELD(Separation, velocity),
+        CB_FIELD(Separation, padding1),
+    };
+    CB_VERIFY_STRIDE(Separation, kSeparationFields);
 
     /// @brief 布 1 枚の粒子を囲む箱と、いちばん速い粒子の速さ（1m あたり kBoundsScale の整数。計算の座標で表す）
     struct Bounds {
@@ -241,14 +282,20 @@ namespace CoreEngine::ClothGpu
         float stepSeconds = 0.0f; ///< 細かく分けた 1 回の時間 [s]
         float stepEnd = 1.0f;     ///< この回の終わりの、フレームの中での位置（0〜1）
         uint32_t cloth = 0;       ///< 頂点を書く布の番号
-        uint32_t flags = 0;       ///< kPassStill / kPassSkinned
+        uint32_t flags = 0;       ///< kPassStill / kPassSkinned / kPassForgetSides
         float frameSeconds = 0.0f; ///< フレームで進める時間の合計 [s]
         float halfRateScale = 1.0f; ///< 半分の回数で進める布の、1 回の時間の倍率
+        float gridCell = 1.0f;     ///< 近くの布を探す格子の、マスの 1 辺 [m]
+        uint32_t gridMask = 0;     ///< 格子の表の大きさ - 1（表の大きさは 2 の累乗）
+        float nearGap = 0.0f;      ///< 布どうしを離す距離の、いちばん大きい値 [m]
+        uint32_t padding = 0;
     };
     static constexpr Cb::Field kPassConstantsFields[] = {
         CB_FIELD(PassConstants, begin), CB_FIELD(PassConstants, count), CB_FIELD(PassConstants, stepSeconds),
         CB_FIELD(PassConstants, stepEnd), CB_FIELD(PassConstants, cloth), CB_FIELD(PassConstants, flags),
         CB_FIELD(PassConstants, frameSeconds), CB_FIELD(PassConstants, halfRateScale),
+        CB_FIELD(PassConstants, gridCell), CB_FIELD(PassConstants, gridMask), CB_FIELD(PassConstants, nearGap),
+        CB_FIELD(PassConstants, padding),
     };
     CB_VERIFY_LAYOUT(PassConstants, kPassConstantsFields);
 }
