@@ -3,6 +3,7 @@
 #include "SkinningComputeDispatcher.h"
 #include "Graphics/Pipeline/ComputePipelineUtil.h"
 #include "SkinCluster.h"
+#include "Graphics/Model/DeformedVertexBuffers.h"
 #include "Graphics/Shader/ShaderReflectionData.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
@@ -68,7 +69,9 @@ namespace CoreEngine
         ID3D12GraphicsCommandList* cmdList,
         ID3D12DescriptorHeap* srvHeap,
         SkinCluster& skinCluster,
-        UINT vertexCount)
+        DeformedVertexBuffers& output,
+        UINT vertexCount,
+        bool moved)
     {
         assert(cmdList);
         if (vertexCount == 0) {
@@ -81,8 +84,7 @@ namespace CoreEngine
         // 出力バッファを前フレームの状態からUAVへ戻す（初回はUNORDERED_ACCESSのままなので無発行）
         {
             BarrierBatch toUav(cmdList);
-            toUav.Transition(skinCluster.outputVertexResource, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-            toUav.Transition(skinCluster.prevPositionResource, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            output.BeginWrite(toUav);
         }
 
         cmdList->SetComputeRootSignature(rootSignatureMg_->GetRootSignature());
@@ -93,8 +95,8 @@ namespace CoreEngine
         binder.Set(bindings_[SkinningBind::gInfluences], skinCluster.influenceSrvHandle.Gpu());
         binder.Set(bindings_[SkinningBind::gMatrixPalette], skinCluster.palette.Srv());
         binder.Set(bindings_[SkinningBind::gPrevMatrixPalette], skinCluster.prevPalette.Srv());
-        binder.Set(bindings_[SkinningBind::gOutputVertices], skinCluster.outputUavHandle.Gpu());
-        binder.Set(bindings_[SkinningBind::gPrevPositions], skinCluster.prevPositionUavHandle.Gpu());
+        binder.Set(bindings_[SkinningBind::gOutputVertices], output.GetVertexUav());
+        binder.Set(bindings_[SkinningBind::gPrevPositions], output.GetPrevPositionUav());
         binder.Set(bindings_[SkinningBind::SkinningParams], skinCluster.skinningParamsCB->GetGPUVirtualAddress());
         binder.ValidateBeforeDraw(bindings_);
 
@@ -103,10 +105,6 @@ namespace CoreEngine
 
         // 出力バッファを頂点バッファとレイの SRV として、前の姿勢の位置を頂点シェーダの SRV として読めるように遷移
         BarrierBatch batch(cmdList);
-        batch.UAV(skinCluster.outputVertexResource);
-        batch.UAV(skinCluster.prevPositionResource);
-        batch.Transition(skinCluster.outputVertexResource, SkinCluster::kOutputVertexReadState);
-        batch.Transition(skinCluster.prevPositionResource,
-            D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        output.EndWrite(batch, moved);
     }
 }

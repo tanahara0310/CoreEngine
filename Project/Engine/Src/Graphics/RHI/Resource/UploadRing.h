@@ -18,6 +18,8 @@ namespace CoreEngine
         void* cpu = nullptr;                        ///< 書き込み先（CPU から見えるアドレス）
         D3D12_GPU_VIRTUAL_ADDRESS gpuAddress = 0;   ///< ルート CBV / VBV / IBV に渡すアドレス
         uint32_t size = 0;                          ///< 確保できた大きさ
+        ID3D12Resource* resource = nullptr;         ///< 確保した場所のあるバッファ（ほかのバッファへ写すときの元）
+        uint64_t resourceOffset = 0;                ///< resource の中での始まり
 
         bool IsValid() const noexcept { return cpu != nullptr; }
     };

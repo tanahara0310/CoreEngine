@@ -1,0 +1,150 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    3.25,
+                    2.8,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "boundsPadding": 0.0,
+                "castShadows": 0,
+                "drawOnScreen": true,
+                "material": null,
+                "materials": [
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.1,
+                            0.65,
+                            0.25,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "rayReflection": false,
+                        "roughness": 0.8,
+                        "translucency": 0.0,
+                        "vertexAnimSpeed": 1.0,
+                        "vertexAnimStrength": 1.0,
+                        "vertexAnimation": 0
+                    },
+                    {
+                        "alphaCutoff": 0.5,
+                        "color": [
+                            0.1,
+                            0.65,
+                            0.25,
+                            1.0
+                        ],
+                        "dithering": true,
+                        "ditheringScale": 1.0,
+                        "emissive": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "lighting": true,
+                        "metallic": 0.0,
+                        "normalMap": false,
+                        "occlusionStrength": 1.0,
+                        "rayReflection": false,
+                        "roughness": 0.8,
+                        "translucency": 0.0,
+                        "vertexAnimSpeed": 1.0,
+                        "vertexAnimStrength": 1.0,
+                        "vertexAnimation": 0
+                    }
+                ],
+                "model": {
+                    "guid": "92df1d5e-c09c-4953-df40-b0f13f57d95f",
+                    "path": "Application/Assets/Models/ClothPennant/ClothPennant.gltf"
+                },
+                "rayTracing": true,
+                "texture": {
+                    "guid": "191385a7-81dd-e36a-123a-71fae4c4c6e0",
+                    "path": "Engine/Assets/Textures/Debug/uvChecker.png"
+                },
+                "visibleInReflections": 0
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "color": [
+                    0.1,
+                    0.65,
+                    0.25,
+                    1.0
+                ],
+                "dithering": true,
+                "ditheringScale": 1.0,
+                "emissive": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "lighting": true,
+                "metallic": 0.0,
+                "normalMap": false,
+                "occlusionStrength": 1.0,
+                "rayReflection": false,
+                "roughness": 0.8,
+                "translucency": 0.0,
+                "twoSided": false,
+                "vertexAnimSpeed": 1.0,
+                "vertexAnimStrength": 1.0,
+                "vertexAnimation": 0
+            },
+            "type": "Material"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "damping": 0.4,
+                "density": 0.2,
+                "gravityScale": 1.0,
+                "inertia": 1.0,
+                "pinMode": 5,
+                "stiffness": 0.2,
+                "stretchiness": 0.0,
+                "windScale": 0.4
+            },
+            "type": "Cloth"
+        }
+    ],
+    "id": "6048ad3cf7ae18cb",
+    "name": "Pennant_VertexColor",
+    "order": 13
+}

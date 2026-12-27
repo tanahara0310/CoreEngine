@@ -34,7 +34,7 @@ struct Material
     float vertexAnimStrength; // 振幅の倍率（1 = モデル作成時の想定）
     float vertexAnimSpeed; // 速さの倍率（1 = 既定の周期）
     float translucency;      // 透け（0〜1。裏から当たる光が抜けて見える薄い面。G バッファへ書くときだけ効く）
-    float materialPadding;
+    int twoSided; // 1 = 両面（裏の面も描き、法線を見ている側へ向ける）
 };
 
 ConstantBuffer<Material> gMaterial : register(b0);

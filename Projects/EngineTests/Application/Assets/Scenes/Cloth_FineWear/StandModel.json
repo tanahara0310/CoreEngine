@@ -1,0 +1,95 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": {
+                    "comp": "Transform",
+                    "ref": "d8bdead2ebf65076"
+                },
+                "rotate": [
+                    0.0,
+                    3.141592653589793,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    -0.9,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "clips": [
+                    {
+                        "name": "Idle",
+                        "sourceName": "Idle"
+                    },
+                    {
+                        "name": "Walk",
+                        "sourceName": "Walk"
+                    },
+                    {
+                        "name": "Run",
+                        "sourceName": "Run"
+                    },
+                    {
+                        "name": "Slash1",
+                        "sourceName": "Slash1"
+                    },
+                    {
+                        "name": "Slash2",
+                        "sourceName": "Slash2"
+                    },
+                    {
+                        "name": "Slash3",
+                        "sourceName": "Slash3"
+                    },
+                    {
+                        "name": "Dash",
+                        "sourceName": "Dash"
+                    }
+                ],
+                "model": "Application/Assets/Models/XBotCoat/XBotCoat.gltf"
+            },
+            "type": "Animator"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "damping": 0.4,
+                "density": 0.2,
+                "gravityScale": 1.0,
+                "inertia": 1.0,
+                "materials": [
+                    "Cape",
+                    "Skirt"
+                ],
+                "maxDistance": 0.6,
+                "particleSpacing": 0.045,
+                "pinMode": 5,
+                "stiffness": 0.2,
+                "stretchiness": 0.0,
+                "windScale": 0.4
+            },
+            "type": "Cloth"
+        },
+        {
+            "enabled": true,
+            "parameters": {},
+            "type": "ClothBody"
+        }
+    ],
+    "id": "adc63a266d5ea986",
+    "name": "StandModel",
+    "order": 6
+}

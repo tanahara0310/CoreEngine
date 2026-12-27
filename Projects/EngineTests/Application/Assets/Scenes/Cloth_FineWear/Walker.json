@@ -1,0 +1,73 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.5,
+                    0.92,
+                    1.6
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "shapes": [
+                    {
+                        "enabled": true,
+                        "height": 1.8,
+                        "layer": "Default",
+                        "offset": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "radius": 0.32,
+                        "static": false,
+                        "trigger": false,
+                        "type": "Capsule"
+                    }
+                ]
+            },
+            "type": "Collider"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "skinWidth": 0.02,
+                "slopeLimit": 45.0,
+                "stepOffset": 0.3,
+                "useGravity": true
+            },
+            "type": "CharacterController"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "cycle": true,
+                "model": {
+                    "ref": "7565159e4713d96c"
+                },
+                "radius": 1.4
+            },
+            "type": "ClothCapeProbe"
+        }
+    ],
+    "id": "382e61754be9d699",
+    "name": "Walker",
+    "order": 3
+}

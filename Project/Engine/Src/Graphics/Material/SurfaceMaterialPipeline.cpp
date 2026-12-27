@@ -151,8 +151,13 @@ namespace CoreEngine
         return rootSignature ? rootSignature->GetRootSignature() : nullptr;
     }
 
-    ID3D12PipelineState* SurfaceMaterialVariant::GetPipelineState(BlendMode mode) const
+    ID3D12PipelineState* SurfaceMaterialVariant::GetPipelineState(BlendMode mode, bool twoSided) const
     {
+        if (twoSided && twoSidedPipelineStates) {
+            if (ID3D12PipelineState* const pipelineState = twoSidedPipelineStates->Get(mode)) {
+                return pipelineState;
+            }
+        }
         return pipelineStates ? pipelineStates->GetPipelineState(mode) : nullptr;
     }
 
@@ -266,16 +271,21 @@ namespace CoreEngine
         }
 
         variant->pipelineStates = std::make_unique<PipelineStateManager>();
+        const auto configure = [&](PipelineStateBuilder& builder) {
+            builder.SetDebugName(spec.debugName)
+                .SetInputLayoutFromReflection(*reflection)
+                .SetRasterizer(D3D12_CULL_MODE_BACK, D3D12_FILL_MODE_SOLID)
+                .SetDepthStencil(true, true)
+                .SetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE);
+            if (pass == Pass::GBuffer) {
+                builder.SetRenderTargetFormats(GBufferManager::kRenderTargetFormats,
+                    static_cast<UINT>(std::size(GBufferManager::kRenderTargetFormats)));
+            }
+        };
         PipelineStateBuilder builder = variant->pipelineStates->CreateBuilder();
-        builder.SetDebugName(spec.debugName)
-            .SetInputLayoutFromReflection(*reflection)
-            .SetRasterizer(D3D12_CULL_MODE_BACK, D3D12_FILL_MODE_SOLID)
-            .SetDepthStencil(true, true)
-            .SetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE);
+        configure(builder);
         bool built = false;
         if (pass == Pass::GBuffer) {
-            builder.SetRenderTargetFormats(GBufferManager::kRenderTargetFormats,
-                static_cast<UINT>(std::size(GBufferManager::kRenderTargetFormats)));
             built = builder.BuildGBuffer(device_, vertexBlob.Get(), pixelBlob.Get(), variant->GetRootSignature());
         } else {
             built = builder.BuildAllBlendModes(device_, vertexBlob.Get(), pixelBlob.Get(), variant->GetRootSignature());
@@ -285,6 +295,9 @@ namespace CoreEngine
                 shaderPath_);
             return false;
         }
+        variant->twoSidedPipelineStates = std::make_unique<TwoSidedPipelineStates>();
+        variant->twoSidedPipelineStates->Prepare(
+            device_, vertexBlob, pixelBlob, variant->GetRootSignature(), spec.debugName, configure);
 
         ReadMaterialParamLayout(compiler_->GetDxcUtils(), pixelBlob.Get(), layout_, shaderName, kSurfaceMaterialRegisters);
         if (hasOwnVertexShader_) {

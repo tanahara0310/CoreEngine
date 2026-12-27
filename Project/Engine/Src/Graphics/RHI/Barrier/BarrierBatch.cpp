@@ -183,8 +183,7 @@ namespace CoreEngine
 
         void UAVAll(ID3D12GraphicsCommandList* cmdList)
         {
-            BarrierBatch batch(cmdList);
-            batch.UAVAll();
+            UAVRaw(cmdList, nullptr);
         }
 
         void UAVRaw(ID3D12GraphicsCommandList* cmdList, ID3D12Resource* resource)

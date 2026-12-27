@@ -387,7 +387,9 @@ namespace CoreEngine
             context.objects = gameObjectManager_;
             context.selected = objectSelector_.GetSelectedObject();
             tools.Draw(context);
-            objectSelector_.DrawGizmo(camera3D);
+            if (!tools.HidesTransformGizmo()) {
+                objectSelector_.DrawGizmo(camera3D);
+            }
 
             // カメラ編集の重ね描き（キーのアイコン・ギズモ）はオブジェクト選択の後。
             // 同じフレームで両方が掴めると、どちらが動いたのか分からなくなる。
@@ -1091,6 +1093,20 @@ namespace CoreEngine
             return;
         }
         if (GameObject* const created = ObjectEditing::CreateFogVolume(
+                MakeObjectEditingContext(), ComputeDropPosition(nullptr))) {
+            objectSelector_.SelectObject(created);
+        }
+    }
+
+    void SceneDebugEditor::CreateClothObject()
+    {
+        if (RefuseInPrefabMode()) {
+            return;
+        }
+        if (!gameObjectManager_) {
+            return;
+        }
+        if (GameObject* const created = ObjectEditing::CreateCloth(
                 MakeObjectEditingContext(), ComputeDropPosition(nullptr))) {
             objectSelector_.SelectObject(created);
         }

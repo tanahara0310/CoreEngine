@@ -12,6 +12,8 @@
 #include "GameObject/Component/Transform/TransformComponent.h"
 #include "GameObject/GameObject.h"
 #include "GameObject/GameObjectManager.h"
+#include "Graphics/Cloth/ClothComponent.h"
+#include "Graphics/Cloth/ClothSheetComponent.h"
 #include "Math/MathCore.h"
 #include "Particle/Gpu/GpuParticleSystemComponent.h"
 #include "Particle/ParticleSystemComponent.h"
@@ -62,6 +64,9 @@ namespace CoreEngine::ObjectEditing
 
         /// 局所の霧のオブジェクトの名前
         constexpr const char* kFogVolumeObjectName = "Fog Volume";
+
+        /// 四角い布のオブジェクトの名前
+        constexpr const char* kClothObjectName = "Cloth";
 
         /// UI テキストのオブジェクトの名前
         constexpr const char* kTextObjectName = "Text";
@@ -974,6 +979,25 @@ namespace CoreEngine::ObjectEditing
             });
         if (object) {
             LogCreated("局所の霧のオブジェクト", *object);
+        }
+        return object;
+    }
+
+    GameObject* CreateCloth(const Context& context, const Vector3& groundPosition)
+    {
+        // トランスフォームを先頭に付ける。布の下の辺が置いた所に着くよう、中心を高さの半分だけ上げる
+        GameObject* const object = CreateObject(context, MakeUniqueName(*context.manager, kClothObjectName),
+            [&groundPosition](GameObject& created) {
+                TransformComponent* const transform = created.AddComponent<TransformComponent>();
+                const ClothSheetComponent* const sheet = created.AddComponent<ClothSheetComponent>();
+                created.AddComponent<ClothComponent>();
+                if (transform) {
+                    const float halfHeight = sheet ? sheet->GetHeight() * 0.5f : 0.0f;
+                    transform->SetTranslate(groundPosition + Vector3{ 0.0f, halfHeight, 0.0f });
+                }
+            });
+        if (object) {
+            LogCreated("布のオブジェクト", *object);
         }
         return object;
     }

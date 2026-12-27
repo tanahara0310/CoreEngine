@@ -3,6 +3,7 @@
 #include "Graphics/Material/RevisionedPipelineCache.h"
 #include "Graphics/Material/ShaderMaterialPipeline.h"
 #include "Graphics/Pipeline/PipelineStateManager.h"
+#include "Graphics/Pipeline/TwoSidedPipelineStates.h"
 #include "Graphics/RootSignature/RootSignatureManager.h"
 #include "Graphics/RootSignature/RootSlot.h"
 #include "Graphics/Shader/ShaderBindingContract.h"
@@ -92,13 +93,16 @@ namespace CoreEngine
     {
         std::unique_ptr<RootSignatureManager> rootSignature;
         std::unique_ptr<PipelineStateManager> pipelineStates;
+        std::unique_ptr<TwoSidedPipelineStates> twoSidedPipelineStates; ///< 裏の面も描く PSO（使うときに組む）
         const MaterialParamLayout* layout = nullptr; ///< 持ち主のパイプラインの値の並び
         BindingTable modelBindings;                  ///< モデル描画の共通のリソース（`ModelBind::kCustom`）
         RootSlot paramsSlot;                         ///< マテリアルの値（b10）
         std::vector<RootSlot> textureSlots;          ///< `layout->textures` と同じ並び（このパスで使わないものは無効）
 
         ID3D12RootSignature* GetRootSignature() const;
-        ID3D12PipelineState* GetPipelineState(BlendMode mode) const;
+
+        /// @param twoSided 裏の面も描くか（その PSO を組めなければ片面のものを返す）
+        ID3D12PipelineState* GetPipelineState(BlendMode mode, bool twoSided = false) const;
     };
 
     /// @brief 頂点の関数を持つシェーダの、レイトレの影の形を作るコンピュートシェーダ（`SurfaceDeformMain`）

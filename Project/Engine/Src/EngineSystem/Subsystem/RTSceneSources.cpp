@@ -171,9 +171,9 @@ namespace CoreEngine
                     }
                     instance.owner = renderer.GetOwner() ? renderer.GetOwner()->GetObjectId() : ObjectId{};
                     instance.mask = settings.ResolvePurposeMask(opaque);
-                    // 形の決まった不透明な物は、少し前まで動いていた物とスキニングの物を動く物の印にする
+                    // 形の決まった不透明な物は、少し前まで動いていた物と、頂点を変形する物（骨・布）を動く物の印にする
                     if (opaque && IsSolidShape(*model)) {
-                        instance.mask |= (builder.TrackSolidMotion(&renderer, world) || model->HasSkinCluster())
+                        instance.mask |= (builder.TrackSolidMotion(&renderer, world) || model->HasDeformedVertices())
                             ? RTInstanceMask::kMovingSolid : RTInstanceMask::kStaticSolid;
                     }
                     const size_t row = builder.Add(instance);
@@ -187,9 +187,9 @@ namespace CoreEngine
                     SurfaceMaterialPipeline* const surface = model->GetSurfacePipeline();
                     const bool surfaceMoves = deformer && surface && surface->HasVertexFunction()
                         && withinSwayDistance(&renderer, *resource, world, renderer.GetBoundsPadding());
-                    if (model->HasSkinCluster()) {
-                        shape.vertices = mutableModel->PrepareSkinnedVerticesForRayTracing(frame.cmdList, shape.changed);
-                        shape.vertexBufferIndex = model->GetSkinnedVertexBufferHeapIndex();
+                    if (model->HasDeformedVertices()) {
+                        shape.vertices = mutableModel->PrepareDeformedVerticesForRayTracing(frame.cmdList, shape.changed);
+                        shape.vertexBufferIndex = model->GetDeformedVertexBufferHeapIndex();
                         if (!shape.vertices) return;
                         if (surfaceMoves) {
                             // スキン済みの頂点にもう 1 回掛ける（作れなければスキン済みの頂点のまま）

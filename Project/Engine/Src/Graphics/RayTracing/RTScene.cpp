@@ -113,7 +113,8 @@ namespace CoreEngine
                 row.alphaCutoff = material->GetAlphaCutoff();
                 row.occlusionStrength = material->GetOcclusionStrength();
                 row.flags = (material->IsLightingEnabled() ? kRTHitSubMeshFlagLit : 0u)
-                    | (material->IsDitheringEnabled() ? kRTHitSubMeshFlagDither : 0u);
+                    | (material->IsDitheringEnabled() ? kRTHitSubMeshFlagDither : 0u)
+                    | (material->IsDrawnTwoSided() ? kRTHitSubMeshFlagTwoSided : 0u);
                 // 法線テクスチャは材質が法線マップを使うときだけ（GBuffer.PS と同じ）
                 if (material->IsNormalMapEnabled() && normalTexture.ptr != 0) {
                     row.normalTextureIndex = descriptors.GetSRVHeapIndex(normalTexture);
@@ -160,7 +161,7 @@ namespace CoreEngine
             row.firstSubMesh = static_cast<uint32_t>(outSubMeshes.size());
 
             const std::vector<SubMeshData>& subMeshes = resource.GetSubMeshes();
-            const uint32_t flagsToAdd = (model && model->HasSkinCluster()) ? kRTHitSubMeshFlagMoving : 0u;
+            const uint32_t flagsToAdd = (model && model->HasDeformedVertices()) ? kRTHitSubMeshFlagMoving : 0u;
             bool alphaTested = false;
             for (const AccelerationStructureManager::GeometryRange& range : geometries) {
                 const uint32_t materialIndex = (range.subMeshIndex < subMeshes.size())

@@ -80,30 +80,42 @@ namespace CoreEngine
 
         // フォワードパス PSO: 全ブレンドモード分を事前生成
         const std::string debugPrefix = desc.debugPrefix;
-        bool result = forwardPsoMg_->CreateBuilder()
-            .SetDebugName(debugPrefix + "Forward")
-            .SetInputLayoutFromReflection(*forwardReflectionData_)
-            .SetRasterizer(D3D12_CULL_MODE_BACK, D3D12_FILL_MODE_SOLID)
-            .SetDepthStencil(true, true)
-            .SetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE)
-            .BuildAllBlendModes(device, forwardShaders.vs.Get(), forwardShaders.ps.Get(),
-                forwardRootSignatureMg_->GetRootSignature());
+        const auto configureForward = [&](PipelineStateBuilder& builder) {
+            builder.SetDebugName(debugPrefix + "Forward")
+                .SetInputLayoutFromReflection(*forwardReflectionData_)
+                .SetRasterizer(D3D12_CULL_MODE_BACK, D3D12_FILL_MODE_SOLID)
+                .SetDepthStencil(true, true)
+                .SetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE);
+        };
+        PipelineStateBuilder forwardBuilder = forwardPsoMg_->CreateBuilder();
+        configureForward(forwardBuilder);
+        bool result = forwardBuilder.BuildAllBlendModes(device, forwardShaders.vs.Get(), forwardShaders.ps.Get(),
+            forwardRootSignatureMg_->GetRootSignature());
 
         // GBuffer パス PSO: マルチレンダーターゲットフォーマットを指定して生成
-        bool gBufferResult = gBufferPsoMg_->CreateBuilder()
-            .SetDebugName(debugPrefix + "GBuffer")
-            .SetInputLayoutFromReflection(*gBufferReflectionData_)
-            .SetRasterizer(D3D12_CULL_MODE_BACK, D3D12_FILL_MODE_SOLID)
-            .SetDepthStencil(true, true)
-            .SetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE)
-            .SetRenderTargetFormats(GBufferManager::kRenderTargetFormats, static_cast<UINT>(std::size(GBufferManager::kRenderTargetFormats)))
-            .BuildGBuffer(device, gBufferShaders.vs.Get(), gBufferShaders.ps.Get(),
-                gBufferRootSignatureMg_->GetRootSignature());
+        const auto configureGBuffer = [&](PipelineStateBuilder& builder) {
+            builder.SetDebugName(debugPrefix + "GBuffer")
+                .SetInputLayoutFromReflection(*gBufferReflectionData_)
+                .SetRasterizer(D3D12_CULL_MODE_BACK, D3D12_FILL_MODE_SOLID)
+                .SetDepthStencil(true, true)
+                .SetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE)
+                .SetRenderTargetFormats(GBufferManager::kRenderTargetFormats, static_cast<UINT>(std::size(GBufferManager::kRenderTargetFormats)));
+        };
+        PipelineStateBuilder gBufferBuilder = gBufferPsoMg_->CreateBuilder();
+        configureGBuffer(gBufferBuilder);
+        bool gBufferResult = gBufferBuilder.BuildGBuffer(device, gBufferShaders.vs.Get(), gBufferShaders.ps.Get(),
+            gBufferRootSignatureMg_->GetRootSignature());
 
         if (!result || !gBufferResult) {
             const std::string label = errorLabel.empty() ? std::string() : errorLabel + " ";
             throw std::runtime_error("Failed to create " + label + "Pipeline State Object");
         }
+
+        // 裏の面も描く PSO は、両面の材質を初めて描くときに組む
+        forwardTwoSidedPsos_.Prepare(device, forwardShaders.vs, forwardShaders.ps,
+            forwardRootSignatureMg_->GetRootSignature(), debugPrefix + "Forward", configureForward);
+        gBufferTwoSidedPsos_.Prepare(device, gBufferShaders.vs, gBufferShaders.ps,
+            gBufferRootSignatureMg_->GetRootSignature(), debugPrefix + "GBuffer", configureGBuffer);
 
         // 初期状態として BlendModeNone の PSO を保持
         forwardPipelineState_ = forwardPsoMg_->GetPipelineState(BlendMode::kBlendModeNone);
@@ -194,6 +206,16 @@ namespace CoreEngine
         if (packet.vertexColorSRV.ptr != 0) {
             binder.Set(slotOf(ModelBind::gVertexColors), packet.vertexColorSRV);
         }
+    }
+
+    void BaseModelRenderer::SetTwoSided(ID3D12GraphicsCommandList* cmdList, bool twoSided)
+    {
+        ID3D12PipelineState* pipelineState = nullptr;
+        if (twoSided) {
+            pipelineState = isInGBufferPass_ ? gBufferTwoSidedPsos_.Get(BlendMode::kBlendModeNone)
+                                             : forwardTwoSidedPsos_.Get(currentBlendMode_);
+        }
+        cmdList->SetPipelineState(pipelineState ? pipelineState : GetCurrentPipelineState());
     }
 
     void BaseModelRenderer::RestoreDefaultPSO(ID3D12GraphicsCommandList* cmdList)

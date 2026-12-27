@@ -42,6 +42,7 @@ namespace CoreEngine
         if (pendingVertexAnimSpeed_) { SetVertexAnimSpeed(*pendingVertexAnimSpeed_); pendingVertexAnimSpeed_.reset(); }
         if (pendingTranslucency_) { SetTranslucency(*pendingTranslucency_); pendingTranslucency_.reset(); }
         if (pendingRayReflection_) { SetRayReflectionEnabled(*pendingRayReflection_); pendingRayReflection_.reset(); }
+        if (pendingTwoSided_) { SetTwoSided(*pendingTwoSided_); pendingTwoSided_.reset(); }
     }
 
     bool MaterialComponent::ForEachMaterial(const std::function<void(MaterialInstance*)>& fn) const
@@ -223,6 +224,13 @@ namespace CoreEngine
         }
     }
 
+    void MaterialComponent::SetTwoSided(bool enable)
+    {
+        if (!ForEachMaterial([enable](MaterialInstance* mat) { mat->SetTwoSided(enable); })) {
+            pendingTwoSided_ = enable;
+        }
+    }
+
     // ===== 取得 =====
     // 実体（MaterialInstance）が出来るのはメッシュを読み終えた後なので、
     // それまでは Start で流し込む控えを返す。どちらも無ければエンジン既定値
@@ -311,5 +319,11 @@ namespace CoreEngine
     {
         if (const MaterialInstance* mat = GetMaterial()) { return mat->IsRayReflectionEnabled(); }
         return pendingRayReflection_.value_or(false);
+    }
+
+    bool MaterialComponent::IsTwoSided() const
+    {
+        if (const MaterialInstance* mat = GetMaterial()) { return mat->IsTwoSided(); }
+        return pendingTwoSided_.value_or(false);
     }
 }

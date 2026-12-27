@@ -34,6 +34,9 @@ namespace CoreEngine
         /// 線の表示の CVar の接頭辞（定義は PhysicsDebugRenderer.cpp）
         constexpr const char* kPhysicsDebugCVarPrefix = "d.Physics";
 
+        /// 布の CVar の接頭辞（定義は ClothCVars.cpp）
+        constexpr const char* kClothCVarPrefix = "r.Cloth";
+
         CVar<bool> cvEnabled{
             "sys.Physics.Enabled", true,
             "物理シミュレーションを進める" };
@@ -110,8 +113,10 @@ namespace CoreEngine
         // 速度と接触点の表示。物理側はレンダラを知らず、描く側が見に行く
         debugRenderer_ = std::make_unique<PhysicsDebugRenderer>();
         debugRenderer_->SetWorld(&world_);
+        clothDebugRenderer_ = std::make_unique<ClothDebugRenderer>(ctx.engine);
         if (auto* const pipeline = GetLinePipeline(ctx)) {
             pipeline->RegisterLineSource(debugRenderer_.get());
+            pipeline->RegisterLineSource(clothDebugRenderer_.get());
         }
 
 #ifdef CORE_EDITOR
@@ -224,8 +229,10 @@ namespace CoreEngine
         // 登録したまま消すとダングリングするので、破棄の前に外す
         if (auto* const pipeline = GetLinePipeline(ctx)) {
             pipeline->UnregisterLineSource(debugRenderer_.get());
+            pipeline->UnregisterLineSource(clothDebugRenderer_.get());
         }
         debugRenderer_.reset();
+        clothDebugRenderer_.reset();
 
         world_.Reset();
     }
@@ -284,6 +291,9 @@ namespace CoreEngine
         if (ImGui::Button("パラメータを既定値にリセット")) {
             CVarUI::ResetTree(kPhysicsCVarPrefix);
         }
+
+        ImGui::SeparatorText("布");
+        CVarUI::DrawTree(kClothCVarPrefix);
 
         ImGui::SeparatorText("線の表示（自分だけ）");
         CVarUI::DrawTree(kPhysicsDebugCVarPrefix);

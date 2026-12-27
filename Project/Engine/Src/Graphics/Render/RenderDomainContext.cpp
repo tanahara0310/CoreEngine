@@ -15,6 +15,7 @@
 #include "Graphics/Water/Foam/WaterShoreFoam.h"
 #include "Graphics/Water/Foam/WaterWhitecapFoam.h"
 #include "Graphics/Water/Query/WaterHeightQueryManager.h"
+#include "Graphics/Cloth/ClothSimulation.h"
 #include "Graphics/Water/Ripple/WaterRippleSimulation.h"
 #include "Graphics/Water/Surface/WaterShoreMeshDisplacement.h"
 #include "Graphics/Water/Query/WaterQuery.h"
@@ -182,6 +183,21 @@ namespace CoreEngine
         }
     }
 
+    bool RenderDomainContext::EnsureClothInitialized()
+    {
+        if (!dxCommon_) {
+            return false;
+        }
+        if (!clothSimulation_) {
+            clothSimulation_ = std::make_unique<ClothSimulation>();
+            if (clothSimulation_->Initialize(dxCommon_, shaderProgramCache_)) {
+                Logger::GetInstance().Infof(LogCategory::Graphics,
+                    "RenderDomainContext: ClothSimulation 初期化完了\n");
+            }
+        }
+        return clothSimulation_->IsInitialized();
+    }
+
     void RenderDomainContext::WaitForRayTracingPipelines()
     {
         rtEffects_.WaitForPipelines();
@@ -209,6 +225,7 @@ namespace CoreEngine
         waterFoamPattern_.reset();
         waterObjectFoam_.reset();
         waterRippleSimulation_.reset();
+        clothSimulation_.reset();
         waterShoreMeshDisplacement_.reset();
         waterShoreFoam_.reset();
         waterWhitecapFoam_.reset();
@@ -254,6 +271,7 @@ namespace CoreEngine
         context.waterShoreFoam = waterShoreFoam_.get();
         context.waterShoreMeshDisplacement = waterShoreMeshDisplacement_.get();
         context.waterRippleSimulation = waterRippleSimulation_.get();
+        context.clothSimulation = clothSimulation_.get();
         context.waterObjectFoam = waterObjectFoam_.get();
         context.waterHeightQueryManager = waterHeightQueryManager_.get();
         context.atmosphereManager = atmosphereManager_.get();

@@ -30,6 +30,7 @@ namespace Geometry
         uint32_t triangles = 0;         ///< 使う三角形の数
         uint32_t removedTriangles = 0;  ///< つぶれていて外した三角形の数
         uint32_t vertices = 0;          ///< 同じ位置をまとめた後の頂点の数
+        uint32_t openEdges = 0;         ///< 隣の三角形が無い縁の数（0 なら、内と外がはっきりした閉じた形）
         uint32_t nodes = 0;             ///< 木の節の数
         size_t   memoryBytes = 0;       ///< 持っている配列の大きさ
         float    buildMilliseconds = 0.0f;

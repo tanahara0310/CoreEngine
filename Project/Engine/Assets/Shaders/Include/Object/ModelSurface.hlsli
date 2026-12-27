@@ -123,9 +123,29 @@ struct GBufferOutput
 /// @brief 使う側が書く材質の関数
 void Surface(SurfaceInput IN, inout SurfaceOutput OUT);
 
+/// @brief 両面の材質なら、法線と従法線を見ている側へ向ける
+/// @details 画面の右と下へ進んだときの位置の差の外積は、面の巻き順によらず見ている側を向く
+void SurfaceFaceViewer(inout VertexShaderOutput input)
+{
+    if (gMaterial.twoSided == 0)
+    {
+        return;
+    }
+    const float3 faceNormal = cross(ddx(input.worldPosition), ddy(input.worldPosition));
+    if (dot(input.normal, faceNormal) < 0.0f)
+    {
+        input.normal = -input.normal;
+        input.bitangent = -input.bitangent;
+#ifdef SURFACE_OBJECT_SPACE
+        input.objectNormal = -input.objectNormal;
+#endif
+    }
+}
+
 /// @brief 頂点シェーダーの出力から Surface() に渡す値を作る
 SurfaceInput MakeSurfaceInput(VertexShaderOutput input)
 {
+    SurfaceFaceViewer(input);
     SurfaceInput IN;
     float4 transformedUV = mul(float4(input.texcoord, 0.0f, 1.0f), gMaterial.uvTransform);
     IN.uv = transformedUV.xy;

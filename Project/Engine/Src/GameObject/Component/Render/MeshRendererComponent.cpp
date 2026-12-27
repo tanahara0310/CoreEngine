@@ -199,7 +199,7 @@ namespace CoreEngine
         }
         // 頂点をスケルトンで変形するモデルはスキニング経路（頂点変形を CS が行う）へ
         if (model_) {
-            return model_->HasSkinCluster() ? RenderPassType::SkinnedModel : RenderPassType::Model;
+            return model_->HasDeformedVertices() ? RenderPassType::SkinnedModel : RenderPassType::Model;
         }
         return (source_ == Source::SkinnedModelFile)
             ? RenderPassType::SkinnedModel
@@ -479,7 +479,11 @@ namespace CoreEngine
             return BoundingBox();  // 無効な AABB
         }
 
-        const BoundingBox& localAABB = model_->GetModelResource()->GetLocalBoundingBox();
+        const BoundingBox& localAABB =
+            localBoundsOverride_ ? *localBoundsOverride_ : model_->GetModelResource()->GetLocalBoundingBox();
+        if (!localAABB.IsValid()) {
+            return BoundingBox();
+        }
         return ModelVisibility::PadBounds(localAABB.TransformBy(transform->Get().GetWorldMatrix()), boundsPadding_);
     }
 

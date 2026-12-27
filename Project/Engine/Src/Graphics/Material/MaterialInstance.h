@@ -81,6 +81,15 @@ namespace CoreEngine
         void SetRayReflectionEnabled(bool enable) { rayReflection_ = enable; }
         bool IsRayReflectionEnabled() const       { return rayReflection_; }
 
+        // ===== 両面 =====
+        /// @brief 裏の面も描くか（法線は見ている側へ向ける）
+        void SetTwoSided(bool enable) { twoSided_ = enable; UpdateTwoSided(); }
+        bool IsTwoSided() const       { return twoSided_; }
+        /// @brief 材質の設定によらず両面で描く（保存しない）
+        void SetForcedTwoSided(bool force) { forcedTwoSided_ = force; UpdateTwoSided(); }
+        /// @brief 両面で描いているか（材質の設定か、SetForcedTwoSided）
+        bool IsDrawnTwoSided() const  { return twoSided_ || forcedTwoSided_; }
+
         // ===== Serialization =====
         /// @brief マテリアルパラメータを JSON に書き出す
         nlohmann::json ToJson() const;
@@ -90,7 +99,12 @@ namespace CoreEngine
         void FromJson(const nlohmann::json& j);
 
     private:
+        /// @brief 両面フラグを定数バッファへ書く
+        void UpdateTwoSided() { materialData_.twoSided = static_cast<int32_t>(IsDrawnTwoSided()); Upload(); }
+
         bool rayReflection_ = false;
+        bool twoSided_ = false;
+        bool forcedTwoSided_ = false;
     };
 
 } // namespace CoreEngine

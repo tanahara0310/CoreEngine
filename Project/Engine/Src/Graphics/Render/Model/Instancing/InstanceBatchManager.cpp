@@ -168,7 +168,8 @@ namespace CoreEngine
         if (const SurfaceMaterialVariant* surface = batch.key.surfaceVariant) {
             cmdList->SetGraphicsRootSignature(surface->GetRootSignature());
             cmdList->SetPipelineState(surface->GetPipelineState(
-                batch.key.isGBufferPass ? BlendMode::kBlendModeNone : renderer->GetCurrentBlendMode()));
+                batch.key.isGBufferPass ? BlendMode::kBlendModeNone : renderer->GetCurrentBlendMode(),
+                batch.key.twoSided));
             renderer->BindPassSceneResources(cmdList, surface->modelBindings);
             if (!batch.surfaceSlot || batch.surfaceSlot->BindSurface(cmdList, *surface, dxCommon_->GetUploadRing())) {
                 renderer->BindModelDrawPacket(cmdList, packet, surface->modelBindings);
@@ -194,13 +195,19 @@ namespace CoreEngine
             batch.key.customProvider->BindCustomResources(cmdList, batch.key.customPipeline);
         }
 
+        if (batch.key.twoSided) {
+            renderer->SetTwoSided(cmdList, true);
+        }
+
         // customPipeline を渡してカスタム RootSignature のインデックスで正しくバインドする
         renderer->BindModelDrawPacket(cmdList, packet,
             batch.key.customForwardPSO ? batch.key.customPipeline : nullptr);
 
-        // カスタム PSO を使った場合は既定 RS と PSO に戻す（次バッチのため）
+        // カスタム PSO か両面の PSO を使った場合は既定に戻す（次バッチのため）
         if (batch.key.customForwardPSO) {
             renderer->RestoreDefaultPSO(cmdList);
+        } else if (batch.key.twoSided) {
+            renderer->SetTwoSided(cmdList, false);
         }
     }
 }

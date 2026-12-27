@@ -12,6 +12,7 @@
 
 namespace CoreEngine {
     class ShaderReflectionData;
+    class DeformedVertexBuffers;
     struct SkinCluster;
 }
 
@@ -30,13 +31,17 @@ namespace CoreEngine
         /// @brief スキニング計算を実行する
         /// @param cmdList コマンドリスト
         /// @param srvHeap CS実行前にバインドするSRV/UAV用ディスクリプタヒープ
-        /// @param skinCluster 対象のスキンクラスター（元頂点SRV・Influence SRV・Palette SRV・出力UAVを保持）
+        /// @param skinCluster 対象のスキンクラスター（元頂点SRV・Influence SRV・Palette SRVを保持）
+        /// @param output 変形した後の頂点の書き先（終わった後は読める状態になる）
         /// @param vertexCount 頂点数
+        /// @param moved 前に書いたときから姿勢が変わったか
         void Dispatch(
             ID3D12GraphicsCommandList* cmdList,
             ID3D12DescriptorHeap* srvHeap,
             SkinCluster& skinCluster,
-            UINT vertexCount);
+            DeformedVertexBuffers& output,
+            UINT vertexCount,
+            bool moved);
 
     private:
         std::unique_ptr<ShaderCompiler> shaderCompiler_ = std::make_unique<ShaderCompiler>();

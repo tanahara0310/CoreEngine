@@ -376,10 +376,11 @@ namespace CoreEngine
         }
 
         /// @brief 配列の欄を描く（要素ごとの欄と、消す・並べ替える・足すボタン）
+        /// @param instance 候補を記述子に尋ねるときに渡す持ち主
         /// @param labelColor 見出しの文字の色
         /// @param structureChanged 要素を足す・消す・並べ替えたら true にする
         /// @return 要素の値か並びが変わったら true
-        bool DrawArray(const Reflection::PropertyDescriptor& p, Reflection::ArrayValue& array,
+        bool DrawArray(const Reflection::PropertyDescriptor& p, Reflection::ArrayValue& array, const void* instance,
                        const ImVec4& labelColor, bool& structureChanged)
         {
             std::vector<Reflection::ArrayValue::Element>& elements = array.elements;
@@ -421,7 +422,9 @@ namespace CoreEngine
                 if (void* const data = Reflection::ArrayElementData(p.elementType, elements[i])) {
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth(-FLT_MIN);
-                    edited = DrawValueWidget(p, p.elementType, "##value", data) || edited;
+                    const bool isChosen = p.elementType == Reflection::PropertyType::String && p.stringChoices;
+                    edited = (isChosen ? DrawStringChoices(p, *static_cast<std::string*>(data), instance)
+                                       : DrawValueWidget(p, p.elementType, "##value", data)) || edited;
                 }
                 ImGui::PopID();
             }
@@ -903,7 +906,7 @@ namespace CoreEngine
 
                 ImGui::BeginGroup();
                 bool structureChanged = false;
-                const bool edited = DrawArray(p, *static_cast<Reflection::ArrayValue*>(value),
+                const bool edited = DrawArray(p, *static_cast<Reflection::ArrayValue*>(value), instance,
                     LabelColorOf(state), structureChanged);
                 ImGui::EndGroup();
                 const bool hovered = ImGui::IsItemHovered();

@@ -1,0 +1,103 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    3.141592653589793,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    1.45,
+                    0.0,
+                    0.3
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "clips": [
+                    {
+                        "name": "Idle",
+                        "sourceName": "Idle"
+                    },
+                    {
+                        "name": "Walk",
+                        "sourceName": "Walk"
+                    },
+                    {
+                        "name": "Run",
+                        "sourceName": "Run"
+                    },
+                    {
+                        "name": "Slash1",
+                        "sourceName": "Slash1"
+                    },
+                    {
+                        "name": "Slash2",
+                        "sourceName": "Slash2"
+                    },
+                    {
+                        "name": "Slash3",
+                        "sourceName": "Slash3"
+                    },
+                    {
+                        "name": "Dash",
+                        "sourceName": "Dash"
+                    }
+                ],
+                "model": "Application/Assets/Models/XBotCape/XBotCape.gltf"
+            },
+            "type": "Animator"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "damping": 0.4,
+                "density": 0.2,
+                "gravityScale": 1.0,
+                "inertia": 1.0,
+                "materials": [
+                    "Cape"
+                ],
+                "maxDistance": 0.6,
+                "paint": {
+                    "max": [
+                        0.405,
+                        1.5,
+                        0.29218853
+                    ],
+                    "min": [
+                        -0.405,
+                        0.3,
+                        0.12876698
+                    ],
+                    "points": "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"
+                },
+                "pinMode": 8,
+                "stiffness": 0.2,
+                "stretchiness": 0.0,
+                "windScale": 0.8
+            },
+            "type": "Cloth"
+        },
+        {
+            "enabled": true,
+            "parameters": {},
+            "type": "ClothBody"
+        }
+    ],
+    "id": "63b4e5f5de9aee0b",
+    "name": "Walker",
+    "order": 5
+}

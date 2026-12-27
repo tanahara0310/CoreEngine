@@ -1,0 +1,42 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    1.6,
+                    0.0,
+                    0.3
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "clothObject": {
+                    "ref": "1aa992b24a7b1efe"
+                },
+                "distance": 1.2,
+                "interval": 3.0,
+                "resetShape": true
+            },
+            "type": "ClothWarpProbe"
+        }
+    ],
+    "id": "a27994b918d10446",
+    "name": "Statue",
+    "order": 9
+}

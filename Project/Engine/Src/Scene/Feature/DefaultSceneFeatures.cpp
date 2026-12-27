@@ -6,6 +6,7 @@
 #include "CameraSequenceFeature.h"
 #include "CameraShakeFeature.h"
 #include "CollisionFeature.h"
+#include "Editor/Scene/ClothPreviewFeature.h"
 #include "Editor/Scene/DebugEditorFeature.h"
 #include "EnvironmentFeature.h"
 #include "EventDispatchFeature.h"
@@ -59,6 +60,7 @@ namespace CoreEngine
 #ifdef CORE_EDITOR
         Add<GridFeature>(features);
         Add<DebugEditorFeature>(features);
+        Add<ClothPreviewFeature>(features);
 #endif
 
         // 物理は当たり判定より先。同じ PostObjectUpdate に居るので、

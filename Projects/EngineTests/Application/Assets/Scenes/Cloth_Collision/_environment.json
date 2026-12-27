@@ -1,0 +1,9 @@
+{
+    "r.Cloud.Enabled": false,
+    "r.LensFlare.Enabled": false,
+    "r.LocalExposure.Enabled": false,
+    "r.RTReflection.Enabled": true,
+    "r.TimeOfDay.Advance": false,
+    "r.Wind.Speed": 0.0,
+    "version": "1.0"
+}

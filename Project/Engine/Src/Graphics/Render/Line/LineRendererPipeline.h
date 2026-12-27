@@ -13,6 +13,7 @@
 #include <d3d12.h>
 #include <wrl.h>
 #include <memory>
+#include <span>
 #include <vector>
 
 // 前方宣言
@@ -32,7 +33,7 @@ namespace CoreEngine
             float alpha;
         };
 
-        /// @brief 最大頂点数
+        /// @brief 1 回のドローで描く頂点の数の上限（線の両端で 2 つなので偶数）
         static constexpr uint32_t kMaxVertexCount = 65536;
 
         // IRendererインターフェースの実装
@@ -74,14 +75,16 @@ namespace CoreEngine
 
         /// @brief 頂点バッファを更新
         /// @param vertices 頂点データ
-        void UpdateVertexBuffer(const std::vector<LineVertex>& vertices);
+        void UpdateVertexBuffer(std::span<const LineVertex> vertices);
+
+        /// @brief 今のパイプラインステートで、頂点を上限の数ごとに分けて全部描く
+        /// @param vertices 頂点データ
+        void DrawVertices(std::span<const LineVertex> vertices);
 
         /// @brief ラインを描画
         /// @param cmdList コマンドリスト
         /// @param vertexCount 頂点数
-        /// @param startVertexLocation 頂点バッファ内の開始位置（深度あり／なしを分けて描くため）
-        void DrawLines(ID3D12GraphicsCommandList* cmdList, uint32_t vertexCount,
-            uint32_t startVertexLocation = 0);
+        void DrawLines(ID3D12GraphicsCommandList* cmdList, uint32_t vertexCount);
 
         /// @brief WVP行列を設定
         /// @param view ビュー行列

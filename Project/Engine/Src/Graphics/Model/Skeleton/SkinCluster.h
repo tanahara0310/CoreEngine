@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Graphics/RHI/Resource/GpuResource.h"
 #include "Graphics/RHI/Resource/PerFrameStructuredBuffer.h"
 #include <vector>
 #include "Graphics/RHI/Descriptor/UniqueDescriptor.h"
@@ -44,7 +43,7 @@ static constexpr Cb::Field kWellForGPUFields[] = {
 CB_VERIFY_STRIDE(WellForGPU, kWellForGPUFields);
 
 /// @brief スキンクラスター
-/// CPUで作られた諸々のデータをGPUで扱えるようにするための構造体
+/// CPUで作られた諸々のデータをGPUで扱えるようにするための構造体。変形した後の頂点は DeformedVertexBuffers が持つ
 struct SkinCluster {
     std::vector<Matrix4x4> inverseBindPoseMatrices;   // BindPoseの逆行列（Joint数分）
 
@@ -62,20 +61,6 @@ struct SkinCluster {
     // ===== GPUスキニング（ComputeShader）関連 =====
 
     UniqueDescriptor sourceVertexSrvHandle; // 元頂点バッファのSRV（CS読み取り用）
-
-    /// @brief スキニング後の頂点を読むときの状態（頂点バッファ・BLAS の入力・レイが当たった面の取り出し）
-    static constexpr D3D12_RESOURCE_STATES kOutputVertexReadState =
-        D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER
-        | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-
-    GpuResource outputVertexResource;                // CSが書き込むスキニング後頂点バッファ（UAV・ステート追跡込み）
-    D3D12_VERTEX_BUFFER_VIEW outputVertexBufferView; // 上記をそのまま描画時の頂点バッファとして使う
-    UniqueDescriptor outputUavHandle;                // 出力バッファのUAV
-    UniqueDescriptor outputRawSrvHandle;             // 出力バッファの ByteAddressBuffer SRV（レイトレーシングのヒットシェーディングが読む）
-
-    GpuResource prevPositionResource;       // CSが書く 1 フレーム前の姿勢の位置（float4・頂点の番号で引く）
-    UniqueDescriptor prevPositionUavHandle; // 上記のUAV
-    UniqueDescriptor prevPositionSrvHandle; // 上記の StructuredBuffer<float4> SRV（頂点シェーダがモーションベクターに使う）
 
     Microsoft::WRL::ComPtr<ID3D12Resource> skinningParamsCB; // SkinningParams（頂点数）用定数バッファ
 

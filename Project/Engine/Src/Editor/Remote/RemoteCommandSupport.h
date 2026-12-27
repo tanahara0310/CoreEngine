@@ -139,6 +139,7 @@ namespace CoreEngine::Editor
     RemoteOutcome RunCapture(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunObjectFind(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunObjectGet(RemoteCommandContext& context, const nlohmann::json& arguments);
+    RemoteOutcome RunClothStats(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunScriptCall(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunUiItems(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunUiClick(RemoteCommandContext& context, const nlohmann::json& arguments);

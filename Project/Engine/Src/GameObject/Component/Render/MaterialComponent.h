@@ -50,6 +50,8 @@ public:
             p.tooltip = "葉や草のような薄い面で、裏から当たる光が抜けて見える強さ。不透明と抜きの材質だけで効き、金属度は 0 として扱う")
         REFLECT_ACCESSOR("rayReflection", "まわりの物を映す", IsRayReflectionEnabled, SetRayReflectionEnabled,
             p.tooltip = "ガラスのような半透明の物に、まわりの物を鏡として映す（レイトレーシング反射が入のとき）。ラフネス 0.1 までは物がくっきり映り、0.25 以上は空の映り込みだけになる。不透明の物は、この印が無くても映る")
+        REFLECT_ACCESSOR("twoSided", "両面", IsTwoSided, SetTwoSided,
+            p.tooltip = "裏の面も描く。旗や紙のような厚みの無い板に使う。中の詰まった物に入れると、見えない裏の面まで描く分だけ重くなる")
     REFLECT_END()
 
     /// @brief 兄弟のメッシュ描画を捕まえ、遅延適用していた値を反映する
@@ -97,6 +99,9 @@ public:
     /// @brief 半透明の物に、まわりの物を映すか（全マテリアルスロットへ適用）
     void SetRayReflectionEnabled(bool enable);
 
+    /// @brief 裏の面も描くか（全マテリアルスロットへ適用）
+    void SetTwoSided(bool enable);
+
     // ===== 取得 =====
 
     /// @brief 代表マテリアル（スロット 0）。モデル未ロードなら nullptr
@@ -119,6 +124,7 @@ public:
     float GetVertexAnimSpeed() const;
     float GetTranslucency() const;
     bool IsRayReflectionEnabled() const;
+    bool IsTwoSided() const;
 
 private:
     /// @brief 全マテリアルスロットへ関数を適用する（未ロードなら false）
@@ -148,5 +154,6 @@ private:
     std::optional<float> pendingVertexAnimSpeed_;
     std::optional<float> pendingTranslucency_;
     std::optional<bool> pendingRayReflection_;
+    std::optional<bool> pendingTwoSided_;
 };
 }

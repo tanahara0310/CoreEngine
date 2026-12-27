@@ -186,6 +186,10 @@ public:
     /// @brief 骨ごとのスケルトン空間の行列（最後に作った姿勢。並びは GetSkeleton の joints と同じ）
     std::span<const Matrix4x4> GetJointMatrices() const;
 
+    /// @brief オブジェクトの今の姿勢の、骨ごとのスケルトン空間の行列（並びは skeleton の joints と同じ）
+    /// @details アニメーターが無いか、まだ姿勢を作っていなければ、骨の初期の姿勢を返す。
+    static std::vector<Matrix4x4> CollectJointMatrices(const GameObject& object, const Skeleton& skeleton);
+
     /// @brief ジョイントのワールド行列
     /// @param jointName ジョイント名（例: "mixamorig:RightHand"）
     /// @return スケルトンが無い／名前が見つからない場合は std::nullopt

@@ -1,0 +1,101 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -1.6,
+                    0.02,
+                    4.4
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "shapes": [
+                    {
+                        "enabled": true,
+                        "height": 1.8,
+                        "layer": "Default",
+                        "offset": [
+                            0.0,
+                            0.9,
+                            0.0
+                        ],
+                        "radius": 0.3,
+                        "static": false,
+                        "trigger": false,
+                        "type": "Capsule"
+                    }
+                ]
+            },
+            "type": "Collider"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "skinWidth": 0.02,
+                "slopeLimit": 45.0,
+                "stepOffset": 0.3,
+                "useGravity": true
+            },
+            "type": "CharacterController"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "boundsPadding": 0.0,
+                "castShadows": 0,
+                "drawOnScreen": true,
+                "material": null,
+                "model": {
+                    "guid": "fd0ce2a1-f28b-49fa-b282-353f5ecccb96",
+                    "path": "Application/Assets/Models/AnimRobot/AnimRobot.gltf"
+                },
+                "rayTracing": true,
+                "texture": null,
+                "visibleInReflections": 0
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "applyRootMotion": false,
+                "controller": {
+                    "guid": "7aef64fc-de66-4976-bc46-de338f3d2122",
+                    "path": "Application/Assets/Animators/Robot.animator"
+                },
+                "model": "",
+                "speed": 1.0
+            },
+            "type": "Animator"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "distance": 3.2,
+                "speed": 1.6
+            },
+            "type": "ClothWalkProbe"
+        }
+    ],
+    "id": "042ab86db8841221",
+    "name": "Walker",
+    "order": 14
+}

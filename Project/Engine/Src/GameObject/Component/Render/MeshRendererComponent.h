@@ -142,6 +142,13 @@ public:
     float GetBoundsPadding() const { return boundsPadding_; }
     void SetBoundsPadding(float padding);
 
+    /// @brief カリングに使う箱を差し替える（頂点の動く範囲がモデルの元の形より広いもののため）
+    /// @param bounds ローカル空間の箱。無効な箱なら、いつも画面に入っているとみなす
+    void SetLocalBounds(const BoundingBox& bounds) { localBoundsOverride_ = bounds; }
+
+    /// @brief カリングに使う箱をモデルのものへ戻す
+    void ResetLocalBounds() { localBoundsOverride_.reset(); }
+
     // ===== レイトレーシング =====
 
     /// @brief レイトレーシングの設定（TLAS に載せるか・影を落とすか・反射と屈折に映るか）
@@ -238,6 +245,7 @@ private:
     std::string pendingTexturePath_;
     BlendMode blendMode_ = BlendMode::kBlendModeNone;
     float boundsPadding_ = 0.0f;
+    std::optional<BoundingBox> localBoundsOverride_; ///< カリングに使う箱の差し替え（無ければモデルの箱）
     bool drawOnScreen_ = true;
     RTObjectSettings rayTracing_;
     D3D12_GPU_DESCRIPTOR_HANDLE rayTracingBaseColor_{};  ///< レイトレーシングだけのベースカラーの差し替え（保存しない）

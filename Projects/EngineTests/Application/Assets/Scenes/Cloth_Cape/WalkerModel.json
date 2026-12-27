@@ -1,0 +1,124 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": {
+                    "comp": "Transform",
+                    "ref": "d98ec9178aa27777"
+                },
+                "rotate": [
+                    0.0,
+                    3.1415927,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    -0.9,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "applyRootMotion": false,
+                "clips": [
+                    {
+                        "name": "Idle",
+                        "sourceName": "Idle"
+                    },
+                    {
+                        "name": "Walk",
+                        "sourceName": "Walk"
+                    },
+                    {
+                        "name": "Run",
+                        "sourceName": "Run"
+                    },
+                    {
+                        "name": "Slash1",
+                        "sourceName": "Slash1"
+                    },
+                    {
+                        "name": "Slash2",
+                        "sourceName": "Slash2"
+                    },
+                    {
+                        "name": "Slash3",
+                        "sourceName": "Slash3"
+                    },
+                    {
+                        "name": "Dash",
+                        "sourceName": "Dash"
+                    }
+                ],
+                "controller": null,
+                "model": "Application/Assets/Models/XBotCape/XBotCape.gltf",
+                "speed": 1.0
+            },
+            "type": "Animator"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "boundsPadding": 0.0,
+                "castShadows": 0,
+                "drawOnScreen": true,
+                "material": null,
+                "model": {
+                    "guid": "d10ddbd2-bdd5-8165-844f-b16735c04064",
+                    "path": "Application/Assets/Models/XBotCape/XBotCape.gltf"
+                },
+                "rayTracing": true,
+                "texture": null,
+                "visibleInReflections": 0
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "damping": 0.4,
+                "density": 0.2,
+                "friction": 0.3,
+                "gravityScale": 1.0,
+                "inertia": 1.0,
+                "insideDistance": 0.15,
+                "layer": "Default",
+                "materials": [
+                    "Cape",
+                    "Skirt"
+                ],
+                "maxDistance": 0.6,
+                "pinJoint": "",
+                "pinMode": 5,
+                "pinRadius": 0.15,
+                "stiffness": 0.2,
+                "stretchiness": 0.0,
+                "thickness": 0.01,
+                "windScale": 0.4
+            },
+            "type": "Cloth"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "capsules": [],
+                "layer": "Default"
+            },
+            "type": "ClothBody"
+        }
+    ],
+    "id": "ef2030a7f3389184",
+    "name": "WalkerModel",
+    "order": 4
+}

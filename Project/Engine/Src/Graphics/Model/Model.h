@@ -16,6 +16,7 @@
 #include "WorldTransform/WorldTransform.h"
 #include "Graphics/Material/MaterialInstance.h"
 #include "Graphics/Model/TransformationMatrix.h"
+#include "Graphics/Model/DeformedVertexBuffers.h"
 #include "Graphics/Model/Skeleton/SkinCluster.h"
 #include "Graphics/Render/DrawViewInfo.h"
 #include "Graphics/Render/Model/ModelDrawPacket.h"
@@ -107,6 +108,21 @@ namespace CoreEngine
         /// @return SkinClusterがあればtrue
         bool HasSkinCluster() const;
 
+        /// @brief 変形した後の頂点で描くか（骨で変形するか、外の計算が頂点を書く）
+        bool HasDeformedVertices() const { return deformed_.has_value(); }
+
+        /// @brief 外の計算（布）が書いた頂点で描くようにする
+        /// @return 書き先。骨で変形するモデルは、骨の変形の書き先と同じ（RedoGPUSkinning の後に、変えたい頂点だけを書き換える）
+        /// @note 次に描くまでに、頂点と 1 フレーム前の位置を書くこと
+        DeformedVertexBuffers* EnableExternalDeformation();
+
+        /// @brief 外の計算が書いた頂点で描くのをやめ、元の頂点へ戻す（骨で変形するモデルは、骨だけで変形した形へ戻す）
+        void DisableExternalDeformation();
+
+        /// @brief 今の姿勢の骨の変形を、済んでいてもやり直す（骨で変形しないモデルには何もしない）
+        /// @note 変形した後の頂点を外の計算が書き換えるモデルは、計算の前に毎フレーム呼ぶ。
+        void RedoGPUSkinning(ID3D12GraphicsCommandList* cmdList) { EnsureGPUSkinning(cmdList, nullptr, true); }
+
         // ===== レイトレーシング（動く形の BLAS） =====
 
         /// @brief マテリアルスロットの定数バッファの GPU アドレス（オーバーライドしていなければ共有の既定）
@@ -115,20 +131,20 @@ namespace CoreEngine
             return MaterialCBVForSlot(materialIndex);
         }
 
-        /// @brief 今フレームの GPU スキニングを済ませ、変形後の頂点バッファを BLAS の入力に使える状態にする
+        /// @brief 今フレームの骨の変形を済ませ、変形した後の頂点バッファを BLAS の入力に使える状態にする
         /// @param cmdList 積み先（加速構造の構築と同じリスト）
-        /// @param outChanged [out] このフレームに形が変わったか（スキニングを実行したか）
-        /// @return 変形後の頂点バッファ（VertexData の並びで位置が先頭）。スキニングしないモデルは nullptr
+        /// @param outChanged [out] 前に呼んだときから形が変わったか
+        /// @return 変形した後の頂点バッファ（VertexData の並びで位置が先頭）。変形しないモデルは nullptr
         /// @note ここで済ませたスキニングは描画で再計算しない（フレーム 1 回のガードを共有する）
-        ID3D12Resource* PrepareSkinnedVerticesForRayTracing(ID3D12GraphicsCommandList* cmdList, bool& outChanged);
+        ID3D12Resource* PrepareDeformedVerticesForRayTracing(ID3D12GraphicsCommandList* cmdList, bool& outChanged);
 
-        /// @brief 変形後の頂点バッファの ByteAddressBuffer SRV のヒープ内インデックス（スキニングしないモデルは UINT32_MAX）
-        /// @note 水面の映り込みのヒットシェーディングが、BLAS と同じ変形後の頂点を読むのに使う
-        uint32_t GetSkinnedVertexBufferHeapIndex() const;
+        /// @brief 変形した後の頂点バッファの ByteAddressBuffer SRV のヒープ内インデックス（変形しないモデルは UINT32_MAX）
+        /// @note レイが当たった面の取り出しが、BLAS と同じ変形した後の頂点を読むのに使う
+        uint32_t GetDeformedVertexBufferHeapIndex() const;
 
         /// @brief 今フレームの形の頂点バッファを、頂点バッファとして読める状態にして返す
         /// @param cmdList 積み先（骨で変形するモデルは、今フレームのスキニングがまだならここで済ませる）
-        /// @return 骨で変形するモデルは変形後の頂点、それ以外は元の頂点（どちらも VertexData の並びで位置が先頭）
+        /// @return 変形するモデルは変形した後の頂点、それ以外は元の頂点（どちらも VertexData の並びで位置が先頭）
         D3D12_VERTEX_BUFFER_VIEW PrepareCurrentVertexBuffer(ID3D12GraphicsCommandList* cmdList);
 
         /// @brief 骨ごとのスケルトン空間の行列で SkinCluster のマトリックスパレットを更新する
@@ -199,7 +215,7 @@ namespace CoreEngine
         // インスタンス固有のマテリアル（マテリアルスロット数分。サブメッシュの materialIndex で参照）
         std::vector<std::unique_ptr<MaterialInstance>> materialInstances_;
 
-        // スキニングモデルの即時描画（Draw）で直前に書いた WVP の場所（このフレームの UploadRing の中）
+        // 変形するモデルの即時描画（Draw）で直前に書いた WVP の場所（このフレームの UploadRing の中）
         D3D12_GPU_VIRTUAL_ADDRESS skinnedTransformAddress_ = 0;
         // モーションベクター用の前フレーム WVP と、それを書いたフレーム番号。
         // 「1 フレーム前に描いた」ときだけ有効。カリング・非アクティブ・プールの
@@ -209,8 +225,13 @@ namespace CoreEngine
         Matrix4x4 prevGameWVP_{};
         uint64_t prevGameWVPFrame_ = kInvalidMotionFrame;
 
-        // SkinCluster（存在する場合）
+        // SkinCluster（骨で変形する場合）
         std::optional<SkinCluster> skinCluster_;
+
+        // 変形した後の頂点（骨で変形するか、外の計算が書く場合）
+        std::optional<DeformedVertexBuffers> deformed_;
+        // レイトレーシングへ最後に渡した形の番号
+        uint64_t rayTracedVersion_ = 0;
 
         // カスタムシェーダー用フォワード PSO（nullptr = 既定 ModelRenderer の PSO を使用）
         ID3D12PipelineState* customForwardPSO_ = nullptr;
@@ -240,7 +261,10 @@ namespace CoreEngine
         /// @return ちょうど 1 フレーム前に GameView で描いていれば true
         bool IsMotionHistoryUsable(bool isGameView, uint64_t frame) const;
 
-        /// @brief 即時描画（スキニングモデル）用の WVP 行列データを、このフレームの UploadRing に書く
+        /// @brief マテリアルスロットの材質が両面で描くものか
+        bool IsDrawnTwoSided(uint32_t materialIndex) const;
+
+        /// @brief 即時描画（変形するモデル）用の WVP 行列データを、このフレームの UploadRing に書く
         void UpdateTransformationMatrix(const WorldTransform& transform, const DrawViewInfo& view);
 
         /// @brief GPUスキニング(CS)がまだ実行されていなければ実行する
@@ -248,14 +272,15 @@ namespace CoreEngine
         ///          スキニング計算を1回に統合するためのガード。
         /// @param cmdList コマンドリスト
         /// @param restorePSO Dispatch後に復元するグラフィックスPSO（CSのDispatchでPSOスロットが上書きされるため）
-        void EnsureGPUSkinning(ID3D12GraphicsCommandList* cmdList, ID3D12PipelineState* restorePSO);
+        /// @param redo 済んでいても実行する
+        void EnsureGPUSkinning(ID3D12GraphicsCommandList* cmdList, ID3D12PipelineState* restorePSO, bool redo = false);
 
         /// @brief サブメッシュのマテリアルスロットに対応するマテリアル定数バッファのGPUアドレスを取得（範囲外はスロット0）
         /// @details オーバーライド未発生のスロットは ModelResource 共有のデフォルトマテリアルのアドレスを返す。
         D3D12_GPU_VIRTUAL_ADDRESS MaterialCBVForSlot(uint32_t materialIndex) const;
 
-        /// @brief スキニングモデル用の ModelDrawPacket を組み立てる
-        ModelDrawPacket BuildSkinningDrawPacket(const SubMeshData& subMesh,
+        /// @brief 変形した後の頂点で描く ModelDrawPacket を組み立てる
+        ModelDrawPacket BuildDeformedDrawPacket(const SubMeshData& subMesh,
             D3D12_GPU_DESCRIPTOR_HANDLE baseColorTexture,
             D3D12_GPU_DESCRIPTOR_HANDLE normalTexture,
             D3D12_GPU_DESCRIPTOR_HANDLE metallicRoughnessTexture,

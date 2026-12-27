@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ISceneFeature.h"
+#include "Graphics/Cloth/ClothDebugRenderer.h"
 #include "Physics/Debug/PhysicsDebugRenderer.h"
 #include "Physics/PhysicsWorld.h"
 #include "Utility/Lifetime/ScopedRegistration.h"
@@ -60,6 +61,8 @@ namespace CoreEngine
 
         /// 速度と接触点のワイヤ表示（この Feature が所有し、Line パスへはポインタを渡すだけ）
         std::unique_ptr<PhysicsDebugRenderer> debugRenderer_;
+        /// 布の粒子と制約のワイヤ表示
+        std::unique_ptr<ClothDebugRenderer> clothDebugRenderer_;
 
 #ifdef CORE_EDITOR
         /// Engine Settings の「Physics」パネルの登録（破棄すると外れる）

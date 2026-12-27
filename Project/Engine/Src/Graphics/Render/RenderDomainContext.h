@@ -24,6 +24,7 @@ namespace CoreEngine
     class WaterShoreFoam;
     class WaterShoreMeshDisplacement;
     class WaterRippleSimulation;
+    class ClothSimulation;
     class WaterObjectFoam;
     class WaterFoamPattern;
     class WaterWhitecapFoam;
@@ -56,6 +57,10 @@ namespace CoreEngine
         /// @details 水面のあるシーン（WaterSystem の初期化）が呼ぶ。作るまでは各 Get と RTEffectSet::Find が nullptr を返す。
         ///          一度作ったら Shutdown まで持つ。
         void EnsureWaterInitialized();
+
+        /// @brief 布の揺れの計算を、まだなら作る（布の部品が呼ぶ）
+        /// @return 計算に使えるなら true
+        bool EnsureClothInitialized();
 
         /// @brief 作ったレイトレの効果の State Object を別スレッドで作っていれば、全部の完成を待つ
         /// @details 起動の最後（窓を出す前）に呼ぶ。呼ばなくても最初のディスパッチの前に待つ。
@@ -106,6 +111,7 @@ namespace CoreEngine
         WaterShoreFoam* GetWaterShoreFoam() { return waterShoreFoam_.get(); }
         WaterShoreMeshDisplacement* GetWaterShoreMeshDisplacement() { return waterShoreMeshDisplacement_.get(); }
         WaterRippleSimulation* GetWaterRippleSimulation() { return waterRippleSimulation_.get(); }
+        ClothSimulation* GetClothSimulation() { return clothSimulation_.get(); }
         WaterObjectFoam* GetWaterObjectFoam() { return waterObjectFoam_.get(); }
         /// @brief 泡の模様の画像（読めなかったら IsInitialized が false）
         const WaterFoamPattern* GetWaterFoamPattern() const { return waterFoamPattern_.get(); }
@@ -151,6 +157,7 @@ namespace CoreEngine
         std::unique_ptr<WaterShoreFoam> waterShoreFoam_;
         std::unique_ptr<WaterShoreMeshDisplacement> waterShoreMeshDisplacement_;
         std::unique_ptr<WaterRippleSimulation> waterRippleSimulation_;
+        std::unique_ptr<ClothSimulation> clothSimulation_;
         std::unique_ptr<WaterObjectFoam> waterObjectFoam_;
         std::unique_ptr<WaterFoamPattern> waterFoamPattern_;
         std::unique_ptr<WaterQuery> waterQuery_;

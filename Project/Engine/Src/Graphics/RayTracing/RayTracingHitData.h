@@ -69,6 +69,8 @@ namespace CoreEngine
     inline constexpr uint32_t kRTHitSubMeshFlagMoving = 1u << 2;
     /// @brief アルファで抜ける所がありうる（ベースカラーのテクスチャが透明を持ちうるか、色のアルファがしきい値以下）
     inline constexpr uint32_t kRTHitSubMeshFlagAlphaTest = 1u << 3;
+    /// @brief 両面の材質（裏から当たっても、表と同じように照らす）
+    inline constexpr uint32_t kRTHitSubMeshFlagTwoSided = 1u << 4;
     /// @brief 動いている形の決まった不透明な物（TLAS の印 RTInstanceMask::kMovingSolid と同じ物）
     inline constexpr uint32_t kRTHitInstanceFlagMoving = 1u << 0;
 
