@@ -136,6 +136,11 @@ namespace CoreEngine
         /// @brief 四角い布のオブジェクトを Game ビューの中央の地面に作って選ぶ（Undo に積む）
         void CreateClothObject();
 
+        /// @brief デカールのオブジェクトを作って選ぶ（Undo に積む）
+        /// @param decalFileName .decal のファイル名かアセットのパス（空なら、見た目を指さない）
+        /// @param normalizedDropPos Gameビュー内の位置（0〜1）。その下の面に貼る。nullptr なら中央
+        void SpawnDecalFromFile(const std::string& decalFileName, const Vector2* normalizedDropPos = nullptr);
+
         /// @brief エフェクトを指さない VisualEffect のオブジェクトを Game ビューの中央の地面に作って選ぶ（Undo に積む）
         void CreateEffectObject();
 

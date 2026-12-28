@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    2.2,
+                    0.0,
+                    -2.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.4,
+                    1.4,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "11f1e075-838d-5ff8-a02f-8dba7242a55a",
+                    "path": "Application/Assets/Decals/Decal_Manhole.decal"
+                },
+                "cell": 0
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "98c3e22be0078aef",
+    "name": "Floor_Manhole",
+    "order": 22
+}

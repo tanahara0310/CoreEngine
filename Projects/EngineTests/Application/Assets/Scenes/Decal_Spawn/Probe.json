@@ -1,0 +1,38 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "shotsPerFrame": 10,
+                "moveWidth": 2.0
+            },
+            "type": "DecalSpawnProbe"
+        }
+    ],
+    "id": "03931dfca3f5b580",
+    "name": "Probe",
+    "order": 7
+}

@@ -163,8 +163,8 @@ namespace CoreEngine
         /// @brief 有効な布の部品の数（0 なら、パスはシーンの物を調べない）
         static int GetActiveCount() { return activeCount_; }
 
-        /// @brief 布にする材質を両面で描かせ、布でなくした材質は元へ戻す
-        void ApplyTwoSided();
+        /// @brief 布にする材質を、両面で描かせてデカールを貼らせない。布でなくした材質は元へ戻す
+        void MarkMaterials();
 
         /// @brief 前に取り出してから進んだ時間 [s] を取り出す
         float TakePendingSeconds();
@@ -223,8 +223,8 @@ namespace CoreEngine
         std::vector<ClothImpulse> impulses_;  ///< まだ計算へ渡していない、吹き飛ばす力
         bool isDeforming_ = false;            ///< モデルの頂点を布の計算で置き換えているか
         bool isPreviewing_ = false;           ///< 停止中でも揺らすか
-        const Model* twoSidedModel_ = nullptr; ///< twoSidedMaterials_ を両面にしたモデル
-        std::vector<uint32_t> twoSidedMaterials_; ///< 両面にした材質の番号
+        const Model* markedModel_ = nullptr;    ///< markedMaterials_ に布の印を付けたモデル
+        std::vector<uint32_t> markedMaterials_; ///< 布の印を付けた材質の番号
 
         std::shared_ptr<const ClothMesh> mesh_;
         const ModelResource* meshSource_ = nullptr; ///< mesh_ を作ったモデル

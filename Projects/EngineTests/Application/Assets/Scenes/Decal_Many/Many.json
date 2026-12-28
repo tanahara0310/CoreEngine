@@ -1,0 +1,38 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "count": 1000,
+                "seed": 1
+            },
+            "type": "DecalMany"
+        }
+    ],
+    "id": "ce85b76b95f3d150",
+    "name": "Many",
+    "order": 12
+}

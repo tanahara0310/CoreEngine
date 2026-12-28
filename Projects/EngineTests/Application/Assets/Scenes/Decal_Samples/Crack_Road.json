@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.5235987755982988,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    3.8,
+                    0.1,
+                    -0.75
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.6,
+                    1.6,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 1,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "0c2925c3-3c3f-5010-a919-9ffa2e68c342",
+                    "path": "Application/Assets/Decals/Decal_Crack.decal"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "daaa0f0e037b9a71",
+    "name": "Crack_Road",
+    "order": 24
+}

@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -5.4,
+                    2.3,
+                    6.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    2.0,
+                    2.0,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "0c2925c3-3c3f-5010-a919-9ffa2e68c342",
+                    "path": "Application/Assets/Decals/Decal_Crack.decal"
+                },
+                "cell": 0
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "2cb6ba83c8e253ab",
+    "name": "Wall_Crack",
+    "order": 5
+}

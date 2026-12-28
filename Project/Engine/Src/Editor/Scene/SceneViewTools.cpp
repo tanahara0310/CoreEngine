@@ -254,9 +254,11 @@ namespace CoreEngine::Editor
     void SceneViewTools::Draw(const SceneViewContext& context)
     {
         requested_ = false;
+        wheelRequested_ = false;
         hidesTransformGizmo_ = false;
         if (!context.camera || context.size.x <= 0.0f || context.size.y <= 0.0f) {
             wantsMouse_ = false;
+            wantsWheel_ = false;
             return;
         }
 
@@ -279,6 +281,7 @@ namespace CoreEngine::Editor
         drawList->PopClipRect();
         current_ = nullptr;
         wantsMouse_ = requested_;
+        wantsWheel_ = wheelRequested_;
     }
 
     namespace SceneOverlay
@@ -370,6 +373,25 @@ namespace CoreEngine::Editor
             };
             for (const auto& edge : kEdges) {
                 Line(corners[edge[0]], corners[edge[1]], color, thickness);
+            }
+        }
+
+        void OrientedBox(const Vector3& center, const Vector3& halfX, const Vector3& halfY, const Vector3& halfZ,
+            ImU32 color, float thickness)
+        {
+            std::array<Vector3, 8> corners{};
+            for (int i = 0; i < 8; ++i) {
+                corners[i] = center
+                    + halfX * ((i & 1) ? 1.0f : -1.0f)
+                    + halfY * ((i & 2) ? 1.0f : -1.0f)
+                    + halfZ * ((i & 4) ? 1.0f : -1.0f);
+            }
+            for (int i = 0; i < 8; ++i) {
+                for (int bit = 1; bit < 8; bit <<= 1) {
+                    if ((i & bit) == 0) {
+                        Line(corners[i], corners[i | bit], color, thickness);
+                    }
+                }
             }
         }
 

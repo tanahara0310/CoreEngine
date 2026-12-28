@@ -1,0 +1,49 @@
+{
+    "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "colorStrength": 1.0,
+    "colorTexture": {
+        "guid": "aa0e1fb7-562a-570a-a013-ba3a9a9f1dba",
+        "path": "Application/Assets/Textures/Decal_CrackColor.png"
+    },
+    "columns": 1,
+    "emissiveColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "emissiveStrength": 0.0,
+    "emissiveTexture": null,
+    "fadeEndDegrees": 70.0,
+    "fadeStartDegrees": 45.0,
+    "keepNormal": 1.0,
+    "metallic": 0.0,
+    "metallicStrength": 0.0,
+    "normalScale": 1.0,
+    "normalStrength": 1.0,
+    "normalTexture": {
+        "guid": "6aa59490-4a42-5275-9b77-443d8b6a3247",
+        "path": "Application/Assets/Textures/Decal_CrackNormal.png"
+    },
+    "occlusionStrength": 1.0,
+    "opacityTexture": null,
+    "placeSize": [
+        1.5,
+        1.5,
+        0.3
+    ],
+    "roughness": 0.5,
+    "roughnessStrength": 1.0,
+    "rows": 1,
+    "surfaceMap": 0,
+    "surfaceTexture": {
+        "guid": "60c53e7c-ca89-50ea-9bf7-1f59de8f7bf4",
+        "path": "Application/Assets/Textures/Decal_CrackSurface.png"
+    },
+    "version": 1
+}

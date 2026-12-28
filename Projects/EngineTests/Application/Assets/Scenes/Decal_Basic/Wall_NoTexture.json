@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    3.75,
+                    2.5,
+                    6.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.0,
+                    1.0,
+                    0.2
+                ],
+                "color": [
+                    0.05,
+                    0.05,
+                    0.05,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "5b254fa0-37ad-5abc-b232-ecc5c3dca31c",
+                    "path": "Application/Assets/Decals/Decal_Plain.decal"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "a7ae9142cf261cb5",
+    "name": "Wall_NoTexture",
+    "order": 10
+}

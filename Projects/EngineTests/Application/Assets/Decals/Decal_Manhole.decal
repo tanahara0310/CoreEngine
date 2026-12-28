@@ -1,0 +1,46 @@
+{
+    "color": [
+        0.56,
+        0.57,
+        0.58,
+        1.0
+    ],
+    "colorStrength": 1.0,
+    "colorTexture": null,
+    "columns": 1,
+    "emissiveColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "emissiveStrength": 0.0,
+    "emissiveTexture": null,
+    "fadeEndDegrees": 70.0,
+    "fadeStartDegrees": 45.0,
+    "keepNormal": 0.0,
+    "metallic": 1.0,
+    "metallicStrength": 1.0,
+    "normalScale": 1.0,
+    "normalStrength": 1.0,
+    "normalTexture": {
+        "guid": "423f90bd-4c3c-53eb-b36c-4b0cc51f817a",
+        "path": "Application/Assets/Textures/Decal_PlateNormal.png"
+    },
+    "occlusionStrength": 0.0,
+    "opacityTexture": {
+        "guid": "596284d5-63af-5dbc-898a-f74906298de4",
+        "path": "Application/Assets/Textures/Decal_Disc.png"
+    },
+    "placeSize": [
+        1.0,
+        1.0,
+        0.2
+    ],
+    "roughness": 0.3,
+    "roughnessStrength": 1.0,
+    "rows": 1,
+    "surfaceMap": 0,
+    "surfaceTexture": null,
+    "version": 1
+}

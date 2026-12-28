@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    2.25,
+                    2.5,
+                    6.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.0,
+                    1.0,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 0.5,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "49959ece-6897-54e1-b766-7a7b307faff4",
+                    "path": "Application/Assets/Decals/Decal_Test.decal"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "3c2148190aa3de96",
+    "name": "Wall_Half",
+    "order": 9
+}

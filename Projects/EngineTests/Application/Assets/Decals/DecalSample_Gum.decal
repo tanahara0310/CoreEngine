@@ -1,0 +1,49 @@
+{
+    "color": [
+        0.7,
+        0.68,
+        0.64,
+        1.0
+    ],
+    "colorStrength": 0.85,
+    "colorTexture": {
+        "guid": "8ac7df24-53f6-5a02-b074-d0948ff01ad4",
+        "path": "Application/Assets/Textures/DecalSample_Gum_Color.png"
+    },
+    "columns": 1,
+    "emissiveColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "emissiveStrength": 0.0,
+    "emissiveTexture": null,
+    "fadeEndDegrees": 70.0,
+    "fadeStartDegrees": 45.0,
+    "keepNormal": 1.0,
+    "metallic": 0.0,
+    "metallicStrength": 0.0,
+    "normalScale": 1.0,
+    "normalStrength": 1.0,
+    "normalTexture": {
+        "guid": "6eb05a8a-71ae-54be-b2de-cd3168e629c0",
+        "path": "Application/Assets/Textures/DecalSample_Gum_Normal.png"
+    },
+    "occlusionStrength": 0.0,
+    "opacityTexture": null,
+    "placeSize": [
+        1.6,
+        1.6,
+        0.2
+    ],
+    "roughness": 0.5,
+    "roughnessStrength": 1.0,
+    "rows": 1,
+    "surfaceMap": 0,
+    "surfaceTexture": {
+        "guid": "b9832e7f-e50d-53a2-a859-1cff69833f81",
+        "path": "Application/Assets/Textures/DecalSample_Gum_Surface.png"
+    },
+    "version": 1
+}

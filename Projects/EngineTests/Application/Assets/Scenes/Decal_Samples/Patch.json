@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.13962634015954636,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    2.5999999999999996,
+                    0.1,
+                    0.9
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    2.4,
+                    2.4,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "03eff646-97b9-5320-95f6-7a1630109c9d",
+                    "path": "Application/Assets/Decals/DecalSample_AsphaltPatch.decal"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "c29dc5f4d7e3dd49",
+    "name": "Patch",
+    "order": 11
+}

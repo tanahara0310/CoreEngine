@@ -4,6 +4,7 @@
 #ifdef CORE_EDITOR
 
 #include "Editor/ImGui/ImGuiAll.h"
+#include "Editor/Scene/SceneViewTools.h"
 #include "EngineSystem/EngineSystem.h"
 #include "Input/InputManager.h"
 #include "Input/InputQuery.h"
@@ -90,7 +91,7 @@ namespace CoreEngine
         state.panButton = middlePressed && shift;
         state.lookButton = input.IsMouseButtonPressed(MouseButton::Right);
 
-        state.wheelDelta = input.GetWheelDelta();
+        state.wheelDelta = Editor::SceneViewTools::Get().WantsWheel() ? 0 : input.GetWheelDelta();
 
         // 映像の大きさと、その中のカーソル位置（中央 0・右上 (1, 1)）
         if (viewportSize_.x > 0.0f && viewportSize_.y > 0.0f) {

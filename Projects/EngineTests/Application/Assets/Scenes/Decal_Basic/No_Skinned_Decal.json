@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    6.3,
+                    1.0,
+                    1.7
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.0,
+                    1.6,
+                    2.0
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "49959ece-6897-54e1-b766-7a7b307faff4",
+                    "path": "Application/Assets/Decals/Decal_Test.decal"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "df1aeb6a5028d88a",
+    "name": "No_Skinned_Decal",
+    "order": 42
+}

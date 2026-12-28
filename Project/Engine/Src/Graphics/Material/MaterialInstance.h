@@ -83,12 +83,19 @@ namespace CoreEngine
 
         // ===== 両面 =====
         /// @brief 裏の面も描くか（法線は見ている側へ向ける）
-        void SetTwoSided(bool enable) { twoSided_ = enable; UpdateTwoSided(); }
+        void SetTwoSided(bool enable) { twoSided_ = enable; UpdateSurfaceFlags(); }
         bool IsTwoSided() const       { return twoSided_; }
         /// @brief 材質の設定によらず両面で描く（保存しない）
-        void SetForcedTwoSided(bool force) { forcedTwoSided_ = force; UpdateTwoSided(); }
+        void SetForcedTwoSided(bool force) { forcedTwoSided_ = force; UpdateSurfaceFlags(); }
         /// @brief 両面で描いているか（材質の設定か、SetForcedTwoSided）
         bool IsDrawnTwoSided() const  { return twoSided_ || forcedTwoSided_; }
+
+        // ===== デカール =====
+        /// @brief デカール（汚れ・ひび・ポスターなど）を貼らせるか
+        void SetReceivesDecals(bool enable) { receivesDecals_ = enable; UpdateSurfaceFlags(); }
+        bool ReceivesDecals() const         { return receivesDecals_; }
+        /// @brief 材質の設定によらずデカールを貼らせない（保存しない）
+        void SetForcedDecalRejection(bool force) { forcedDecalRejection_ = force; UpdateSurfaceFlags(); }
 
         // ===== Serialization =====
         /// @brief マテリアルパラメータを JSON に書き出す
@@ -99,12 +106,19 @@ namespace CoreEngine
         void FromJson(const nlohmann::json& j);
 
     private:
-        /// @brief 両面フラグを定数バッファへ書く
-        void UpdateTwoSided() { materialData_.twoSided = static_cast<int32_t>(IsDrawnTwoSided()); Upload(); }
+        /// @brief 面の印を定数バッファへ書く
+        void UpdateSurfaceFlags()
+        {
+            materialData_.surfaceFlags = (IsDrawnTwoSided() ? kMaterialTwoSided : 0u)
+                | ((receivesDecals_ && !forcedDecalRejection_) ? 0u : kMaterialRejectDecals);
+            Upload();
+        }
 
         bool rayReflection_ = false;
         bool twoSided_ = false;
         bool forcedTwoSided_ = false;
+        bool receivesDecals_ = true;
+        bool forcedDecalRejection_ = false;
     };
 
 } // namespace CoreEngine

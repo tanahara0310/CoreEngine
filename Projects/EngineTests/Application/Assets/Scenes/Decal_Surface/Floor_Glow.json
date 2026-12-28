@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    4.2,
+                    0.0,
+                    -2.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.8,
+                    1.8,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "6be1b4b6-229d-5f35-a305-1024524dd52b",
+                    "path": "Application/Assets/Decals/Decal_Glow.decal"
+                },
+                "cell": 0
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "bef69a79f7ad227a",
+    "name": "Floor_Glow",
+    "order": 23
+}

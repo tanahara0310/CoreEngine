@@ -189,7 +189,8 @@ namespace CoreEngine::Editor
             return extension == L".json" || extension == L".prefab" || extension == L".mat" ||
                 extension == L".meta" || extension == L".physmat" || extension == L".waterprofile" ||
                 extension == L".animator" || extension == L".terrain" || extension == L".terrainmat" ||
-                extension == L".scatter" || extension == L".vfx";
+                extension == L".scatter" || extension == L".vfx" ||
+                extension == L".decal";
         }
 
         /// @brief 書き出した物を確かめる（変換した物が全部あるか、写さないはずの元のファイルが残っていないか）

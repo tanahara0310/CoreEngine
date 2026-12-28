@@ -44,6 +44,8 @@ namespace CoreEngine
     struct ScatterAsset { static constexpr AssetType kType = AssetType::Scatter; };
     /// @brief エフェクト（.vfx）
     struct VisualEffectAsset { static constexpr AssetType kType = AssetType::VisualEffect; };
+    /// @brief デカールの見た目（.decal）
+    struct DecalAsset { static constexpr AssetType kType = AssetType::Decal; };
 
     /// @brief アセットの、プロジェクトの根からの相対パス（区切りは `/`）
     std::string ToAssetPath(const AssetInfo& info);

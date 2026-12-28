@@ -69,6 +69,7 @@ namespace CoreEngine
             ShaderGraph,
             Animator,
             VisualEffect,
+            Decal,
             Data,
             Other,
         };
@@ -182,8 +183,14 @@ namespace CoreEngine
         /// @brief 新しいエフェクト（.vfx）を今のフォルダへ作る窓
         void DrawNewEffectDialog();
 
+        /// @brief 新しいデカール（.decal）を今のフォルダへ作る窓
+        void DrawNewDecalDialog();
+
         /// @brief 新しいエフェクトを作る窓を開く
         void OpenNewEffectDialog();
+
+        /// @brief 新しいデカールを作る窓を開く
+        void OpenNewDecalDialog();
 
         /// @brief 項目 1 件の右クリックメニュー（コピー・切り取り・名前の変更・削除）
         void DrawEntryContextMenu(const Entry& entry);
@@ -348,6 +355,11 @@ namespace CoreEngine
         bool showNewEffectDialog_ = false;
         char newEffectName_[128] = {};
         std::string newEffectError_;
+
+        // 新しいデカールを作る窓
+        bool showNewDecalDialog_ = false;
+        char newDecalName_[128] = {};
+        std::string newDecalError_;
 
         // フォルダツリーキャッシュ（毎フレームのファイルシステムスキャンを抑止）
         std::unordered_map<std::string, bool> hasSubdirCache_;

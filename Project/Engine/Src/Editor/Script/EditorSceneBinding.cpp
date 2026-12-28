@@ -295,8 +295,8 @@ namespace CoreEngine::Editor::ScriptBinding
         {
             std::vector<AssetType> types;
             if (type.empty()) {
-                for (int value = static_cast<int>(AssetType::Texture); value <= static_cast<int>(AssetType::VisualEffect); ++value) {
-                    types.push_back(static_cast<AssetType>(value));
+                for (const EnumName<AssetType>& entry : AssetTypeNames()) {
+                    types.push_back(entry.value);
                 }
             } else {
                 const AssetType assetType = StringToAssetType(type);

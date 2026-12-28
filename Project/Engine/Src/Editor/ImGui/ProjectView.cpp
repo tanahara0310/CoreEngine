@@ -16,6 +16,7 @@
 #include <imgui_internal.h>
 #include "Editor/ImGui/Widgets/EditorBars.h"
 #include "Editor/ImGui/Widgets/ModalDialog.h"
+#include "Editor/Inspector/DecalAssetInspector.h"
 #include "Editor/Inspector/PrefabAssetInspector.h"
 #include "Editor/Inspector/ModelImportInspector.h"
 #include "Editor/Inspector/TextureImportInspector.h"
@@ -91,6 +92,7 @@ namespace CoreEngine
             case ProjectView::Kind::ShaderGraph: return { "◆", "シェーダーグラフ", Theme::kAccentHover };
             case ProjectView::Kind::Animator: return { "◎", "アニメーター設定", Theme::kWarm };
             case ProjectView::Kind::VisualEffect: return { "▽", "エフェクト", Theme::kWarm };
+            case ProjectView::Kind::Decal:    return { "◪", "デカール",   Theme::kAccentHover };
             case ProjectView::Kind::Data:     return { "▤", "データ",     Theme::kTextMute };
             default: break;
             }
@@ -152,6 +154,9 @@ namespace CoreEngine
             }
             if (ext == ".vfx") {
                 return ProjectView::Kind::VisualEffect;
+            }
+            if (ext == ".decal") {
+                return ProjectView::Kind::Decal;
             }
             if (ext == ".json" || ext == ".csv") {
                 return ProjectView::Kind::Data;
@@ -302,6 +307,7 @@ namespace CoreEngine
         DrawNewShaderGraphDialog();
         DrawNewAnimatorDialog();
         DrawNewEffectDialog();
+        DrawNewDecalDialog();
         DrawRenameDialog();
         DrawDeleteDialog();
         DrawNewFolderDialog();
@@ -581,6 +587,7 @@ namespace CoreEngine
         Editor::ShaderMaterialInspector::DrawFile(selectedPath_);
         Editor::TextureImportInspector::DrawFile(selectedPath_);
         Editor::ModelImportInspector::DrawFile(selectedPath_);
+        Editor::DecalAssetInspector::DrawFile(selectedPath_);
         DrawShaderGraphFile(selectedPath_);
         DrawAnimatorFile(selectedPath_);
         DrawEffectFile(selectedPath_);
@@ -803,6 +810,7 @@ namespace CoreEngine
         case Kind::Material: payloadType = "MATERIAL_FILE"; payloadLabel = "マテリアル"; break;
         case Kind::Animator: payloadType = Editor::AnimatorEditor::kControllerPayload; payloadLabel = "アニメーター設定"; break;
         case Kind::VisualEffect: payloadType = Editor::VfxEditor::kEffectPayload; payloadLabel = "エフェクト"; break;
+        case Kind::Decal:   payloadType = Editor::DecalAssetInspector::kPayload; payloadLabel = "デカール"; break;
         case Kind::ShaderGraph:
             if (Editor::ShaderGraph::IsSubGraphFile(entry.path)) {
                 payloadType = Editor::ShaderGraph::ShaderGraphEditor::kSubGraphPayload;
@@ -1584,6 +1592,10 @@ namespace CoreEngine
             OpenNewEffectDialog();
         }
         ExplainDisabled(!atRoot, rootReason);
+        if (ImGui::MenuItem("デカールを作成...", nullptr, false, !atRoot)) {
+            OpenNewDecalDialog();
+        }
+        ExplainDisabled(!atRoot, rootReason);
         ImGui::Separator();
         const bool canPaste = !clipboardPaths_.empty() && !atRoot;
         if (ImGui::MenuItem("貼り付け", "Ctrl+V", false, canPaste)) {
@@ -1842,6 +1854,38 @@ namespace CoreEngine
                 selection_.assign(1, created);
                 selectedPath_ = created;
                 Editor::VfxEditor::Get().Open(created);
+            });
+    }
+
+    void ProjectView::OpenNewDecalDialog()
+    {
+        showNewDecalDialog_ = true;
+        newDecalError_.clear();
+        newDecalName_[0] = '\0';
+    }
+
+    void ProjectView::DrawNewDecalDialog()
+    {
+        std::filesystem::path created;
+        UI::DrawModalDialog({ .title = "新しいデカール", .width = 460.0f, .commitLabel = "作成",
+                              .show = &showNewDecalDialog_, .error = &newDecalError_ },
+            [this] {
+                UI::Hint("今開いているフォルダへ、面に貼る汚れ・ひび・ポスターなどの見た目（名前.decal）を作ります。");
+                UI::Hint("画像と混ぜ方は、作ったファイルを選ぶと下のインスペクタで決められます。");
+                UI::Separator();
+                if (ImGui::IsWindowAppearing()) {
+                    ImGui::SetKeyboardFocusHere();
+                }
+                return UI::InputText("名前", newDecalName_, sizeof(newDecalName_),
+                    ImGuiInputTextFlags_EnterReturnsTrue);
+            },
+            [this, &created] {
+                return Editor::DecalAssetInspector::Create(GetCurrentFolder(), newDecalName_, &created, &newDecalError_);
+            },
+            [this, &created] {
+                NavigateToDirectory(created.parent_path());
+                selection_.assign(1, created);
+                selectedPath_ = created;
             });
     }
 

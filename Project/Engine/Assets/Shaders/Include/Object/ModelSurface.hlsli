@@ -117,7 +117,7 @@ struct GBufferOutput
     float4 albedoAO : SV_TARGET0; ///< rgb=アルベド, a=AO
     float4 normalRoughness : SV_TARGET1; ///< rgb=ワールド法線(エンコード済み), a=ラフネス（0=アンリット）
     float4 emissiveMetallic : SV_TARGET2; ///< rgb=エミッシブ, a=メタリック
-    float4 motionVector : SV_TARGET3; ///< rg=モーションベクター（NDC空間の2Dオフセット）, b=水面フラグ（0）, a=動く物（1）
+    float4 motionVector : SV_TARGET3; ///< rg=モーションベクター（NDC空間の2Dオフセット）, b=デカールを受けない印（0.25）, a=動く物（1）
 };
 
 /// @brief 使う側が書く材質の関数
@@ -127,7 +127,7 @@ void Surface(SurfaceInput IN, inout SurfaceOutput OUT);
 /// @details 画面の右と下へ進んだときの位置の差の外積は、面の巻き順によらず見ている側を向く
 void SurfaceFaceViewer(inout VertexShaderOutput input)
 {
-    if (gMaterial.twoSided == 0)
+    if ((gMaterial.surfaceFlags & kMaterialTwoSided) == 0)
     {
         return;
     }
@@ -266,6 +266,20 @@ float3 SurfaceVertexWorldToTangent(SurfaceVertexInput IN, float3 directionWS)
     return mul(SurfaceVertexTangentFrame(IN), directionWS);
 }
 
+/// @brief デカールを受けない面に書く motionVector.b
+static const float kRejectDecalMark = 0.25f;
+
+/// @brief デカールを受けない面の印（材質で切った面と、頂点を動かす面）
+float SurfaceDecalMark()
+{
+#ifdef SURFACE_VERTEX
+    return kRejectDecalMark;
+#else
+    const bool rejects = (gMaterial.surfaceFlags & kMaterialRejectDecals) != 0 || gMaterial.vertexAnimation != 0;
+    return rejects ? kRejectDecalMark : 0.0f;
+#endif
+}
+
 /// @brief Surface() の結果を GBuffer へ書く
 /// @param movingObject 1 = 動く物（スキンメッシュ）。motionVector.a に書く
 GBufferOutput SurfaceGBuffer(VertexShaderOutput input, float movingObject)
@@ -287,7 +301,7 @@ GBufferOutput SurfaceGBuffer(VertexShaderOutput input, float movingObject)
     // NDC 空間での現フレームと前フレームの位置の差
     float2 ndcCurrent = input.clipPosCurrent.xy / input.clipPosCurrent.w;
     float2 ndcPrev = input.clipPosPrev.xy / input.clipPosPrev.w;
-    output.motionVector = float4(ndcCurrent - ndcPrev, 0.0f, movingObject);
+    output.motionVector = float4(ndcCurrent - ndcPrev, SurfaceDecalMark(), movingObject);
 
     // アンリット: roughness=0 の印と、emissiveMetallic.rgb の色を DeferredLighting がそのまま出す。
     // 前方描画と同じく 1 を超える色はそのまま書く

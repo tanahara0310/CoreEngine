@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.6,
+                    2.3,
+                    6.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.0,
+                    1.0,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "cea93a9a-ae2c-54e1-a201-959fad931545",
+                    "path": "Application/Assets/Decals/Decal_Cells.decal"
+                },
+                "cell": 1
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "5fbccc973193cde8",
+    "name": "Wall_Cell_1",
+    "order": 8
+}

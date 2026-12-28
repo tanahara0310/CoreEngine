@@ -240,6 +240,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Animation\AnimatorController.cpp" />
     <ClCompile Include="Engine\Src\Animation\PoseEvaluator.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ComponentInspectors.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Decal\DecalPlaceTool.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Inspector\DecalAssetInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Script\ScriptTemplate.cpp" />
     <ClCompile Include="Engine\Src\Editor\Script\EditorGUIBinding.cpp" />
     <ClCompile Include="Engine\Src\Editor\Script\EditorGUIContainerBinding.cpp" />
@@ -288,6 +290,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Script\Binding\TestBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\TimeBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\GameObjectBinding.cpp" />
+    <ClCompile Include="Engine\Src\Script\Binding\DecalBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\ComponentBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\ScriptInputBinding.cpp" />
@@ -380,6 +383,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterObjectFoamPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\ClothPass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\DecalPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterReflectionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\SceneColorCopyPass.cpp" />
@@ -432,6 +436,13 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothMeasurement.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothScheduler.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSimulation.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalComponent.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalDocument.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalLibrary.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalPlacement.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\Decals.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\TwoSidedPipelineStates.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Water\Ripple\WaterRippleFootprint.cpp" />
@@ -733,6 +744,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Scene\SceneViewAxisGizmo.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneViewTools.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Scene\SceneDecalGizmos.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneLightGizmos.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneOverlayOcclusion.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneSelectionOutline.cpp" />
@@ -885,6 +897,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\RootSignature\RootSignatureManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\PipelineStateManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\CustomShaderPipelineCache.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Pipeline\ComputePass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\ComputePipelineUtil.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\GraphicsPipelineUtil.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Shader\Cache\ShaderBlobCache.cpp" />
@@ -898,6 +911,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\UavTexture.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\UploadRing.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\ConstantBufferPool.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\RHI\Resource\GpuStructuredBuffer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\PerFrameStructuredBuffer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Render.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\BaseRenderer.cpp" />
@@ -1699,6 +1713,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Animation\PoseEvaluator.h" />
     <ClInclude Include="Engine\Src\Animation\Pose.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ComponentInspectors.h" />
+    <ClInclude Include="Engine\Src\Editor\Decal\DecalPlaceTool.h" />
+    <ClInclude Include="Engine\Src\Editor\Inspector\DecalAssetInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Script\ScriptTemplate.h" />
     <ClInclude Include="Engine\Src\Editor\Script\EditorScriptBinding.h" />
     <ClInclude Include="Engine\Src\Editor\Script\EditorGUIState.h" />
@@ -1758,6 +1774,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Script\Binding\TestBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\TimeBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\GameObjectBinding.h" />
+    <ClInclude Include="Engine\Src\Script\Binding\DecalBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\ComponentBinding.h" />
     <ClInclude Include="Engine\Src\Reflection\MethodDescriptor.h" />
@@ -1822,6 +1839,14 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothFollowers.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothGrid.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMeasurement.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalCVars.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalComponent.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalDocument.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalGpuTypes.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalLibrary.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalPlacement.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\Decals.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSimulation.h" />
     <ClInclude Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.h" />
@@ -2079,6 +2104,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterObjectFoamPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\ClothPass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\DecalPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterReflectionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\SceneColorCopyPass.h" />
@@ -2298,6 +2324,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Scene\SceneDebugEditor.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneViewAxisGizmo.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.h" />
+    <ClInclude Include="Engine\Src\Editor\Scene\SceneDecalGizmos.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneLightGizmos.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneOverlayOcclusion.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneSelectionOutline.h" />
@@ -2437,6 +2464,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Camera\Control\CameraInputState.h" />
     <ClInclude Include="Engine\Src\Editor\Camera\EditorCameraInput.h" />
     <ClInclude Include="Engine\Src\Camera\View\ViewInfo.h" />
+    <ClInclude Include="Engine\Src\Camera\View\ViewRays.h" />
     <ClInclude Include="Engine\Src\Camera\View\ViewBuilder.h" />
     <ClInclude Include="Engine\Src\Scene\IScene.h" />
     <ClInclude Include="Engine\Src\Utility\Debug\CrashDump.h" />
@@ -2469,6 +2497,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Utility\Timer\GameTimer.h" />
     <ClInclude Include="Engine\Src\Graphics\Pipeline\PipelineStateManager.h" />
     <ClInclude Include="Engine\Src\Graphics\Pipeline\CustomShaderPipelineCache.h" />
+    <ClInclude Include="Engine\Src\Graphics\Pipeline\ComputePass.h" />
     <ClInclude Include="Engine\Src\Graphics\Pipeline\ComputePipelineUtil.h" />
     <ClInclude Include="Engine\Src\Graphics\Pipeline\GraphicsPipelineUtil.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Render.h" />
@@ -2503,6 +2532,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\UploadRing.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\ConstantBufferPool.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\PerFrameConstants.h" />
+    <ClInclude Include="Engine\Src\Graphics\RHI\Resource\GpuStructuredBuffer.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\PerFrameStructuredBuffer.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\ReadbackRing.h" />
     <ClInclude Include="Engine\Src\WorldTransform\WorldTransform.h" />

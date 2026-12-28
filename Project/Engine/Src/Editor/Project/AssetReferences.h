@@ -120,18 +120,18 @@ namespace CoreEngine::Editor
             bool Has(TextureColorSpace colorSpace) const;
         };
 
-        /// @brief 画像のキー（MakeFileKey）から、モデル・.mat・シェーダーグラフが頼む色空間
+        /// @brief 画像のキー（MakeFileKey）から、モデル・.mat・地形の材質・デカール・シェーダーグラフが頼む色空間
         using TextureUsageMap = std::unordered_map<std::wstring, TextureUsage>;
 
         /// @brief モデルのマテリアルが頼む色空間を足す
         void AddModelUsages(const ModelTextureMap& models, TextureUsageMap& usages);
 
-        /// @brief 登録されている .mat とシェーダーグラフ（テクスチャのプロパティの既定値）が頼む色空間を足す
+        /// @brief 登録されている .mat・地形の材質・デカール・シェーダーグラフ（テクスチャのプロパティの既定値）が頼む色空間を足す
         void AddMaterialUsages(TextureUsageMap& usages);
 
         /// @brief 頼まれた色空間から、実行時に読む版（取り込み設定を当てた後の色空間）を決める
         /// @param source 画像の絶対パス
-        /// @param requested モデル・.mat・シェーダーグラフが頼む色空間（どれも無ければ sRGB として扱う）
+        /// @param requested 使う側が頼む色空間（どれも無ければ sRGB として扱う）
         TextureUsage ResolveColorSpaces(const std::filesystem::path& source, const TextureUsage& requested);
     }
 }

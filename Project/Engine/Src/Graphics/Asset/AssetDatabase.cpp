@@ -740,6 +740,12 @@ namespace CoreEngine
             return AssetType::VisualEffect;
         }
 
+        // デカールの見た目
+        if (ext == ".decal")
+        {
+            return AssetType::Decal;
+        }
+
         // シェーダーグラフとサブグラフ
         if (ext == ".shadergraph" || ext == ".shadersubgraph")
         {

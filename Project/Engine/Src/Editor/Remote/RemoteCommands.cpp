@@ -669,6 +669,7 @@ namespace CoreEngine::Editor
             { "script.call",     "スクリプトの関数を呼んで戻り値を返す {function, object, component, args}（再生中だけ）", RunScriptCall },
             { "ui.items",        "エディタの画面に描いた部品の一覧 {window, contains}", RunUiItems },
             { "ui.click",        "エディタの画面の部品を押す {label か x・y, window, button, double}（離すまで待つ）", RunUiClick },
+            { "ui.hover",        "エディタの画面の部品にマウスを置いたままにする {label か x・y, wheel, ctrl, shift, alt, window}（wheel を渡すと、その場でホイールを回す）", RunUiHover },
             { "ui.drag",         "エディタの画面をドラッグする {label か x・y, dx, dy, frames, window, button}", RunUiDrag },
             { "ui.type",         "エディタの画面へ文字かキーを打つ {text か key, ctrl, shift, alt}", RunUiType },
             { "shadergraph.save", "シェーダーグラフを保存してシェーダを書き出す {path}（Application/Assets/… の綴り）", RunShaderGraphSave },

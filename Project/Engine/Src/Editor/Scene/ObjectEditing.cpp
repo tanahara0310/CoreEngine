@@ -14,6 +14,8 @@
 #include "GameObject/GameObjectManager.h"
 #include "Graphics/Cloth/ClothComponent.h"
 #include "Graphics/Cloth/ClothSheetComponent.h"
+#include "Graphics/Decal/DecalComponent.h"
+#include "Graphics/Decal/DecalPlacement.h"
 #include "Math/MathCore.h"
 #include "Particle/Gpu/GpuParticleSystemComponent.h"
 #include "Particle/ParticleSystemComponent.h"
@@ -55,6 +57,9 @@ namespace CoreEngine::ObjectEditing
     {
         /// 空のオブジェクトの名前
         constexpr const char* kEmptyObjectName = "GameObject";
+
+        /// 貼ったデカールをまとめる親の名前
+        constexpr const char* kDecalRootName = "デカール";
 
         /// パーティクルのオブジェクトの名前
         constexpr const char* kParticleObjectName = "Particle System";
@@ -384,6 +389,38 @@ namespace CoreEngine::ObjectEditing
             if (TransformComponent* const transform = object.AddComponent<TransformComponent>()) {
                 transform->SetTranslate(position);
             }
+        }
+
+        /// @brief ワールドの行列になるよう、今の親から見た位置・回転・大きさを置く
+        void SetWorldMatrix(TransformComponent& transform, const Matrix4x4& world)
+        {
+            const TransformComponent* const parent = transform.GetParent();
+            const Matrix4x4 local =
+                parent ? world * MathCore::Matrix::Inverse(parent->Get().GetWorldMatrix()) : world;
+            Vector3 scale;
+            Vector3 rotate;
+            Vector3 translate;
+            MathCore::Matrix::DecomposeToSRT(local, scale, rotate, translate);
+            transform.SetTranslate(translate);
+            transform.SetRotate(rotate);
+            transform.SetScale(scale);
+            transform.SyncWorldMatrix();
+        }
+
+        /// @brief 貼ったデカールをまとめる親（無ければ nullptr）
+        GameObject* FindDecalRoot(const GameObjectManager& manager)
+        {
+            for (const auto& object : manager.GetAllObjects()) {
+                if (!object || object->IsMarkedForDestroy() || !object->IsSerializeEnabled()
+                    || object->GetName() != kDecalRootName || object->GetComponent<DecalComponent>()) {
+                    continue;
+                }
+                const TransformComponent* const transform = object->GetComponent<TransformComponent>();
+                if (transform && !transform->GetParent()) {
+                    return object.get();
+                }
+            }
+            return nullptr;
         }
 
         /// @brief 作ったオブジェクトをログへ出す
@@ -1002,6 +1039,34 @@ namespace CoreEngine::ObjectEditing
         return object;
     }
 
+    GameObject* CreateDecal(const Context& context, const std::string& baseName, const std::string& decalPath,
+                            const Matrix4x4& world, const Vector3& size, int cell)
+    {
+        const std::string name = MakeUniqueName(*context.manager, baseName);
+        Editor::BatchScope batch(name + " を貼る");
+        GameObject* root = FindDecalRoot(*context.manager);
+        if (!root) {
+            root = CreateNamed(context, kDecalRootName, { 0.0f, 0.0f, 0.0f });
+        }
+        TransformComponent* const parent = root ? root->GetComponent<TransformComponent>() : nullptr;
+
+        // トランスフォームを先頭に付ける
+        return CreateObject(context, name, [&](GameObject& created) {
+            if (TransformComponent* const transform = created.AddComponent<TransformComponent>()) {
+                transform->SetParent(parent);
+                SetWorldMatrix(*transform, world);
+            }
+            if (DecalComponent* const decal = created.AddComponent<DecalComponent>()) {
+                decal->SetSize(size);
+                decal->SetVisibleDistance(GetDecalVisibleDistance(size));
+                decal->SetCell(cell);
+                if (!decalPath.empty()) {
+                    decal->SetDecal(decalPath);
+                }
+            }
+        });
+    }
+
     GameObject* CreateSprite(const Context& context, const std::string& baseName, const std::string& texturePath,
                              std::optional<float> pixelsPerUnit, const Vector3& position)
     {
@@ -1178,24 +1243,12 @@ namespace CoreEngine::ObjectEditing
             target.SyncWorldMatrix();
         };
 
-        // 今のワールド行列を、新しい親から見たローカルの値へ分け直す
-        Matrix4x4 localMatrix = transform->Get().GetWorldMatrix();
-        if (parentTransform) {
-            localMatrix = localMatrix * MathCore::Matrix::Inverse(parentTransform->Get().GetWorldMatrix());
-        }
-        Vector3 scale;
-        Vector3 rotate;
-        Vector3 translate;
-        MathCore::Matrix::DecomposeToSRT(localMatrix, scale, rotate, translate);
-
+        const Matrix4x4 world = transform->Get().GetWorldMatrix();
         ParentState before = capture(*transform);
         if (!transform->SetParent(parentTransform)) {
             return false;
         }
-        transform->SetTranslate(translate);
-        transform->SetRotate(rotate);
-        transform->SetScale(scale);
-        transform->SyncWorldMatrix();
+        SetWorldMatrix(*transform, world);
 
         const std::string label = parent
             ? child.GetName() + " を " + parent->GetName() + " の子にする"

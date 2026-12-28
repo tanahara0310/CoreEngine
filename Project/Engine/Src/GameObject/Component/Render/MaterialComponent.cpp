@@ -43,6 +43,7 @@ namespace CoreEngine
         if (pendingTranslucency_) { SetTranslucency(*pendingTranslucency_); pendingTranslucency_.reset(); }
         if (pendingRayReflection_) { SetRayReflectionEnabled(*pendingRayReflection_); pendingRayReflection_.reset(); }
         if (pendingTwoSided_) { SetTwoSided(*pendingTwoSided_); pendingTwoSided_.reset(); }
+        if (pendingReceivesDecals_) { SetReceivesDecals(*pendingReceivesDecals_); pendingReceivesDecals_.reset(); }
     }
 
     bool MaterialComponent::ForEachMaterial(const std::function<void(MaterialInstance*)>& fn) const
@@ -231,6 +232,13 @@ namespace CoreEngine
         }
     }
 
+    void MaterialComponent::SetReceivesDecals(bool enable)
+    {
+        if (!ForEachMaterial([enable](MaterialInstance* mat) { mat->SetReceivesDecals(enable); })) {
+            pendingReceivesDecals_ = enable;
+        }
+    }
+
     // ===== 取得 =====
     // 実体（MaterialInstance）が出来るのはメッシュを読み終えた後なので、
     // それまでは Start で流し込む控えを返す。どちらも無ければエンジン既定値
@@ -325,5 +333,11 @@ namespace CoreEngine
     {
         if (const MaterialInstance* mat = GetMaterial()) { return mat->IsTwoSided(); }
         return pendingTwoSided_.value_or(false);
+    }
+
+    bool MaterialComponent::ReceivesDecals() const
+    {
+        if (const MaterialInstance* mat = GetMaterial()) { return mat->ReceivesDecals(); }
+        return pendingReceivesDecals_.value_or(true);
     }
 }

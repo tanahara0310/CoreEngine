@@ -343,6 +343,9 @@ namespace CoreEngine
             if (ImGui::MenuItem("布")) {
                 sceneDebugEditor_->CreateClothObject();
             }
+            if (ImGui::MenuItem("デカール")) {
+                sceneDebugEditor_->SpawnDecalFromFile(std::string());
+            }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("エフェクト", sceneDebugEditor_ != nullptr)) {

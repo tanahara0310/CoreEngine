@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    1.5,
+                    0.75,
+                    1.8
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.2,
+                    1.2,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "e747347a-e8c1-5396-b99f-e370574d03f8",
+                    "path": "Application/Assets/Decals/Decal_CrackReplace.decal"
+                },
+                "cell": 0
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "3a4f4d9758cb1f09",
+    "name": "Bumps_Replace_Decal",
+    "order": 16
+}

@@ -9,6 +9,7 @@
 #include "Graphics/Render/Pass/ASBuildPass.h"
 #include "Graphics/Render/Pass/ClothPass.h"
 #include "Graphics/Render/Pass/GBufferPass.h"
+#include "Graphics/Render/Pass/DecalPass.h"
 #include "Graphics/Render/Pass/HiZOcclusionPass.h"
 #include "Graphics/Render/Pass/SSAOPass.h"
 #include "Graphics/Render/Pass/TAAPass.h"
@@ -94,6 +95,9 @@ namespace CoreEngine
 
         // G-Buffer 蓄積（不透明 Model / SkinnedModel の描画）
         pipeline.AddPass(std::make_unique<GBufferPass>(), RenderPassPhase::GBuffer);
+
+        // デカール: G-Buffer の材質を書き換える（AO・影・反射・ライティングは書き換えた後を読む）
+        pipeline.AddPass(std::make_unique<DecalPass>(), RenderPassPhase::GBuffer, 10);
 
         // G-Buffer 完成直後: Hi-Z ピラミッド構築 + 遮蔽判定（メイン GameView のみ。
         // 結果はフレームリング一巡後の Model::Draw が Submit スキップに使う）

@@ -121,6 +121,12 @@
     <ClCompile Include="Engine\Src\Editor\Inspector\ComponentInspectors.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Decal\DecalPlaceTool.cpp">
+      <Filter>Engine\Src\Editor\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Inspector\DecalAssetInspector.cpp">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Script\ScriptTemplate.cpp">
       <Filter>Engine\Src\Editor\Script</Filter>
     </ClCompile>
@@ -263,6 +269,9 @@
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Script\Binding\GameObjectBinding.cpp">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Script\Binding\DecalBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp">
@@ -541,6 +550,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\ClothPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\DecalPass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -687,6 +699,27 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSimulation.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalCVars.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalComponent.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalDocument.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalLibrary.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalPlacement.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\Decals.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp">
       <Filter>Engine\Src\Graphics\Model</Filter>
@@ -1576,6 +1609,9 @@
     <ClCompile Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.cpp">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Scene\SceneDecalGizmos.cpp">
+      <Filter>Engine\Src\Editor\Scene</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Scene\SceneLightGizmos.cpp">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClCompile>
@@ -2023,6 +2059,9 @@
     <ClCompile Include="Engine\Src\Graphics\Pipeline\CustomShaderPipelineCache.cpp">
       <Filter>Engine\Src\Graphics\Pipeline</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Pipeline\ComputePass.cpp">
+      <Filter>Engine\Src\Graphics\Pipeline</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Pipeline\ComputePipelineUtil.cpp">
       <Filter>Engine\Src\Graphics\Pipeline</Filter>
     </ClCompile>
@@ -2060,6 +2099,9 @@
       <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\ConstantBufferPool.cpp">
+      <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\RHI\Resource\GpuStructuredBuffer.cpp">
       <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\PerFrameStructuredBuffer.cpp">
@@ -2853,6 +2895,12 @@
     <ClInclude Include="Engine\Src\Editor\Inspector\ComponentInspectors.h">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Decal\DecalPlaceTool.h">
+      <Filter>Engine\Src\Editor\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Inspector\DecalAssetInspector.h">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Script\ScriptTemplate.h">
       <Filter>Engine\Src\Editor\Script</Filter>
     </ClInclude>
@@ -3028,6 +3076,9 @@
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Script\Binding\GameObjectBinding.h">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Script\Binding\DecalBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h">
@@ -3221,6 +3272,30 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMeasurement.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalCVars.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalComponent.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalDocument.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalGpuTypes.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalLibrary.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalPlacement.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\Decals.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
@@ -3993,6 +4068,9 @@
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\ClothPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\DecalPass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
@@ -4650,6 +4728,9 @@
     <ClInclude Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.h">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Scene\SceneDecalGizmos.h">
+      <Filter>Engine\Src\Editor\Scene</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Scene\SceneLightGizmos.h">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClInclude>
@@ -5067,6 +5148,9 @@
     <ClInclude Include="Engine\Src\Camera\View\ViewInfo.h">
       <Filter>Engine\Src\Camera\View</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Camera\View\ViewRays.h">
+      <Filter>Engine\Src\Camera\View</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Camera\View\ViewBuilder.h">
       <Filter>Engine\Src\Camera\View</Filter>
     </ClInclude>
@@ -5161,6 +5245,9 @@
       <Filter>Engine\Src\Graphics\Pipeline</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Pipeline\CustomShaderPipelineCache.h">
+      <Filter>Engine\Src\Graphics\Pipeline</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Pipeline\ComputePass.h">
       <Filter>Engine\Src\Graphics\Pipeline</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Pipeline\ComputePipelineUtil.h">
@@ -5263,6 +5350,9 @@
       <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\PerFrameConstants.h">
+      <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\RHI\Resource\GpuStructuredBuffer.h">
       <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\PerFrameStructuredBuffer.h">
@@ -5807,6 +5897,9 @@
     <Filter Include="Engine\Src\Editor\Command">
       <UniqueIdentifier>{BB45EF97-C89C-424C-978D-4B7BD0CEB5AA}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\Src\Editor\Decal">
+      <UniqueIdentifier>{85A1B92F-F16A-4E55-A936-31905DDFEE6D}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Engine\Src\Editor\Environment">
       <UniqueIdentifier>{3E7B1A54-9C2D-4F86-B1E0-5A6D42C8F913}</UniqueIdentifier>
     </Filter>
@@ -5932,6 +6025,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\Cloud\Shader">
       <UniqueIdentifier>{8B855244-D072-475E-A09C-E19A9817FA45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Decal">
+      <UniqueIdentifier>{4C19DEF1-4FAF-4186-B34A-35B21CD39AF9}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\Fog">
       <UniqueIdentifier>{4BE4C635-BF96-4A9D-BC6D-A616B9CF3412}</UniqueIdentifier>

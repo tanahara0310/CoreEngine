@@ -52,6 +52,8 @@ public:
             p.tooltip = "ガラスのような半透明の物に、まわりの物を鏡として映す（レイトレーシング反射が入のとき）。ラフネス 0.1 までは物がくっきり映り、0.25 以上は空の映り込みだけになる。不透明の物は、この印が無くても映る")
         REFLECT_ACCESSOR("twoSided", "両面", IsTwoSided, SetTwoSided,
             p.tooltip = "裏の面も描く。旗や紙のような厚みの無い板に使う。中の詰まった物に入れると、見えない裏の面まで描く分だけ重くなる")
+        REFLECT_ACCESSOR("receivesDecals", "デカールを受ける", ReceivesDecals, SetReceivesDecals,
+            p.tooltip = "汚れ・ひび・ポスターなどのデカールを、この面にも貼らせる。床の上を動く箱や扉のように、床のデカールが付くと困る物は切る。人・草・布・揺れる木には、入れていても貼られない")
     REFLECT_END()
 
     /// @brief 兄弟のメッシュ描画を捕まえ、遅延適用していた値を反映する
@@ -102,6 +104,9 @@ public:
     /// @brief 裏の面も描くか（全マテリアルスロットへ適用）
     void SetTwoSided(bool enable);
 
+    /// @brief デカールを貼らせるか（全マテリアルスロットへ適用）
+    void SetReceivesDecals(bool enable);
+
     // ===== 取得 =====
 
     /// @brief 代表マテリアル（スロット 0）。モデル未ロードなら nullptr
@@ -125,6 +130,7 @@ public:
     float GetTranslucency() const;
     bool IsRayReflectionEnabled() const;
     bool IsTwoSided() const;
+    bool ReceivesDecals() const;
 
 private:
     /// @brief 全マテリアルスロットへ関数を適用する（未ロードなら false）
@@ -155,5 +161,6 @@ private:
     std::optional<float> pendingTranslucency_;
     std::optional<bool> pendingRayReflection_;
     std::optional<bool> pendingTwoSided_;
+    std::optional<bool> pendingReceivesDecals_;
 };
 }
