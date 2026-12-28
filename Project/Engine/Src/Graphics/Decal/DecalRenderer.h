@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Graphics/Decal/DecalGpuTypes.h"
+#include "Graphics/Pipeline/ComputePass.h"
+#include "Graphics/RHI/Resource/GpuStructuredBuffer.h"
 #include "Graphics/RHI/Resource/PerFrameStructuredBuffer.h"
-#include "Graphics/RootSignature/RootSignatureManager.h"
-#include "Graphics/Shader/ShaderBindingContract.h"
 #include "Math/MathCore.h"
 
 #include <cstdint>
@@ -55,20 +55,33 @@ namespace CoreEngine
         bool Initialize(GraphicsCore* graphics, ShaderProgramCache* shaderPrograms);
         bool IsInitialized() const { return isInitialized_; }
 
-        /// @brief カメラに映る物だけを選び、重ねる順に並べる
+        /// @brief カメラに映る物だけを選び、重ねる順に並べる。上限を超えたら、小さく映る物から外す
+        /// @param screenHeight 画面の高さ [画素]
         /// @return 1 枚でも貼る物があれば true
-        bool Select(const ViewInfo& view, std::span<const DecalDraw> draws);
+        bool Select(const ViewInfo& view, uint32_t screenHeight, std::span<const DecalDraw> draws);
 
         /// @brief 選んだデカールを貼る
         void Render(ID3D12GraphicsCommandList* cmdList, const ViewInfo& view, const DecalTargets& targets);
 
     private:
+        /// @brief 画面の升の数だけバッファをそろえる
+        bool EnsureTileBuffers(uint32_t width, uint32_t height);
+
+        /// @brief 升ごとに届くデカールを選び、貼る計算の起動の引数を書く
+        void Classify(ID3D12GraphicsCommandList* cmdList, D3D12_GPU_VIRTUAL_ADDRESS constants,
+            const DecalTargets& targets);
+
         GraphicsCore* graphics_ = nullptr;
-        RootSignatureManager rootSignature_;
-        Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_;
-        BindingTable bindings_;
+        ComputePass classifyPass_; ///< 升ごとに届くデカールを選ぶ
+        ComputePass applyPass_;    ///< G バッファを書き換える
+        Microsoft::WRL::ComPtr<ID3D12CommandSignature> dispatchSignature_;
+        GpuStructuredBuffer tiles_;     ///< 届くデカールがある升の一覧
+        GpuStructuredBuffer tileMasks_; ///< 升ごとの、届くデカールの印
+        GpuStructuredBuffer arguments_; ///< 貼る計算の起動の引数と、升の数
+        uint32_t tileCapacity_ = 0;     ///< tiles_ に入る升の数
         PerFrameStructuredBuffer<DecalGpu::Instance> instances_;
         std::vector<DecalGpu::Instance> visible_; ///< 選んだ物（下に重なる物から順）
         bool isInitialized_ = false;
+        bool hasWarnedOverflow_ = false; ///< 上限を超えたことを知らせたか
     };
 }

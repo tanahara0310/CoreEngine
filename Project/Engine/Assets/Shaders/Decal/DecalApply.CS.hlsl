@@ -2,6 +2,7 @@
 // デカール：箱の中に入っている面の材質（G バッファ）を書き換える
 // 深度から面の位置と向きを求め、届くデカールを下から順に重ねて、最後に 1 回だけ書く。
 // 1 枚も当たらなかった画素には書かない。
+// デカールが届く升（16x16 画素）だけを、1 グループで 1 つずつ受け持つ。
 // ============================================================
 
 #include "../Include/Common/ColorSpace.hlsli"
@@ -11,6 +12,9 @@
 Texture2D<float> gSceneDepth : register(t0);
 Texture2D<float4> gMotionVector : register(t1);
 StructuredBuffer<DecalInstance> gDecals : register(t2);
+StructuredBuffer<uint2> gDecalTiles : register(t3);     // x = 升の位置（下位 16 ビットが横）/ y = 印のある語
+StructuredBuffer<uint> gDecalTileMasks : register(t4);  // 升ごとに kDecalMaskWords 語
+StructuredBuffer<uint> gDecalArguments : register(t5);  // [kDecalTileCountIndex] = 升の数
 RWTexture2D<float4> gAlbedoAO : register(u0); // rgb は sRGB の値のまま
 RWTexture2D<float4> gNormalRoughness : register(u1);
 RWTexture2D<float4> gEmissiveMetallic : register(u2);
@@ -66,10 +70,35 @@ float3 LoadFaceNormal(int2 pixel, float ndcDepth, float3 position, float viewDep
     return normalize(lerp(shadingNormal, faceNormal, weight));
 }
 
-[numthreads(8, 8, 1)]
-void main(uint3 dispatchThreadId : SV_DispatchThreadID)
+/// @brief 升に届く枚数の色（青 1 枚 → 緑 8 枚 → 赤 16 枚以上）
+float3 TileCountColor(uint count)
 {
-    const uint2 pixel = dispatchThreadId.xy;
+    const float level = saturate((float)count / 16.0f);
+    return saturate(float3(level * 2.0f - 1.0f, 1.0f - abs(level * 2.0f - 1.0f), 1.0f - level * 2.0f));
+}
+
+/// @brief 升に届く枚数
+uint CountTileDecals(uint slot, uint words)
+{
+    uint count = 0;
+    while (words != 0)
+    {
+        count += countbits(gDecalTileMasks[slot * kDecalMaskWords + firstbitlow(words)]);
+        words &= words - 1;
+    }
+    return count;
+}
+
+[numthreads(16, 16, 1)]
+void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
+{
+    const uint slot = groupId.y * kDecalTilesPerRow + groupId.x;
+    if (slot >= gDecalArguments[kDecalTileCountIndex])
+    {
+        return;
+    }
+    const uint2 tile = gDecalTiles[slot];
+    const uint2 pixel = uint2(tile.x & 0xffffu, tile.x >> 16) * kDecalTileSize + groupThreadId.xy;
     if (any(pixel >= uint2(gWidth, gHeight)))
     {
         return;
@@ -89,6 +118,11 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         return;
     }
     const float4 albedoAO = gAlbedoAO[pixel];
+    if (gDebugTiles != 0)
+    {
+        gAlbedoAO[pixel] = float4(lerp(albedoAO.rgb, TileCountColor(CountTileDecals(slot, tile.y)), 0.7f), albedoAO.a);
+        return;
+    }
 
     DecalSurface surface;
     surface.albedo = SRGBToLinear(albedoAO.rgb);
@@ -108,9 +142,14 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     geometry.positionDdy = viewDepth * (gRayStepY - ray * (dot(gRayStepY, geometry.faceNormal) / facing));
 
     uint touched = 0;
-    for (uint i = 0; i < gDecalCount; ++i)
+    // 印は下に重なる物から順に並ぶ
+    for (uint words = tile.y; words != 0; words &= words - 1)
     {
-        ApplyDecal(gDecals[i], geometry, gDecalSampler, surface, touched);
+        const uint word = firstbitlow(words);
+        for (uint bits = gDecalTileMasks[slot * kDecalMaskWords + word]; bits != 0; bits &= bits - 1)
+        {
+            ApplyDecal(gDecals[word * 32 + firstbitlow(bits)], geometry, gDecalSampler, surface, touched);
+        }
     }
 
     if ((touched & kDecalTouchedAlbedoAO) != 0)

@@ -20,6 +20,7 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE normalTexture{};
         D3D12_GPU_DESCRIPTOR_HANDLE surfaceTexture{};
         D3D12_GPU_DESCRIPTOR_HANDLE emissiveTexture{};
+        float halfTexel = 0.0f; ///< いちばん粗い画像の、画素の半分の幅（画像の UV）
     };
 
     /// @brief 読み込んだデカール（.decal）を、パスごとに 1 つずつ共有する

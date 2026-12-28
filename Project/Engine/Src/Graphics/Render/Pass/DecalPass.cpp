@@ -2,6 +2,7 @@
 #include "DecalPass.h"
 
 #include "Camera/View/ViewInfo.h"
+#include "GameObject/GameObject.h"
 #include "GameObject/GameObjectManager.h"
 #include "Graphics/Decal/DecalCVars.h"
 #include "Graphics/Decal/DecalComponent.h"
@@ -19,7 +20,7 @@ namespace CoreEngine
     void DecalPass::DeclareResources(RenderGraphBuilder& builder, const RenderContext& context)
     {
         hasVisible_ = false;
-        if (!DecalCVars::Enabled.Get() || DecalComponent::GetActiveCount() == 0 || !context.decalRenderer
+        if (!DecalCVars::Enabled.Get() || DecalComponent::GetActive().empty() || !context.decalRenderer
             || !context.gBufferManager || !context.sceneDepth || !context.frameViews) {
             return;
         }
@@ -34,12 +35,17 @@ namespace CoreEngine
         DecalLibrary::GetInstance().CheckFileChanges();
 #endif
         draws_.clear();
-        objects->ForEachComponent<DecalComponent>([this](DecalComponent& decal) {
-            if (const std::optional<DecalDraw> draw = decal.BuildDraw()) {
+        for (const DecalComponent* const decal : DecalComponent::GetActive()) {
+            const GameObject* const owner = decal->GetOwner();
+            if (owner->GetObjectManager() != objects || owner->IsMarkedForDestroy()) {
+                continue;
+            }
+            if (const std::optional<DecalDraw> draw = decal->BuildDraw()) {
                 draws_.push_back(*draw);
             }
-        });
-        hasVisible_ = context.decalRenderer->Select(view, draws_);
+        }
+        hasVisible_ = context.decalRenderer->Select(
+            view, static_cast<uint32_t>(context.gBufferManager->GetHeight()), draws_);
         if (!hasVisible_) {
             return;
         }

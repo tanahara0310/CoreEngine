@@ -40,7 +40,7 @@ namespace CoreEngine
 
     void DecalComponent::OnEnable()
     {
-        ++activeCount_;
+        active_.push_back(this);
         GameObject* const owner = GetOwner();
         EngineSystem* const engine = owner ? owner->GetEngineSystem() : nullptr;
         if (RenderDomainContext* const domain = engine ? engine->GetRenderDomainContext() : nullptr) {
@@ -50,7 +50,7 @@ namespace CoreEngine
 
     void DecalComponent::OnDisable()
     {
-        --activeCount_;
+        std::erase(active_, this);
     }
 
     void DecalComponent::OnPropertyChanged(const Reflection::PropertyDescriptor& property)

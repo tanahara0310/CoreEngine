@@ -6,6 +6,7 @@
 #include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
 
+#include <algorithm>
 #include <system_error>
 
 namespace CoreEngine
@@ -21,21 +22,28 @@ namespace CoreEngine
             return error ? std::filesystem::file_time_type{} : time;
         }
 
-        D3D12_GPU_DESCRIPTOR_HANDLE LoadTexture(const AssetRef<TextureAsset>& texture, TextureColorSpace colorSpace)
-        {
-            const std::string path = texture.GetPath();
-            return path.empty() ? D3D12_GPU_DESCRIPTOR_HANDLE{}
-                                : TextureManager::GetInstance().Load(path, colorSpace).gpuHandle;
-        }
-
         void ApplyDocument(DecalLook& look, const DecalDocument& document)
         {
             look.document = document;
-            look.colorTexture = LoadTexture(document.colorTexture, TextureColorSpace::SRGB);
-            look.opacityTexture = LoadTexture(document.opacityTexture, TextureColorSpace::Linear);
-            look.normalTexture = LoadTexture(document.normalTexture, TextureColorSpace::Normal);
-            look.surfaceTexture = LoadTexture(document.surfaceTexture, TextureColorSpace::Linear);
-            look.emissiveTexture = LoadTexture(document.emissiveTexture, TextureColorSpace::SRGB);
+            look.halfTexel = 0.0f;
+            const auto load = [&](const AssetRef<TextureAsset>& texture, TextureColorSpace colorSpace) {
+                const std::string path = texture.GetPath();
+                if (path.empty()) {
+                    return D3D12_GPU_DESCRIPTOR_HANDLE{};
+                }
+                const TextureManager::LoadedTexture loaded = TextureManager::GetInstance().Load(path, colorSpace);
+                if (loaded.texture) {
+                    const D3D12_RESOURCE_DESC desc = loaded.texture->GetDesc();
+                    const float shortSide = static_cast<float>((std::min)(desc.Width, static_cast<UINT64>(desc.Height)));
+                    look.halfTexel = (std::max)(look.halfTexel, 0.5f / shortSide);
+                }
+                return loaded.gpuHandle;
+            };
+            look.colorTexture = load(document.colorTexture, TextureColorSpace::SRGB);
+            look.opacityTexture = load(document.opacityTexture, TextureColorSpace::Linear);
+            look.normalTexture = load(document.normalTexture, TextureColorSpace::Normal);
+            look.surfaceTexture = load(document.surfaceTexture, TextureColorSpace::Linear);
+            look.emissiveTexture = load(document.emissiveTexture, TextureColorSpace::SRGB);
         }
     }
 

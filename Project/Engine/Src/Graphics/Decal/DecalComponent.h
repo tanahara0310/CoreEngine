@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <vector>
 
 namespace CoreEngine
 {
@@ -25,8 +26,8 @@ namespace CoreEngine
 
         REFLECT_DECLARE(DecalComponent)
 
-        /// @brief 有効なデカールの数（アクティブでないオブジェクトの物は数えない）
-        static uint32_t GetActiveCount() { return activeCount_; }
+        /// @brief 有効なデカールの一覧（全部のシーンの分。アクティブでないオブジェクトの物は入らない）
+        static const std::vector<DecalComponent*>& GetActive() { return active_; }
 
         void Awake() override;
         void OnEnable() override;
@@ -67,7 +68,7 @@ namespace CoreEngine
         /// @brief 指している見た目を読む
         void LoadDecal();
 
-        static inline uint32_t activeCount_ = 0;
+        static inline std::vector<DecalComponent*> active_;
         static inline uint64_t nextSequence_ = 0;
 
         AssetRef<DecalAsset> decal_;

@@ -892,6 +892,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\RootSignature\RootSignatureManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\PipelineStateManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\CustomShaderPipelineCache.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Pipeline\ComputePass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\ComputePipelineUtil.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\GraphicsPipelineUtil.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Shader\Cache\ShaderBlobCache.cpp" />
@@ -905,6 +906,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\UavTexture.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\UploadRing.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\ConstantBufferPool.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\RHI\Resource\GpuStructuredBuffer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\PerFrameStructuredBuffer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Render.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\BaseRenderer.cpp" />
@@ -2485,6 +2487,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Utility\Timer\GameTimer.h" />
     <ClInclude Include="Engine\Src\Graphics\Pipeline\PipelineStateManager.h" />
     <ClInclude Include="Engine\Src\Graphics\Pipeline\CustomShaderPipelineCache.h" />
+    <ClInclude Include="Engine\Src\Graphics\Pipeline\ComputePass.h" />
     <ClInclude Include="Engine\Src\Graphics\Pipeline\ComputePipelineUtil.h" />
     <ClInclude Include="Engine\Src\Graphics\Pipeline\GraphicsPipelineUtil.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Render.h" />
@@ -2519,6 +2522,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\UploadRing.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\ConstantBufferPool.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\PerFrameConstants.h" />
+    <ClInclude Include="Engine\Src\Graphics\RHI\Resource\GpuStructuredBuffer.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\PerFrameStructuredBuffer.h" />
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\ReadbackRing.h" />
     <ClInclude Include="Engine\Src\WorldTransform\WorldTransform.h" />

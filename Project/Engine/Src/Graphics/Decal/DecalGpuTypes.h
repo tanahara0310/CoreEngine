@@ -47,7 +47,7 @@ namespace CoreEngine::DecalGpu
         float occlusionStrength = 0.0f;
         float fadeStartCos = 0.0f;   ///< 面の向きと映す向きの角度で薄くし始める所の cos
         float fadeEndCos = 0.0f;     ///< 消える所の cos
-        float pad = 0.0f;
+        float cellMargin = 0.0f;     ///< 並べた絵の端で止める幅（画像の UV。1 枚だけなら 0）
     };
     static constexpr Cb::Field kInstanceFields[] = {
         CB_FIELD(Instance, boxX), CB_FIELD(Instance, boxOffsetX), CB_FIELD(Instance, boxY),
@@ -59,7 +59,7 @@ namespace CoreEngine::DecalGpu
         CB_FIELD(Instance, normalScale), CB_FIELD(Instance, normalStrength), CB_FIELD(Instance, roughness),
         CB_FIELD(Instance, metallic), CB_FIELD(Instance, roughnessStrength), CB_FIELD(Instance, metallicStrength),
         CB_FIELD(Instance, cellOffset), CB_FIELD(Instance, cellScale), CB_FIELD(Instance, occlusionStrength),
-        CB_FIELD(Instance, fadeStartCos), CB_FIELD(Instance, fadeEndCos), CB_FIELD(Instance, pad),
+        CB_FIELD(Instance, fadeStartCos), CB_FIELD(Instance, fadeEndCos), CB_FIELD(Instance, cellMargin),
     };
     CB_VERIFY_STRIDE(Instance, kInstanceFields);
 
@@ -72,12 +72,13 @@ namespace CoreEngine::DecalGpu
         Vector3 rayStepY{};        ///< 下へ 1 画素進んだときの視線の変わり方
         uint32_t height = 0;       ///< 画面の高さ
         Vector2 projectionZW{};    ///< 深度をカメラからの奥行きへ直す値
-        Vector2 pad{};
+        uint32_t debugTiles = 0;   ///< 1 なら、升ごとの枚数を色で見せる
+        float pad = 0.0f;
     };
     static constexpr Cb::Field kConstantsFields[] = {
         CB_FIELD(Constants, rayOrigin), CB_FIELD(Constants, decalCount), CB_FIELD(Constants, rayStepX),
         CB_FIELD(Constants, width), CB_FIELD(Constants, rayStepY), CB_FIELD(Constants, height),
-        CB_FIELD(Constants, projectionZW), CB_FIELD(Constants, pad),
+        CB_FIELD(Constants, projectionZW), CB_FIELD(Constants, debugTiles), CB_FIELD(Constants, pad),
     };
     CB_VERIFY_LAYOUT(Constants, kConstantsFields);
     CB_BIND_HLSL(Constants, kConstantsFields, "DecalConstants");

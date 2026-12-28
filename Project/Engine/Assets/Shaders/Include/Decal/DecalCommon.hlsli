@@ -15,7 +15,8 @@ cbuffer DecalConstants : register(b0)
     float3 gRayStepY;     // 下へ 1 画素進んだときの視線の変わり方
     uint gHeight;         // 画面の高さ
     float2 gProjectionZW; // 深度をカメラからの奥行きへ直す値（proj._33, proj._43）
-    float2 gPad0_;
+    uint gDebugTiles;     // 1 なら、升ごとの枚数を色で見せる
+    float gPad0_;
 };
 
 /// @brief 貼るデカール 1 枚（位置はカメラから見た差で持つ）
@@ -50,7 +51,7 @@ struct DecalInstance
     float occlusionStrength;
     float fadeStartCos;  // 面の向きと映す向きの角度で薄くし始める所の cos
     float fadeEndCos;    // 消える所の cos
-    float pad;
+    float cellMargin;    // 並べた絵の端で止める幅（画像の UV。1 枚だけなら 0）
 };
 
 /// @brief 貼る相手の材質
@@ -72,6 +73,15 @@ struct DecalGeometry
     float3 positionDdy; // 下へ 1 画素
     float3 faceNormal;  // 凹凸を含まない面の向き
 };
+
+/// @brief 升の 1 辺 [画素]（CPU 側 DecalRenderer.cpp と同じ値）
+static const uint kDecalTileSize = 16;
+/// @brief 升 1 つが持つ印の語の数（1 ビットが 1 枚。32 語 = 1,024 枚）
+static const uint kDecalMaskWords = 32;
+/// @brief 貼る計算を起動するときの、横 1 列の升の数
+static const uint kDecalTilesPerRow = 128;
+/// @brief 起動の引数の並びの中の、升の数の場所
+static const uint kDecalTileCountIndex = 3;
 
 /// @brief 画像が無いことを表す番号
 static const uint kDecalNoTexture = 0xffffffffu;
@@ -123,27 +133,33 @@ float DecalFade(DecalInstance decal, float boxZ, float3 faceNormal)
 /// @brief デカールの絵を引くときの値
 struct DecalSampling
 {
-    float2 uv;      // 使う絵の中の位置（0〜1）
+    float2 uv; // 画像の UV
     float2 uvDdx;
     float2 uvDdy;
-    float2 cellOffset;
-    float2 cellScale;
 };
 
-/// @brief 番号の画像を引く。並べた絵の 1 つだけを使うときは、隣の絵がにじまない所で止める
+/// @brief 番号の画像を引く
 float4 SampleDecalTexture(uint textureIndex, SamplerState decalSampler, DecalSampling sampling)
 {
     const Texture2D<float4> decalTexture = ResourceDescriptorHeap[NonUniformResourceIndex(textureIndex)];
-    float2 uv = sampling.uv;
-    if (any(sampling.cellScale < 1.0f))
-    {
-        float2 size;
-        decalTexture.GetDimensions(size.x, size.y);
-        const float2 margin = max(0.5f / (size * sampling.cellScale), max(abs(sampling.uvDdx), abs(sampling.uvDdy)));
-        uv = clamp(uv, min(margin, 0.5f), max(1.0f - margin, 0.5f));
-    }
-    return decalTexture.SampleGrad(decalSampler, uv * sampling.cellScale + sampling.cellOffset,
-        sampling.uvDdx * sampling.cellScale, sampling.uvDdy * sampling.cellScale);
+    return decalTexture.SampleGrad(decalSampler, sampling.uv, sampling.uvDdx, sampling.uvDdy);
+}
+
+/// @brief 絵を引く位置と、にじみの幅を求める
+/// @details 並べた絵の 1 つだけを使うときは、隣の絵がにじまない所で止める
+DecalSampling MakeDecalSampling(DecalInstance decal, float2 boxXY, DecalGeometry geometry)
+{
+    DecalSampling sampling;
+    sampling.uvDdx = decal.cellScale
+        * DecalBoxToUV(float2(dot(geometry.positionDdx, decal.boxX), dot(geometry.positionDdx, decal.boxY)));
+    sampling.uvDdy = decal.cellScale
+        * DecalBoxToUV(float2(dot(geometry.positionDdy, decal.boxX), dot(geometry.positionDdy, decal.boxY)));
+    const float2 halfCell = 0.5f * decal.cellScale;
+    const float2 margin = decal.cellMargin > 0.0f
+        ? min(max(decal.cellMargin, max(abs(sampling.uvDdx), abs(sampling.uvDdy))), halfCell) : 0.0f;
+    const float2 limit = halfCell - margin;
+    sampling.uv = decal.cellOffset + halfCell + clamp(DecalBoxToUV(boxXY) * decal.cellScale, -limit, limit);
+    return sampling;
 }
 
 /// @brief 下の法線に、デカールの凹凸を重ねた法線
@@ -181,12 +197,7 @@ void ApplyDecal(DecalInstance decal, DecalGeometry geometry, SamplerState decalS
         return;
     }
 
-    DecalSampling sampling;
-    sampling.uv = DecalBoxToUV(box.xy) + 0.5f;
-    sampling.uvDdx = DecalBoxToUV(float2(dot(geometry.positionDdx, decal.boxX), dot(geometry.positionDdx, decal.boxY)));
-    sampling.uvDdy = DecalBoxToUV(float2(dot(geometry.positionDdy, decal.boxX), dot(geometry.positionDdy, decal.boxY)));
-    sampling.cellOffset = decal.cellOffset;
-    sampling.cellScale = decal.cellScale;
+    const DecalSampling sampling = MakeDecalSampling(decal, box.xy, geometry);
 
     // 濃さ：濃さの画像があればその赤、無ければ色の画像のアルファ
     float4 color = float4(decal.color, 1.0f);

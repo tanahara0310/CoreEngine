@@ -2044,6 +2044,9 @@
     <ClCompile Include="Engine\Src\Graphics\Pipeline\CustomShaderPipelineCache.cpp">
       <Filter>Engine\Src\Graphics\Pipeline</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Pipeline\ComputePass.cpp">
+      <Filter>Engine\Src\Graphics\Pipeline</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Pipeline\ComputePipelineUtil.cpp">
       <Filter>Engine\Src\Graphics\Pipeline</Filter>
     </ClCompile>
@@ -2081,6 +2084,9 @@
       <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\ConstantBufferPool.cpp">
+      <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\RHI\Resource\GpuStructuredBuffer.cpp">
       <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RHI\Resource\PerFrameStructuredBuffer.cpp">
@@ -5211,6 +5217,9 @@
     <ClInclude Include="Engine\Src\Graphics\Pipeline\CustomShaderPipelineCache.h">
       <Filter>Engine\Src\Graphics\Pipeline</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Pipeline\ComputePass.h">
+      <Filter>Engine\Src\Graphics\Pipeline</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Pipeline\ComputePipelineUtil.h">
       <Filter>Engine\Src\Graphics\Pipeline</Filter>
     </ClInclude>
@@ -5311,6 +5320,9 @@
       <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\PerFrameConstants.h">
+      <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\RHI\Resource\GpuStructuredBuffer.h">
       <Filter>Engine\Src\Graphics\RHI\Resource</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RHI\Resource\PerFrameStructuredBuffer.h">

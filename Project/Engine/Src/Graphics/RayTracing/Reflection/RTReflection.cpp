@@ -1,16 +1,13 @@
 #include "pch.h"
 #include "RTReflection.h"
 
-#include <exception>
 #include <iterator>
-#include <string>
 
 #include "Graphics/Pipeline/ComputePipelineUtil.h"
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
-#include "Graphics/RHI/Resource/ResourceProfileZone.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/RayTracing/AccelerationStructureManager.h"
 #include "Graphics/RayTracing/Debug/RTDebugRegistry.h"
@@ -348,55 +345,20 @@ namespace CoreEngine
             return false;
         }
 
-        D3D12_INDIRECT_ARGUMENT_DESC argument{};
-        argument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH;
-        D3D12_COMMAND_SIGNATURE_DESC signatureDesc{};
-        signatureDesc.ByteStride = sizeof(D3D12_DISPATCH_ARGUMENTS);
-        signatureDesc.NumArgumentDescs = 1;
-        signatureDesc.pArgumentDescs = &argument;
-        initialized_ = SUCCEEDED(dxCommon_->GetDevice()->CreateCommandSignature(
-            &signatureDesc, nullptr, IID_PPV_ARGS(&dispatchSignature_)));
-        if (!initialized_) {
-            Logger::GetInstance().Errorf(LogCategory::Graphics, LogSubCategory::Pipeline,
-                "RTReflection: 間接ディスパッチの署名を作れませんでした");
-        }
+        dispatchSignature_ = CreateDispatchSignature(dxCommon_->GetDevice());
+        initialized_ = dispatchSignature_ != nullptr;
         return initialized_;
     }
 
     bool RTReflection::CreatePass(ShaderProgramCache& cache, const wchar_t* shaderPath, const char* label,
         const ShaderBindingDecl* decls, size_t declCount, ComputePass& outPass)
     {
-        Logger& log = Logger::GetInstance();
-        const ShaderProgram* program = cache.GetOrCreateCompute(shaderPath, label, L"cs_6_6");
-        if (!program) {
-            log.Errorf(LogCategory::Graphics, LogSubCategory::Pipeline, "{}: シェーダーをコンパイルできませんでした", label);
-            return false;
-        }
-
         // 物の材質の表とテクスチャをヒープ内の番号で引く（Include/RayTracing/RTSceneTables.hlsli）
         RootSignatureConfig config;
         config.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED);
         config.ConfigureSampler("gLinearWrap", SamplerConfig::Linear());
         config.ConfigureSampler("gSampler", SamplerConfig::LinearClamp());
-        const auto buildResult = outPass.rootSigMgr.Build(dxCommon_->GetDevice(), program->GetReflection(), config);
-        if (!buildResult.success) {
-            log.Errorf(LogCategory::Graphics, LogSubCategory::Pipeline,
-                "{}: ルートシグネチャを作れませんでした: {}", label, buildResult.errorMessage);
-            return false;
-        }
-
-        try {
-            outPass.bindings = BindingTable::Resolve(program->GetReflection(), decls, declCount, label);
-        }
-        catch (const std::exception& e) {
-            log.Errorf(LogCategory::Graphics, LogSubCategory::Pipeline,
-                "{}: シェーダーの結線が宣言と合いません: {}", label, e.what());
-            return false;
-        }
-
-        outPass.pipelineState = ComputePipelineUtil::Create(
-            dxCommon_->GetDevice(), outPass.rootSigMgr.GetRootSignature(), program->GetCS(), label);
-        return outPass.pipelineState != nullptr;
+        return outPass.Create(dxCommon_->GetDevice(), cache, shaderPath, label, config, decls, declCount);
     }
 
     bool RTReflection::EnsureTextures(uint32_t width, uint32_t height, bool wetSurface)
@@ -458,43 +420,16 @@ namespace CoreEngine
         };
         static_assert(std::size(kBuffers) == kWorkBufferCount, "バッファの一覧とスロットの数が違う");
 
-        ID3D12Device* const device = dxCommon_->GetDevice();
         for (const BufferDesc& desc : kBuffers) {
-            D3D12_HEAP_PROPERTIES heapProperties{};
-            heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
-            const D3D12_RESOURCE_DESC resourceDesc = ResourceFactory::MakeBufferDesc(
-                static_cast<UINT64>(desc.elementCount) * sizeof(uint32_t), D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
-            Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-            CORE_PROFILE_CREATE_RESOURCE("CreateBuffer", device, resourceDesc);
-            if (FAILED(device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
-                    D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&resource)))) {
-                Logger::GetInstance().Errorf(LogCategory::Graphics, LogSubCategory::RenderTarget,
-                    "RTReflection: {} を作れませんでした", desc.name);
+            if (!workBuffers_[desc.slot].Create(*dxCommon_, sizeof(uint32_t), desc.elementCount, desc.name)) {
                 ReleaseWorkBuffers();
                 return false;
             }
-
-            D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
-            uavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
-            uavDesc.Buffer.NumElements = desc.elementCount;
-            uavDesc.Buffer.StructureByteStride = sizeof(uint32_t);
-            D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-            srvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
-            srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-            srvDesc.Buffer.NumElements = desc.elementCount;
-            srvDesc.Buffer.StructureByteStride = sizeof(uint32_t);
-
-            WorkBuffer& buffer = workBuffers_[desc.slot];
-            buffer.uav = UniqueDescriptor(*descriptorAllocator_,
-                descriptorAllocator_->CreateUAV(resource.Get(), uavDesc, std::string(desc.name) + "_UAV"));
-            buffer.srv = UniqueDescriptor(*descriptorAllocator_,
-                descriptorAllocator_->CreateSRV(resource.Get(), srvDesc, std::string(desc.name) + "_SRV"));
-            buffer.resource.Reset(std::move(resource), D3D12_RESOURCE_STATE_COMMON);
         }
 
         if (!rayCountReadback_) {
             rayCountReadback_ = ResourceFactory::CreateBufferResource(
-                device, sizeof(uint32_t) * kReadbackFrameCount, D3D12_HEAP_TYPE_READBACK);
+                dxCommon_->GetDevice(), sizeof(uint32_t) * kReadbackFrameCount, D3D12_HEAP_TYPE_READBACK);
             void* mapped = nullptr;
             if (rayCountReadback_ && SUCCEEDED(rayCountReadback_->Map(0, nullptr, &mapped))) {
                 rayCountData_ = static_cast<const uint32_t*>(mapped);
@@ -507,13 +442,8 @@ namespace CoreEngine
 
     void RTReflection::ReleaseWorkBuffers()
     {
-        for (WorkBuffer& buffer : workBuffers_) {
-            if (buffer.resource) {
-                dxCommon_->DeferRelease(buffer.resource.Get());
-                buffer.resource.Release();
-            }
-            buffer.uav.Reset();
-            buffer.srv.Reset();
+        for (GpuStructuredBuffer& buffer : workBuffers_) {
+            buffer.Release(*dxCommon_);
         }
         workBufferWidth_ = 0;
         workBufferHeight_ = 0;
@@ -763,7 +693,7 @@ namespace CoreEngine
         const uint32_t nextHistory = historyIndex_ ^ 1u;
         {
             BarrierBatch batch(cmdList);
-            for (WorkBuffer& buffer : workBuffers_) {
+            for (GpuStructuredBuffer& buffer : workBuffers_) {
                 batch.Transition(buffer.resource, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             }
             for (const uint32_t slot : { static_cast<uint32_t>(kSlotTrace), static_cast<uint32_t>(kSlotResolved),

@@ -7,14 +7,12 @@
 #include <cstdint>
 
 #include "Camera/View/ViewRays.h"
-#include "Graphics/RHI/Descriptor/UniqueDescriptor.h"
-#include "Graphics/RHI/Resource/GpuResource.h"
+#include "Graphics/Pipeline/ComputePass.h"
+#include "Graphics/RHI/Resource/GpuStructuredBuffer.h"
 #include "Graphics/RayTracing/Effect/RTEffect.h"
 #include "Graphics/RayTracing/RTHitShading.h"
 #include "Graphics/RayTracing/RayTracingDispatchInfo.h"
 #include "Graphics/RayTracing/RayTracingOutputViewSet.h"
-#include "Graphics/RootSignature/RootSignatureManager.h"
-#include "Graphics/Shader/ShaderBindingContract.h"
 #include "Math/Matrix/Matrix4x4.h"
 #include "Math/Vector/Vector2.h"
 #include "Math/Vector/Vector3.h"
@@ -152,20 +150,6 @@ namespace CoreEngine
             kWorkBufferCount
         };
 
-        /// @brief uint の並びのバッファと、その読み書きのビュー
-        struct WorkBuffer {
-            GpuResource resource;
-            UniqueDescriptor uav;
-            UniqueDescriptor srv;
-        };
-
-        /// @brief 計算シェーダ 1 本分のパイプライン
-        struct ComputePass {
-            RootSignatureManager rootSigMgr;
-            Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState;
-            BindingTable bindings;
-        };
-
         /// @brief シェーダ・ルートシグネチャ・パイプラインを作る
         bool CreatePass(ShaderProgramCache& cache, const wchar_t* shaderPath, const char* label,
             const ShaderBindingDecl* decls, size_t declCount, ComputePass& outPass);
@@ -221,7 +205,7 @@ namespace CoreEngine
 
         RayTracingOutputViewSet textures_;
         D3D12_GPU_DESCRIPTOR_HANDLE surfaceSRV_{}; ///< 今フレームの、面の法線と粗さ（G バッファか、濡れを反映した画像）
-        std::array<WorkBuffer, kWorkBufferCount> workBuffers_;
+        std::array<GpuStructuredBuffer, kWorkBufferCount> workBuffers_; ///< どれも uint の並び
         uint32_t workBufferWidth_ = 0;
         uint32_t workBufferHeight_ = 0;
         Microsoft::WRL::ComPtr<ID3D12CommandSignature> dispatchSignature_;
