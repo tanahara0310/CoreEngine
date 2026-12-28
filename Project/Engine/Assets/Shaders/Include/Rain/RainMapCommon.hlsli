@@ -12,8 +12,11 @@
 static const uint kRainMapResolution = 1024;       // 1 辺のテクセル数（2 の累乗）
 static const float kRainMapTexelsPerMeter = 8.0f;  // 1 m あたりのテクセル数
 static const uint kRainMapTileSize = 64;           // 1 回に作り直す区画の 1 辺のテクセル数
-static const uint kRainMapTileMargin = 8;          // 区画のまわりに余分に測るテクセル数
+static const uint kRainMapTileMargin = 20;         // 区画のまわりに余分に測るテクセル数
 static const uint kRainMapWorkSize = kRainMapTileSize + 2 * kRainMapTileMargin;
 static const float kRainMapNoSurface = -1.0e6f;    // 何も無い所の高さ
+static const float kRainGroundBasinScale = 0.1f;   // くぼみの深さを画像へ書くときの、1 にあたる深さ [m]
+/// @brief 平らと見なす傾きと、水がとどまらない傾き（2 度と 5 度の tan）
+static const float2 kRainFlatSlope = float2(0.0349f, 0.0875f);
 
 #endif // RAIN_MAP_COMMON_HLSLI

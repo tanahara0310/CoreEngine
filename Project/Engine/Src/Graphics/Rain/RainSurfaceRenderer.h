@@ -1,9 +1,12 @@
 #pragma once
 
 #include "Graphics/Pipeline/ComputePass.h"
+#include "Graphics/RHI/Resource/PerFrameStructuredBuffer.h"
+#include "Graphics/Rain/RainGpuTypes.h"
 #include "Graphics/Render/GBuffer/GBufferMaterialTargets.h"
 
 #include <d3d12.h>
+#include <span>
 
 namespace CoreEngine
 {
@@ -20,7 +23,8 @@ namespace CoreEngine
         const WaterSurfaceData* water = nullptr;        ///< 主の水の状態（水面が無ければ nullptr）
         D3D12_GPU_VIRTUAL_ADDRESS shoreWetness = 0;     ///< 水辺の濡れ跡の定数（DeferredLightingTechnique::WetSurfaceConstants）
         D3D12_GPU_DESCRIPTOR_HANDLE swashWetness{};     ///< 浜を上がった膜の濡れ跡（0 = 読まない）
-        const RainMap* map = nullptr;                   ///< 雨が当たる所を見分ける地図
+        const RainMap* map = nullptr;                   ///< 雨が当たる所と、地面の形の地図
+        std::span<const RainGpu::PuddleVolume> puddleVolumes; ///< 水たまりの範囲（kMaxPuddleVolumes 個まで）
     };
 
     /// @brief 雨が当たる面の材質（G バッファ）を書き換える計算
@@ -38,5 +42,6 @@ namespace CoreEngine
     private:
         GraphicsCore* graphics_ = nullptr;
         ComputePass pass_;
+        PerFrameStructuredBuffer<RainGpu::PuddleVolume> puddleVolumes_;
     };
 }

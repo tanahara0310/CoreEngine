@@ -46,6 +46,8 @@ namespace CoreEngine
         const RainGpu::MapView& GetView() const { return view_; }
         /// @brief 高さの画像
         D3D12_GPU_DESCRIPTOR_HANDLE GetHeights() const { return heightsSrv_.gpuHandle; }
+        /// @brief 地面の形の画像（くぼみと、水のとどまりやすさ）
+        D3D12_GPU_DESCRIPTOR_HANDLE GetGround() const { return groundSrv_.gpuHandle; }
 
     private:
         /// @brief 1 辺の区画の数
@@ -69,6 +71,9 @@ namespace CoreEngine
         GpuResource heights_;
         DescriptorHandle heightsSrv_{};
         DescriptorHandle heightsUav_{};
+        GpuResource ground_;
+        DescriptorHandle groundSrv_{};
+        DescriptorHandle groundUav_{};
 
         std::array<Tile, kTilesPerSide * kTilesPerSide> tiles_{};
         RainGpu::MapView view_{};

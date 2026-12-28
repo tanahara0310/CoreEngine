@@ -23,6 +23,7 @@ namespace CoreEngine
         namespace SurfaceBind {
             enum Slot : size_t {
                 RainSurfaceConstants, gWetSurface, gRainMapView, gSceneDepth, gMotionVector, gSwashWetness, gRainMap,
+                gRainGround, gPuddleVolumes,
                 gAlbedoAO, gNormalRoughness, gEmissiveMetallic, Count
             };
             inline constexpr ShaderBindingDecl kDecls[] = {
@@ -33,6 +34,8 @@ namespace CoreEngine
                 { "gMotionVector",        ShaderBindingType::SRV, BindingUsage::Required },
                 { "gSwashWetness",        ShaderBindingType::SRV, BindingUsage::Required },
                 { "gRainMap",             ShaderBindingType::SRV, BindingUsage::Required },
+                { "gRainGround",          ShaderBindingType::SRV, BindingUsage::Required },
+                { "gPuddleVolumes",       ShaderBindingType::SRV, BindingUsage::Required },
                 { "gAlbedoAO",            ShaderBindingType::UAV, BindingUsage::Required },
                 { "gNormalRoughness",     ShaderBindingType::UAV, BindingUsage::Required },
                 { "gEmissiveMetallic",    ShaderBindingType::UAV, BindingUsage::Required },
@@ -44,6 +47,7 @@ namespace CoreEngine
     bool RainSurfaceRenderer::Initialize(GraphicsCore* graphics, ShaderProgramCache* shaderPrograms)
     {
         graphics_ = graphics;
+        puddleVolumes_.Initialize(*graphics_, RainGpu::kMaxPuddleVolumes, "Rain_PuddleVolumes");
         RootSignatureConfig config;
         config.ConfigureSampler("gSampler", SamplerConfig::LinearClamp());
         config.ConfigureSampler("gRainMapSampler", SamplerConfig::Linear());
@@ -71,6 +75,10 @@ namespace CoreEngine
         constants.wetness = state.wetness;
         constants.wetRoughness = RainCVars::WetRoughness.Get();
         constants.wetAlbedoScale = RainCVars::WetAlbedoScale.Get();
+        constants.puddleShare = RainCVars::PuddleAmount.Get() * state.puddles;
+        constants.puddleSize = RainCVars::PuddleSize.Get();
+        constants.puddleRoughness = RainCVars::PuddleRoughness.Get();
+        constants.puddleVolumeCount = puddleVolumes_.Set(input.puddleVolumes);
         constants.debugView = static_cast<uint32_t>(RainCVars::DebugView.Get());
         if (input.water && input.water->regionValid != 0) {
             constants.waterEnabled = 1;
@@ -87,6 +95,8 @@ namespace CoreEngine
         binder.Set(table[SurfaceBind::gRainMapView],
             graphics_->GetUploadRing().AllocateConstants(input.map->GetView()));
         binder.Set(table[SurfaceBind::gRainMap], input.map->GetHeights());
+        binder.Set(table[SurfaceBind::gRainGround], input.map->GetGround());
+        binder.Set(table[SurfaceBind::gPuddleVolumes], puddleVolumes_.Srv());
         binder.Set(table[SurfaceBind::gSceneDepth], targets.sceneDepth);
         binder.Set(table[SurfaceBind::gMotionVector], targets.motionVector);
         // 使わないときも結ぶ（定数の swashEnabled が 0 なので読まない）

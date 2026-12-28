@@ -29,6 +29,10 @@ namespace CoreEngine::RainGpu
         Vector4 waterRegion{};       ///< 水面の範囲（xy = 中心の XZ・zw = 半分の広さ）[m]
         float waterHeight = 0.0f;    ///< 静かなときの水面の高さ [m]
         uint32_t debugView = 0;      ///< 確かめの表示（RainCVars::DebugView）
+        float puddleShare = 0.0f;    ///< 平らな地面のうち、水たまりになる広さの割合 [0,1]
+        float puddleSize = 1.0f;     ///< 水たまりの大きさの目安 [m]
+        float puddleRoughness = 0.0f; ///< 水たまりの粗さ
+        uint32_t puddleVolumeCount = 0; ///< 水たまりの範囲の数
         Vector2 pad{};
     };
     static constexpr Cb::Field kSurfaceConstantsFields[] = {
@@ -39,10 +43,30 @@ namespace CoreEngine::RainGpu
         CB_FIELD(SurfaceConstants, projectionZW), CB_FIELD(SurfaceConstants, wetAlbedoScale),
         CB_FIELD(SurfaceConstants, waterEnabled), CB_FIELD(SurfaceConstants, waterRegion),
         CB_FIELD(SurfaceConstants, waterHeight), CB_FIELD(SurfaceConstants, debugView),
+        CB_FIELD(SurfaceConstants, puddleShare), CB_FIELD(SurfaceConstants, puddleSize),
+        CB_FIELD(SurfaceConstants, puddleRoughness), CB_FIELD(SurfaceConstants, puddleVolumeCount),
         CB_FIELD(SurfaceConstants, pad),
     };
     CB_VERIFY_LAYOUT(SurfaceConstants, kSurfaceConstantsFields);
     CB_BIND_HLSL(SurfaceConstants, kSurfaceConstantsFields, "RainSurfaceConstants");
+
+    /// @brief 1 つの画面で使える、水たまりの範囲の数
+    inline constexpr uint32_t kMaxPuddleVolumes = 32;
+
+    /// @brief 水たまりの量を変える箱（HLSL 側 Include/Rain/RainPuddleVolume.hlsli の PuddleVolume と一致させること）
+    struct PuddleVolume {
+        Vector3 center{};      ///< 箱の中心
+        float amount = 1.0f;   ///< 水たまりの量に掛ける倍率
+        Vector3 axisX{};       ///< 箱の横の向き（長さ 1）
+        float pad0 = 0.0f;
+        Vector3 axisY{};       ///< 箱の縦の向き（長さ 1）
+        float pad1 = 0.0f;
+        Vector3 axisZ{};       ///< 箱の奥の向き（長さ 1）
+        float pad2 = 0.0f;
+        Vector3 halfSize{};    ///< 箱の半分の大きさ [m]
+        float pad3 = 0.0f;
+    };
+    static_assert(sizeof(PuddleVolume) == 80);
 
     /// @brief 雨の地図で、1 度にまとめて作り直せる区画の数
     inline constexpr uint32_t kMaxMapTilesPerBatch = 32;

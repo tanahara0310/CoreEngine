@@ -699,6 +699,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\RayTracedReflectionComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\RainWeatherComponent.cpp" />
+    <ClCompile Include="Engine\Src\GameObject\Component\Environment\RainPuddleVolumeComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\VolumetricCloudComponent.cpp" />
     <ClCompile Include="Engine\Src\GameObject\Component\Light\LightComponent.cpp" />
@@ -753,6 +754,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Scene\SceneViewTools.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneDecalGizmos.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Scene\SceneRainGizmos.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneLightGizmos.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneOverlayOcclusion.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneSelectionOutline.cpp" />
@@ -2271,6 +2273,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\DynamicDiffuseGIComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\RayTracedReflectionComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\RainWeatherComponent.h" />
+    <ClInclude Include="Engine\Src\GameObject\Component\Environment\RainPuddleVolumeComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\VolumetricCloudComponent.h" />
     <ClInclude Include="Engine\Src\GameObject\Component\Light\LightComponent.h" />
@@ -2343,6 +2346,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Scene\SceneViewAxisGizmo.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneDecalGizmos.h" />
+    <ClInclude Include="Engine\Src\Editor\Scene\SceneRainGizmos.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneLightGizmos.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneOverlayOcclusion.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneSelectionOutline.h" />

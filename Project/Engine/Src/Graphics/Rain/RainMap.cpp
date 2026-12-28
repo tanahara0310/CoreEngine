@@ -23,7 +23,7 @@ namespace CoreEngine
         constexpr uint32_t kResolution = 1024;
         constexpr float kTexelsPerMeter = 8.0f;
         constexpr uint32_t kTileSize = 64;
-        constexpr uint32_t kTileMargin = 8;
+        constexpr uint32_t kTileMargin = 20;
         constexpr uint32_t kWorkSize = kTileSize + 2 * kTileMargin;
 
         constexpr float kTileMeters = kTileSize / kTexelsPerMeter;
@@ -53,11 +53,12 @@ namespace CoreEngine
         }
 
         namespace StoreBind {
-            enum Slot : size_t { RainMapUpdateConstants, gSource, gRainMapOutput, Count };
+            enum Slot : size_t { RainMapUpdateConstants, gSource, gRainMapOutput, gRainGroundOutput, Count };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "RainMapUpdateConstants", ShaderBindingType::CBV, BindingUsage::Required },
                 { "gSource",                ShaderBindingType::SRV, BindingUsage::Required },
                 { "gRainMapOutput",         ShaderBindingType::UAV, BindingUsage::Required },
+                { "gRainGroundOutput",      ShaderBindingType::UAV, BindingUsage::Required },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
         }
@@ -95,7 +96,10 @@ namespace CoreEngine
             && work_[1].Create(*graphics_, sizeof(float), kWorkElements, "RainMapWork1")
             && UavTexture::Create(graphics_->GetDevice(), *graphics_->GetDescriptorAllocator(), heights_,
                 UavTexture::MakeDesc(kResolution, kResolution, 1, DXGI_FORMAT_R32_FLOAT),
-                heightsSrv_, "RainMapSRV", heightsUav_, "RainMapUAV");
+                heightsSrv_, "RainMapSRV", heightsUav_, "RainMapUAV")
+            && UavTexture::Create(graphics_->GetDevice(), *graphics_->GetDescriptorAllocator(), ground_,
+                UavTexture::MakeDesc(kResolution, kResolution, 1, DXGI_FORMAT_R8G8_UNORM),
+                groundSrv_, "RainGroundSRV", groundUav_, "RainGroundUAV");
     }
 
     void RainMap::Update(ID3D12GraphicsCommandList* cmdList, const Input& input)
@@ -143,12 +147,15 @@ namespace CoreEngine
             return;
         }
         Barrier::Transition(cmdList, heights_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        Barrier::Transition(cmdList, ground_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         for (size_t begin = 0; begin < outdated.size(); begin += RainGpu::kMaxMapTilesPerBatch) {
             const size_t count = (std::min)(outdated.size() - begin, static_cast<size_t>(RainGpu::kMaxMapTilesPerBatch));
             RebuildTiles(cmdList, input, std::span<const Tile>(outdated).subspan(begin, count));
         }
-        Barrier::Transition(cmdList, heights_,
-            D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        constexpr D3D12_RESOURCE_STATES kReadState =
+            D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+        Barrier::Transition(cmdList, heights_, kReadState);
+        Barrier::Transition(cmdList, ground_, kReadState);
     }
 
     void RainMap::RebuildTiles(ID3D12GraphicsCommandList* cmdList, const Input& input, std::span<const Tile> tiles)
@@ -208,6 +215,7 @@ namespace CoreEngine
         binder.Set(table[StoreBind::RainMapUpdateConstants], uploadRing.AllocateConstants(constants));
         binder.Set(table[StoreBind::gSource], work_[source].srv.Gpu());
         binder.Set(table[StoreBind::gRainMapOutput], heightsUav_.gpuHandle);
+        binder.Set(table[StoreBind::gRainGroundOutput], groundUav_.gpuHandle);
         binder.ValidateBeforeDraw(table);
         cmdList->Dispatch(kTileGroups, kTileGroups, tileCount);
     }

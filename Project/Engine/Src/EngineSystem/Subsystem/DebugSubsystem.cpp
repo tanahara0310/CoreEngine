@@ -560,6 +560,10 @@ namespace CoreEngine
         decalGizmos_ = std::make_unique<Editor::SceneDecalGizmos>();
         decalGizmos_->Initialize();
 
+        // シーンビューに、選んだ「水たまりの範囲」の箱を描く
+        rainGizmos_ = std::make_unique<Editor::SceneRainGizmos>();
+        rainGizmos_->Initialize();
+
         // シーンビューで選んでいる物の縁を線で囲む
         selectionOutline_ = std::make_unique<Editor::SceneSelectionOutline>();
         selectionOutline_->Initialize(*dx);

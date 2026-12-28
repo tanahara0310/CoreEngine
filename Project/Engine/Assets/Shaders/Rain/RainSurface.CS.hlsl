@@ -1,6 +1,7 @@
 // ============================================================
-// 雨の濡れ：雨が当たる面の材質（G バッファ）を書き換える
+// 雨の濡れと水たまり：雨が当たる面の材質（G バッファ）を書き換える
 // 深度から面の位置と向きを求め、雨の地図で屋根の下を除いて、色を暗くして粗さを下げる。
+// 平らな所とくぼみには、水平でなめらかな水の面を作る。
 // ============================================================
 
 #include "../Include/Common/ColorSpace.hlsli"
@@ -8,6 +9,7 @@
 #include "../Include/Lighting/WetSurface.hlsli"
 #include "../Include/Rain/RainMapView.hlsli"
 #include "../Include/Rain/RainMaterial.hlsli"
+#include "../Include/Rain/RainPuddleVolume.hlsli"
 
 // CPU 側 Graphics/Rain/RainGpuTypes.h の SurfaceConstants と一致させること
 cbuffer RainSurfaceConstants : register(b0)
@@ -25,7 +27,11 @@ cbuffer RainSurfaceConstants : register(b0)
     uint gWaterEnabled;     // 1 = 水面がある
     float4 gWaterRegion;    // 水面の範囲（xy = 中心の XZ・zw = 半分の広さ）[m]
     float gWaterHeight;     // 静かなときの水面の高さ [m]
-    uint gDebugView;        // 確かめの表示（1 = 雨が当たる所）
+    uint gDebugView;        // 確かめの表示（1 = 雨が当たる所・2 = 水たまり・3 = 地面の形）
+    float gPuddleShare;     // 平らな地面のうち、水たまりになる広さの割合 [0,1]
+    float gPuddleSize;      // 水たまりの大きさの目安 [m]
+    float gPuddleRoughness; // 水たまりの粗さ
+    uint gPuddleVolumeCount; // 水たまりの範囲の数
     float2 gPad0_;
 };
 
@@ -35,6 +41,8 @@ Texture2D<float> gSceneDepth : register(t0);
 Texture2D<float4> gMotionVector : register(t1);
 Texture2D<float4> gSwashWetness : register(t2);
 Texture2D<float> gRainMap : register(t3);
+Texture2D<float2> gRainGround : register(t4);
+StructuredBuffer<PuddleVolume> gPuddleVolumes : register(t5);
 RWTexture2D<float4> gAlbedoAO : register(u0); // rgb は sRGB の値のまま
 RWTexture2D<float4> gNormalRoughness : register(u1);
 RWTexture2D<float4> gEmissiveMetallic : register(u2);
@@ -44,11 +52,29 @@ SamplerState gRainMapSampler : register(s1);
 #include "../Include/Common/SurfaceGeometry.hlsli"
 #include "../Include/Lighting/WetSurfacePixel.hlsli"
 #include "../Include/Rain/RainExposure.hlsli"
+#include "../Include/Rain/RainPuddle.hlsli"
 
 /// @brief 動く物の印（motionVector.a）がこれ以上なら、面の向きによらず一様に濡らす
 static const float kMovingObjectMark = 0.5f;
+/// @brief 水たまりを作る面の向きの y の下限
+static const float kPuddleMinNormalY = 0.97f;
+/// @brief 画素の広さ 1m あたり、水たまりの縁を広げる幅
+static const float kPuddleSoftnessPerMeter = 0.35f;
+static const float kPuddleMaxSoftness = 0.15f;
 /// @brief 確かめの表示：雨が当たる所
 static const uint kDebugViewExposure = 1;
+/// @brief 確かめの表示：水たまりと、まわりの湿った所
+static const uint kDebugViewPuddle = 2;
+/// @brief 確かめの表示：地面の形
+static const uint kDebugViewGround = 3;
+
+/// @brief 画素に水たまりがどれだけあるか
+struct PixelPuddle
+{
+    float coverage; // 水の面の濃さ [0,1]
+    float dampness; // まわりの湿り [0,1]
+    RainGround ground;
+};
 
 /// @brief 水面より下か
 bool IsUnderWaterSurface(float3 worldPos)
@@ -62,6 +88,46 @@ float ExcludeShoreDarkening(float albedoFactor, float3 worldPos)
 {
     const float shoreFactor = ApplyWetDarkening(float3(1.0f, 1.0f, 1.0f), SamplePixelWetness(worldPos).x).x;
     return min(albedoFactor, shoreFactor) / shoreFactor;
+}
+
+/// @brief 水たまりを求める
+/// @param openSky 雨が当たる割合（屋根の下では水がたまらない）
+/// @param footprint 画素の広さ [m]
+PixelPuddle ComputePuddle(float3 worldPos, float3 faceNormal, float openSky, float footprint)
+{
+    PixelPuddle puddle = (PixelPuddle)0;
+    if (faceNormal.y < kPuddleMinNormalY)
+    {
+        return puddle;
+    }
+    puddle.ground = SampleRainGround(worldPos, SlopeHold(length(faceNormal.xz) / faceNormal.y));
+    const float share = gPuddleShare * openSky * puddle.ground.hold * PuddleVolumeScale(worldPos, gPuddleVolumeCount);
+    if (share > 0.0f)
+    {
+        const float level = PuddleLevel(share);
+        const float field = PuddleField(worldPos.xz, puddle.ground.basin, gPuddleSize);
+        puddle.coverage = PuddleCoverage(field, level, min(footprint * kPuddleSoftnessPerMeter, kPuddleMaxSoftness));
+        puddle.dampness = PuddleDampness(field, level);
+    }
+    return puddle;
+}
+
+/// @brief 確かめの表示の色（sRGB）
+float3 DebugColor(float exposure, PixelPuddle puddle)
+{
+    if (gDebugView == kDebugViewPuddle)
+    {
+        return lerp(lerp(float3(0.55f, 0.5f, 0.45f), float3(0.45f, 0.75f, 0.8f), puddle.dampness),
+            float3(0.05f, 0.25f, 0.9f), puddle.coverage);
+    }
+    if (gDebugView == kDebugViewGround)
+    {
+        const float depth = puddle.ground.basin / kRainGroundBasinScale;
+        const float3 shape = depth > 0.0f ? lerp(float3(1.0f, 1.0f, 1.0f), float3(0.0f, 0.2f, 0.9f), depth)
+                                          : lerp(float3(1.0f, 1.0f, 1.0f), float3(0.9f, 0.35f, 0.0f), -depth);
+        return shape * lerp(0.25f, 1.0f, puddle.ground.hold);
+    }
+    return lerp(float3(0.9f, 0.15f, 0.1f), float3(0.1f, 0.4f, 0.95f), exposure);
 }
 
 [numthreads(8, 8, 1)]
@@ -95,26 +161,35 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     // 動く物は、面の向きを真上と見なす
     float3 faceNormal = float3(0.0f, 1.0f, 0.0f);
     float3 shadingNormal = faceNormal;
-    if (marks.y < kMovingObjectMark && !HasSurfaceMark(marks.x, kSurfaceMarkDeforming))
+    const bool isStaticSurface = marks.y < kMovingObjectMark && !HasSurfaceMark(marks.x, kSurfaceMarkDeforming);
+    if (isStaticSurface)
     {
         shadingNormal = normalize(normalRoughness.rgb * 2.0f - 1.0f);
         faceNormal = LoadFaceNormal(int2(pixel), ndcDepth, position, viewDepth, shadingNormal);
     }
-    const float exposure =
-        SampleRainExposure(worldPos, faceNormal) * RainCatch(faceNormal.y, shadingNormal.y);
-    if (gDebugView == kDebugViewExposure)
+    const float openSky = SampleRainExposure(worldPos, faceNormal);
+    const float exposure = openSky * RainCatch(faceNormal.y, shadingNormal.y);
+
+    // 水たまりは、動かない不透明な面にだけ作る
+    const float metallic = gEmissiveMetallic[pixel].a;
+    PixelPuddle puddle = (PixelPuddle)0;
+    if (isStaticSurface && metallic >= 0.0f)
     {
-        gAlbedoAO[pixel] = float4(lerp(float3(0.9f, 0.15f, 0.1f), float3(0.1f, 0.4f, 0.95f), exposure), 1.0f);
+        const float facing = max(dot(faceNormal, normalize(-position)), 0.05f);
+        puddle = ComputePuddle(worldPos, faceNormal, openSky, viewDepth * length(gRayStepY) / facing);
+    }
+    if (gDebugView != 0)
+    {
+        gAlbedoAO[pixel] = float4(DebugColor(exposure, puddle), 1.0f);
         return;
     }
-    const float wetness = gWetness * exposure;
+    const float wetness = max(gWetness * exposure, puddle.dampness);
     if (wetness <= 0.0f)
     {
         return;
     }
 
     // 透ける面（金属度が負）は色を変えない
-    const float metallic = gEmissiveMetallic[pixel].a;
     if (metallic >= 0.0f)
     {
         const float albedoFactor = ExcludeShoreDarkening(
@@ -126,5 +201,12 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         }
     }
     normalRoughness.a = WetRoughness(normalRoughness.a, wetness, gWetRoughness);
+    if (puddle.coverage > 0.0f)
+    {
+        // 水の面は水平でなめらか。縁は水が浅いので、下の面の凹凸が残る
+        const float3 normal = normalize(lerp(shadingNormal, float3(0.0f, 1.0f, 0.0f), puddle.coverage));
+        normalRoughness.rgb = normal * 0.5f + 0.5f;
+        normalRoughness.a = lerp(normalRoughness.a, gPuddleRoughness, puddle.coverage);
+    }
     gNormalRoughness[pixel] = normalRoughness;
 }

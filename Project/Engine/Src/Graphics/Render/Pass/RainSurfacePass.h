@@ -1,6 +1,9 @@
 #pragma once
 
+#include "Graphics/Rain/RainGpuTypes.h"
 #include "RenderPass.h"
+
+#include <vector>
 
 namespace CoreEngine
 {
@@ -15,6 +18,7 @@ namespace CoreEngine
         void Execute(const RenderContext& context) override;
 
     private:
+        std::vector<RainGpu::PuddleVolume> puddleVolumes_; ///< 使い回しの入れ物
         bool hasWetSurface_ = false;
     };
 }

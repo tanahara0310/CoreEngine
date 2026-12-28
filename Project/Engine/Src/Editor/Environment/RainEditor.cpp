@@ -47,12 +47,16 @@ namespace CoreEngine {
 
         UI::Separator();
         CVarUI::DrawRow(&RainCVars::InitialWetness, "始めの濡れ", "%.2f");
+        CVarUI::DrawRow(&RainCVars::InitialPuddles, "始めの水たまり", "%.2f");
+        CVarUI::DrawRow(&RainCVars::PuddleAmount, "水たまりの量", "%.2f");
+        CVarUI::DrawRow(&RainCVars::PuddleSize, "水たまりの大きさ", "%.1f m");
+        CVarUI::DrawRow(&RainCVars::PuddleRoughness, "水たまりの粗さ", "%.2f");
         CVarUI::DrawRow(&RainCVars::WetRoughness, "濡れた面の粗さ", "%.2f");
         CVarUI::DrawRow(&RainCVars::WetAlbedoScale, "濡れた面の色の倍率", "%.2f");
         CVarUI::DrawRow(&RainCVars::TiltDegrees, "雨の傾き", "%.0f 度");
 
         int debugView = RainCVars::DebugView.Get();
-        if (ImGui::Combo("確かめの表示", &debugView, "なし\0雨が当たる所\0")) {
+        if (ImGui::Combo("確かめの表示", &debugView, "なし\0雨が当たる所\0水たまり\0地面の形\0")) {
             RainCVars::DebugView.Set(debugView);
         }
 

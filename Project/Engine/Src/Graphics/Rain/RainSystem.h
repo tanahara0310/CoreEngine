@@ -12,6 +12,7 @@ namespace CoreEngine
     /// @brief 今フレームの雨の値
     struct RainState {
         float wetness = 0.0f; ///< 面の濡れ（0 = 乾いている・1 = 濡れきっている）
+        float puddles = 0.0f; ///< 水たまりのたまり具合（0 = 無い・1 = 決めた量までたまっている）
         Vector3 mapDirection{ 0.0f, -1.0f, 0.0f }; ///< 雨の地図を作る向き（雨の落ちる向きを粗く刻んだもの。長さ 1）
     };
 
@@ -33,7 +34,7 @@ namespace CoreEngine
         const RainState& GetState() const { return state_; }
 
         /// @brief 今フレームに濡れた面があるか
-        bool HasWetSurface() const { return isActive_ && state_.wetness > 0.0f; }
+        bool HasWetSurface() const { return isActive_ && (state_.wetness > 0.0f || state_.puddles > 0.0f); }
 
         RainMap& GetMap() { return map_; }
         RainSurfaceRenderer& GetSurfaceRenderer() { return surfaceRenderer_; }

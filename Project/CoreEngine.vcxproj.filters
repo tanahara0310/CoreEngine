@@ -1474,6 +1474,9 @@
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\RainWeatherComponent.cpp">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\GameObject\Component\Environment\RainPuddleVolumeComponent.cpp">
+      <Filter>Engine\Src\GameObject\Component\Environment</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.cpp">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClCompile>
@@ -1634,6 +1637,9 @@
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Scene\SceneDecalGizmos.cpp">
+      <Filter>Engine\Src\Editor\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Scene\SceneRainGizmos.cpp">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Scene\SceneLightGizmos.cpp">
@@ -4569,6 +4575,9 @@
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\RainWeatherComponent.h">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\GameObject\Component\Environment\RainPuddleVolumeComponent.h">
+      <Filter>Engine\Src\GameObject\Component\Environment</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.h">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClInclude>
@@ -4783,6 +4792,9 @@
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Scene\SceneDecalGizmos.h">
+      <Filter>Engine\Src\Editor\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Scene\SceneRainGizmos.h">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Scene\SceneLightGizmos.h">

@@ -39,6 +39,7 @@ namespace CoreEngine
     void RainSystem::Update()
     {
         state_.wetness = RainCVars::InitialWetness.Get();
+        state_.puddles = RainCVars::InitialPuddles.Get();
         state_.mapDirection = BuildMapDirection();
         isActive_ = true;
     }
