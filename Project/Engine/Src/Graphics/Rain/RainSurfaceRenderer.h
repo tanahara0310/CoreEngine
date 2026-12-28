@@ -8,6 +8,7 @@
 namespace CoreEngine
 {
     class GraphicsCore;
+    class RainMap;
     class ShaderProgramCache;
     struct RainState;
     struct ViewInfo;
@@ -19,6 +20,7 @@ namespace CoreEngine
         const WaterSurfaceData* water = nullptr;        ///< 主の水の状態（水面が無ければ nullptr）
         D3D12_GPU_VIRTUAL_ADDRESS shoreWetness = 0;     ///< 水辺の濡れ跡の定数（DeferredLightingTechnique::WetSurfaceConstants）
         D3D12_GPU_DESCRIPTOR_HANDLE swashWetness{};     ///< 浜を上がった膜の濡れ跡（0 = 読まない）
+        const RainMap* map = nullptr;                   ///< 雨が当たる所を見分ける地図
     };
 
     /// @brief 雨が当たる面の材質（G バッファ）を書き換える計算

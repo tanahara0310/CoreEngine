@@ -1,6 +1,8 @@
 #pragma once
 
+#include "Graphics/Rain/RainMap.h"
 #include "Graphics/Rain/RainSurfaceRenderer.h"
+#include "Math/Vector/Vector3.h"
 
 namespace CoreEngine
 {
@@ -10,6 +12,7 @@ namespace CoreEngine
     /// @brief 今フレームの雨の値
     struct RainState {
         float wetness = 0.0f; ///< 面の濡れ（0 = 乾いている・1 = 濡れきっている）
+        Vector3 mapDirection{ 0.0f, -1.0f, 0.0f }; ///< 雨の地図を作る向き（雨の落ちる向きを粗く刻んだもの。長さ 1）
     };
 
     /// @brief 雨の状態と、雨を描く計算の持ち主
@@ -32,9 +35,11 @@ namespace CoreEngine
         /// @brief 今フレームに濡れた面があるか
         bool HasWetSurface() const { return isActive_ && state_.wetness > 0.0f; }
 
+        RainMap& GetMap() { return map_; }
         RainSurfaceRenderer& GetSurfaceRenderer() { return surfaceRenderer_; }
 
     private:
+        RainMap map_;
         RainSurfaceRenderer surfaceRenderer_;
         RainState state_;
         bool isInitialized_ = false;

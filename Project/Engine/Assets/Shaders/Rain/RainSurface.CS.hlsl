@@ -1,11 +1,12 @@
 // ============================================================
 // 雨の濡れ：雨が当たる面の材質（G バッファ）を書き換える
-// 深度から面の位置と向きを求め、色を暗くして粗さを下げる。
+// 深度から面の位置と向きを求め、雨の地図で屋根の下を除いて、色を暗くして粗さを下げる。
 // ============================================================
 
 #include "../Include/Common/ColorSpace.hlsli"
 #include "../Include/Common/SurfaceMarks.hlsli"
 #include "../Include/Lighting/WetSurface.hlsli"
+#include "../Include/Rain/RainMapView.hlsli"
 #include "../Include/Rain/RainMaterial.hlsli"
 
 // CPU 側 Graphics/Rain/RainGpuTypes.h の SurfaceConstants と一致させること
@@ -24,23 +25,30 @@ cbuffer RainSurfaceConstants : register(b0)
     uint gWaterEnabled;     // 1 = 水面がある
     float4 gWaterRegion;    // 水面の範囲（xy = 中心の XZ・zw = 半分の広さ）[m]
     float gWaterHeight;     // 静かなときの水面の高さ [m]
-    float3 gPad0_;
+    uint gDebugView;        // 確かめの表示（1 = 雨が当たる所）
+    float2 gPad0_;
 };
 
 ConstantBuffer<WetSurfaceConstants> gWetSurface : register(b1);
+ConstantBuffer<RainMapView> gRainMapView : register(b2);
 Texture2D<float> gSceneDepth : register(t0);
 Texture2D<float4> gMotionVector : register(t1);
 Texture2D<float4> gSwashWetness : register(t2);
+Texture2D<float> gRainMap : register(t3);
 RWTexture2D<float4> gAlbedoAO : register(u0); // rgb は sRGB の値のまま
 RWTexture2D<float4> gNormalRoughness : register(u1);
 RWTexture2D<float4> gEmissiveMetallic : register(u2);
 SamplerState gSampler : register(s0);
+SamplerState gRainMapSampler : register(s1);
 
 #include "../Include/Common/SurfaceGeometry.hlsli"
 #include "../Include/Lighting/WetSurfacePixel.hlsli"
+#include "../Include/Rain/RainExposure.hlsli"
 
 /// @brief 動く物の印（motionVector.a）がこれ以上なら、面の向きによらず一様に濡らす
 static const float kMovingObjectMark = 0.5f;
+/// @brief 確かめの表示：雨が当たる所
+static const uint kDebugViewExposure = 1;
 
 /// @brief 水面より下か
 bool IsUnderWaterSurface(float3 worldPos)
@@ -84,13 +92,22 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         return;
     }
 
-    float wetness = gWetness;
+    // 動く物は、面の向きを真上と見なす
+    float3 faceNormal = float3(0.0f, 1.0f, 0.0f);
+    float3 shadingNormal = faceNormal;
     if (marks.y < kMovingObjectMark && !HasSurfaceMark(marks.x, kSurfaceMarkDeforming))
     {
-        const float3 shadingNormal = normalize(normalRoughness.rgb * 2.0f - 1.0f);
-        const float3 faceNormal = LoadFaceNormal(int2(pixel), ndcDepth, position, viewDepth, shadingNormal);
-        wetness *= RainCatch(faceNormal.y, shadingNormal.y);
+        shadingNormal = normalize(normalRoughness.rgb * 2.0f - 1.0f);
+        faceNormal = LoadFaceNormal(int2(pixel), ndcDepth, position, viewDepth, shadingNormal);
     }
+    const float exposure =
+        SampleRainExposure(worldPos, faceNormal) * RainCatch(faceNormal.y, shadingNormal.y);
+    if (gDebugView == kDebugViewExposure)
+    {
+        gAlbedoAO[pixel] = float4(lerp(float3(0.9f, 0.15f, 0.1f), float3(0.1f, 0.4f, 0.95f), exposure), 1.0f);
+        return;
+    }
+    const float wetness = gWetness * exposure;
     if (wetness <= 0.0f)
     {
         return;

@@ -7,6 +7,7 @@
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/Rain/RainCVars.h"
 #include "Graphics/Rain/RainGpuTypes.h"
+#include "Graphics/Rain/RainMap.h"
 #include "Graphics/Rain/RainSystem.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
@@ -21,15 +22,17 @@ namespace CoreEngine
 
         namespace SurfaceBind {
             enum Slot : size_t {
-                RainSurfaceConstants, gWetSurface, gSceneDepth, gMotionVector, gSwashWetness,
+                RainSurfaceConstants, gWetSurface, gRainMapView, gSceneDepth, gMotionVector, gSwashWetness, gRainMap,
                 gAlbedoAO, gNormalRoughness, gEmissiveMetallic, Count
             };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "RainSurfaceConstants", ShaderBindingType::CBV, BindingUsage::Required },
                 { "gWetSurface",          ShaderBindingType::CBV, BindingUsage::Required },
+                { "gRainMapView",         ShaderBindingType::CBV, BindingUsage::Required },
                 { "gSceneDepth",          ShaderBindingType::SRV, BindingUsage::Required },
                 { "gMotionVector",        ShaderBindingType::SRV, BindingUsage::Required },
                 { "gSwashWetness",        ShaderBindingType::SRV, BindingUsage::Required },
+                { "gRainMap",             ShaderBindingType::SRV, BindingUsage::Required },
                 { "gAlbedoAO",            ShaderBindingType::UAV, BindingUsage::Required },
                 { "gNormalRoughness",     ShaderBindingType::UAV, BindingUsage::Required },
                 { "gEmissiveMetallic",    ShaderBindingType::UAV, BindingUsage::Required },
@@ -43,6 +46,7 @@ namespace CoreEngine
         graphics_ = graphics;
         RootSignatureConfig config;
         config.ConfigureSampler("gSampler", SamplerConfig::LinearClamp());
+        config.ConfigureSampler("gRainMapSampler", SamplerConfig::Linear());
         return pass_.Create(graphics_->GetDevice(), *shaderPrograms, L"Engine/Assets/Shaders/Rain/RainSurface.CS.hlsl",
             "RainSurface", config, SurfaceBind::kDecls, SurfaceBind::Count);
     }
@@ -51,7 +55,7 @@ namespace CoreEngine
         const RainSurfaceInput& input)
     {
         const GBufferMaterialTargets& targets = input.targets;
-        if (!cmdList || targets.width == 0 || targets.height == 0) {
+        if (!cmdList || !input.map || targets.width == 0 || targets.height == 0) {
             return;
         }
         const ViewRays rays =
@@ -67,6 +71,7 @@ namespace CoreEngine
         constants.wetness = state.wetness;
         constants.wetRoughness = RainCVars::WetRoughness.Get();
         constants.wetAlbedoScale = RainCVars::WetAlbedoScale.Get();
+        constants.debugView = static_cast<uint32_t>(RainCVars::DebugView.Get());
         if (input.water && input.water->regionValid != 0) {
             constants.waterEnabled = 1;
             constants.waterHeight = input.water->waterHeight;
@@ -79,6 +84,9 @@ namespace CoreEngine
         const BindingTable& table = pass_.bindings;
         binder.Set(table[SurfaceBind::RainSurfaceConstants], graphics_->GetUploadRing().AllocateConstants(constants));
         binder.Set(table[SurfaceBind::gWetSurface], input.shoreWetness);
+        binder.Set(table[SurfaceBind::gRainMapView],
+            graphics_->GetUploadRing().AllocateConstants(input.map->GetView()));
+        binder.Set(table[SurfaceBind::gRainMap], input.map->GetHeights());
         binder.Set(table[SurfaceBind::gSceneDepth], targets.sceneDepth);
         binder.Set(table[SurfaceBind::gMotionVector], targets.motionVector);
         // 使わないときも結ぶ（定数の swashEnabled が 0 なので読まない）

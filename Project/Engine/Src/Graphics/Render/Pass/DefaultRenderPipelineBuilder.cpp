@@ -10,6 +10,7 @@
 #include "Graphics/Render/Pass/ClothPass.h"
 #include "Graphics/Render/Pass/GBufferPass.h"
 #include "Graphics/Render/Pass/DecalPass.h"
+#include "Graphics/Render/Pass/RainMapPass.h"
 #include "Graphics/Render/Pass/RainSurfacePass.h"
 #include "Graphics/Render/Pass/HiZOcclusionPass.h"
 #include "Graphics/Render/Pass/SSAOPass.h"
@@ -56,6 +57,9 @@ namespace CoreEngine
         // 画素デバッガが頼んだフレームだけ、レイを撃つどの効果よりも先に記録先を用意する
         pipeline.AddPass(std::make_unique<RTDebugRayRecordPass>(), RenderPassPhase::FrameSetup, 5);
 #endif
+
+        // フレーム前処理: 雨が当たる所を見分ける地図（雨を使うシーンだけ。要る区画だけ作り直す）
+        pipeline.AddPass(std::make_unique<RainMapPass>(), RenderPassPhase::FrameSetup, 7);
 
         // フレーム前処理: 大気散乱 LUT 生成（パラメータ変更時のみ Compute 実行）
         // パス自身が SRV ヒープをバインドするため、フレーム先頭でも安全に実行できる

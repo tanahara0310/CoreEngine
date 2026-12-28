@@ -11,5 +11,7 @@ namespace CoreEngine
         extern CVar<float> InitialWetness;
         extern CVar<float> WetRoughness;
         extern CVar<float> WetAlbedoScale;
+        extern CVar<float> TiltDegrees;
+        extern CVar<int>   DebugView;
     }
 }

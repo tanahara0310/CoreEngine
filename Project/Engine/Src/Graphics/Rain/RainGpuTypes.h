@@ -28,7 +28,8 @@ namespace CoreEngine::RainGpu
         uint32_t waterEnabled = 0;   ///< 1 = 水面がある
         Vector4 waterRegion{};       ///< 水面の範囲（xy = 中心の XZ・zw = 半分の広さ）[m]
         float waterHeight = 0.0f;    ///< 静かなときの水面の高さ [m]
-        Vector3 pad{};
+        uint32_t debugView = 0;      ///< 確かめの表示（RainCVars::DebugView）
+        Vector2 pad{};
     };
     static constexpr Cb::Field kSurfaceConstantsFields[] = {
         CB_FIELD(SurfaceConstants, rayOrigin), CB_FIELD(SurfaceConstants, width),
@@ -37,8 +38,49 @@ namespace CoreEngine::RainGpu
         CB_FIELD(SurfaceConstants, cameraPosition), CB_FIELD(SurfaceConstants, wetRoughness),
         CB_FIELD(SurfaceConstants, projectionZW), CB_FIELD(SurfaceConstants, wetAlbedoScale),
         CB_FIELD(SurfaceConstants, waterEnabled), CB_FIELD(SurfaceConstants, waterRegion),
-        CB_FIELD(SurfaceConstants, waterHeight), CB_FIELD(SurfaceConstants, pad),
+        CB_FIELD(SurfaceConstants, waterHeight), CB_FIELD(SurfaceConstants, debugView),
+        CB_FIELD(SurfaceConstants, pad),
     };
     CB_VERIFY_LAYOUT(SurfaceConstants, kSurfaceConstantsFields);
     CB_BIND_HLSL(SurfaceConstants, kSurfaceConstantsFields, "RainSurfaceConstants");
+
+    /// @brief 雨の地図で、1 度にまとめて作り直せる区画の数
+    inline constexpr uint32_t kMaxMapTilesPerBatch = 32;
+
+    /// @brief 雨の地図を作り直す計算の定数（HLSL 側 Include/Rain/RainMapUpdate.hlsli の RainMapUpdateConstants と一致させること）
+    struct alignas(16) MapUpdateConstants {
+        Vector2 slope{};                   ///< 1 m 上がるごとに、雨の筋が横へずれる量
+        float rayTopHeight = 0.0f;         ///< レイの始点の高さ [m]
+        float rayLength = 0.0f;            ///< レイの長さ [m]
+        Vector3 rainDirection{};           ///< 雨の落ちる向き（長さ 1）
+        uint32_t instanceMask = 0;         ///< 当てる物の印（RTInstanceMask）
+        int32_t filterStep[2] = {};        ///< 整える向きに 1 つ進む量
+        uint32_t filterMax = 0;            ///< 1 = 大きい値を取る / 0 = 小さい値を取る
+        uint32_t pad = 0;
+        int32_t tiles[kMaxMapTilesPerBatch][2] = {}; ///< 作り直す区画の番号（ワールドの格子の XZ）
+    };
+    static constexpr Cb::Field kMapUpdateConstantsFields[] = {
+        CB_FIELD(MapUpdateConstants, slope), CB_FIELD(MapUpdateConstants, rayTopHeight),
+        CB_FIELD(MapUpdateConstants, rayLength), CB_FIELD(MapUpdateConstants, rainDirection),
+        CB_FIELD(MapUpdateConstants, instanceMask), CB_FIELD(MapUpdateConstants, filterStep),
+        CB_FIELD(MapUpdateConstants, filterMax), CB_FIELD(MapUpdateConstants, pad),
+        CB_FIELD_AS(MapUpdateConstants, tiles, Cb::Array(Cb::Int4, kMaxMapTilesPerBatch / 2)),
+    };
+    CB_VERIFY_LAYOUT(MapUpdateConstants, kMapUpdateConstantsFields);
+    CB_BIND_HLSL(MapUpdateConstants, kMapUpdateConstantsFields, "RainMapUpdateConstants");
+
+    /// @brief 雨の地図の置き方（HLSL 側 Include/Rain/RainMapView.hlsli の RainMapView と一致させること）
+    struct alignas(16) MapView {
+        Vector2 slope{};         ///< 1 m 上がるごとに、雨の筋が横へずれる量
+        Vector2 center{};        ///< 地図の真ん中の XZ（高さ 0 の所）[m]
+        float halfExtent = 0.0f; ///< 地図の半分の広さ [m]
+        uint32_t enabled = 0;    ///< 1 = 地図がある
+        Vector2 pad{};
+    };
+    static constexpr Cb::Field kMapViewFields[] = {
+        CB_FIELD(MapView, slope), CB_FIELD(MapView, center), CB_FIELD(MapView, halfExtent),
+        CB_FIELD(MapView, enabled), CB_FIELD(MapView, pad),
+    };
+    CB_VERIFY_LAYOUT(MapView, kMapViewFields);
+    CB_BIND_HLSL(MapView, kMapViewFields, "gRainMapView");
 }

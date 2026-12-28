@@ -31,6 +31,7 @@ namespace CoreEngine
         input.water = context.waterSurfaceState;
         input.shoreWetness = context.dxCommon->GetUploadRing().AllocateConstants(shore.constants);
         input.swashWetness = shore.swashWetness;
+        input.map = &context.rainSystem->GetMap();
         context.rainSystem->GetSurfaceRenderer().Render(context.cmdList,
             context.frameViews->Get(context.viewSettings.viewType), context.rainSystem->GetState(), input);
     }

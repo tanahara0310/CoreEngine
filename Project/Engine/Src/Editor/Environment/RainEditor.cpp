@@ -49,6 +49,12 @@ namespace CoreEngine {
         CVarUI::DrawRow(&RainCVars::InitialWetness, "始めの濡れ", "%.2f");
         CVarUI::DrawRow(&RainCVars::WetRoughness, "濡れた面の粗さ", "%.2f");
         CVarUI::DrawRow(&RainCVars::WetAlbedoScale, "濡れた面の色の倍率", "%.2f");
+        CVarUI::DrawRow(&RainCVars::TiltDegrees, "雨の傾き", "%.0f 度");
+
+        int debugView = RainCVars::DebugView.Get();
+        if (ImGui::Combo("確かめの表示", &debugView, "なし\0雨が当たる所\0")) {
+            RainCVars::DebugView.Set(debugView);
+        }
 
         UI::Separator();
         if (ImGui::CollapsingHeader("詳細設定")) {
