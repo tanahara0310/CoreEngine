@@ -5,6 +5,7 @@
 
 #include "Graphics/Asset/AssetDatabase.h"
 #include "Graphics/Asset/AssetRef.h"
+#include "Graphics/Decal/DecalDocument.h"
 #include "Graphics/Material/ShaderMaterial.h"
 #include "Graphics/Model/Derived/ModelDerivedData.h"
 #include "Graphics/Terrain/TerrainSurface.h"
@@ -353,11 +354,13 @@ namespace CoreEngine::Editor
     void AssetReferences::AddMaterialUsages(TextureUsageMap& usages)
     {
         const TexturePathResolver resolver;
-        const auto mark = [&](const std::string& texture, bool linear) {
+        const auto markAs = [&](const std::string& texture, TextureColorSpace colorSpace) {
             if (!texture.empty()) {
-                usages[MakeFileKey(resolver.ResolveAssetPath(texture))]
-                    .Mark(linear ? TextureColorSpace::Linear : TextureColorSpace::SRGB);
+                usages[MakeFileKey(resolver.ResolveAssetPath(texture))].Mark(colorSpace);
             }
+        };
+        const auto mark = [&](const std::string& texture, bool linear) {
+            markAs(texture, linear ? TextureColorSpace::Linear : TextureColorSpace::SRGB);
         };
         AssetDatabase& database = AssetDatabase::GetInstance();
 
@@ -383,12 +386,27 @@ namespace CoreEngine::Editor
         for (const std::filesystem::path& path : terrainMaterials) {
             const TerrainMaterial material = TerrainMaterial::FromJson(JsonManager::ParseFile(path));
             mark(material.albedo, false);
-            if (!material.normal.empty()) {
-                usages[MakeFileKey(resolver.ResolveAssetPath(material.normal))].Mark(TextureColorSpace::Normal);
-            }
+            markAs(material.normal, TextureColorSpace::Normal);
             mark(material.roughnessMap, true);
             mark(material.occlusion, true);
             mark(material.height, true);
+        }
+
+        // デカールの画像（色と発光は sRGB、法線は法線、ほかはリニア）
+        std::vector<std::filesystem::path> decals;
+        for (const AssetInfo* decal : database.GetAssetsOfType(AssetType::Decal)) {
+            decals.push_back(decal->fullPath);
+        }
+        for (const std::filesystem::path& path : decals) {
+            DecalDocument decal;
+            if (!DecalDocument::LoadFile(Logger::GetInstance().PathToUtf8(path), decal)) {
+                continue;
+            }
+            mark(decal.colorTexture.GetPath(), false);
+            mark(decal.opacityTexture.GetPath(), true);
+            markAs(decal.normalTexture.GetPath(), TextureColorSpace::Normal);
+            mark(decal.surfaceTexture.GetPath(), true);
+            mark(decal.emissiveTexture.GetPath(), false);
         }
 
         // シェーダーグラフのテクスチャのプロパティの既定値

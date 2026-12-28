@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.159.1">
+<meta name="engine-version" content="0.160.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3635,6 +3635,7 @@ a.chip:hover {
       <tr><td><span class="ui">空のオブジェクトを作成</span></td><td></td><td>「GameObject」（Transform だけ）</td></tr>
       <tr><td><span class="ui">2D<span class="arrow">▸</span>スプライト</span></td><td></td><td>「Sprite」（Transform + SpriteRenderer）。1 単位の白い四角です</td></tr>
       <tr><td><span class="ui">3D<span class="arrow">▸</span>布</span></td><td></td><td>「Cloth」（Transform + MeshRenderer + ClothSheet + Cloth）。1.5m × 1m の四角い布です（<a href="#physics-cloth">布を揺らす</a>）</td></tr>
+      <tr><td><span class="ui">3D<span class="arrow">▸</span>デカール</span></td><td></td><td>「Decal」（Transform + Decal）。画面の中央に見えている面に、1m 四方の箱が付きます。まとめる親「デカール」の下に入ります（<a href="#decal">汚れやひびを貼る</a>）</td></tr>
       <tr><td><span class="ui">エフェクト<span class="arrow">▸</span>パーティクル</span></td><td></td><td>「Particle System」（Transform + ParticleSystem）</td></tr>
       <tr><td><span class="ui">エフェクト<span class="arrow">▸</span>GPU パーティクル</span></td><td></td><td>「GPU Particle System」（Transform + GpuParticleSystem）</td></tr>
       <tr><td><span class="ui">環境<span class="arrow">▸</span>局所の霧（FogVolume）</span></td><td></td><td>「Fog Volume」（Transform + FogVolume）。10m の箱の霧で、底が地面に着く高さに作られます</td></tr>
@@ -8362,6 +8363,151 @@ a.chip:hover {
     <li>水面の映り込み・屈折は、<code>Surface()</code> と <code>SurfaceVertex()</code> の結果を使いません。レイトレーシングの影は、<code>SurfaceVertex()</code> で動かした形を使い、色と透け方は <code>Surface()</code> を使いません（モデルのテクスチャとマテリアルの値で決まります）。</li>
     <li>ゲームを書き出すと、<span class="path">.Surface.hlsl</span> の 3 つの入口（<code>GBufferMain</code>・<code>GBufferMovingMain</code>・<code>ForwardMain</code>）を DXIL にして入れます。頂点の関数を持つシェーダは、頂点シェーダの入口（<code>SurfaceStaticVertexMain</code>・<code>SurfaceSkinnedVertexMain</code>）と影の形を作る入口（<code>SurfaceDeformMain</code>）も入れます（<a href="#editor-export">ゲームを書き出す</a>）。</li>
     <li>シェーダーグラフの 3D のグラフでも、同じシェーダを作れます（<a href="#sg-3d">3D のマテリアルを作る</a>）。</li>
+  </ul>
+</article>
+
+<article class="page" id="decal" data-group="カメラと描画" data-title="汚れやひびを貼る（デカール）" data-nav="デカール" data-keywords="デカール decal 汚れ 染み ひび 割れ 亀裂 水たまり 濡れ 雨 看板 ポスター 貼り紙 落書き マンホール タイヤ痕 足跡 弾痕 弾の跡 血痕 焦げ跡 貼る 投影 壁 床 地面 重ねる spawn">
+  <h1>汚れやひびを貼る（デカール）</h1>
+  <p class="lead">置いてある床や壁に、汚れ・ひび・水たまり・看板などの絵を後から貼ります。モデルや元の材質は変えません。色だけでなく、凹凸・つや・金属らしさ・発光も変えられ、影・反射・照り返しは貼った後の見た目で計算されます。</p>
+
+  <h2 id="decal-make">見た目を作る</h2>
+  <ol class="steps">
+    <li><strong>デカールを作る</strong>Project の <span class="ui">＋ 作成<span class="arrow">▸</span>デカール</span> で <span class="path">.decal</span> ができます。1 つの <span class="path">.decal</span> が、1 種類の汚れやひびの見た目です。</li>
+    <li><strong>絵を入れる</strong>選ぶとインスペクタに欄が出ます。<span class="ui">色の画像</span> に、背景を透明にした PNG を入れます。透明な所には貼られません。透明を持たない画像なら、<span class="ui">濃さの画像</span> に白黒の画像を入れます（白い所に貼られます）。</li>
+    <li><strong>凹凸とつやを足す</strong><span class="ui">凹凸の画像</span> に法線マップ、<span class="ui">質感の画像</span> に粗さの画像を入れます。質感の画像を使うには、<span class="ui">粗さの強さ</span> や <span class="ui">AO の強さ</span> を 0 より大きくします。</li>
+    <li><strong>貼る大きさを決める</strong><span class="ui">貼るときの大きさ</span> に、実物の幅・高さ・奥行きを m で入れます。</li>
+  </ol>
+  <p>値を変えると、その <span class="path">.decal</span> を使っている全部のデカールがその場で変わります。</p>
+
+  <h3 id="decal-looks">作りたい物ごとの目安</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>作りたい物</th><th>画像</th><th>変える値</th></tr></thead>
+    <tbody>
+      <tr><td>ひび・欠け</td><td>色・凹凸・質感</td><td>粗さの強さ 1・AO の強さ 1</td></tr>
+      <tr><td>土ぼこり・さび・染み</td><td>濃さ（または色）</td><td>色・色の強さ 0.5〜0.8・粗さ 0.9・粗さの強さ 1</td></tr>
+      <tr><td>水たまり</td><td>濃さ</td><td>色は暗い茶色で色の強さ 0.6・下の凹凸を残す 0・粗さ 0.02・粗さの強さ 1・金属度 0・金属度の強さ 1</td></tr>
+      <tr><td>濡れた地面</td><td>濃さ</td><td>色の強さ 0.2 くらい・粗さ 0.15・粗さの強さ 0.8・下の凹凸を残す 1</td></tr>
+      <tr><td>看板・ポスター・道路の線</td><td>色</td><td>粗さ 0.6・粗さの強さ 1</td></tr>
+      <tr><td>マンホール・鉄の板</td><td>色・凹凸・質感</td><td>下の凹凸を残す 0・金属度の強さ 1</td></tr>
+      <tr><td>光る印・魔法陣</td><td>濃さ・発光</td><td>色の強さ 0・発光の強さ 1 以上</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>水たまりに景色をくっきり映すには、物の映り込み（<code>r.RTReflection.Enabled</code>）を入れます。切のままだと、空の色だけが映ります。</p>
+
+  <h3 id="decal-cells">1 枚の画像に何種類も並べる</h3>
+  <p>同じ形の弾の跡や葉を何種類か使うときは、1 枚の画像に等間隔で並べ、<span class="ui">絵の列の数</span> と <span class="ui">絵の行の数</span> を入れます。どれを使うかは、置いた 1 枚ごとの <span class="ui">絵の番号</span> で選びます。左上が 0 で、右へ数えます。</p>
+
+  <h2 id="decal-place">シーンに貼る</h2>
+  <ol class="steps">
+    <li><strong>道具を始める</strong><span class="path">.decal</span> を選び、インスペクタの <span class="ui">シーンに貼る</span> を押します。</li>
+    <li><strong>場所を決める</strong>シーンビューの上にマウスを置くと、貼った後の見た目が半分の濃さで出ます。壁・天井・坂のどれでも、面に合わせて向きが変わります。</li>
+    <li><strong>貼る</strong>左クリックで貼ります。続けて何枚でも貼れます。<kbd>Esc</kbd> で終わります。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>したいこと</th><th>操作</th></tr></thead>
+    <tbody>
+      <tr><td>回す</td><td><kbd>Shift</kbd>＋ホイール（1 目盛りで 15 度）</td></tr>
+      <tr><td>大きさを変える</td><td><kbd>Ctrl</kbd>＋ホイール。大きくすると、奥行きと <span class="ui">見える距離</span> も同じ割合で増える</td></tr>
+      <tr><td>同じ形の繰り返しに見せない</td><td><span class="ui">ばらつき</span> を入れる。貼るたびに、回転・大きさ・絵の番号が変わる</td></tr>
+      <tr><td>1 枚戻す</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+      <tr><td>1 枚だけ置く</td><td><span class="path">.decal</span> をシーンビューへドラッグする</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>貼っている途中で Project の別の <span class="path">.decal</span> を選ぶと、そのまま続けて貼れます。回転と大きさは元に戻ります。</p>
+  <p>貼った物は、ヒエラルキーの「デカール」の下に 1 枚ずつ入ります。動かす・回す・色や濃さを変えるのは、ほかのオブジェクトと同じです。欄の意味は <a href="#api-Decal">デカール</a> のページにあります。</p>
+
+  <h3 id="decal-box">箱の中の面に貼られる</h3>
+  <p>デカールは薄い箱で、箱の中に入っている面に、青い矢印の向きへ絵を映します。選ぶと箱が見えます。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>困ったこと</th><th>直し方</th></tr></thead>
+    <tbody>
+      <tr><td>貼られない・途中で切れる</td><td>箱が面から離れています。面をまたぐように動かすか、<span class="ui">大きさ</span> の 3 つ目（奥行き）を増やします</td></tr>
+      <tr><td>うしろの別の物にも付く</td><td>奥行きを減らします。どうしても付いてほしくない物は、その物のマテリアルの <span class="ui">デカールを受ける</span> を外します</td></tr>
+      <tr><td>角を曲がった面で絵が伸びる</td><td>映す向きから傾いた面では、薄くなって消えます。<span class="path">.decal</span> の <span class="ui">薄くなり始める角度</span> と <span class="ui">消える角度</span> を小さくすると、早く消えます</td></tr>
+      <tr><td>重なりの上下が逆</td><td><span class="ui">重ねる順</span> の大きい方が上です。同じ数なら、後に作った方が上になります</td></tr>
+      <tr><td>キャラクターや動く物に付かない</td><td>通り過ぎた物に絵が移らないよう、骨で動くモデル・布・揺れる草木・動いている物には貼りません。箱などの動く物に貼る方法は、次の「スクリプトから貼る」にあります</td></tr>
+      <tr><td>ガラスや水面に付かない</td><td>半透明の物と水面には貼れません</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="decal-script">スクリプトから貼る</h2>
+  <p>弾の跡や足跡のように、ゲームの途中で増える物は <code>Decals</code> の命令で貼ります。オブジェクトを作らないので軽く、シーンにも保存されません。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>命令</th><th>はたらき</th></tr></thead>
+    <tbody>
+      <tr><td><code>Decals::Spawn(見た目, 位置, 面の向き, 幅, 秒数)</code></td><td>面に貼って、番号を返します（貼れなければ 0）。「幅」[m] を省くか 0 にすると <span class="ui">貼るときの大きさ</span> になり、「秒数」を省くか 0 にすると消えません。回転と絵の番号は、貼るたびに変わります</td></tr>
+      <tr><td><code>Decals::SpawnAttached(見た目, 位置, 面の向き, 相手, 幅, 秒数)</code></td><td>「相手」のオブジェクトに付いて動くように貼ります。相手が消えると、一緒に消えます</td></tr>
+      <tr><td><code>Decals::Remove(番号)</code></td><td>1 枚を薄くして消します</td></tr>
+      <tr><td><code>Decals::Clear()</code></td><td>貼った物を全部消します。エディタで置いたデカールは消えません</td></tr>
+      <tr><td><code>Decals::GetCount()</code></td><td>貼ってある数を返します</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>下の例は、画面の真ん中へ撃って、当たった面に跡を付けます。動く物（剛体を持つ物）に当たったら、その物に付けます。</p>
+  <script type="text/x-code" data-lang="as" data-file="Gun.as">
+    using namespace CoreEngine;
+
+    // 画面の真ん中へ撃って、当たった面に跡を付ける
+    [DisplayName("銃")]
+    class Gun : ScriptComponent
+    {
+        [Tooltip("届く距離 [m]")]
+        float range = 50.0f;
+
+        [Tooltip("跡の幅 [m]")]
+        float markSize = 0.15f;
+
+        [Tooltip("跡が消えるまでの秒数")]
+        float markSeconds = 30.0f;
+
+        private string mark_ = "Application/Assets/Decals/BulletHole.decal";
+
+        void Update()
+        {
+            if (Input::IsActionTriggered(InputAction::Attack)) {
+                Shoot();
+            }
+        }
+
+        private void Shoot()
+        {
+            GameCamera@ camera = Scene::GetGameCamera();
+            RaycastHit@ hit = Physics::Raycast(camera.position, camera.forward, range);
+            if (hit is null) {
+                return;
+            }
+            if (hit.gameObject.HasComponent("Rigidbody")) {
+                Decals::SpawnAttached(mark_, hit.point, hit.normal, hit.gameObject, markSize, markSeconds);
+            } else {
+                Decals::Spawn(mark_, hit.point, hit.normal, markSize, markSeconds);
+            }
+        }
+    }
+  </script>
+  <p>一度に残せるのは 256 枚までです（<code>r.Decal.MaxSpawned</code>）。超えると、いちばん古い物から薄くなって消えるので、消し忘れで重くなることはありません。</p>
+
+  <h2 id="decal-cost">重さと、たくさん貼るとき</h2>
+  <p>重さは、枚数よりも「画面のどれだけを、何枚重ねて覆うか」で決まります。1 枚も映っていないときは 0 です。</p>
+  <table>
+    <thead><tr><th>場面</th><th>GPU</th><th>CPU</th></tr></thead>
+    <tbody>
+      <tr><td>30 枚が見えている（普通の使い方）</td><td>0.13 ms</td><td>0.01 ms</td></tr>
+      <tr><td>1,000 枚置いた街</td><td>0.11 ms</td><td>0.10 ms</td></tr>
+      <tr><td>画面全体を 4 枚重ねて覆う（いちばん重い見え方）</td><td>約 0.7 ms</td><td>0.01 ms</td></tr>
+    </tbody>
+  </table>
+  <p>RTX 4060 Laptop・1920×1080・Development で測った値です。画面いっぱいの絵を何枚も重ねるより、小さい物を散らす方が軽く済みます。</p>
+  <ul>
+    <li>画面に映っている数が 1,024 枚を超えると、小さく映る物から外します（警告が 1 回出ます）。</li>
+    <li>遠くの汚れを早めに消すには、1 枚ごとの <span class="ui">見える距離</span> を短くします。全体をまとめて変えるのは <code>r.Decal.DistanceScale</code> です。</li>
+    <li><code>r.Decal.DebugTiles</code> を入れると、画面の 16×16 画素ごとに何枚重なっているかを色で見られます（青 1 枚 → 緑 8 枚 → 赤 16 枚以上）。</li>
   </ul>
 </article>
 
@@ -14372,6 +14518,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td><code>script.call</code></td><td><code>function</code>・<code>object</code>（名前か番号）・<code>component</code>・<code>args</code>（配列）</td><td>スクリプトの関数を呼んで戻り値を返す（<a href="#remote-script-call">スクリプトの関数を呼ぶ</a>）。再生中と一時停止中だけ</td></tr>
       <tr><td><code>ui.items</code></td><td><code>window</code>・<code>contains</code>・<code>all</code>（既定 false）</td><td>エディタの画面に描いた部品の名前・窓・位置の一覧（<a href="#remote-ui">エディタの画面を操作する</a>）。<code>all</code> が false なら、見える名前の無い部品は入れない</td></tr>
       <tr><td><code>ui.click</code></td><td><code>label</code> か <code>x</code>・<code>y</code>、<code>window</code>・<code>button</code>（既定 <code>left</code>）・<code>double</code>（既定 false）</td><td>部品の真ん中か座標を押して離す。離したフレームが終わるまで待ち、押した部品を返す</td></tr>
+      <tr><td><code>ui.hover</code></td><td><code>label</code> か <code>x</code>・<code>y</code>、<code>wheel</code>（目盛りの数。奥へ回すと正）・<code>ctrl</code>・<code>shift</code>・<code>alt</code>・<code>window</code></td><td>マウスを置いたままにする。<code>wheel</code> を渡すと、キーを押しながら 1 目盛りずつホイールを回す（<a href="#remote-ui">エディタの画面を操作する</a>）</td></tr>
       <tr><td><code>ui.drag</code></td><td><code>label</code> か <code>x</code>・<code>y</code>、<code>dx</code>・<code>dy</code>・<code>frames</code>（既定 10）・<code>window</code>・<code>button</code></td><td>押したまま <code>frames</code> フレームかけて <code>dx</code>・<code>dy</code> だけ動かし、離す</td></tr>
       <tr><td><code>ui.type</code></td><td><code>text</code> か <code>key</code>、<code>ctrl</code>・<code>shift</code>・<code>alt</code></td><td>文字を打つか、キーを押して離す。<code>key</code> は <code>Enter</code>・<code>Tab</code>・<code>Escape</code>・<code>Delete</code>・<code>Backspace</code>・<code>A</code>・<code>F5</code>・<code>LeftArrow</code> など（ImGui のキーの名前）</td></tr>
       <tr><td><code>quit</code></td><td><code>discard</code>（既定 false）</td><td>返事を送ってから、ウィンドウの × と同じ終わり方で閉じる。保存していない変更があるときは断り、<code>discard: true</code> のときだけ捨てて閉じる</td></tr>
@@ -14466,7 +14613,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   </ul>
 
   <h2 id="remote-ui">エディタの画面を操作する</h2>
-  <p><code>ui.click</code>・<code>ui.drag</code>・<code>ui.type</code> で、エディタの画面（ボタン・入力欄・メニュー）を押したり打ったりできます。実際のマウスカーソルは動かしません。エディタが前面になくても効くので、別の窓で作業している間も試せます。</p>
+  <p><code>ui.click</code>・<code>ui.hover</code>・<code>ui.drag</code>・<code>ui.type</code> で、エディタの画面（ボタン・入力欄・メニュー）を押したり打ったりできます。実際のマウスカーソルは動かしません。エディタが前面になくても効くので、別の窓で作業している間も試せます。</p>
   <script type="text/x-code" data-lang="shell" data-file="PowerShell 7">
     # 描いている部品を見る（名前・窓・位置）
     (Invoke-CoreEngine $e ui.items @{ contains = 'Collider' }).items
@@ -14487,7 +14634,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
     <li>名前の無い部品（プロジェクトビューの格子の札・窓の仕切りなど）は、<code>ui.items</code> の <code>all</code> で位置を見て、<code>x</code>・<code>y</code> で押します。</li>
     <li>ツールバーの再生ボタンは <span class="ui">一時停止</span> の印が入っていると、一時停止したまま始まります（手で押したときと同じ）。</li>
     <li>部品を集めるのは頼まれたフレームだけなので、ふだんの重さは変わりません。押す・打つは 1 フレームに 1 つずつ差し込み、終わるまで待ちます（1 回押すのに 4 フレームほど）。</li>
-    <li>押し終わると、マウスはエディタの画面の外へ出たことにします（ホバーの吹き出しが残らないように）。</li>
+    <li>押し終わると、マウスはエディタの画面の外へ出たことにします（ホバーの吹き出しが残らないように）。置いたままにしたいときは <code>ui.hover</code> を使います。</li>
     <li>実際のマウスがエディタの窓の上を通ると、そのフレームの差し込みとまざることがあります。</li>
     <li>ImGui で読んでいないキー操作（ゲームの入力など）には効きません。ゲームの入力は <code>input.action</code>・<code>input.key</code> で送ります。</li>
     <li>つなぎが切れると、押したままのボタンとキーを離します。</li>
@@ -15042,6 +15189,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td>地形の材質</td><td><span class="path">.terrainmat</span>（JSON。<a href="#api-Terrain-surface">地形の地表</a> のインスペクタで作る）</td></tr>
       <tr><td>大量配置</td><td><span class="path">.scatter</span>（JSON）と、置いた記録の <span class="path">.scatterdata</span>（<a href="#api-Scatter">大量配置</a> のインスペクタで作る）</td></tr>
       <tr><td>エフェクト</td><td><span class="path">.vfx</span>（JSON。<a href="#vfx">VFX エディタ</a> で作る。<a href="#format-vfx">書き方</a>）</td></tr>
+      <tr><td>デカール</td><td><span class="path">.decal</span>（JSON。Project の <span class="ui">＋ 作成<span class="arrow">▸</span>デカール</span> で作り、インスペクタで変える。<a href="#decal">汚れやひびを貼る</a>）</td></tr>
     </tbody>
   </table>
   </div>
@@ -15113,6 +15261,18 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-160-0">v0.160.0 <span class="dim">（2026-12-29）</span></h3>
+  <p>床や壁に、汚れ・ひび・水たまり・看板などの絵を後から貼れるようにした Ver です（<a href="#decal">汚れやひびを貼る</a>）。デカールを置かないシーンの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>デカール</strong>：見た目のファイル <span class="path">.decal</span> と、コンポーネント「デカール」（<a href="#api-Decal">Decal</a>）を足しました。色だけでなく、凹凸・粗さ・金属度・AO・発光も変えられます。影・反射・照り返しは、貼った後の見た目で計算されます。</li>
+    <li><strong>シーンに貼る道具</strong>：<span class="path">.decal</span> のインスペクタの <span class="ui">シーンに貼る</span> を押すと、シーンビューの面をクリックした所へ貼れます。壁・天井・坂に、向きを合わせて貼ります。貼る前に半分の濃さの見本が出ます。</li>
+    <li><strong>たくさん貼っても軽い</strong>：画面を 16×16 画素ずつに分け、届くデカールだけを計算します。RTX 4060 Laptop・1920×1080 で、30 枚が見えている場面は 0.13ms、1,000 枚置いた街は 0.11ms です。</li>
+    <li><strong>スクリプト</strong>：弾の跡や足跡を貼る <code>Decals::Spawn</code>・<code>SpawnAttached</code>・<code>Remove</code>・<code>Clear</code>・<code>GetCount</code> を足しました。256 枚を超えると、古い物から消えます。</li>
+    <li><strong>マテリアルの「デカールを受ける」</strong>：外すと、その物にはデカールが付きません（<a href="#api-Material">receivesDecals</a>）。既定は入です。</li>
+    <li><strong>命令の口</strong>：マウスを置いたままにし、ホイールも回せる <code>ui.hover</code> を足しました。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に Decal_Basic・Decal_Surface・Decal_Many・Decal_Place・Decal_Spawn・Decal_Samples を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-159-1">v0.159.1 <span class="dim">（2026-12-28）</span></h3>
   <p>頂点の向き（法線・接線）が壊れたモデルを置くと、画面に大きな黒い四角が出ることがあったのを直した Ver です。壊れていないモデルの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
@@ -18289,6 +18449,33 @@ void OnAnimationEvent(AnimationEvent@ event)
       }
     ],
     see: [["anim-events", "アニメーションのイベント"], ["api-Animator", "アニメーション（Animator）"]]
+  },
+
+  {
+    id: "Decals", kind: "namespace", cat: "エフェクト", brief: "弾の跡や足跡を貼る",
+    keywords: "デカール decal 貼る 弾痕 弾の跡 足跡 血痕 焦げ跡 汚れ 一発 途中",
+    summary: "ゲームの途中で、面にデカールを貼ります。",
+    intro: "<p>オブジェクトを作らないので、弾の跡や足跡のようにたくさん増える物に向きます。シーンには保存されず、シーンと一緒に消えます。回転と、並べた絵のうちどれを使うかは、貼るたびに変わります。貼れる数（<code>r.Decal.MaxSpawned</code>、既定 256）を超えると、いちばん古い物から薄くなって消えます。</p>",
+    sections: [
+      {
+        title: "関数", members: [
+          { n: "Spawn", s: "int Spawn(const string&in path, const Vector3&in position, const Vector3&in normal, float size = 0, float seconds = 0)", t: "f", d: "面に貼って、番号を返します（貼れなければ 0）。size は絵の幅 [m] で、0 なら「貼るときの大きさ」。seconds 秒で消え、0 なら消えません。" },
+          { n: "SpawnAttached", s: "int SpawnAttached(const string&in path, const Vector3&in position, const Vector3&in normal, GameObject@ target, float size = 0, float seconds = 0)", t: "f", d: "オブジェクトに付いて動くように貼ります。オブジェクトが消えると、一緒に消えます。" },
+          { n: "Remove", s: "bool Remove(int id)", t: "f", d: "番号の 1 枚を、薄くして消します。その番号の物が無ければ false。" },
+          { n: "Clear", s: "void Clear()", t: "f", d: "貼った物を全部、すぐに消します。シーンに置いた <a href=\"#api-Decal\">デカール</a> は消えません。" },
+          { n: "GetCount", s: "int GetCount()", t: "f", d: "貼ってある数。薄くなって消える途中の物は数えません。" }
+        ]
+      }
+    ],
+    examples: [
+      {
+        title: "使用例",
+        code: `
+// 当たった所に、幅 15cm の跡を 30 秒だけ付ける
+Decals::Spawn("Application/Assets/Decals/BulletHole.decal", hit.point, hit.normal, 0.15f, 30.0f);`
+      }
+    ],
+    see: [["decal", "汚れやひびを貼る"], ["api-Decal", "デカール"], ["api-VisualEffects", "VisualEffects"]]
   },
 
   // =================================================================== UI
@@ -21937,6 +22124,40 @@ void Update()
   },
 
   {
+    id: "Decal", kind: "component", cat: "描画", display: "デカール", type: "Decal",
+    accessor: "owner.decal", title: "デカール（Decal）", brief: "汚れ・ひび・看板を面に貼る",
+    keywords: "デカール decal 汚れ 染み ひび 水たまり 看板 ポスター 落書き 貼る 投影 箱 濃さ 重ねる順",
+    summary: "薄い箱の中に入っている面へ、<span class=\"path\">.decal</span> の見た目を貼ります。オブジェクトの前（青い矢印）の向きに映します（<a href=\"#decal\">汚れやひびを貼る</a>）。",
+    requires: "Transform",
+    props: [
+      ["デカール", "decal", "string", "なし", "貼る見た目（<span class=\"path\">.decal</span>）。色・凹凸・つやはこのファイルが持つ。"],
+      ["大きさ", "size", "Vector3", "1, 1, 0.2", "m。箱の幅・高さ・奥行き。奥行きを厚くすると、うしろの別の面にも付く。"],
+      ["色", "color", "Vector4", "白", "この 1 枚だけの色。見た目の色に掛ける。不透明度は濃さに掛かる。"],
+      ["濃さ", "opacity", "float", "1", "0〜1。"],
+      ["重ねる順", "order", "int", "0", "大きいほど上。同じ数なら、後に作った方が上。"],
+      ["絵の番号", "cell", "int", "0", "1 枚の画像に絵を並べたデカールで使う。左上が 0 で、右へ数える。"],
+      ["見える距離", "visibleDistance", "float", "100", "m。カメラからこの距離で消える。手前の 2 割で薄くする。貼る道具で置くと、長い辺 1m につき 100m（短くても 100m）が入る。"]
+    ],
+    notes: "<ul>" +
+      "<li>骨で動くモデル・布・揺れる草木・半透明の物・水面には貼れません。貼りたくない物は、<a href=\"#api-Material\">マテリアル</a> の「デカールを受ける」を外します。</li>" +
+      "<li>親のオブジェクトを動かすと一緒に動くので、扉や荷台にも貼れます。</li>" +
+      "<li>ゲームの途中でたくさん増える物（弾の跡・足跡）は、オブジェクトを作らない <code>Decals::Spawn</code> で貼ります。</li>" +
+      "</ul>",
+    examples: [
+      {
+        title: "例：水たまりを、雨の強さに合わせて広げる",
+        code: `
+void SetRain(float amount)
+{
+    owner.decal.opacity = amount;
+    owner.decal.size = Vector3(1.0f + amount * 2.0f, 1.0f + amount * 2.0f, 0.2f);
+}`
+      }
+    ],
+    see: [["decal", "汚れやひびを貼る"], ["api-Material", "マテリアル"]]
+  },
+
+  {
     id: "Material", kind: "component", cat: "描画", display: "マテリアル", type: "Material",
     accessor: "owner.material", title: "マテリアル（Material）", brief: "色・金属感・粗さ・発光",
     keywords: "色 カラー 質感 金属 ラフネス 発光 エミッシブ 半透明 透明 アルファ ディザ",
@@ -21955,7 +22176,8 @@ void Update()
       ["ディザリングの細かさ", "ditheringScale", "float", "1", "0.1〜5。網目の細かさ。"],
       ["透け", "translucency", "float", "0", "0〜1。葉・紙・布のような薄い面として、裏から当たる光を透かす割合。"],
       ["まわりの物を映す", "rayReflection", "bool", "オフ", "ガラスのような半透明の物に、まわりの物を鏡として映すか（レイトレーシング反射が入のとき）。"],
-      ["両面", "twoSided", "bool", "オフ", "裏の面も描くか。旗や紙のような厚みの無い板に使う。中の詰まった物に入れると、見えない裏の面の分だけ重くなる。"]
+      ["両面", "twoSided", "bool", "オフ", "裏の面も描くか。旗や紙のような厚みの無い板に使う。中の詰まった物に入れると、見えない裏の面の分だけ重くなる。"],
+      ["デカールを受ける", "receivesDecals", "bool", "<strong>オン</strong>", "汚れやひびの <a href=\"#decal\">デカール</a> をこの物の面に貼るか。箱の中にあっても付けたくない物は外す。"]
     ],
     notes: "<ul>" +
       "<li><strong>透け</strong>：0 より大きくすると、光源と反対の側から見たときに、光が面を抜けて明るく見えます。光に向かって見ると強く光ります。光が横から当たる所も、光の境目へ少し回り込んで柔らかく明るくなります。透けを入れた面は金属感を 0 として描きます。半透明（ディザリングをオフにして不透明度を下げた物）には効きません。</li>" +

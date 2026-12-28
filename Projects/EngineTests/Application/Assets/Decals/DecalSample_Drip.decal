@@ -1,0 +1,43 @@
+{
+    "color": [
+        0.055,
+        0.042,
+        0.03,
+        1.0
+    ],
+    "colorStrength": 0.85,
+    "colorTexture": null,
+    "columns": 1,
+    "emissiveColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "emissiveStrength": 0.0,
+    "emissiveTexture": null,
+    "fadeEndDegrees": 70.0,
+    "fadeStartDegrees": 45.0,
+    "keepNormal": 1.0,
+    "metallic": 0.0,
+    "metallicStrength": 0.0,
+    "normalScale": 1.0,
+    "normalStrength": 1.0,
+    "normalTexture": null,
+    "occlusionStrength": 0.0,
+    "opacityTexture": {
+        "guid": "28291477-6382-5711-ace5-a5ceeeb3fed0",
+        "path": "Application/Assets/Textures/DecalSample_Drip_Opacity.png"
+    },
+    "placeSize": [
+        1.6,
+        1.6,
+        0.2
+    ],
+    "roughness": 0.75,
+    "roughnessStrength": 0.6,
+    "rows": 1,
+    "surfaceMap": 0,
+    "surfaceTexture": null,
+    "version": 1
+}

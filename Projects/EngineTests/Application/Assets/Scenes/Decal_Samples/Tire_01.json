@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    -0.08726646259971647,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    1.4,
+                    0.1,
+                    3.1
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.5,
+                    0.3,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 3,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "c771af88-d4ed-57b3-8d80-e8e619300c5b",
+                    "path": "Application/Assets/Decals/DecalSample_TireMark.decal"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "48171a79bbe03f5e",
+    "name": "Tire_01",
+    "order": 16
+}

@@ -10,6 +10,7 @@
 #include <d3d12.h>
 #include <optional>
 #include <span>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 #include <wrl.h>
@@ -90,6 +91,7 @@ namespace CoreEngine
         PerFrameStructuredBuffer<DecalGpu::Instance> instances_;
         std::optional<DecalDraw> preview_;        ///< 置く前の見本
         std::vector<DecalGpu::Instance> visible_; ///< 選んだ物（下に重なる物から順）
+        std::unordered_map<const DecalLook*, DecalGpu::Instance> lookInstances_; ///< 選んだ物の、見た目だけで決まる値
         bool isInitialized_ = false;
         bool hasWarnedOverflow_ = false; ///< 上限を超えたことを知らせたか
     };

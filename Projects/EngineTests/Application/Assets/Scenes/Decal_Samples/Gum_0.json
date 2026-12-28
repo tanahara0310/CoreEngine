@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    4.1,
+                    0.1,
+                    3.3
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.8,
+                    1.8,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 2,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "0701d462-296b-5b65-954e-cfee1e7cb9a1",
+                    "path": "Application/Assets/Decals/DecalSample_Gum.decal"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "70ebebae8fad0832",
+    "name": "Gum_0",
+    "order": 13
+}

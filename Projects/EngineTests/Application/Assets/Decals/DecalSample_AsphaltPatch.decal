@@ -1,0 +1,49 @@
+{
+    "color": [
+        0.62,
+        0.62,
+        0.62,
+        1.0
+    ],
+    "colorStrength": 1.0,
+    "colorTexture": {
+        "guid": "45f35717-a44d-5284-91f0-a3b6f1bd2979",
+        "path": "Application/Assets/Textures/DecalSample_AsphaltPatch_Color.png"
+    },
+    "columns": 1,
+    "emissiveColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "emissiveStrength": 0.0,
+    "emissiveTexture": null,
+    "fadeEndDegrees": 70.0,
+    "fadeStartDegrees": 45.0,
+    "keepNormal": 0.0,
+    "metallic": 0.0,
+    "metallicStrength": 0.0,
+    "normalScale": 1.0,
+    "normalStrength": 1.0,
+    "normalTexture": {
+        "guid": "e47613d8-b583-54e8-ba3f-be6ef5af6b79",
+        "path": "Application/Assets/Textures/DecalSample_AsphaltPatch_Normal.png"
+    },
+    "occlusionStrength": 0.0,
+    "opacityTexture": null,
+    "placeSize": [
+        2.0,
+        2.0,
+        0.2
+    ],
+    "roughness": 0.5,
+    "roughnessStrength": 1.0,
+    "rows": 1,
+    "surfaceMap": 0,
+    "surfaceTexture": {
+        "guid": "35c5b243-fb33-56fe-8f10-8ddd1da229da",
+        "path": "Application/Assets/Textures/DecalSample_AsphaltPatch_Surface.png"
+    },
+    "version": 1
+}

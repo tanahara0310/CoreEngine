@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    5.9,
+                    0.55,
+                    5.45
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    3.6,
+                    1.1,
+                    0.2
+                ],
+                "color": [
+                    0.42,
+                    0.33,
+                    0.24,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "85b65afb-5e73-5ca6-a45d-d6c486da5936",
+                    "path": "Application/Assets/Decals/Decal_Dust.decal"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "d42a7f94f9036f35",
+    "name": "Dust_Wall",
+    "order": 30
+}

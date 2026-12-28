@@ -94,22 +94,16 @@ namespace CoreEngine
             return std::cos(degrees * std::numbers::pi_v<float> / 180.0f);
         }
 
-        /// @brief 行列の列（ワールドの位置と掛けると、箱のローカル座標の 1 成分になる）
-        Vector3 GetColumn(const Matrix4x4& matrix, int column)
+        /// @brief 見た目だけで決まる値を、GPU へ渡す形にする
+        DecalGpu::Instance MakeLookInstance(const DecalLook& look, const DescriptorAllocator& descriptors)
         {
-            return { matrix.m[0][column], matrix.m[1][column], matrix.m[2][column] };
-        }
-
-        /// @brief 見た目の値を GPU へ渡す形にする
-        void FillLook(const DecalDraw& draw, const DescriptorAllocator& descriptors, DecalGpu::Instance& instance)
-        {
-            const DecalLook& look = *draw.look;
             const DecalDocument& document = look.document;
+            DecalGpu::Instance instance;
             const auto indexOf = [&](D3D12_GPU_DESCRIPTOR_HANDLE srv) {
                 return srv.ptr != 0 ? descriptors.GetSRVHeapIndex(srv) : DecalGpu::kNoTexture;
             };
-            instance.color = Vector3{ document.color.x, document.color.y, document.color.z } * draw.color;
-            instance.opacity = draw.opacity * document.color.w;
+            instance.color = { document.color.x, document.color.y, document.color.z };
+            instance.opacity = document.color.w;
             instance.colorStrength = document.colorStrength;
             instance.emissive = Vector3{ document.emissiveColor.x, document.emissiveColor.y, document.emissiveColor.z }
                 * document.emissiveStrength;
@@ -132,16 +126,25 @@ namespace CoreEngine
             const bool hasOcclusion = look.surfaceTexture.ptr != 0 && document.surfaceMap == DecalSurfaceMap::Packed;
             instance.occlusionStrength = hasOcclusion ? document.occlusionStrength : 0.0f;
 
-            const int32_t cellCount = document.GetCellCount();
-            const int32_t cell = ((draw.cell % cellCount) + cellCount) % cellCount;
             instance.cellScale = { 1.0f / document.columns, 1.0f / document.rows };
-            instance.cellOffset = { static_cast<float>(cell % document.columns) * instance.cellScale.x,
-                static_cast<float>(cell / document.columns) * instance.cellScale.y };
-            instance.cellMargin = cellCount > 1 ? look.halfTexel : 0.0f;
+            instance.cellMargin = document.GetCellCount() > 1 ? look.halfTexel : 0.0f;
 
             const float fadeEnd = std::clamp(document.fadeEndDegrees, kMinFadeDegrees, 90.0f);
             instance.fadeEndCos = CosDegrees(fadeEnd);
             instance.fadeStartCos = CosDegrees(std::clamp(document.fadeStartDegrees, 0.0f, fadeEnd - kMinFadeDegrees));
+            return instance;
+        }
+
+        /// @brief 並べた絵のうち、使う絵の左上（画像の UV）
+        Vector2 GetCellOffset(const DecalDocument& document, int32_t cell, const Vector2& cellScale)
+        {
+            const int32_t cellCount = document.GetCellCount();
+            if (cellCount <= 1) {
+                return {};
+            }
+            const int32_t index = ((cell % cellCount) + cellCount) % cellCount;
+            return { static_cast<float>(index % document.columns) * cellScale.x,
+                static_cast<float>(index / document.columns) * cellScale.y };
         }
     }
 
@@ -233,24 +236,31 @@ namespace CoreEngine
         });
 
         const DescriptorAllocator& descriptors = *graphics_->GetDescriptorAllocator();
+        lookInstances_.clear();
         visible_.reserve(candidates.size());
         for (const Candidate& candidate : candidates) {
             const DecalDraw& draw = *candidate.draw;
-            // ワールドの位置を、箱のローカル座標へ直す行列
-            const Matrix4x4 toLocal = MathCore::Matrix::Inverse(draw.world);
-            const auto setAxis = [&](int column, float size, Vector3& axis, float& offset) {
-                const Vector3 row = GetColumn(toLocal, column);
-                axis = row * (1.0f / size);
-                offset = (Dot(view.position, row) + toLocal.m[3][column]) / size;
-            };
-            DecalGpu::Instance instance;
-            setAxis(0, draw.size.x, instance.boxX, instance.boxOffsetX);
-            setAxis(1, draw.size.y, instance.boxY, instance.boxOffsetY);
-            setAxis(2, draw.size.z, instance.boxZ, instance.boxOffsetZ);
+            const auto [look, isNew] = lookInstances_.try_emplace(draw.look);
+            if (isNew) {
+                look->second = MakeLookInstance(*draw.look, descriptors);
+            }
+            DecalGpu::Instance& instance = visible_.emplace_back(look->second);
+            // 箱の 1 辺を 1 とする座標の 1 成分は、箱の中心からの差と、ほかの 2 辺に垂直な向きとの内積になる
+            const Vector3 edgeX = draw.world.GetAxisX() * draw.size.x;
+            const Vector3 edgeY = draw.world.GetAxisY() * draw.size.y;
+            const Vector3 edgeZ = draw.world.GetAxisZ() * draw.size.z;
+            const float inverseVolume = 1.0f / Dot(edgeX, Cross(edgeY, edgeZ));
+            const Vector3 fromCenter = view.position - draw.world.GetTranslation();
+            instance.boxX = Cross(edgeY, edgeZ) * inverseVolume;
+            instance.boxY = Cross(edgeZ, edgeX) * inverseVolume;
+            instance.boxZ = Cross(edgeX, edgeY) * inverseVolume;
+            instance.boxOffsetX = Dot(fromCenter, instance.boxX);
+            instance.boxOffsetY = Dot(fromCenter, instance.boxY);
+            instance.boxOffsetZ = Dot(fromCenter, instance.boxZ);
             instance.forward = Normalize(draw.world.GetAxisZ());
-            FillLook(draw, descriptors, instance);
-            instance.opacity *= candidate.fade;
-            visible_.push_back(instance);
+            instance.color = instance.color * draw.color;
+            instance.opacity *= draw.opacity * candidate.fade;
+            instance.cellOffset = GetCellOffset(draw.look->document, draw.cell, instance.cellScale);
         }
         return !visible_.empty();
     }

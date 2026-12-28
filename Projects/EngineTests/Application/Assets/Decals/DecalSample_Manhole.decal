@@ -1,0 +1,49 @@
+{
+    "color": [
+        0.6,
+        0.6,
+        0.6,
+        1.0
+    ],
+    "colorStrength": 1.0,
+    "colorTexture": {
+        "guid": "6bf8c5ff-2968-594b-b6fd-4ed2e9175f3a",
+        "path": "Application/Assets/Textures/DecalSample_Manhole_Color.png"
+    },
+    "columns": 1,
+    "emissiveColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "emissiveStrength": 0.0,
+    "emissiveTexture": null,
+    "fadeEndDegrees": 70.0,
+    "fadeStartDegrees": 45.0,
+    "keepNormal": 0.0,
+    "metallic": 0.0,
+    "metallicStrength": 1.0,
+    "normalScale": 1.0,
+    "normalStrength": 1.0,
+    "normalTexture": {
+        "guid": "d6bec35b-3493-51ef-b1d6-fc78edc7861c",
+        "path": "Application/Assets/Textures/DecalSample_Manhole_Normal.png"
+    },
+    "occlusionStrength": 1.0,
+    "opacityTexture": null,
+    "placeSize": [
+        0.9,
+        0.9,
+        0.2
+    ],
+    "roughness": 0.5,
+    "roughnessStrength": 1.0,
+    "rows": 1,
+    "surfaceMap": 0,
+    "surfaceTexture": {
+        "guid": "dc2c446e-451a-5227-a198-e03a0e528c9d",
+        "path": "Application/Assets/Textures/DecalSample_Manhole_Surface.png"
+    },
+    "version": 1
+}

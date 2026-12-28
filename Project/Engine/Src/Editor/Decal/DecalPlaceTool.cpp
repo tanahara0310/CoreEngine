@@ -105,13 +105,13 @@ namespace CoreEngine::Editor::DecalPlaceTool
             bool IsActive() const { return isActive_; }
             const DecalLook* GetLook() const { return look_.get(); }
 
-            /// @brief 貼る見た目を決める
+            /// @brief 貼る見た目を決める（前と違えば、回転・大きさ・絵の番号を初めに戻す）
             void SetDecal(const std::string& path)
             {
                 look_ = DecalLibrary::GetInstance().Get(path);
                 if (path_ != path) {
                     path_ = path;
-                    pose.cell = 0;
+                    pose = {};
                     Vary();
                 }
             }

@@ -2198,3 +2198,25 @@ Hierarchy の検索欄と、行のドラッグでの親子づけ（3D と UI）�
 1. 再生すると、奥の壁に模様が並ぶ。上限（`r.Decal.MaxSpawned`、既定 256）を超えた分は、古い物から薄くなって消える。
 2. 5 秒ほどで、壁の真ん中に輪の形で貼り直される。Console に PASS が 11 行出て、最後に DONE が出る。FAIL は 1 つも無い。
 3. 停止すると、貼った物は全部消えて、箱も元に戻る。ヒエラルキーには何も増えていない。
+
+## Decal_Samples
+
+用意してあるデカールの見本です。同じ路面と壁を 2 つ並べ、左は貼る前、右は貼った後です。
+
+背景は「機能テスト」のひな形（マゼンタの床と奥の壁）です。水たまりに景色を映すため、`r.RTReflection.Enabled` を入れています。
+
+| 見た目のファイル | 貼ってある所 |
+|---|---|
+| `DecalSample_AsphaltPatch.decal` | 路面の左手前。工事の後に舗装し直した四角 |
+| `DecalSample_Manhole.decal` | 路面の右手前。鉄の枠に、中がコンクリートのふた |
+| `DecalSample_Gum.decal` | 路面の 2 か所。ガムの跡 |
+| `DecalSample_TireMark.decal` | 路面を横切る 2 本の黒い筋。短い絵を 4 枚ずつつないでいる |
+| `DecalSample_Drip.decal` | 壁の上から垂れた 4 つの染み |
+| `Decal_Puddle.decal`・`Decal_Crack.decal`・`Decal_Dust.decal` | 右奥の水たまり・路面と壁のひび・壁の下のほこり |
+
+`DecalSample_*.png` は ambientCG（CC0）の素材を小さくした物です。元の素材は AsphaltDamage001・ManholeCover011・ChewingGum001・TireTracks001・Leaking012A です。
+
+確かめ方:
+
+1. 開くと（再生しなくてよい）、右側だけに汚れが付いている。水たまりに黄色い柱と壁が映る。
+2. Engine Settings の `r.Decal.Enabled` を切ると、右と左が同じ見た目になる。

@@ -31,7 +31,7 @@ namespace CoreEngine::Editor
 
     std::vector<CookTarget> TextureCooker::PlanTargets(const std::vector<std::filesystem::path>& sources)
     {
-        // モデルの .cmesh のマテリアルと .mat から、画像ごとに頼まれる色空間を集める
+        // モデルの .cmesh のマテリアルと、.mat や .decal などのアセットから、画像ごとに頼まれる色空間を集める
         std::vector<AssetReferences::ReachedAsset> models;
         for (const AssetInfo* model : AssetDatabase::GetInstance().GetAssetsOfType(AssetType::Model)) {
             models.push_back({ model->fullPath, model->type });
