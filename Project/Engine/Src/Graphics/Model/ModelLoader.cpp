@@ -12,6 +12,7 @@
 #include <fstream>
 #include <iterator>
 #include <optional>
+#include "Graphics/Model/Import/VertexFrameRepair.h"
 #include "Graphics/Model/VertexData.h"
 #include "Math/MathCore.h"
 #include "Utility/JsonManager/JsonManager.h"
@@ -411,6 +412,13 @@ namespace CoreEngine
 
             // スキンクラスター情報の読み込み
             LoadSkinClusterData(mesh, baseVertexIndex, outResult);
+        }
+
+        // 向きとして使えない法線と接線を、まわりの三角形から作り直す
+        const VertexFrameRepairResult repaired = RepairVertexFrames(outResult.vertices, outResult.indices);
+        if (repaired.normals > 0 || repaired.tangents > 0) {
+            Logger::GetInstance().Logf(LogLevel::INFO, LogCategory::Resource,
+                "  使えない向きを作り直した頂点: 法線 {}・接線 {}", repaired.normals, repaired.tangents);
         }
     }
 

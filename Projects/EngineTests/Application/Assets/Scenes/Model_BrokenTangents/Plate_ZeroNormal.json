@@ -1,0 +1,42 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "translate": [
+                    2.400000000000001,
+                    0.15,
+                    0.0
+                ],
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "MeshRenderer",
+            "parameters": {
+                "blendMode": 0,
+                "model": {
+                    "guid": "b99fb68c-9f94-50bb-9e22-17682cc71c47",
+                    "path": "Application/Assets/Models/BrokenTangents/Plate_ZeroNormal.gltf"
+                },
+                "texture": null
+            }
+        }
+    ],
+    "id": "ae115f3836d3535c",
+    "name": "Plate_ZeroNormal",
+    "order": 6
+}

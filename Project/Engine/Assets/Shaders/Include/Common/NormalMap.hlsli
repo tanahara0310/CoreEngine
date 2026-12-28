@@ -5,6 +5,8 @@
 #ifndef NORMAL_MAP_HLSLI
 #define NORMAL_MAP_HLSLI
 
+#include "Sampling.hlsli"
+
 /// @brief 法線マップの画素（0〜1）を接空間の向き（-1〜1）にする。z は x・y から作る（BC5 は赤と緑だけ）
 float3 UnpackNormalMap(float4 texel)
 {
@@ -28,13 +30,24 @@ float NormalMapBitangentSign(float3 N, float3 T, float3 dp1, float3 dp2, float2 
 }
 
 /// @brief 接空間の軸（x = 接線・y = 画像の上・z = 法線）。接線は法線に直交させる
+/// @details 接線が無いか法線と平行なら、法線に直交する適当な向きを接線にする
 /// @param bitangentSign NormalMapBitangentSign の値
 float3x3 NormalMapTangentFrame(float3 normal, float3 tangent, float bitangentSign)
 {
     const float3 N = normalize(normal);
-    float3 T = normalize(tangent);
-    T = normalize(T - dot(T, N) * N);
-    return float3x3(T, cross(N, T) * bitangentSign, N);
+    float3 T = tangent - dot(tangent, N) * N;
+    float3 B;
+    const float length2 = dot(T, T);
+    if (length2 > 1.0e-12f)
+    {
+        T *= rsqrt(length2);
+        B = cross(N, T);
+    }
+    else
+    {
+        BuildOrthonormalBasis(N, T, B);
+    }
+    return float3x3(T, B * bitangentSign, N);
 }
 
 #endif // NORMAL_MAP_HLSLI

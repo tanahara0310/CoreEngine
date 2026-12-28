@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.159.0">
+<meta name="engine-version" content="0.159.1">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15113,6 +15113,16 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-159-1">v0.159.1 <span class="dim">（2026-12-28）</span></h3>
+  <p>頂点の向き（法線・接線）が壊れたモデルを置くと、画面に大きな黒い四角が出ることがあったのを直した Ver です。壊れていないモデルの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>黒い四角</strong>：面積がほとんど 0 の細い三角形が混ざったモデルでは、読み込みのときに一部の頂点の接線が長さ 0 になります。その頂点を使う面に法線マップが付いていると、面の向きが計算できない画素になり、ブルームでまわりへ広がって、1 か所が 500 画素ほどの黒い四角になっていました。</li>
+    <li><strong>モデルの読み込み</strong>：長さ 0・数でない値・法線と平行な接線は、その頂点を使うまわりの三角形の UV の向きから作り直します。長さ 0 か数でない法線も、まわりの面の向きから作り直します。使える値は変えません。作り直したモデルは、ログに頂点の数が出ます。</li>
+    <li><strong>シェーダー</strong>：接線が決まらない画素では、法線に直交する適当な向きを接線にします。骨や布で動いた後に接線がつぶれたときも、黒くなりません。</li>
+    <li><strong>モデルの変換のやり直し</strong>：この Ver で初めてプロジェクトを開くと、モデルを 1 度だけ変換し直すので、最初の読み込みが長くなります。2 回目からは前と同じです。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に Model_BrokenTangents を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-159-0">v0.159.0 <span class="dim">（2026-12-27）</span></h3>
   <p>旗・カーテン・マント・腰布を、重力と風で揺らせるようにした Ver です（<a href="#physics-cloth">布を揺らす</a>）。布を置かないシーンの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
