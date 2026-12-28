@@ -553,6 +553,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\DecalPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainSurfacePass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -720,6 +723,15 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp">
       <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Rain\RainCVars.cpp">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Rain\RainSurfaceRenderer.cpp">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Rain\RainSystem.cpp">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp">
       <Filter>Engine\Src\Graphics\Model</Filter>
@@ -1156,6 +1168,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\GBuffer\GBufferManager.cpp">
       <Filter>Engine\Src\Graphics\Render\GBuffer</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\GBuffer\GBufferMaterialTargets.cpp">
+      <Filter>Engine\Src\Graphics\Render\GBuffer</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Line\GridRenderer.cpp">
       <Filter>Engine\Src\Graphics\Render\Line</Filter>
     </ClCompile>
@@ -1448,6 +1463,9 @@
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\RayTracedReflectionComponent.cpp">
+      <Filter>Engine\Src\GameObject\Component\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\GameObject\Component\Environment\RainWeatherComponent.cpp">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.cpp">
@@ -2686,6 +2704,9 @@
     <ClCompile Include="Engine\Src\Editor\Environment\RTReflectionEditor.cpp">
       <Filter>Engine\Src\Editor\Environment</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Environment\RainEditor.cpp">
+      <Filter>Engine\Src\Editor\Environment</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Fog\FogManager.cpp">
       <Filter>Engine\Src\Graphics\Fog</Filter>
     </ClCompile>
@@ -3297,6 +3318,18 @@
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h">
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainCVars.h">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainGpuTypes.h">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainSurfaceRenderer.h">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainSystem.h">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
@@ -3876,6 +3909,9 @@
     <ClInclude Include="Engine\Src\Graphics\Render\GBuffer\GBufferManager.h">
       <Filter>Engine\Src\Graphics\Render\GBuffer</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\GBuffer\GBufferMaterialTargets.h">
+      <Filter>Engine\Src\Graphics\Render\GBuffer</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\IGBufferRenderer.h">
       <Filter>Engine\Src\Graphics\Render</Filter>
     </ClInclude>
@@ -4069,6 +4105,9 @@
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\DecalPass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainSurfacePass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.h">
@@ -4513,6 +4552,9 @@
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\RayTracedReflectionComponent.h">
+      <Filter>Engine\Src\GameObject\Component\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\GameObject\Component\Environment\RainWeatherComponent.h">
       <Filter>Engine\Src\GameObject\Component\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\GameObject\Component\Environment\PostProcessComponent.h">
@@ -5703,6 +5745,9 @@
     <ClInclude Include="Engine\Src\Editor\Environment\RTReflectionEditor.h">
       <Filter>Engine\Src\Editor\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Environment\RainEditor.h">
+      <Filter>Engine\Src\Editor\Environment</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Fog\FogManager.h">
       <Filter>Engine\Src\Graphics\Fog</Filter>
     </ClInclude>
@@ -6157,6 +6202,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\Primitive">
       <UniqueIdentifier>{CF5EB9C5-8E42-47AF-9F51-CF4CA4F532E4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Rain">
+      <UniqueIdentifier>{017EE802-C0CA-44AB-9F13-9CD300E92B16}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\RayTracing">
       <UniqueIdentifier>{72AB04C2-1629-4E5E-B23F-52EFD65FD259}</UniqueIdentifier>

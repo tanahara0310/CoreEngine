@@ -75,4 +75,13 @@ float ApplyWetRoughness(float roughness, float wetness)
     return lerp(roughness, min(roughness, kWetSurfaceRoughness), wetness);
 }
 
+/// @brief 濡れて水がしみ込んだ面の色（反射率）
+/// @param wetness 濡れ [0,1]
+/// @note 鏡面反射率は濡れても変わらないので、F0 を求めた後に掛ける
+float3 ApplyWetDarkening(float3 albedo, float wetness)
+{
+    const float kWetAlbedoFactor = 0.62f;
+    return albedo * lerp(1.0f, kWetAlbedoFactor, wetness);
+}
+
 #endif // WET_SURFACE_INCLUDED

@@ -37,7 +37,7 @@ namespace CoreEngine
         float vertexAnimStrength;   ///< 振幅の倍率（1 = モデル作成時の想定。デフォルト: 1.0）
         float vertexAnimSpeed;      ///< 速さの倍率（1 = 既定の周期。デフォルト: 1.0）
         float translucency;         ///< 透け（0〜1。裏から当たる光が抜けて見える薄い面。G バッファへ書く材質だけで効く）
-        uint32_t surfaceFlags;      ///< 面の印（kMaterialTwoSided・kMaterialRejectDecals）
+        uint32_t surfaceFlags;      ///< 面の印（kMaterialTwoSided など）
     };
 
     static_assert(sizeof(MaterialConstants) % 16 == 0,
@@ -47,6 +47,8 @@ namespace CoreEngine
     /// @{
     inline constexpr uint32_t kMaterialTwoSided = 1u << 0;     ///< 裏の面も描き、法線を見ている側へ向ける
     inline constexpr uint32_t kMaterialRejectDecals = 1u << 1; ///< デカールを貼らせない
+    inline constexpr uint32_t kMaterialRejectRain = 1u << 2;   ///< 雨で濡らさない
+    inline constexpr uint32_t kMaterialDeforming = 1u << 3;    ///< 毎フレーム形が変わる（布）
     /// @}
 
     /// @brief 頂点アニメーションの種類（MaterialConstants::vertexAnimation の値）

@@ -22,6 +22,7 @@
 
 #include "Object3dForward.hlsli"
 #include "VertexAnimation.hlsli"
+#include "../Common/SurfaceMarks.hlsli"
 #include "../Lighting/Translucency.hlsli"
 #include "../Lighting/DDGISampling.hlsli"
 #ifdef SURFACE_RAY_REFLECTION
@@ -266,18 +267,20 @@ float3 SurfaceVertexWorldToTangent(SurfaceVertexInput IN, float3 directionWS)
     return mul(SurfaceVertexTangentFrame(IN), directionWS);
 }
 
-/// @brief デカールを受けない面に書く motionVector.b
-static const float kRejectDecalMark = 0.25f;
-
-/// @brief デカールを受けない面の印（材質で切った面と、頂点を動かす面）
-float SurfaceDecalMark()
+/// @brief motionVector.b に書く面の印（形が変わる面は、材質の設定によらずデカールを受けない）
+float SurfaceMarks()
 {
 #ifdef SURFACE_VERTEX
-    return kRejectDecalMark;
+    const bool deforming = true;
 #else
-    const bool rejects = (gMaterial.surfaceFlags & kMaterialRejectDecals) != 0 || gMaterial.vertexAnimation != 0;
-    return rejects ? kRejectDecalMark : 0.0f;
+    const bool deforming =
+        (gMaterial.surfaceFlags & kMaterialDeforming) != 0 || gMaterial.vertexAnimation != 0;
 #endif
+    const bool rejectsDecals = deforming || (gMaterial.surfaceFlags & kMaterialRejectDecals) != 0;
+    const bool rejectsRain = (gMaterial.surfaceFlags & kMaterialRejectRain) != 0;
+    return (deforming ? kSurfaceMarkDeforming : 0.0f)
+        + (rejectsRain ? kSurfaceMarkRejectsRain : 0.0f)
+        + (rejectsDecals ? kSurfaceMarkRejectsDecals : 0.0f);
 }
 
 /// @brief Surface() の結果を GBuffer へ書く
@@ -301,7 +304,7 @@ GBufferOutput SurfaceGBuffer(VertexShaderOutput input, float movingObject)
     // NDC 空間での現フレームと前フレームの位置の差
     float2 ndcCurrent = input.clipPosCurrent.xy / input.clipPosCurrent.w;
     float2 ndcPrev = input.clipPosPrev.xy / input.clipPosPrev.w;
-    output.motionVector = float4(ndcCurrent - ndcPrev, SurfaceDecalMark(), movingObject);
+    output.motionVector = float4(ndcCurrent - ndcPrev, SurfaceMarks(), movingObject);
 
     // アンリット: roughness=0 の印と、emissiveMetallic.rgb の色を DeferredLighting がそのまま出す。
     // 前方描画と同じく 1 を超える色はそのまま書く

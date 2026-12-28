@@ -94,8 +94,15 @@ namespace CoreEngine
         /// @brief デカール（汚れ・ひび・ポスターなど）を貼らせるか
         void SetReceivesDecals(bool enable) { receivesDecals_ = enable; UpdateSurfaceFlags(); }
         bool ReceivesDecals() const         { return receivesDecals_; }
-        /// @brief 材質の設定によらずデカールを貼らせない（保存しない）
-        void SetForcedDecalRejection(bool force) { forcedDecalRejection_ = force; UpdateSurfaceFlags(); }
+
+        // ===== 雨 =====
+        /// @brief 雨で濡らすか（雨の部品があるシーンだけで効く）
+        void SetReceivesRain(bool enable) { receivesRain_ = enable; UpdateSurfaceFlags(); }
+        bool ReceivesRain() const         { return receivesRain_; }
+
+        // ===== 布 =====
+        /// @brief 毎フレーム形が変わる面にする（デカールを貼らせず、雨では面の向きによらず濡らす。保存しない）
+        void SetDeforming(bool deforming) { deforming_ = deforming; UpdateSurfaceFlags(); }
 
         // ===== Serialization =====
         /// @brief マテリアルパラメータを JSON に書き出す
@@ -110,7 +117,9 @@ namespace CoreEngine
         void UpdateSurfaceFlags()
         {
             materialData_.surfaceFlags = (IsDrawnTwoSided() ? kMaterialTwoSided : 0u)
-                | ((receivesDecals_ && !forcedDecalRejection_) ? 0u : kMaterialRejectDecals);
+                | (receivesDecals_ ? 0u : kMaterialRejectDecals)
+                | (receivesRain_ ? 0u : kMaterialRejectRain)
+                | (deforming_ ? kMaterialDeforming : 0u);
             Upload();
         }
 
@@ -118,7 +127,8 @@ namespace CoreEngine
         bool twoSided_ = false;
         bool forcedTwoSided_ = false;
         bool receivesDecals_ = true;
-        bool forcedDecalRejection_ = false;
+        bool receivesRain_ = true;
+        bool deforming_ = false;
     };
 
 } // namespace CoreEngine

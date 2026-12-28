@@ -11,6 +11,7 @@
 #include "GameObject/Component/Environment/HeightFogComponent.h"
 #include "GameObject/Component/Environment/DynamicDiffuseGIComponent.h"
 #include "GameObject/Component/Environment/RayTracedReflectionComponent.h"
+#include "GameObject/Component/Environment/RainWeatherComponent.h"
 #include "GameObject/Component/Environment/PostProcessComponent.h"
 #include "Graphics/Cloud/Settings/CloudCVars.h"
 #include "Graphics/Fog/Settings/FogCVars.h"
@@ -18,6 +19,8 @@
 #include "Graphics/Cloud/VolumetricCloudManager.h"
 #include "Graphics/Fog/FogManager.h"
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/Rain/RainCVars.h"
+#include "Graphics/Rain/RainSystem.h"
 #include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
 #include "Graphics/RayTracing/Reflection/RTReflection.h"
 #include "Graphics/PostEffect/Effect/PostEffectManager.h"
@@ -51,12 +54,13 @@ namespace CoreEngine
     {
         switch (phase) {
         case SceneUpdatePhase::PostLogic:
-            // CVar 側で切り替えた雲・霧・照り返しの有効をチェックへ写してから描画側へ渡す
+            // CVar 側で切り替えた雲・霧・照り返し・雨の有効をチェックへ写してから描画側へ渡す
             FollowToggleCVars();
             // 大気散乱の更新（全ロジック更新後の最新の太陽・カメラ情報を反映する）
             UpdateAtmosphere(ctx);
             // フォグは空・大気の有無に依存しないので、大気更新の成否と無関係に呼ぶ
             UpdateFog(ctx);
+            UpdateRain(ctx);
 #ifdef CORE_EDITOR
             AutoSaveEnvironment(ctx);
 #endif
@@ -76,7 +80,7 @@ namespace CoreEngine
         }
 #endif
 
-        // 雲・霧・照り返しの有効の CVar との結びを外す（この後のオブジェクトの破棄では CVar を書かない）
+        // 雲・霧・照り返し・雨の有効の CVar との結びを外す（この後のオブジェクトの破棄では CVar を書かない）
         if (VolumetricCloudComponent* const cloud = cloud_.Get()) {
             cloud->BindEnabledCVar(nullptr);
         }
@@ -88,6 +92,9 @@ namespace CoreEngine
         }
         if (RayTracedReflectionComponent* const reflection = reflection_.Get()) {
             reflection->BindEnabledCVar(nullptr);
+        }
+        if (RainWeatherComponent* const rain = rain_.Get()) {
+            rain->BindEnabledCVar(nullptr);
         }
 
         // 局所の霧を次のシーンへ持ち越さない
@@ -102,6 +109,7 @@ namespace CoreEngine
         fog_.Reset();
         gi_.Reset();
         reflection_.Reset();
+        rain_.Reset();
         postProcess_.Reset();
     }
 
@@ -168,13 +176,15 @@ namespace CoreEngine
         HeightFogComponent* fog = objects->FindFirstComponent<HeightFogComponent>();
         DynamicDiffuseGIComponent* gi = objects->FindFirstComponent<DynamicDiffuseGIComponent>();
         RayTracedReflectionComponent* reflection = objects->FindFirstComponent<RayTracedReflectionComponent>();
+        RainWeatherComponent* rain = objects->FindFirstComponent<RainWeatherComponent>();
         PostProcessComponent* postProcess = objects->FindFirstComponent<PostProcessComponent>();
-        if (skyBox && cloud && fog && gi && reflection && postProcess) {
+        if (skyBox && cloud && fog && gi && reflection && rain && postProcess) {
             skyBox_.Set(skyBox);
             cloud_.Set(cloud);
             fog_.Set(fog);
             gi_.Set(gi);
             reflection_.Set(reflection);
+            rain_.Set(rain);
             postProcess_.Set(postProcess);
             Logger::GetInstance().Infof(LogCategory::System,
                 "EnvironmentFeature: シーンが置いた環境を採用");
@@ -199,18 +209,20 @@ namespace CoreEngine
         if (!fog) { fog = host->AddComponent<HeightFogComponent>(); }
         if (!gi) { gi = host->AddComponent<DynamicDiffuseGIComponent>(); }
         if (!reflection) { reflection = host->AddComponent<RayTracedReflectionComponent>(); }
+        if (!rain) { rain = host->AddComponent<RainWeatherComponent>(); }
         if (!postProcess) { postProcess = host->AddComponent<PostProcessComponent>(); }
         skyBox_.Set(skyBox);
         cloud_.Set(cloud);
         fog_.Set(fog);
         gi_.Set(gi);
         reflection_.Set(reflection);
+        rain_.Set(rain);
         postProcess_.Set(postProcess);
 
         BindComponentToggles();
 
         Logger::GetInstance().Infof(LogCategory::System,
-            "EnvironmentFeature: 既定の環境（空・雲・霧・照り返し・反射・ポストエフェクト）を {} に載せた",
+            "EnvironmentFeature: 既定の環境（空・雲・霧・照り返し・反射・雨・ポストエフェクト）を {} に載せた",
             host->GetName());
     }
 
@@ -229,6 +241,7 @@ namespace CoreEngine
         bind(fog_.Get(), FogCVars::Enabled, fogEnabledRevision_);
         bind(gi_.Get(), RTDynamicDiffuseGI::EnabledCVar(), giEnabledRevision_);
         bind(reflection_.Get(), RTReflection::EnabledCVar(), reflectionEnabledRevision_);
+        bind(rain_.Get(), RainCVars::Enabled, rainEnabledRevision_);
     }
 
     void EnvironmentFeature::FollowToggleCVars()
@@ -247,6 +260,15 @@ namespace CoreEngine
         follow(fog_.Get(), FogCVars::Enabled, fogEnabledRevision_);
         follow(gi_.Get(), RTDynamicDiffuseGI::EnabledCVar(), giEnabledRevision_);
         follow(reflection_.Get(), RTReflection::EnabledCVar(), reflectionEnabledRevision_);
+        follow(rain_.Get(), RainCVars::Enabled, rainEnabledRevision_);
+    }
+
+    void EnvironmentFeature::UpdateRain(SceneContext& ctx)
+    {
+        auto* const domainContext = ctx.engine ? ctx.engine->GetRenderDomainContext() : nullptr;
+        if (RainCVars::Enabled.Get() && domainContext && domainContext->EnsureRainInitialized()) {
+            domainContext->GetRainSystem()->Update();
+        }
     }
 
     void EnvironmentFeature::UpdateAtmosphere(SceneContext& ctx)

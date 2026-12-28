@@ -30,6 +30,7 @@
 #include "Editor/Environment/FogEditor.h"
 #include "Editor/Environment/DDGIEditor.h"
 #include "Editor/Environment/RTReflectionEditor.h"
+#include "Editor/Environment/RainEditor.h"
 #include "Editor/Scene/PlayModeController.h"
 #include "Editor/Scene/SceneDecalGizmos.h"
 #include "Editor/Scene/SceneFogVolumeGizmos.h"
@@ -131,6 +132,7 @@ namespace CoreEngine
         std::unique_ptr<FogEditor> fogEditor_;
         std::unique_ptr<DDGIEditor> ddgiEditor_;
         std::unique_ptr<RTReflectionEditor> rtReflectionEditor_;
+        std::unique_ptr<RainEditor> rainEditor_;
 
         // シーンビューのライトのアイコンと範囲の線
         std::unique_ptr<Editor::SceneLightGizmos> lightGizmos_;

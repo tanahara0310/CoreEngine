@@ -209,7 +209,7 @@ namespace CoreEngine::ComponentEditing
             static const std::vector<Category> categories = {
                 { "基本", { "Transform", "Camera" } },
                 { "描画", { "MeshRenderer", "Material", "SpriteRenderer", "SpriteAnimator", "Text3DRenderer", "Animator", "SkeletonSocket", "Terrain", "Scatter", "Decal" } },
-                { "環境", { "Light", "SkyBox", "VolumetricCloud", "HeightFog", "FogVolume", "DynamicDiffuseGI", "RayTracedReflection", "PostProcess", "WaterSurface", "WaterProbe", "WaterRippleEmitter" } },
+                { "環境", { "Light", "SkyBox", "VolumetricCloud", "HeightFog", "FogVolume", "DynamicDiffuseGI", "RayTracedReflection", "RainWeather", "PostProcess", "WaterSurface", "WaterProbe", "WaterRippleEmitter" } },
                 { "エフェクト", { "VisualEffect", "ParticleSystem", "GpuParticleSystem" } },
                 { "物理", { "Collider", "Rigidbody", "CharacterController", "PhysicsMaterial", "Buoyancy", "Cloth", "ClothBody", "ClothSheet" } },
                 { "UI", { "RectTransform", "UIImage", "UIText", "UIButton", "UISlider", "UIToggle", "UIMask",

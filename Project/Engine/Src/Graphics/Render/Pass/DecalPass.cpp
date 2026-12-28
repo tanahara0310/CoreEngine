@@ -8,10 +8,8 @@
 #include "Graphics/Decal/DecalComponent.h"
 #include "Graphics/Decal/DecalLibrary.h"
 #include "Graphics/Decal/Decals.h"
-#include "Graphics/Render/FrameBlackboard.h"
 #include "Graphics/Render/GBuffer/GBufferManager.h"
-#include "Graphics/Render/RenderGraph.h"
-#include "Graphics/Render/RenderTarget/SceneDepth.h"
+#include "Graphics/Render/GBuffer/GBufferMaterialTargets.h"
 #include "Scene/SceneManager.h"
 
 #include <optional>
@@ -59,11 +57,7 @@ namespace CoreEngine
             return;
         }
 
-        builder.Read(FrameBlackboard::SceneDepth, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        builder.Read(FrameBlackboard::GBufferMotionVector, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        builder.WriteUAV(FrameBlackboard::GBufferAlbedoAO);
-        builder.WriteUAV(FrameBlackboard::GBufferNormalRoughness);
-        builder.WriteUAV(FrameBlackboard::GBufferEmissiveMetallic);
+        GBufferMaterialTargets::Declare(builder);
     }
 
     void DecalPass::Execute(const RenderContext& context)
@@ -71,16 +65,7 @@ namespace CoreEngine
         if (!hasVisible_) {
             return;
         }
-        const GBufferManager& gBuffer = *context.gBufferManager;
-        DecalTargets targets;
-        targets.sceneDepth = context.sceneDepth->GetDepthSRVHandle();
-        targets.motionVector = gBuffer.GetSRVHandle(GBufferManager::Target::MotionVector);
-        targets.albedoAO = gBuffer.GetUAVHandle(GBufferManager::Target::AlbedoAO);
-        targets.normalRoughness = gBuffer.GetUAVHandle(GBufferManager::Target::NormalRoughness);
-        targets.emissiveMetallic = gBuffer.GetUAVHandle(GBufferManager::Target::EmissiveMetallic);
-        targets.width = static_cast<uint32_t>(gBuffer.GetWidth());
-        targets.height = static_cast<uint32_t>(gBuffer.GetHeight());
-        context.decalRenderer->Render(
-            context.cmdList, context.frameViews->Get(context.viewSettings.viewType), targets);
+        context.decalRenderer->Render(context.cmdList, context.frameViews->Get(context.viewSettings.viewType),
+            GBufferMaterialTargets::Build(*context.gBufferManager, *context.sceneDepth));
     }
 }

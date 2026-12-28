@@ -14,16 +14,17 @@ namespace CoreEngine
     class HeightFogComponent;
     class DynamicDiffuseGIComponent;
     class RayTracedReflectionComponent;
+    class RainWeatherComponent;
     class PostProcessComponent;
     class GameObject;
 
-    /// @brief 環境（空・大気散乱・雲・霧・照り返し）をシーンのオブジェクトとして置く Feature
-    /// @details シーンのオブジェクトが出そろった後（PostSceneInitialize）に、空・雲・霧・照り返し・
+    /// @brief 環境（空・大気散乱・雲・霧・照り返し・雨）をシーンのオブジェクトとして置く Feature
+    /// @details シーンのオブジェクトが出そろった後（PostSceneInitialize）に、空・雲・霧・照り返し・雨・
     ///          ポストエフェクトのコンポーネントを採用する
     ///          （足りなければ `Environment` オブジェクトを作って載せる）。
-    ///          PostLogic で大気散乱 → 雲 → 霧の順に毎フレーム反映する。
-    /// @note パラメータと雲・霧・照り返しの有効・無効の実体は CVar が持つ（保存はシーンの `_environment.json`）。
-    ///       コンポーネントは「シーンに置かれている」ことを表し、雲・霧・照り返しのチェックは CVar と同じ値になる。
+    ///          PostLogic で大気散乱 → 雲 → 霧 → 雨の順に毎フレーム反映する。
+    /// @note パラメータと雲・霧・照り返し・雨の有効・無効の実体は CVar が持つ（保存はシーンの `_environment.json`）。
+    ///       コンポーネントは「シーンに置かれている」ことを表し、雲・霧・照り返し・雨のチェックは CVar と同じ値になる。
     /// @note 地平線より下の地面は大気散乱そのものが描く（Sky-View LUT の地表反射項）。
     class EnvironmentFeature : public ISceneFeature {
     public:
@@ -40,10 +41,10 @@ namespace CoreEngine
         /// @brief 環境のコンポーネントを採用する（足りなければ `Environment` を作って載せる）
         void SetupEnvironmentObject(SceneContext& ctx);
 
-        /// @brief 雲・霧・照り返しのチェックを CVar に合わせ、チェックの切り替えが CVar へ写るよう結ぶ
+        /// @brief 雲・霧・照り返し・雨のチェックを CVar に合わせ、チェックの切り替えが CVar へ写るよう結ぶ
         void BindComponentToggles();
 
-        /// @brief 雲・霧・照り返しの有効の CVar がパネル・コンソール・スクリプトで変わったら、チェックへ写す
+        /// @brief 雲・霧・照り返し・雨の有効の CVar がパネル・コンソール・スクリプトで変わったら、チェックへ写す
         /// @note チェックの切り替えは、コンポーネントの OnEnable / OnDisable が CVar へ写す。
         void FollowToggleCVars();
 
@@ -67,19 +68,24 @@ namespace CoreEngine
         ///          FogManager::Update が「このフレームはフォグを使う」フラグを立てる。
         void UpdateFog(SceneContext& ctx);
 
+        /// @brief 雨の毎フレーム更新（雨を使うシーンだけで、計算を作って回す）
+        void UpdateRain(SceneContext& ctx);
+
         // 環境のコンポーネント（所有権は GameObjectManager。使うたびに ID から引き直す）
         ObjectRef<SkyBoxComponent> skyBox_;
         ObjectRef<VolumetricCloudComponent> cloud_;
         ObjectRef<HeightFogComponent> fog_;
         ObjectRef<DynamicDiffuseGIComponent> gi_;
         ObjectRef<RayTracedReflectionComponent> reflection_;
+        ObjectRef<RainWeatherComponent> rain_;
         ObjectRef<PostProcessComponent> postProcess_;
 
-        // 雲・霧・照り返し・反射の有効の CVar を最後にチェックへ写したときの通番
+        // 雲・霧・照り返し・反射・雨の有効の CVar を最後にチェックへ写したときの通番
         uint32_t cloudEnabledRevision_ = 0;
         uint32_t fogEnabledRevision_ = 0;
         uint32_t giEnabledRevision_ = 0;
         uint32_t reflectionEnabledRevision_ = 0;
+        uint32_t rainEnabledRevision_ = 0;
 
 #ifdef CORE_EDITOR
         // シーンが持つ値の変更を見張るための控え

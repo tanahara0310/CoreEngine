@@ -100,12 +100,6 @@ static const uint kDecalTouchedAlbedoAO = 1u << 0;
 static const uint kDecalTouchedNormalRoughness = 1u << 1;
 static const uint kDecalTouchedEmissiveMetallic = 1u << 2;
 
-/// @brief 画素を通る視線（奥行き 1m まで）
-float3 DecalViewRay(uint2 pixel)
-{
-    return gRayOrigin + (float)pixel.x * gRayStepX + (float)pixel.y * gRayStepY;
-}
-
 /// @brief カメラから見た位置を、箱の中の位置（箱の中は各成分が -0.5〜0.5）にする
 float3 DecalBoxPosition(DecalInstance decal, float3 position)
 {

@@ -60,6 +60,10 @@ namespace CoreEngine
         if (!ReceivesDecals()) {
             m["receivesDecals"] = false;
         }
+        // 雨に濡れる材質には書かない
+        if (!ReceivesRain()) {
+            m["receivesRain"] = false;
+        }
         return m;
     }
 
@@ -95,6 +99,7 @@ namespace CoreEngine
         SetRayReflectionEnabled(JsonManager::SafeGet<bool>(m, "rayReflection", IsRayReflectionEnabled()));
         SetTwoSided(JsonManager::SafeGet<bool>(m, "twoSided", false));
         SetReceivesDecals(JsonManager::SafeGet<bool>(m, "receivesDecals", true));
+        SetReceivesRain(JsonManager::SafeGet<bool>(m, "receivesRain", true));
     }
 
 } // namespace CoreEngine
