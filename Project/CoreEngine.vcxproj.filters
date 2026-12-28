@@ -121,6 +121,9 @@
     <ClCompile Include="Engine\Src\Editor\Inspector\ComponentInspectors.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Decal\DecalPlaceTool.cpp">
+      <Filter>Engine\Src\Editor\Decal</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Inspector\DecalAssetInspector.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
@@ -704,6 +707,9 @@
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalLibrary.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalPlacement.cpp">
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp">
@@ -1595,6 +1601,9 @@
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.cpp">
+      <Filter>Engine\Src\Editor\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Scene\SceneDecalGizmos.cpp">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Scene\SceneLightGizmos.cpp">
@@ -2880,6 +2889,9 @@
     <ClInclude Include="Engine\Src\Editor\Inspector\ComponentInspectors.h">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Decal\DecalPlaceTool.h">
+      <Filter>Engine\Src\Editor\Decal</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Inspector\DecalAssetInspector.h">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
@@ -3265,6 +3277,9 @@
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalLibrary.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalPlacement.h">
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h">
@@ -4701,6 +4716,9 @@
     <ClInclude Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.h">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Scene\SceneDecalGizmos.h">
+      <Filter>Engine\Src\Editor\Scene</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Scene\SceneLightGizmos.h">
       <Filter>Engine\Src\Editor\Scene</Filter>
     </ClInclude>
@@ -5866,6 +5884,9 @@
     </Filter>
     <Filter Include="Engine\Src\Editor\Command">
       <UniqueIdentifier>{BB45EF97-C89C-424C-978D-4B7BD0CEB5AA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Editor\Decal">
+      <UniqueIdentifier>{85A1B92F-F16A-4E55-A936-31905DDFEE6D}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Editor\Environment">
       <UniqueIdentifier>{3E7B1A54-9C2D-4F86-B1E0-5A6D42C8F913}</UniqueIdentifier>

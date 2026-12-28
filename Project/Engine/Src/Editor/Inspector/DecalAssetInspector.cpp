@@ -4,11 +4,14 @@
 #ifdef CORE_EDITOR
 
 #include "Editor/Command/EditorCommandStack.h"
+#include "Editor/Decal/DecalPlaceTool.h"
 #include "Editor/ImGui/ImGuiAll.h"
 #include "Editor/Inspector/InspectorLayout.h"
 #include "Editor/Inspector/InspectorRenderer.h"
 #include "Editor/Project/AssetFileOperations.h"
 #include "Graphics/Asset/AssetDatabase.h"
+#include "Graphics/Asset/AssetInfo.h"
+#include "Graphics/Asset/AssetRef.h"
 #include "Graphics/Decal/DecalDocument.h"
 #include "Graphics/Decal/DecalLibrary.h"
 #include "Utility/Logger/Logger.h"
@@ -76,6 +79,11 @@ namespace CoreEngine::Editor::DecalAssetInspector
         if (!sEditing.isLoaded) {
             InspectorLayout::Hint("デカールとして読めないファイルです。");
             return true;
+        }
+
+        if (const AssetInfo* const info =
+                FindAssetInfo(Logger::GetInstance().PathToUtf8(file.filename()), AssetType::Decal)) {
+            DecalPlaceTool::DrawSettings(ToAssetPath(*info));
         }
 
         static const json defaults = DecalDocument{}.ToJson();

@@ -240,6 +240,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Animation\AnimatorController.cpp" />
     <ClCompile Include="Engine\Src\Animation\PoseEvaluator.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ComponentInspectors.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Decal\DecalPlaceTool.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\DecalAssetInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Script\ScriptTemplate.cpp" />
     <ClCompile Include="Engine\Src\Editor\Script\EditorGUIBinding.cpp" />
@@ -438,6 +439,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalComponent.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalDocument.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalLibrary.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalPlacement.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\TwoSidedPipelineStates.cpp" />
@@ -740,6 +742,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Scene\SceneViewAxisGizmo.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneViewTools.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Scene\SceneDecalGizmos.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneLightGizmos.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneOverlayOcclusion.cpp" />
     <ClCompile Include="Engine\Src\Editor\Scene\SceneSelectionOutline.cpp" />
@@ -1708,6 +1711,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Animation\PoseEvaluator.h" />
     <ClInclude Include="Engine\Src\Animation\Pose.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ComponentInspectors.h" />
+    <ClInclude Include="Engine\Src\Editor\Decal\DecalPlaceTool.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\DecalAssetInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Script\ScriptTemplate.h" />
     <ClInclude Include="Engine\Src\Editor\Script\EditorScriptBinding.h" />
@@ -1837,6 +1841,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalDocument.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalGpuTypes.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalLibrary.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalPlacement.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSimulation.h" />
@@ -2315,6 +2320,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Scene\SceneDebugEditor.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneViewAxisGizmo.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneFogVolumeGizmos.h" />
+    <ClInclude Include="Engine\Src\Editor\Scene\SceneDecalGizmos.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneLightGizmos.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneOverlayOcclusion.h" />
     <ClInclude Include="Engine\Src\Editor\Scene\SceneSelectionOutline.h" />

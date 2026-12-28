@@ -20,8 +20,12 @@ namespace CoreEngine
     void DecalPass::DeclareResources(RenderGraphBuilder& builder, const RenderContext& context)
     {
         hasVisible_ = false;
-        if (!DecalCVars::Enabled.Get() || DecalComponent::GetActive().empty() || !context.decalRenderer
-            || !context.gBufferManager || !context.sceneDepth || !context.frameViews) {
+        if (!DecalCVars::Enabled.Get() || !context.decalRenderer || !context.gBufferManager || !context.sceneDepth
+            || !context.frameViews) {
+            return;
+        }
+        const std::optional<DecalDraw> preview = context.decalRenderer->TakePreview();
+        if (DecalComponent::GetActive().empty() && !preview) {
             return;
         }
         const ViewInfo& view = context.frameViews->Get(context.viewSettings.viewType);
@@ -43,6 +47,9 @@ namespace CoreEngine
             if (const std::optional<DecalDraw> draw = decal->BuildDraw()) {
                 draws_.push_back(*draw);
             }
+        }
+        if (preview) {
+            draws_.push_back(*preview);
         }
         hasVisible_ = context.decalRenderer->Select(
             view, static_cast<uint32_t>(context.gBufferManager->GetHeight()), draws_);

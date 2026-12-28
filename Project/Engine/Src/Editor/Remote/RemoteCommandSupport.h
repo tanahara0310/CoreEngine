@@ -144,5 +144,6 @@ namespace CoreEngine::Editor
     RemoteOutcome RunUiItems(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunUiClick(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunUiDrag(RemoteCommandContext& context, const nlohmann::json& arguments);
+    RemoteOutcome RunUiHover(RemoteCommandContext& context, const nlohmann::json& arguments);
     RemoteOutcome RunUiType(RemoteCommandContext& context, const nlohmann::json& arguments);
 }

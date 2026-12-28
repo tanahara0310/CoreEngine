@@ -63,6 +63,12 @@ namespace CoreEngine::Editor
         /// @brief 前のフレームの道具がマウスを使ったか
         bool WantsMouse() const { return wantsMouse_; }
 
+        /// @brief 次のフレームのマウスのホイールで、カメラを動かさないようにする
+        void RequestWheel() { wheelRequested_ = true; }
+
+        /// @brief 前のフレームの道具がホイールを使ったか
+        bool WantsWheel() const { return wantsWheel_; }
+
         /// @brief このフレームは、選んだ物を動かす矢印を出さない（矢印に重なった所も塗れるようにする）
         void HideTransformGizmo() { hidesTransformGizmo_ = true; }
 
@@ -88,6 +94,8 @@ namespace CoreEngine::Editor
         const SceneViewContext* current_ = nullptr;
         bool requested_ = false;
         bool wantsMouse_ = false;
+        bool wheelRequested_ = false;
+        bool wantsWheel_ = false;
         bool hidesTransformGizmo_ = false;
         const void* selectedBrush_ = nullptr;
         std::unordered_map<const void*, bool> brushSelected_;
@@ -113,6 +121,11 @@ namespace CoreEngine::Editor
 
         /// @brief 軸に沿った箱の辺
         void WireBox(const Vector3& center, const Vector3& size, ImU32 color, float thickness);
+
+        /// @brief 向きのある箱の辺
+        /// @param halfX 中心から横の面までのベクトル（halfY・halfZ も同じ）
+        void OrientedBox(const Vector3& center, const Vector3& halfX, const Vector3& halfY, const Vector3& halfZ,
+            ImU32 color, float thickness);
 
         /// @brief 円の線（normal に垂直な面）
         void WireDisc(const Vector3& center, const Vector3& normal, float radius, ImU32 color, float thickness);

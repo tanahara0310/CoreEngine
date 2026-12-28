@@ -556,6 +556,10 @@ namespace CoreEngine
         fogVolumeGizmos_ = std::make_unique<Editor::SceneFogVolumeGizmos>();
         fogVolumeGizmos_->Initialize();
 
+        // シーンビューに、選んだデカールの箱と映す向きを描く
+        decalGizmos_ = std::make_unique<Editor::SceneDecalGizmos>();
+        decalGizmos_->Initialize();
+
         // シーンビューで選んでいる物の縁を線で囲む
         selectionOutline_ = std::make_unique<Editor::SceneSelectionOutline>();
         selectionOutline_->Initialize(*dx);

@@ -20,6 +20,7 @@ namespace CoreEngine::Editor
 
         constexpr double kUiTimeoutSec = 10.0;
         constexpr int kMaxDragFrames = 600;
+        constexpr int kMaxWheelSteps = 200;
         constexpr size_t kMaxListedItems = 3000;
 
         std::string VisibleText(const char* text)
@@ -306,6 +307,9 @@ namespace CoreEngine::Editor
                 buttonsDown_ &= ~(1 << step.button);
             }
         }
+        if (step.wheel != 0.0f) {
+            io.AddMouseWheelEvent(0.0f, step.wheel);
+        }
         for (const auto& [key, down] : step.keys) {
             io.AddKeyEvent(key, down);
             if (down) {
@@ -454,6 +458,48 @@ namespace CoreEngine::Editor
                 steps.push_back(Button(point, viewport, button, false));
             }
             steps.push_back(Leave());
+            return steps;
+        }
+
+        /// @brief 組み合わせるキーを読む
+        std::vector<ImGuiKey> ReadModifiers(RemoteArguments& args)
+        {
+            std::vector<ImGuiKey> modifiers;
+            if (args.Bool("ctrl", false)) modifiers.push_back(ImGuiMod_Ctrl);
+            if (args.Bool("shift", false)) modifiers.push_back(ImGuiMod_Shift);
+            if (args.Bool("alt", false)) modifiers.push_back(ImGuiMod_Alt);
+            return modifiers;
+        }
+
+        /// @brief キーをまとめて押すか離す
+        Step Keys(const std::vector<ImGuiKey>& keys, bool down)
+        {
+            Step step;
+            for (const ImGuiKey key : keys) {
+                step.keys.emplace_back(key, down);
+            }
+            return step;
+        }
+
+        /// @brief マウスを置き、キーを押しながらホイールを 1 目盛りずつ回す（マウスは置いたまま）
+        std::vector<Step> HoverSteps(const ImVec2& point, ImGuiID viewport, int wheel, const std::vector<ImGuiKey>& modifiers)
+        {
+            std::vector<Step> steps;
+            steps.push_back(MouseAt(point, viewport));
+            if (wheel == 0) {
+                return steps;
+            }
+            if (!modifiers.empty()) {
+                steps.push_back(Keys(modifiers, true));
+            }
+            for (int i = 0; i < std::abs(wheel); ++i) {
+                Step step;
+                step.wheel = wheel > 0 ? 1.0f : -1.0f;
+                steps.push_back(std::move(step));
+            }
+            if (!modifiers.empty()) {
+                steps.push_back(Keys(modifiers, false));
+            }
             return steps;
         }
 
@@ -652,6 +698,32 @@ namespace CoreEngine::Editor
         });
     }
 
+    RemoteOutcome RunUiHover(RemoteCommandContext& context, const nlohmann::json& arguments)
+    {
+        RemoteArguments args(arguments);
+        Target target;
+        std::string error;
+        if (!ReadTarget(args, target, error)) {
+            return RemoteReply::Fail(error);
+        }
+        const double wheel = args.Number("wheel", 0.0);
+        std::vector<ImGuiKey> modifiers = ReadModifiers(args);
+        if (args.HasError()) {
+            return RemoteReply::Fail(args.Error());
+        }
+        if (wheel != std::floor(wheel) || std::abs(wheel) > kMaxWheelSteps) {
+            return RemoteReply::Fail(std::format("wheel は -{0} 〜 {0} の整数で渡してください", kMaxWheelSteps));
+        }
+        RemoteEditorUi* const ui = AttachUi(context);
+        if (!ui) {
+            return RemoteReply::Fail("エディタの画面がまだありません");
+        }
+        return QueueAtTarget(ui, std::move(target),
+            [count = static_cast<int>(wheel), modifiers = std::move(modifiers)](const ImVec2& point, ImGuiID viewport) {
+                return HoverSteps(point, viewport, count, modifiers);
+            });
+    }
+
     RemoteOutcome RunUiDrag(RemoteCommandContext& context, const nlohmann::json& arguments)
     {
         RemoteArguments args(arguments);
@@ -695,6 +767,7 @@ namespace CoreEngine::Editor
         const bool ctrl = args.Bool("ctrl", false);
         const bool shift = args.Bool("shift", false);
         const bool alt = args.Bool("alt", false);
+        const std::vector<ImGuiKey> modifiers = ReadModifiers(args);
         if (args.HasError()) {
             return RemoteReply::Fail(args.Error());
         }
@@ -709,7 +782,7 @@ namespace CoreEngine::Editor
         std::vector<Step> steps;
         json body;
         if (!text.empty()) {
-            if (ctrl || shift || alt) {
+            if (!modifiers.empty()) {
                 return RemoteReply::Fail("ctrl・shift・alt は key と組で使ってください");
             }
             Step step;
@@ -721,24 +794,13 @@ namespace CoreEngine::Editor
             if (key == ImGuiKey_None) {
                 return RemoteReply::Fail(std::format("キー {} はありません（例 Enter・Tab・Escape・Delete・Backspace・A・F5・LeftArrow）", keyName));
             }
-            std::vector<ImGuiKey> modifiers;
-            if (ctrl) modifiers.push_back(ImGuiMod_Ctrl);
-            if (shift) modifiers.push_back(ImGuiMod_Shift);
-            if (alt) modifiers.push_back(ImGuiMod_Alt);
-            const auto keyStep = [](const std::vector<ImGuiKey>& keys, bool down) {
-                Step step;
-                for (const ImGuiKey key : keys) {
-                    step.keys.emplace_back(key, down);
-                }
-                return step;
-            };
             if (!modifiers.empty()) {
-                steps.push_back(keyStep(modifiers, true));
+                steps.push_back(Keys(modifiers, true));
             }
-            steps.push_back(keyStep({ key }, true));
-            steps.push_back(keyStep({ key }, false));
+            steps.push_back(Keys({ key }, true));
+            steps.push_back(Keys({ key }, false));
             if (!modifiers.empty()) {
-                steps.push_back(keyStep(modifiers, false));
+                steps.push_back(Keys(modifiers, false));
             }
             body = { { "key", ImGui::GetKeyName(key) }, { "ctrl", ctrl }, { "shift", shift }, { "alt", alt } };
         }

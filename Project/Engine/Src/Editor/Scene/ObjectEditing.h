@@ -2,6 +2,7 @@
 
 #ifdef CORE_EDITOR
 
+#include "Math/Matrix/Matrix4x4.h"
 #include "Math/Vector/Vector3.h"
 
 #include <functional>
@@ -104,6 +105,16 @@ namespace CoreEngine
         /// @param groundPosition 布の下の辺の真ん中を置く所
         /// @return 作ったオブジェクト（作れなければ nullptr）
         GameObject* CreateCloth(const Context& context, const Vector3& groundPosition);
+
+        /// @brief Transform とデカール（Decal）を持つオブジェクトを、「デカール」という親の下に作る（親が無ければ一緒に作る）
+        /// @param baseName 名前（同じ名前があれば番号を足す）
+        /// @param decalPath 貼る見た目のアセットのパス（空なら指さない）
+        /// @param world 箱の中心と向き（MakeDecalMatrix で作る）
+        /// @param size 箱の幅・高さ・奥行き [m]
+        /// @param cell 並べた絵のうち、使う絵の番号
+        /// @return 作ったオブジェクト（作れなければ nullptr）
+        GameObject* CreateDecal(const Context& context, const std::string& baseName, const std::string& decalPath,
+                                const Matrix4x4& world, const Vector3& size, int cell);
 
         /// @brief Transform とスプライト描画を持つオブジェクトを作る
         /// @param baseName 名前（同じ名前があれば番号を足す）

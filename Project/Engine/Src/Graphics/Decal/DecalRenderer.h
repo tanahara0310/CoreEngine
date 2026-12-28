@@ -8,7 +8,9 @@
 
 #include <cstdint>
 #include <d3d12.h>
+#include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 #include <wrl.h>
 
@@ -60,6 +62,12 @@ namespace CoreEngine
         /// @return 1 枚でも貼る物があれば true
         bool Select(const ViewInfo& view, uint32_t screenHeight, std::span<const DecalDraw> draws);
 
+        /// @brief 次に描く 1 フレームだけ貼る、置く前の見本を渡す（見た目は渡した側が持ち続ける）
+        void SetPreview(const DecalDraw& draw) { preview_ = draw; }
+
+        /// @brief 渡された見本を取り出す（取り出すと無くなる）
+        std::optional<DecalDraw> TakePreview() { return std::exchange(preview_, std::nullopt); }
+
         /// @brief 選んだデカールを貼る
         void Render(ID3D12GraphicsCommandList* cmdList, const ViewInfo& view, const DecalTargets& targets);
 
@@ -80,6 +88,7 @@ namespace CoreEngine
         GpuStructuredBuffer arguments_; ///< 貼る計算の起動の引数と、升の数
         uint32_t tileCapacity_ = 0;     ///< tiles_ に入る升の数
         PerFrameStructuredBuffer<DecalGpu::Instance> instances_;
+        std::optional<DecalDraw> preview_;        ///< 置く前の見本
         std::vector<DecalGpu::Instance> visible_; ///< 選んだ物（下に重なる物から順）
         bool isInitialized_ = false;
         bool hasWarnedOverflow_ = false; ///< 上限を超えたことを知らせたか

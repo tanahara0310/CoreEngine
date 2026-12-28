@@ -51,6 +51,7 @@ namespace CoreEngine::Editor
             ImGuiID viewport = 0;         ///< マウスの乗っているビューポート
             int button = -1;              ///< 押すか離すボタン（-1 なら触らない）
             bool down = false;
+            float wheel = 0.0f;           ///< 回すホイールの目盛り（奥へ回すと正）
             std::vector<std::pair<ImGuiKey, bool>> keys;
             std::string text;
         };

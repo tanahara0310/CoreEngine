@@ -40,28 +40,6 @@ namespace CoreEngine::Editor
         constexpr ImU32 kSelectedLine = IM_COL32(150, 205, 255, 240);
         constexpr ImU32 kOutline = IM_COL32(8, 10, 14, 140);
 
-        /// @brief 箱の 12 本の辺
-        void DrawBox(const VolumetricFogVolumeDesc& volume, ImU32 color, float thickness)
-        {
-            const Vector3 x = volume.axisX * (volume.size.x * 0.5f);
-            const Vector3 y = volume.axisY * (volume.size.y * 0.5f);
-            const Vector3 z = volume.axisZ * (volume.size.z * 0.5f);
-            std::array<Vector3, 8> corners{};
-            for (int i = 0; i < 8; ++i) {
-                corners[i] = volume.center
-                    + x * ((i & 1) ? 1.0f : -1.0f)
-                    + y * ((i & 2) ? 1.0f : -1.0f)
-                    + z * ((i & 4) ? 1.0f : -1.0f);
-            }
-            for (int i = 0; i < 8; ++i) {
-                for (int bit = 1; bit < 8; bit <<= 1) {
-                    if ((i & bit) == 0) {
-                        SceneOverlay::Line(corners[i], corners[i | bit], color, thickness);
-                    }
-                }
-            }
-        }
-
         /// @brief 球（スケールで伸びた楕円体）の 3 本の輪
         void DrawSphere(const VolumetricFogVolumeDesc& volume, ImU32 color, float thickness)
         {
@@ -87,7 +65,8 @@ namespace CoreEngine::Editor
                 DrawSphere(volume, color, thickness);
             }
             else {
-                DrawBox(volume, color, thickness);
+                SceneOverlay::OrientedBox(volume.center, volume.axisX * (volume.size.x * 0.5f),
+                    volume.axisY * (volume.size.y * 0.5f), volume.axisZ * (volume.size.z * 0.5f), color, thickness);
             }
         }
     }

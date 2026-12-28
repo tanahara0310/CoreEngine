@@ -4,6 +4,8 @@
 
 #include "SceneDebugEditor.h"
 #include "Editor/Scene/ScenePicking.h"
+#include "Editor/Decal/DecalPlaceTool.h"
+#include "Editor/Inspector/DecalAssetInspector.h"
 #include "Editor/Scene/SceneViewTools.h"
 #include "EngineSystem/EngineSystem.h"
 #include "EngineSystem/PlaybackState.h"
@@ -444,6 +446,11 @@ namespace CoreEngine
         if (const auto droppedFilename = UI::AcceptPayload<std::string>("VFX_FILE");
             droppedFilename && !droppedFilename->empty()) {
             SpawnEffectFromFile(*droppedFilename, &normalizedDropPos);
+            accepted = true;
+        }
+        if (const auto droppedFilename = UI::AcceptPayload<std::string>(Editor::DecalAssetInspector::kPayload);
+            droppedFilename && !droppedFilename->empty()) {
+            SpawnDecalFromFile(*droppedFilename, &normalizedDropPos);
             accepted = true;
         }
 
@@ -1157,6 +1164,32 @@ namespace CoreEngine
         const std::string name = Logger::GetInstance().PathToUtf8(info->relativePath.stem());
         if (GameObject* const created = ObjectEditing::CreateVisualEffect(MakeObjectEditingContext(),
                 name, ToAssetPath(*info), ComputeDropPosition(normalizedDropPos))) {
+            objectSelector_.SelectObject(created);
+        }
+    }
+
+    void SceneDebugEditor::SpawnDecalFromFile(const std::string& decalFileName, const Vector2* normalizedDropPos)
+    {
+        if (RefuseInPrefabMode()) {
+            return;
+        }
+        const Camera* const camera = cameraManager_ ? cameraManager_->GetViewCamera() : nullptr;
+        if (!gameObjectManager_ || !camera) {
+            return;
+        }
+        std::string decalPath;
+        if (!decalFileName.empty()) {
+            const AssetInfo* const info = FindAssetInfo(decalFileName, AssetType::Decal);
+            if (!info) {
+                Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
+                    "デカールが見つかりません: {}", decalFileName);
+                return;
+            }
+            decalPath = ToAssetPath(*info);
+        }
+        if (GameObject* const created = Editor::DecalPlaceTool::PlaceAt(*gameObjectManager_, *camera,
+                normalizedDropPos ? *normalizedDropPos : Vector2{ 0.5f, 0.5f }, decalPath,
+                ComputeDropPosition(normalizedDropPos))) {
             objectSelector_.SelectObject(created);
         }
     }
