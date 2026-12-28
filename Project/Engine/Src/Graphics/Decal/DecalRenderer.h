@@ -16,17 +16,17 @@ namespace CoreEngine
 {
     class GraphicsCore;
     class ShaderProgramCache;
+    struct DecalLook;
     struct ViewInfo;
 
     /// @brief 貼るデカール 1 枚分の値
     struct DecalDraw {
         Matrix4x4 world{};                  ///< 箱の中心と向き（拡大込み。前 = 映す向き）
         Vector3 size{ 1.0f, 1.0f, 0.2f };   ///< 箱の幅・高さ・奥行き
-        Vector3 color{ 1.0f, 1.0f, 1.0f };  ///< 色の画像に掛ける色（リニア）
+        const DecalLook* look = nullptr;    ///< 貼る見た目
+        Vector3 color{ 1.0f, 1.0f, 1.0f };  ///< 見た目の色に掛ける色（リニア）
         float opacity = 1.0f;               ///< 濃さ（0〜1）
-        D3D12_GPU_DESCRIPTOR_HANDLE colorTexture{}; ///< 色の画像（無ければ 0）
-        float fadeStartDegrees = 45.0f;     ///< 面が映す向きからこの角度より傾くと薄くなる
-        float fadeEndDegrees = 70.0f;       ///< この角度で消える
+        int32_t cell = 0;                   ///< 並べた絵のうち、使う絵の番号
         float visibleDistance = 100.0f;     ///< この距離で消える [m]
         int32_t order = 0;                  ///< 重ねる順（大きいほど上）
         uint64_t sequence = 0;              ///< 作った順（重ねる順が同じなら、大きいほど上）
@@ -36,8 +36,8 @@ namespace CoreEngine
     struct DecalTargets {
         D3D12_GPU_DESCRIPTOR_HANDLE sceneDepth{};       ///< 深度（SRV）
         D3D12_GPU_DESCRIPTOR_HANDLE motionVector{};     ///< 動きと印（SRV）
-        D3D12_GPU_DESCRIPTOR_HANDLE normalRoughness{};  ///< 法線と粗さ（SRV）
         D3D12_GPU_DESCRIPTOR_HANDLE albedoAO{};         ///< 色と AO（UAV）
+        D3D12_GPU_DESCRIPTOR_HANDLE normalRoughness{};  ///< 法線と粗さ（UAV）
         D3D12_GPU_DESCRIPTOR_HANDLE emissiveMetallic{}; ///< 発光と金属度（UAV）
         uint32_t width = 0;
         uint32_t height = 0;

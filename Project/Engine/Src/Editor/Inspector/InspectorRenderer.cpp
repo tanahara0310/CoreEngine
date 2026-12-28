@@ -563,6 +563,7 @@ namespace CoreEngine
             case AssetType::Material: return "MATERIAL_FILE";
             case AssetType::AnimatorController: return "ANIMATOR_FILE";
             case AssetType::VisualEffect: return "VFX_FILE";
+            case AssetType::Decal:   return "DECAL_FILE";
             default:                 return nullptr;
             }
         }

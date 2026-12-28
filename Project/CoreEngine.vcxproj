@@ -240,6 +240,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Animation\AnimatorController.cpp" />
     <ClCompile Include="Engine\Src\Animation\PoseEvaluator.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ComponentInspectors.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Inspector\DecalAssetInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Script\ScriptTemplate.cpp" />
     <ClCompile Include="Engine\Src\Editor\Script\EditorGUIBinding.cpp" />
     <ClCompile Include="Engine\Src\Editor\Script\EditorGUIContainerBinding.cpp" />
@@ -435,6 +436,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSimulation.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalCVars.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalComponent.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalDocument.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalLibrary.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\TwoSidedPipelineStates.cpp" />
@@ -1703,6 +1706,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Animation\PoseEvaluator.h" />
     <ClInclude Include="Engine\Src\Animation\Pose.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ComponentInspectors.h" />
+    <ClInclude Include="Engine\Src\Editor\Inspector\DecalAssetInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Script\ScriptTemplate.h" />
     <ClInclude Include="Engine\Src\Editor\Script\EditorScriptBinding.h" />
     <ClInclude Include="Engine\Src\Editor\Script\EditorGUIState.h" />
@@ -1828,7 +1832,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMeasurement.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalCVars.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalComponent.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalDocument.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalGpuTypes.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalLibrary.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSimulation.h" />

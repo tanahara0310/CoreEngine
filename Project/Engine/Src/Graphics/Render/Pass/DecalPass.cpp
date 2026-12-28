@@ -5,6 +5,7 @@
 #include "GameObject/GameObjectManager.h"
 #include "Graphics/Decal/DecalCVars.h"
 #include "Graphics/Decal/DecalComponent.h"
+#include "Graphics/Decal/DecalLibrary.h"
 #include "Graphics/Render/FrameBlackboard.h"
 #include "Graphics/Render/GBuffer/GBufferManager.h"
 #include "Graphics/Render/RenderGraph.h"
@@ -29,6 +30,9 @@ namespace CoreEngine
             return;
         }
 
+#ifdef CORE_EDITOR
+        DecalLibrary::GetInstance().CheckFileChanges();
+#endif
         draws_.clear();
         objects->ForEachComponent<DecalComponent>([this](DecalComponent& decal) {
             if (const std::optional<DecalDraw> draw = decal.BuildDraw()) {
@@ -42,8 +46,8 @@ namespace CoreEngine
 
         builder.Read(FrameBlackboard::SceneDepth, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         builder.Read(FrameBlackboard::GBufferMotionVector, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        builder.Read(FrameBlackboard::GBufferNormalRoughness, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         builder.WriteUAV(FrameBlackboard::GBufferAlbedoAO);
+        builder.WriteUAV(FrameBlackboard::GBufferNormalRoughness);
         builder.WriteUAV(FrameBlackboard::GBufferEmissiveMetallic);
     }
 
@@ -56,8 +60,8 @@ namespace CoreEngine
         DecalTargets targets;
         targets.sceneDepth = context.sceneDepth->GetDepthSRVHandle();
         targets.motionVector = gBuffer.GetSRVHandle(GBufferManager::Target::MotionVector);
-        targets.normalRoughness = gBuffer.GetSRVHandle(GBufferManager::Target::NormalRoughness);
         targets.albedoAO = gBuffer.GetUAVHandle(GBufferManager::Target::AlbedoAO);
+        targets.normalRoughness = gBuffer.GetUAVHandle(GBufferManager::Target::NormalRoughness);
         targets.emissiveMetallic = gBuffer.GetUAVHandle(GBufferManager::Target::EmissiveMetallic);
         targets.width = static_cast<uint32_t>(gBuffer.GetWidth());
         targets.height = static_cast<uint32_t>(gBuffer.GetHeight());

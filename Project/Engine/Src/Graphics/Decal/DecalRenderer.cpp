@@ -4,6 +4,7 @@
 #include "Camera/View/ViewInfo.h"
 #include "Camera/View/ViewRays.h"
 #include "Graphics/Decal/DecalCVars.h"
+#include "Graphics/Decal/DecalLibrary.h"
 #include "Graphics/Pipeline/ComputePipelineUtil.h"
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
@@ -32,15 +33,15 @@ namespace CoreEngine
 
         namespace Bind {
             enum Slot : size_t {
-                DecalConstants, gSceneDepth, gMotionVector, gNormalRoughness, gDecals, gAlbedoAO, gEmissiveMetallic, Count
+                DecalConstants, gSceneDepth, gMotionVector, gDecals, gAlbedoAO, gNormalRoughness, gEmissiveMetallic, Count
             };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "DecalConstants",    ShaderBindingType::CBV, BindingUsage::Required },
                 { "gSceneDepth",       ShaderBindingType::SRV, BindingUsage::Required },
                 { "gMotionVector",     ShaderBindingType::SRV, BindingUsage::Required },
-                { "gNormalRoughness",  ShaderBindingType::SRV, BindingUsage::Required },
                 { "gDecals",           ShaderBindingType::SRV, BindingUsage::Required },
                 { "gAlbedoAO",         ShaderBindingType::UAV, BindingUsage::Required },
+                { "gNormalRoughness",  ShaderBindingType::UAV, BindingUsage::Required },
                 { "gEmissiveMetallic", ShaderBindingType::UAV, BindingUsage::Required },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
@@ -65,6 +66,49 @@ namespace CoreEngine
         Vector3 GetColumn(const Matrix4x4& matrix, int column)
         {
             return { matrix.m[0][column], matrix.m[1][column], matrix.m[2][column] };
+        }
+
+        /// @brief 見た目の値を GPU へ渡す形にする
+        void FillLook(const DecalDraw& draw, const DescriptorAllocator& descriptors, DecalGpu::Instance& instance)
+        {
+            const DecalLook& look = *draw.look;
+            const DecalDocument& document = look.document;
+            const auto indexOf = [&](D3D12_GPU_DESCRIPTOR_HANDLE srv) {
+                return srv.ptr != 0 ? descriptors.GetSRVHeapIndex(srv) : DecalGpu::kNoTexture;
+            };
+            instance.color = Vector3{ document.color.x, document.color.y, document.color.z } * draw.color;
+            instance.opacity = draw.opacity * document.color.w;
+            instance.colorStrength = document.colorStrength;
+            instance.emissive = Vector3{ document.emissiveColor.x, document.emissiveColor.y, document.emissiveColor.z }
+                * document.emissiveStrength;
+            instance.colorTexture = indexOf(look.colorTexture);
+            instance.opacityTexture = indexOf(look.opacityTexture);
+            instance.normalTexture = indexOf(look.normalTexture);
+            instance.surfaceTexture = indexOf(look.surfaceTexture);
+            instance.emissiveTexture = indexOf(look.emissiveTexture);
+            instance.surfaceMap = static_cast<uint32_t>(document.surfaceMap);
+            instance.keepNormal = document.keepNormal;
+            instance.normalScale = document.normalScale;
+            // 凹凸の画像が無く、下の凹凸を全部残すなら、法線は変わらない
+            const bool changesNormal = look.normalTexture.ptr != 0 || document.keepNormal < 1.0f;
+            instance.normalStrength = changesNormal ? document.normalStrength : 0.0f;
+            instance.roughness = document.roughness;
+            instance.metallic = document.metallic;
+            instance.roughnessStrength = document.roughnessStrength;
+            instance.metallicStrength = document.metallicStrength;
+            // AO はまとめの画像にだけ入っている
+            const bool hasOcclusion = look.surfaceTexture.ptr != 0 && document.surfaceMap == DecalSurfaceMap::Packed;
+            instance.occlusionStrength = hasOcclusion ? document.occlusionStrength : 0.0f;
+
+            const int32_t cellCount = document.GetCellCount();
+            const int32_t cell = ((draw.cell % cellCount) + cellCount) % cellCount;
+            instance.cellScale = { 1.0f / document.columns, 1.0f / document.rows };
+            instance.cellOffset = { static_cast<float>(cell % document.columns) * instance.cellScale.x,
+                static_cast<float>(cell / document.columns) * instance.cellScale.y };
+
+            const float fadeEnd = std::clamp(document.fadeEndDegrees, kMinFadeDegrees, 90.0f);
+            instance.fadeEndCos = CosDegrees(fadeEnd);
+            instance.fadeStartCos = CosDegrees(std::clamp(document.fadeStartDegrees, 0.0f, fadeEnd - kMinFadeDegrees));
         }
     }
 
@@ -131,7 +175,7 @@ namespace CoreEngine
             const float lengthX = Length(halfX);
             const float lengthY = Length(halfY);
             const float lengthZ = Length(halfZ);
-            if (draw.opacity <= 0.0f || (std::min)({ lengthX, lengthY, lengthZ }) < 0.5f * kMinSize) {
+            if (!draw.look || draw.opacity <= 0.0f || (std::min)({ lengthX, lengthY, lengthZ }) < 0.5f * kMinSize) {
                 continue;
             }
             const float radius = std::sqrt(lengthX * lengthX + lengthY * lengthY + lengthZ * lengthZ);
@@ -172,14 +216,8 @@ namespace CoreEngine
             setAxis(1, draw.size.y, instance.boxY, instance.boxOffsetY);
             setAxis(2, draw.size.z, instance.boxZ, instance.boxOffsetZ);
             instance.forward = Normalize(draw.world.GetAxisZ());
-            instance.opacity = draw.opacity * candidate.distanceFade;
-            instance.color = draw.color;
-            if (draw.colorTexture.ptr != 0) {
-                instance.colorTexture = descriptors.GetSRVHeapIndex(draw.colorTexture);
-            }
-            const float fadeEnd = std::clamp(draw.fadeEndDegrees, kMinFadeDegrees, 90.0f);
-            instance.fadeEndCos = CosDegrees(fadeEnd);
-            instance.fadeStartCos = CosDegrees(std::clamp(draw.fadeStartDegrees, 0.0f, fadeEnd - kMinFadeDegrees));
+            FillLook(draw, descriptors, instance);
+            instance.opacity *= candidate.distanceFade;
             visible_.push_back(instance);
         }
         return !visible_.empty();
@@ -207,9 +245,9 @@ namespace CoreEngine
         binder.Set(bindings_[Bind::DecalConstants], graphics_->GetUploadRing().AllocateConstants(constants));
         binder.Set(bindings_[Bind::gSceneDepth], targets.sceneDepth);
         binder.Set(bindings_[Bind::gMotionVector], targets.motionVector);
-        binder.Set(bindings_[Bind::gNormalRoughness], targets.normalRoughness);
         binder.Set(bindings_[Bind::gDecals], instances_.Srv());
         binder.Set(bindings_[Bind::gAlbedoAO], targets.albedoAO);
+        binder.Set(bindings_[Bind::gNormalRoughness], targets.normalRoughness);
         binder.Set(bindings_[Bind::gEmissiveMetallic], targets.emissiveMetallic);
         binder.ValidateBeforeDraw(bindings_);
         cmdList->Dispatch(DivRoundUp(targets.width, kGroupSize), DivRoundUp(targets.height, kGroupSize), 1);

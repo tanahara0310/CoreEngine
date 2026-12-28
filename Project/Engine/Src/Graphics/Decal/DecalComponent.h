@@ -7,13 +7,14 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <d3d12.h>
+#include <memory>
 #include <optional>
 
 namespace CoreEngine
 {
     class TransformComponent;
     struct DecalDraw;
+    struct DecalLook;
 
     /// @brief 箱の中に入っている面へ、絵を貼る部品（汚れ・ひび・ポスターなど）
     /// @details 箱の中心と向きはオブジェクトのトランスフォームで、オブジェクトの前（+Z）へ向けて映す。
@@ -36,9 +37,9 @@ namespace CoreEngine
         /// @brief 貼る 1 枚分の値（貼れないときは空）
         std::optional<DecalDraw> BuildDraw() const;
 
-        /// @brief 色の画像をパスかファイル名で指す（空なら外す）
-        void SetTexture(const std::string& path);
-        std::string GetTexturePath() const { return texture_.GetPath(); }
+        /// @brief 貼る見た目（.decal）をパスかファイル名で指す（空なら外す）
+        void SetDecal(const std::string& path);
+        std::string GetDecalPath() const { return decal_.GetPath(); }
 
         /// @brief 箱の幅・高さ・奥行き [m]（トランスフォームの拡大も掛かる）
         const Vector3& GetSize() const { return size_; }
@@ -54,26 +55,31 @@ namespace CoreEngine
         int GetOrder() const { return order_; }
         void SetOrder(int order) { order_ = order; }
 
+        /// @brief 並べた絵のうち、使う絵の番号（左上から右へ数える。数を超えたら頭へ戻る）
+        int GetCell() const { return cell_; }
+        void SetCell(int cell) { cell_ = (std::max)(cell, 0); }
+
         /// @brief この距離で消える [m]（手前の 2 割で薄くする）
         float GetVisibleDistance() const { return visibleDistance_; }
         void SetVisibleDistance(float distance) { visibleDistance_ = (std::max)(distance, 0.0f); }
 
     private:
-        /// @brief 指している画像を読む
-        void LoadTexture();
+        /// @brief 指している見た目を読む
+        void LoadDecal();
 
         static inline uint32_t activeCount_ = 0;
         static inline uint64_t nextSequence_ = 0;
 
-        AssetRef<TextureAsset> texture_;
+        AssetRef<DecalAsset> decal_;
         Vector3 size_{ 1.0f, 1.0f, 0.2f };
         Vector4 color_{ 1.0f, 1.0f, 1.0f, 1.0f };
         float opacity_ = 1.0f;
         int order_ = 0;
+        int cell_ = 0;
         float visibleDistance_ = 100.0f;
 
         TransformComponent* transform_ = nullptr;
-        D3D12_GPU_DESCRIPTOR_HANDLE textureSrv_{};
+        std::shared_ptr<const DecalLook> look_;
         uint64_t sequence_ = nextSequence_++; ///< 作った順
     };
 }

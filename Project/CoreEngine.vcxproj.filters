@@ -121,6 +121,9 @@
     <ClCompile Include="Engine\Src\Editor\Inspector\ComponentInspectors.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Inspector\DecalAssetInspector.cpp">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Script\ScriptTemplate.cpp">
       <Filter>Engine\Src\Editor\Script</Filter>
     </ClCompile>
@@ -695,6 +698,12 @@
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalComponent.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalDocument.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalLibrary.cpp">
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp">
@@ -2865,6 +2874,9 @@
     <ClInclude Include="Engine\Src\Editor\Inspector\ComponentInspectors.h">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Inspector\DecalAssetInspector.h">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Script\ScriptTemplate.h">
       <Filter>Engine\Src\Editor\Script</Filter>
     </ClInclude>
@@ -3240,7 +3252,13 @@
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalComponent.h">
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalDocument.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalGpuTypes.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalLibrary.h">
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h">

@@ -38,7 +38,8 @@ namespace CoreEngine::Editor
             return extension == L".json" || extension == L".prefab" || extension == L".mat" ||
                 extension == L".physmat" || extension == L".waterprofile" || extension == L".animator" ||
                 extension == L".shadergraph" || extension == L".shadersubgraph" || extension == L".terrain" ||
-                extension == L".terrainmat" || extension == L".scatter" || extension == L".vfx";
+                extension == L".terrainmat" || extension == L".scatter" || extension == L".vfx" ||
+                extension == L".decal";
         }
 
         /// @brief CSV のセルを文字列として集める

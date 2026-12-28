@@ -40,9 +40,9 @@
                 "opacity": 1.0,
                 "order": 0,
                 "visibleDistance": 5.0,
-                "texture": {
-                    "guid": "5655d240-b034-513d-8b16-4c46d5394318",
-                    "path": "Application/Assets/Textures/Decal_Test.png"
+                "decal": {
+                    "guid": "49959ece-6897-54e1-b766-7a7b307faff4",
+                    "path": "Application/Assets/Decals/Decal_Test.decal"
                 }
             },
             "type": "Decal"

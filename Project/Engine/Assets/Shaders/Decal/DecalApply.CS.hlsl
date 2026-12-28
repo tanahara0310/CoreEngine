@@ -10,10 +10,10 @@
 
 Texture2D<float> gSceneDepth : register(t0);
 Texture2D<float4> gMotionVector : register(t1);
-Texture2D<float4> gNormalRoughness : register(t2);
-StructuredBuffer<DecalInstance> gDecals : register(t3);
+StructuredBuffer<DecalInstance> gDecals : register(t2);
 RWTexture2D<float4> gAlbedoAO : register(u0); // rgb は sRGB の値のまま
-RWTexture2D<float4> gEmissiveMetallic : register(u1);
+RWTexture2D<float4> gNormalRoughness : register(u1);
+RWTexture2D<float4> gEmissiveMetallic : register(u2);
 
 SamplerState gDecalSampler : register(s0);
 
@@ -80,7 +80,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         return;
     }
     // 照らさない材質（粗さ 0）・透ける面（金属度が負）・動く物・受けない面には貼らない
-    const float4 normalRoughness = gNormalRoughness.Load(int3(pixel, 0));
+    const float4 normalRoughness = gNormalRoughness[pixel];
     const float4 emissiveMetallic = gEmissiveMetallic[pixel];
     const float2 marks = gMotionVector.Load(int3(pixel, 0)).ba;
     if (normalRoughness.a == 0.0f || emissiveMetallic.a < 0.0f
@@ -88,58 +88,41 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     {
         return;
     }
+    const float4 albedoAO = gAlbedoAO[pixel];
+
+    DecalSurface surface;
+    surface.albedo = SRGBToLinear(albedoAO.rgb);
+    surface.occlusion = albedoAO.a;
+    surface.normal = normalize(normalRoughness.rgb * 2.0f - 1.0f);
+    surface.roughness = normalRoughness.a;
+    surface.emissive = emissiveMetallic.rgb;
+    surface.metallic = emissiveMetallic.a;
 
     const float3 ray = DecalViewRay(pixel);
     const float viewDepth = LinearizeViewDepth(ndcDepth, gProjectionZW);
-    const float3 position = ray * viewDepth;
-    const float3 faceNormal = LoadFaceNormal(
-        int2(pixel), ndcDepth, position, viewDepth, normalize(normalRoughness.rgb * 2.0f - 1.0f));
+    DecalGeometry geometry;
+    geometry.position = ray * viewDepth;
+    geometry.faceNormal = LoadFaceNormal(int2(pixel), ndcDepth, geometry.position, viewDepth, surface.normal);
+    const float facing = min(dot(ray, geometry.faceNormal), -kMinFacing);
+    geometry.positionDdx = viewDepth * (gRayStepX - ray * (dot(gRayStepX, geometry.faceNormal) / facing));
+    geometry.positionDdy = viewDepth * (gRayStepY - ray * (dot(gRayStepY, geometry.faceNormal) / facing));
 
-    // 右と下へ 1 画素進んだときの、面の上の移動量
-    const float facing = min(dot(ray, faceNormal), -kMinFacing);
-    const float3 positionDdx = viewDepth * (gRayStepX - ray * (dot(gRayStepX, faceNormal) / facing));
-    const float3 positionDdy = viewDepth * (gRayStepY - ray * (dot(gRayStepY, faceNormal) / facing));
-
-    const float4 packedAlbedo = gAlbedoAO[pixel];
-    float3 albedo = SRGBToLinear(packedAlbedo.rgb);
-    float uncovered = 1.0f; // 貼った色に隠れていない割合
+    uint touched = 0;
     for (uint i = 0; i < gDecalCount; ++i)
     {
-        const DecalInstance decal = gDecals[i];
-        const float3 box = DecalBoxPosition(decal, position);
-        if (any(abs(box) > 0.5f))
-        {
-            continue;
-        }
-        const float fade = decal.opacity * DecalFade(decal, box.z, faceNormal);
-        if (fade <= 0.0f)
-        {
-            continue;
-        }
+        ApplyDecal(gDecals[i], geometry, gDecalSampler, surface, touched);
+    }
 
-        float4 color = float4(decal.color, fade);
-        if (decal.colorTexture != kDecalNoTexture)
-        {
-            const Texture2D<float4> colorTexture = ResourceDescriptorHeap[NonUniformResourceIndex(decal.colorTexture)];
-            const float2 uvDdx = DecalBoxToUV(float2(dot(positionDdx, decal.boxX), dot(positionDdx, decal.boxY)));
-            const float2 uvDdy = DecalBoxToUV(float2(dot(positionDdy, decal.boxX), dot(positionDdy, decal.boxY)));
-            color *= colorTexture.SampleGrad(gDecalSampler, DecalBoxToUV(box.xy) + 0.5f, uvDdx, uvDdy);
-        }
-        if (color.a <= 0.0f)
-        {
-            continue;
-        }
-        albedo = lerp(albedo, color.rgb, color.a);
-        uncovered *= 1.0f - color.a;
-    }
-    if (uncovered >= 1.0f)
+    if ((touched & kDecalTouchedAlbedoAO) != 0)
     {
-        return;
+        gAlbedoAO[pixel] = float4(LinearToSRGB(saturate(surface.albedo)), surface.occlusion);
     }
-    gAlbedoAO[pixel] = float4(LinearToSRGB(saturate(albedo)), packedAlbedo.a);
-    // 色を貼った所は、下の面の発光も隠れる
-    if (any(emissiveMetallic.rgb > 0.0f))
+    if ((touched & kDecalTouchedNormalRoughness) != 0)
     {
-        gEmissiveMetallic[pixel] = float4(emissiveMetallic.rgb * uncovered, emissiveMetallic.a);
+        gNormalRoughness[pixel] = float4(surface.normal * 0.5f + 0.5f, surface.roughness);
+    }
+    if ((touched & kDecalTouchedEmissiveMetallic) != 0)
+    {
+        gEmissiveMetallic[pixel] = float4(surface.emissive, surface.metallic);
     }
 }

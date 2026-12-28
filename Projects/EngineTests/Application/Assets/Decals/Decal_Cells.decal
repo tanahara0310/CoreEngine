@@ -1,0 +1,43 @@
+{
+    "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "colorStrength": 1.0,
+    "colorTexture": {
+        "guid": "d1fa37df-5941-5894-af8c-095f7147673a",
+        "path": "Application/Assets/Textures/Decal_Cells.png"
+    },
+    "columns": 2,
+    "emissiveColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "emissiveStrength": 0.0,
+    "emissiveTexture": null,
+    "fadeEndDegrees": 70.0,
+    "fadeStartDegrees": 45.0,
+    "keepNormal": 1.0,
+    "metallic": 0.0,
+    "metallicStrength": 0.0,
+    "normalScale": 1.0,
+    "normalStrength": 1.0,
+    "normalTexture": null,
+    "occlusionStrength": 0.0,
+    "opacityTexture": null,
+    "placeSize": [
+        1.0,
+        1.0,
+        0.2
+    ],
+    "roughness": 0.5,
+    "roughnessStrength": 0.0,
+    "rows": 2,
+    "surfaceMap": 0,
+    "surfaceTexture": null,
+    "version": 1
+}

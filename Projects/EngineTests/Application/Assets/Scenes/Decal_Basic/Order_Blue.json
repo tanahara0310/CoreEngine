@@ -39,7 +39,11 @@
                 ],
                 "opacity": 1.0,
                 "order": 0,
-                "visibleDistance": 100.0
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "5b254fa0-37ad-5abc-b232-ecc5c3dca31c",
+                    "path": "Application/Assets/Decals/Decal_Plain.decal"
+                }
             },
             "type": "Decal"
         }
