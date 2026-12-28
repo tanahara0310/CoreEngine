@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "Camera/View/ViewRays.h"
 #include "Graphics/RHI/Descriptor/UniqueDescriptor.h"
 #include "Graphics/RHI/Resource/GpuResource.h"
 #include "Graphics/RayTracing/Effect/RTEffect.h"
@@ -157,15 +158,6 @@ namespace CoreEngine
             UniqueDescriptor uav;
             UniqueDescriptor srv;
         };
-
-        /// @brief 画素を通る視線の求め方（視線 = rayOrigin + 列 * rayStepX + 行 * rayStepY。奥行き 1m まで）
-        struct ViewRays {
-            Vector3 position{};
-            Vector3 rayOrigin{};
-            Vector3 rayStepX{};
-            Vector3 rayStepY{};
-        };
-        static ViewRays BuildViewRays(const RTReflectionInput& input);
 
         /// @brief 計算シェーダ 1 本分のパイプライン
         struct ComputePass {

@@ -519,28 +519,6 @@ namespace CoreEngine
         workBufferHeight_ = 0;
     }
 
-    RTReflection::ViewRays RTReflection::BuildViewRays(const RTReflectionInput& input)
-    {
-        // ビュー行列の列が、カメラの右・上・前の向き
-        const auto& view = input.viewMatrix.m;
-        const auto& projection = input.projection.m;
-        const float width = static_cast<float>(input.width);
-        const float height = static_cast<float>(input.height);
-        const float originX = (-1.0f + 1.0f / width - projection[2][0]) / projection[0][0];
-        const float originY = (1.0f - 1.0f / height - projection[2][1]) / projection[1][1];
-        const float stepX = 2.0f / width / projection[0][0];
-        const float stepY = -2.0f / height / projection[1][1];
-
-        ViewRays rays;
-        rays.position = input.viewPosition;
-        rays.rayOrigin = { view[0][0] * originX + view[0][1] * originY + view[0][2],
-            view[1][0] * originX + view[1][1] * originY + view[1][2],
-            view[2][0] * originX + view[2][1] * originY + view[2][2] };
-        rays.rayStepX = { view[0][0] * stepX, view[1][0] * stepX, view[2][0] * stepX };
-        rays.rayStepY = { view[0][1] * stepY, view[1][1] * stepY, view[2][1] * stepY };
-        return rays;
-    }
-
     void RTReflection::BeginFrame()
     {
         dispatchedThisFrame_ = false;
@@ -649,7 +627,8 @@ namespace CoreEngine
 
         // 前のフレームで重ねていなければ、前の結果は使わない
         const bool historyValid = hasHistory_ && lastHistoryFrame_ + 1 == dxCommon_->Frame().FrameNumber();
-        const ViewRays rays = BuildViewRays(input);
+        const ViewRays rays =
+            ViewRays::Build(input.viewMatrix, input.projection, input.viewPosition, input.width, input.height);
         const ViewRays& previousRays = historyValid ? previousRays_ : rays;
         constants.historyValid = historyValid ? 1u : 0u;
         constants.maxHistoryFrames = static_cast<float>(settings_.maxHistoryFrames);

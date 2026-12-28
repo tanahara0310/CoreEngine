@@ -541,6 +541,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\ClothPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\DecalPass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -687,6 +690,15 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSimulation.cpp">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalCVars.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalComponent.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp">
       <Filter>Engine\Src\Graphics\Model</Filter>
@@ -3222,6 +3234,18 @@
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMeasurement.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalCVars.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalComponent.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalGpuTypes.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h">
       <Filter>Engine\Src\Graphics\Cloth</Filter>
     </ClInclude>
@@ -3991,6 +4015,9 @@
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\ClothPass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\DecalPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.h">
@@ -5067,6 +5094,9 @@
     <ClInclude Include="Engine\Src\Camera\View\ViewInfo.h">
       <Filter>Engine\Src\Camera\View</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Camera\View\ViewRays.h">
+      <Filter>Engine\Src\Camera\View</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Camera\View\ViewBuilder.h">
       <Filter>Engine\Src\Camera\View</Filter>
     </ClInclude>
@@ -5932,6 +5962,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\Cloud\Shader">
       <UniqueIdentifier>{8B855244-D072-475E-A09C-E19A9817FA45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Decal">
+      <UniqueIdentifier>{4C19DEF1-4FAF-4186-B34A-35B21CD39AF9}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\Fog">
       <UniqueIdentifier>{4BE4C635-BF96-4A9D-BC6D-A616B9CF3412}</UniqueIdentifier>

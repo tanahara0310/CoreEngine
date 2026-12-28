@@ -30,7 +30,7 @@ namespace CoreEngine
         materialData_.vertexAnimStrength = 1.0f;
         materialData_.vertexAnimSpeed = 1.0f;
         materialData_.translucency = 0.0f;
-        materialData_.twoSided = 0;
+        materialData_.surfaceFlags = 0;
         Upload();
     }
 
@@ -55,6 +55,10 @@ namespace CoreEngine
         // 片面の材質には書かない
         if (IsTwoSided()) {
             m["twoSided"] = true;
+        }
+        // デカールを受ける材質には書かない
+        if (!ReceivesDecals()) {
+            m["receivesDecals"] = false;
         }
         return m;
     }
@@ -90,6 +94,7 @@ namespace CoreEngine
         SetTranslucency(JsonManager::SafeGet<float>(m, "translucency", GetTranslucency()));
         SetRayReflectionEnabled(JsonManager::SafeGet<bool>(m, "rayReflection", IsRayReflectionEnabled()));
         SetTwoSided(JsonManager::SafeGet<bool>(m, "twoSided", false));
+        SetReceivesDecals(JsonManager::SafeGet<bool>(m, "receivesDecals", true));
     }
 
 } // namespace CoreEngine

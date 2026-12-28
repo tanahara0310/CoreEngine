@@ -91,13 +91,14 @@ namespace CoreEngine
         StopDeforming();
         needsReset_ = false;
         impulses_.clear();
-        if (Model* const model = FindModel(); model && model == twoSidedModel_) {
-            for (const uint32_t index : twoSidedMaterials_) {
+        if (Model* const model = FindModel(); model && model == markedModel_) {
+            for (const uint32_t index : markedMaterials_) {
                 model->GetMaterial(index)->SetForcedTwoSided(false);
+                model->GetMaterial(index)->SetForcedDecalRejection(false);
             }
         }
-        twoSidedModel_ = nullptr;
-        twoSidedMaterials_.clear();
+        markedModel_ = nullptr;
+        markedMaterials_.clear();
     }
 
     bool ClothComponent::RequiresComponent(const IComponent& other) const
@@ -332,30 +333,31 @@ namespace CoreEngine
         meshRenderer_->ResetLocalBounds();
     }
 
-    void ClothComponent::ApplyTwoSided()
+    void ClothComponent::MarkMaterials()
     {
         Model* const model = FindModel();
         if (!model) {
             return;
         }
-        if (model != twoSidedModel_) {
-            twoSidedModel_ = model;
-            twoSidedMaterials_.clear();
+        if (model != markedModel_) {
+            markedModel_ = model;
+            markedMaterials_.clear();
         }
         const ModelData& data = model->GetModelResource()->GetModelData();
         std::vector<uint32_t> materials;
         for (uint32_t i = 0; i < static_cast<uint32_t>(model->GetMaterialCount()); ++i) {
             const bool isCloth = shape_.IsClothMaterial(data, i);
             const bool wasCloth =
-                std::find(twoSidedMaterials_.begin(), twoSidedMaterials_.end(), i) != twoSidedMaterials_.end();
+                std::find(markedMaterials_.begin(), markedMaterials_.end(), i) != markedMaterials_.end();
             if (isCloth || wasCloth) {
                 model->GetMaterial(i)->SetForcedTwoSided(isCloth);
+                model->GetMaterial(i)->SetForcedDecalRejection(isCloth);
             }
             if (isCloth) {
                 materials.push_back(i);
             }
         }
-        twoSidedMaterials_ = std::move(materials);
+        markedMaterials_ = std::move(materials);
     }
 
     float ClothComponent::TakePendingSeconds()

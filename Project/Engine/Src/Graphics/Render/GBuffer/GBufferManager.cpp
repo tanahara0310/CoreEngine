@@ -21,7 +21,19 @@ namespace
         std::array<float, 4>{ 0.0f, 0.0f, 0.0f, 0.0f },  // MotionVector
     };
 
-        /// @brief ターゲット種別を PIX / デバッグレイヤー用の名前へ変換する
+    /// @brief 実体のフォーマット（sRGB は UAV を作れないので、型なしの実体に別々の型のビューを張る）
+    DXGI_FORMAT ToResourceFormat(DXGI_FORMAT viewFormat)
+    {
+        return viewFormat == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB ? DXGI_FORMAT_R8G8B8A8_TYPELESS : viewFormat;
+    }
+
+    /// @brief UAV のフォーマット
+    DXGI_FORMAT ToUavFormat(DXGI_FORMAT viewFormat)
+    {
+        return viewFormat == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB ? DXGI_FORMAT_R8G8B8A8_UNORM : viewFormat;
+    }
+
+    /// @brief ターゲット種別を PIX / デバッグレイヤー用の名前へ変換する
     const char* ToDebugName(GBufferManager::Target target)
     {
         switch (target) {
@@ -147,6 +159,13 @@ namespace CoreEngine
         return targets_[ToIndex(target)].srvHandle.gpuHandle;
     }
 
+    D3D12_GPU_DESCRIPTOR_HANDLE GBufferManager::GetUAVHandle(Target target) const
+    {
+        ValidateState();
+        assert(HasUav(target));
+        return targets_[ToIndex(target)].uavHandle.gpuHandle;
+    }
+
     DXGI_FORMAT GBufferManager::GetFormat(Target target) const
     {
         return kRenderTargetFormats[ToIndex(target)];
@@ -178,13 +197,16 @@ namespace CoreEngine
         texDesc.Height = static_cast<UINT>(currentHeight_);
         texDesc.DepthOrArraySize = 1;
         texDesc.MipLevels = 1;
-        texDesc.Format = kRenderTargetFormats[index];
+        texDesc.Format = HasUav(target) ? ToResourceFormat(kRenderTargetFormats[index]) : kRenderTargetFormats[index];
         texDesc.SampleDesc.Count = 1;
         texDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
         texDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+        if (HasUav(target)) {
+            texDesc.Flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+        }
 
         D3D12_CLEAR_VALUE clearValue{};
-        clearValue.Format = texDesc.Format;
+        clearValue.Format = kRenderTargetFormats[index];
         for (size_t i = 0; i < 4; ++i) {
             clearValue.Color[i] = kGBufferClearColors[index][i];
         }
@@ -226,6 +248,14 @@ namespace CoreEngine
         srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
         srvDesc.Texture2D.MipLevels = 1;
         srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+
+        if (HasUav(target)) {
+            D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
+            uavDesc.Format = ToUavFormat(kRenderTargetFormats[index]);
+            uavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
+            descriptorAllocator_->EnsureUAV(
+                targetResource.uavHandle, targetResource.resource.Get(), uavDesc, ToDebugName(target));
+        }
 
         if (createNewDescriptors) {
             targetResource.rtvHandle = descriptorAllocator_->CreateRTV(targetResource.resource.Get(), rtvDesc, ToDebugName(target));

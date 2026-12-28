@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -3.0,
+                    2.5,
+                    6.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    2.0,
+                    1.0,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "texture": {
+                    "guid": "5655d240-b034-513d-8b16-4c46d5394318",
+                    "path": "Application/Assets/Textures/Decal_Test.png"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "9fbb72d8c45e41a7",
+    "name": "Wall_2x1",
+    "order": 6
+}

@@ -37,11 +37,17 @@ namespace CoreEngine
         float vertexAnimStrength;   ///< 振幅の倍率（1 = モデル作成時の想定。デフォルト: 1.0）
         float vertexAnimSpeed;      ///< 速さの倍率（1 = 既定の周期。デフォルト: 1.0）
         float translucency;         ///< 透け（0〜1。裏から当たる光が抜けて見える薄い面。G バッファへ書く材質だけで効く）
-        int32_t twoSided;           ///< 両面フラグ（1 = 裏の面も描き、法線を見ている側へ向ける）
+        uint32_t surfaceFlags;      ///< 面の印（kMaterialTwoSided・kMaterialRejectDecals）
     };
 
     static_assert(sizeof(MaterialConstants) % 16 == 0,
         "MaterialConstants must be 16-byte aligned for HLSL cbuffer");
+
+    /// @name 面の印（MaterialConstants::surfaceFlags。ObjectMaterialConstants.hlsli の同じ名前の値と一致させること）
+    /// @{
+    inline constexpr uint32_t kMaterialTwoSided = 1u << 0;     ///< 裏の面も描き、法線を見ている側へ向ける
+    inline constexpr uint32_t kMaterialRejectDecals = 1u << 1; ///< デカールを貼らせない
+    /// @}
 
     /// @brief 頂点アニメーションの種類（MaterialConstants::vertexAnimation の値）
     /// @note 値は HLSL 側 VertexAnimation.hlsli の kVertexAnim* と一致させること
@@ -62,7 +68,7 @@ namespace CoreEngine
         CB_FIELD(MaterialConstants, alphaCutoff),
         CB_FIELD(MaterialConstants, vertexAnimation), CB_FIELD(MaterialConstants, vertexAnimStrength),
         CB_FIELD(MaterialConstants, vertexAnimSpeed), CB_FIELD(MaterialConstants, translucency),
-        CB_FIELD(MaterialConstants, twoSided),
+        CB_FIELD(MaterialConstants, surfaceFlags),
     };
     CB_VERIFY_LAYOUT(MaterialConstants, kMaterialConstantsFields);
     // HLSL 側の照合（CB_BIND_HLSL）は入れていない。"gMaterial" という変数名を

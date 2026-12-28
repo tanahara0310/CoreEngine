@@ -51,7 +51,7 @@ namespace CoreEngine
             context.sceneManager ? context.sceneManager->GetCurrentGameObjectManager() : nullptr;
         if (objects) {
             objects->ForEachComponent<ClothComponent>([&](ClothComponent& cloth) {
-                cloth.ApplyTwoSided();
+                cloth.MarkMaterials();
                 const float seconds = cloth.TakePendingSeconds();
                 deltaSeconds = (std::max)(deltaSeconds, seconds);
                 if (std::optional<ClothFrameInput> input = cloth.BuildFrameInput()) {

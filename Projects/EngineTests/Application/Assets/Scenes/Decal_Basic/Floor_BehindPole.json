@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -2.2,
+                    0.0,
+                    -1.6
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    2.0,
+                    2.0,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "texture": {
+                    "guid": "5655d240-b034-513d-8b16-4c46d5394318",
+                    "path": "Application/Assets/Textures/Decal_Test.png"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "57e22c83408a003c",
+    "name": "Floor_BehindPole",
+    "order": 15
+}

@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -6.3,
+                    0.6,
+                    1.7
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.0,
+                    1.0,
+                    2.0
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "texture": {
+                    "guid": "5655d240-b034-513d-8b16-4c46d5394318",
+                    "path": "Application/Assets/Textures/Decal_Test.png"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "a546a0bcfd3a6391",
+    "name": "Yes_Box_Decal",
+    "order": 28
+}

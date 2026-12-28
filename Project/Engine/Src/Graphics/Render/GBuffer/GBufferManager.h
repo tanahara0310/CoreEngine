@@ -21,7 +21,7 @@ namespace CoreEngine
             AlbedoAO = 0,       ///< PBR: rgb=アルベド,a=AO
             NormalRoughness,    ///< PBR: rgb=ワールド法線(encoded),a=ラフネス（0=アンリット）
             EmissiveMetallic,   ///< PBR: rgb=エミッシブ,a=メタリック
-            MotionVector,       ///< rg=NDC空間モーションベクター（現フレーム-前フレーム）, b=水面フラグ
+            MotionVector,       ///< rg=NDC空間モーションベクター（現フレーム-前フレーム）, b=印（1=水面・0.25=デカールを受けない）, a=動く物
             Count
         };
 
@@ -36,6 +36,9 @@ namespace CoreEngine
                 DXGI_FORMAT_R16G16B16A16_FLOAT,   // EmissiveMetallic（エミッシブとアンリット色は 1 を超えてよい）
                 DXGI_FORMAT_R16G16B16A16_FLOAT,   // MotionVector
             };
+
+        /// @brief コンピュートシェーダが書き換えるターゲットか（UAV を持つ。デカールが材質を書き換える）
+        static constexpr bool HasUav(Target target) { return target != Target::MotionVector; }
 
         /// @brief 初期化
         /// @param device D3D12デバイス 
@@ -66,6 +69,9 @@ namespace CoreEngine
         D3D12_CPU_DESCRIPTOR_HANDLE GetRTVHandle(Target target) const;
         /// @brief 指定ターゲットの SRV ハンドル
         D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandle(Target target) const;
+        /// @brief 指定ターゲットの UAV ハンドル（HasUav のターゲットだけ）
+        /// @note AlbedoAO の UAV は UNORM なので、書く側で色を sRGB へ直す
+        D3D12_GPU_DESCRIPTOR_HANDLE GetUAVHandle(Target target) const;
         /// @brief 指定ターゲットのフォーマット
         DXGI_FORMAT GetFormat(Target target) const;
         /// @brief 全ターゲットのフォーマット配列（PSO の RTV 設定に渡す）
@@ -79,11 +85,12 @@ namespace CoreEngine
         bool IsInitialized() const { return isInitialized_; }
 
     private:
-        /// @brief G-Buffer の 1 枚分（実体＋現在ステート・RTV/SRV）
+        /// @brief G-Buffer の 1 枚分（実体＋現在ステート・RTV/SRV/UAV）
         struct TargetResource {
             GpuResource resource;
             DescriptorHandle rtvHandle{};
             DescriptorHandle srvHandle{};
+            DescriptorHandle uavHandle{};
         };
 
         void CreateOrResizeTarget(Target target);

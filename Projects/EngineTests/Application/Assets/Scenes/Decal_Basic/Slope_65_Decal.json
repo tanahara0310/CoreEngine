@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    3.0,
+                    0.45,
+                    -2.2
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.2,
+                    1.2,
+                    1.4
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "texture": {
+                    "guid": "5655d240-b034-513d-8b16-4c46d5394318",
+                    "path": "Application/Assets/Textures/Decal_Test.png"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "5c5ccccf18d23ac1",
+    "name": "Slope_65_Decal",
+    "order": 24
+}

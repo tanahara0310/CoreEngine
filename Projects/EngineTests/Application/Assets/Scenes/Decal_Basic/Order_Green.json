@@ -1,0 +1,50 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -2.9,
+                    0.0,
+                    -3.35
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    1.0,
+                    1.0,
+                    0.2
+                ],
+                "color": [
+                    0.05,
+                    0.7,
+                    0.1,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 1,
+                "visibleDistance": 100.0
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "b52d284c7cfb2a96",
+    "name": "Order_Green",
+    "order": 13
+}

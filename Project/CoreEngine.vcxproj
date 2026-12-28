@@ -380,6 +380,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterObjectFoamPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\ClothPass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\DecalPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterReflectionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\SceneColorCopyPass.cpp" />
@@ -432,6 +433,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothMeasurement.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothScheduler.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Cloth\ClothSimulation.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalComponent.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\TwoSidedPipelineStates.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Water\Ripple\WaterRippleFootprint.cpp" />
@@ -1822,6 +1826,10 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothFollowers.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothGrid.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothMeasurement.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalCVars.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalComponent.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalGpuTypes.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSimulation.h" />
     <ClInclude Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.h" />
@@ -2079,6 +2087,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterObjectFoamPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\ClothPass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\DecalPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterReflectionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\SceneColorCopyPass.h" />
@@ -2437,6 +2446,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Camera\Control\CameraInputState.h" />
     <ClInclude Include="Engine\Src\Editor\Camera\EditorCameraInput.h" />
     <ClInclude Include="Engine\Src\Camera\View\ViewInfo.h" />
+    <ClInclude Include="Engine\Src\Camera\View\ViewRays.h" />
     <ClInclude Include="Engine\Src\Camera\View\ViewBuilder.h" />
     <ClInclude Include="Engine\Src\Scene\IScene.h" />
     <ClInclude Include="Engine\Src\Utility\Debug\CrashDump.h" />
