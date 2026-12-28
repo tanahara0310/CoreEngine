@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.160.0">
+<meta name="engine-version" content="0.161.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3639,6 +3639,7 @@ a.chip:hover {
       <tr><td><span class="ui">エフェクト<span class="arrow">▸</span>パーティクル</span></td><td></td><td>「Particle System」（Transform + ParticleSystem）</td></tr>
       <tr><td><span class="ui">エフェクト<span class="arrow">▸</span>GPU パーティクル</span></td><td></td><td>「GPU Particle System」（Transform + GpuParticleSystem）</td></tr>
       <tr><td><span class="ui">環境<span class="arrow">▸</span>局所の霧（FogVolume）</span></td><td></td><td>「Fog Volume」（Transform + FogVolume）。10m の箱の霧で、底が地面に着く高さに作られます</td></tr>
+      <tr><td><span class="ui">環境<span class="arrow">▸</span>水たまりの範囲（RainPuddleVolume）</span></td><td></td><td>「Puddle Volume」（Transform + RainPuddleVolume）。幅 4m・高さ 2m の箱で、中心が地面に合う高さに作られます。始めは、箱の中に水たまりができません（<a href="#rain-puddle">水たまりができる所を決める</a>）</td></tr>
       <tr><td><span class="ui">UI<span class="arrow">▸</span>テキスト</span></td><td></td><td>「Text」（RectTransform + UIText）</td></tr>
       <tr><td><span class="ui">UI<span class="arrow">▸</span>画像</span></td><td></td><td>「Image」（RectTransform + UIImage）</td></tr>
       <tr><td><span class="ui">複製</span></td><td class="nowrap"><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>選んでいるオブジェクトの複製（名前は「名前 (1)」、位置は X に +1）</td></tr>
@@ -8394,6 +8395,7 @@ a.chip:hover {
     </tbody>
   </table>
   </div>
+  <p>雨の日に道全体を濡らし、低い所へ水たまりを作るのは、<a href="#rain">雨</a> の方が向いています。デカールの水たまりは、決まった形を決まった所に置きたいときに使います。</p>
   <p>水たまりに景色をくっきり映すには、物の映り込み（<code>r.RTReflection.Enabled</code>）を入れます。切のままだと、空の色だけが映ります。</p>
 
   <h3 id="decal-cells">1 枚の画像に何種類も並べる</h3>
@@ -8509,6 +8511,166 @@ a.chip:hover {
     <li>遠くの汚れを早めに消すには、1 枚ごとの <span class="ui">見える距離</span> を短くします。全体をまとめて変えるのは <code>r.Decal.DistanceScale</code> です。</li>
     <li><code>r.Decal.DebugTiles</code> を入れると、画面の 16×16 画素ごとに何枚重なっているかを色で見られます（青 1 枚 → 緑 8 枚 → 赤 16 枚以上）。</li>
   </ul>
+</article>
+
+<article class="page" id="rain" data-group="カメラと描画" data-title="雨を降らせる（濡れと水たまり）" data-nav="雨" data-keywords="雨 rain 天気 天候 濡れ 濡れた地面 濡れた道 水たまり 水溜まり 波紋 雨粒 水はね しぶき 傘 屋根 軒下 雨宿り 晴れ 曇り 乾く 梅雨 嵐 夜の街 映り込み wetness puddle">
+  <h1>雨を降らせる（濡れと水たまり）</h1>
+  <p class="lead">雨を降らせると、地面と壁が濡れて暗くなり、つやが出ます。平らな所とくぼみには水たまりができ、まわりの光や物が映ります。屋根や橋の下は濡れません。モデルや材質を作り直す必要はありません。</p>
+
+  <h2 id="rain-start">雨を入れる</h2>
+  <ol class="steps">
+    <li><strong>雨を使う</strong>ヒエラルキーで空・雲・霧と同じオブジェクト（空を置いていないシーンでは <span class="ui">Environment</span>）を選び、インスペクタの <span class="ui">雨</span> で <span class="ui">雨を使う</span> を入れます。もう濡れて、水たまりができた姿が出ます。</li>
+    <li><strong>物を映す</strong>同じオブジェクトの <span class="ui">レイトレーシング反射</span> で <span class="ui">物を映す</span> を入れます。切のままだと、水たまりには空の色だけが映ります（<a href="#g3d-reflection">つやのある面に物を映す</a>）。</li>
+    <li><strong>強さを決める</strong><span class="ui">雨の強さ</span> を動かします。0.2 で小雨、0.5 でふつうの雨、1 で土砂降りです。</li>
+    <li><strong>空を合わせる</strong>雨を入れても、空は曇りません。雲の量を増やし、霧を薄く出すと、雨の日らしくなります。スクリプトでまとめて変える例が <a href="#rain-script">下</a> にあります。</li>
+  </ol>
+  <p>エディタの停止中は時間が進まないので、雨粒は止まって見えます。<span class="ui">再生</span> すると降り始めます。値はシーンの見た目の設定として <span class="path">_environment.json</span> に保存されます（<kbd>Ctrl</kbd>+<kbd>S</kbd>）。</p>
+
+  <h3 id="rain-look">見た目を変える</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>インスペクタ</th><th>CVar</th><th>既定</th><th>はたらき</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">雨の強さ</span></td><td><code>r.Rain.Amount</code></td><td>0.5</td><td>0〜1。強いほど雨粒と波紋が増え、早く濡れます</td></tr>
+      <tr><td><span class="ui">始めの濡れ</span></td><td><code>r.Rain.InitialWetness</code></td><td>1</td><td>0〜1。シーンが始まったときの濡れ具合。0 にすると、乾いた所から濡れていきます</td></tr>
+      <tr><td><span class="ui">始めの水たまり</span></td><td><code>r.Rain.InitialPuddles</code></td><td>1</td><td>0〜1。シーンが始まったときの、水たまりのたまり具合</td></tr>
+      <tr><td><span class="ui">水たまりの量</span></td><td><code>r.Rain.PuddleAmount</code></td><td>0.3</td><td>0〜1。いっぱいにたまったときに、平らな地面の何割が水たまりになるか</td></tr>
+      <tr><td><span class="ui">水たまりの大きさ</span></td><td><code>r.Rain.PuddleSize</code></td><td>1.7 m</td><td>水たまり 1 つの大きさの目安</td></tr>
+      <tr><td><span class="ui">水たまりの粗さ</span></td><td><code>r.Rain.PuddleRoughness</code></td><td>0.03</td><td>小さいほど、映る物がくっきりします</td></tr>
+      <tr><td><span class="ui">濡れた面の粗さ</span></td><td><code>r.Rain.WetRoughness</code></td><td>0.4</td><td>小さいほど、濡れた面のつやが強くなります。元からこれよりつやのある面は変わりません</td></tr>
+      <tr><td><span class="ui">濡れた面の色の倍率</span></td><td><code>r.Rain.WetAlbedoScale</code></td><td>0.62</td><td>小さいほど、濡れた面が暗くなります。ざらざらした面ほどよく効きます</td></tr>
+      <tr><td><span class="ui">時間の進み方</span></td><td><code>r.Rain.TimeScale</code></td><td>1 倍</td><td>濡れる・乾く速さの倍率</td></tr>
+      <tr><td><span class="ui">雨の傾き</span></td><td><code>r.Rain.TiltDegrees</code></td><td>10 度</td><td>風（<code>r.Wind.Direction</code>）が吹いていく向きへ、雨を倒す角度。風下の壁と、物のすぐ風下の地面には当たりません</td></tr>
+      <tr><td><span class="ui">雨粒の数</span></td><td><code>r.Rain.MaxDrops</code></td><td>12000</td><td>強さ 1 の雨で、カメラの前に描く雨粒の数。0 で描きません</td></tr>
+      <tr><td><span class="ui">水はねの数</span></td><td><code>r.Rain.MaxSplashes</code></td><td>3000</td><td>強さ 1 の雨で、地面で跳ねる水の数。0 で描きません</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="rain-puddle">水たまりができる所を決める</h2>
+  <p>水たまりは、平らな地面と、まわりより低い所にできます。縁石の際や道のくぼみには、よくたまります。坂（およそ 5 度より急な所）・机の上のように端から水が落ちる所・屋根の下にはできません。場所は地面の形と位置で決まり、カメラを動かしても、始め直しても変わりません。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>したいこと</th><th>やり方</th></tr></thead>
+    <tbody>
+      <tr><td>ここには作りたくない・ここだけ増やしたい</td><td><span class="ui">GameObject<span class="arrow">▸</span>環境<span class="arrow">▸</span>水たまりの範囲（RainPuddleVolume）</span> で箱を置き、<span class="ui">水たまりの量</span> を変えます。0 で無くなり、2 で倍の広さになります（<a href="#api-RainPuddleVolume">水たまりの範囲</a>）</td></tr>
+      <tr><td>決まった形の水たまりを、決まった所に置く</td><td>デカールで貼ります（<a href="#decal-looks">作りたい物ごとの目安</a>）。雨が降っていなくても出ます</td></tr>
+      <tr><td>室内の床や傘のように、濡らしたくない物がある</td><td>屋根の下は、何もしなくても濡れません。それでも濡れる物は、<a href="#api-Material">マテリアル</a> の <span class="ui">雨に濡れる</span> を外します</td></tr>
+      <tr><td>どこに雨が当たっているか確かめる</td><td>インスペクタの <span class="ui">確かめの表示</span> を選びます。雨が当たる所・水たまり・地面の形を、色で見られます</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="rain-time">降り始めから乾くまで</h2>
+  <p>再生中は、雨の強さに合わせて少しずつ濡れ、止むと少しずつ乾きます。道が先に乾き、水たまりは後まで残ります。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>強さ 1 の雨が降り続くと</th><th>止んだ後</th></tr></thead>
+    <tbody>
+      <tr><td>地面と壁の濡れ</td><td>20 秒で濡れきる</td><td>3 分で乾く</td></tr>
+      <tr><td>水たまり</td><td>2 分でいっぱいになる</td><td>10 分で無くなる</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>弱い雨ほどゆっくり濡れます。強さが 0.2 より小さい雨では、水たまりは増えません。早く変えたいときは <span class="ui">時間の進み方</span> を大きくします。</p>
+
+  <h2 id="rain-script">スクリプトから天気を変える</h2>
+  <p><a href="#api-RainWeather">雨</a> は <a href="#api-Rain">Rain</a> の命令で変えます。先に <span class="ui">雨を使う</span> を入れておきます（切のままだと、何も起きません）。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>命令</th><th>はたらき</th></tr></thead>
+    <tbody>
+      <tr><td><code>Rain::SetAmount(強さ, 秒数)</code></td><td>雨の強さ（0〜1）を、「秒数」をかけて変えます。秒数を省くと、すぐ変わります。0 にすると雨が止みます</td></tr>
+      <tr><td><code>Rain::SetWetness(濡れ, 水たまり)</code></td><td>濡れと水たまりのたまり具合（どちらも 0〜1）を、すぐ変えます。場面の始めに、もう濡れた姿や乾いた姿にするときに使います</td></tr>
+      <tr><td><code>Rain::GetAmount()</code></td><td>今の雨の強さを返します</td></tr>
+      <tr><td><code>Rain::GetWetness()</code></td><td>今の濡れ具合を返します。足音を変えたり、滑りやすくしたりするのに使います</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>下の例は、E キー（パッドは B）を押すたびに、晴れと雨を切り替えます。雲を増やし、霧を出してから、雨を降らせます。空のオブジェクトなど、どこか 1 か所に付けます。</p>
+  <script type="text/x-code" data-lang="as" data-file="Weather.as">
+    using namespace CoreEngine;
+
+    // 晴れと雨を切り替える。雨の日は、雲を増やし、霧を薄く出す
+    [DisplayName("天気")]
+    class Weather : ScriptComponent
+    {
+        [Tooltip("天気が変わりきるまでの秒数")]
+        float changeSeconds = 10.0f;
+
+        [Tooltip("雨の強さ（0〜1）")]
+        float rainAmount = 0.8f;
+
+        [Tooltip("雨の日の雲の量（0〜1）")]
+        float rainyCloud = 0.95f;
+
+        [Tooltip("雨の日の霧の濃さ")]
+        float rainyFog = 0.012f;
+
+        private bool rainy_ = false;
+        private float blend_ = 0.0f;
+        private float sunnyCloud_ = 0.0f;
+        private float sunnyFog_ = 0.0f;
+
+        void Start()
+        {
+            // シーンの雲と霧を、晴れの日の値として覚える
+            sunnyCloud_ = CVar::GetFloat("r.Cloud.GlobalCoverage");
+            sunnyFog_ = CVar::GetBool("r.Fog.Enabled") ? CVar::GetFloat("r.Fog.Density") : 0.0f;
+            CVar::SetBool("r.Fog.Enabled", true);
+            Rain::SetAmount(0.0f);
+            Rain::SetWetness(0.0f, 0.0f);
+            ApplySky();
+        }
+
+        void Update()
+        {
+            if (Input::IsActionTriggered(InputAction::Interact)) {
+                SetRainy(!rainy_);
+            }
+
+            // 雲と霧を、今の天気へ少しずつ近づける
+            float step = Time::DeltaTime() / Max(changeSeconds, 0.01f);
+            blend_ = Clamp(blend_ + (rainy_ ? step : -step), 0.0f, 1.0f);
+            ApplySky();
+        }
+
+        // 天気を変える（ほかのスクリプトからも呼べる）
+        void SetRainy(bool rainy)
+        {
+            rainy_ = rainy;
+            Rain::SetAmount(rainy ? rainAmount : 0.0f, changeSeconds);
+        }
+
+        private void ApplySky()
+        {
+            CVar::SetFloat("r.Cloud.GlobalCoverage", Lerp(sunnyCloud_, rainyCloud, blend_));
+            CVar::SetFloat("r.Fog.Density", Lerp(sunnyFog_, rainyFog, blend_));
+        }
+    }
+  </script>
+
+  <h2 id="rain-cost">重さ</h2>
+  <p>RTX 4060 Laptop・1920 × 1080 の、ビルと看板が並ぶ大きな交差点のシーンで測った値です。</p>
+  <table>
+    <thead><tr><th>工程</th><th>GPU</th></tr></thead>
+    <tbody>
+      <tr><td>濡れと水たまり（画面全体を塗り直す）</td><td>0.27〜0.30 ms</td></tr>
+      <tr><td>水たまりの波紋（降っている間だけ）</td><td>0.04 ms</td></tr>
+      <tr><td>雨粒と水はね（降っている間だけ）</td><td>0.03 ms</td></tr>
+      <tr><td>屋根の下かどうかの調べ直し（カメラが動いて、新しい所が範囲に入ったフレームだけ）</td><td>いちばん重いフレームで 0.2 ms</td></tr>
+    </tbody>
+  </table>
+  <p>CPU は 1 フレーム 0.05〜0.09 ms です。雨も濡れも無いときは、どちらもかかりません。</p>
+  <p><strong>物の映り込み（レイトレ反射）を入れていると、濡れた面が増えた分だけ反射が重くなります。</strong>昼の交差点では、画面の下半分の道が全部映る面になり、反射が 2.4 ms 増えました。重いときは、反射の <span class="ui">映す粗さの上限</span>（<code>r.RTReflection.MaxRoughness</code>）を 0.3 にします。水たまりには物が映ったまま、同じシーンが 13.8 ms から 11.0 ms になりました。そのかわり、湿っただけの道には建物でなく空が映るので、少し明るく見えます。</p>
+
+  <div class="callout warn" data-title="苦手なこと"><ul>
+    <li><strong>半透明の物とガラス</strong>：濡れた見た目にはなりません。窓に付く水滴も出ません。</li>
+    <li><strong>細い物の下</strong>：電線や街灯のように細い物の下は、濡れたままになります。</li>
+    <li><strong>動く屋根</strong>：走る車・傘・開く扉は、雨を防ぎません。車の中や傘の内側は、マテリアルの <span class="ui">雨に濡れる</span> を外します。</li>
+    <li><strong>遠くの屋根</strong>：屋根の下かどうかを調べるのは、カメラからおよそ 60m までです。それより遠くは、屋根の下も濡れて見えます。</li>
+    <li><strong>レイトレーシングの無い GPU</strong>：屋根の下かどうかを調べるのに DXR 1.1 を使います。対応していない GPU では、屋根の下も濡れ、雨粒も降り込みます。水はねは出ません。</li>
+  </ul></div>
 </article>
 
 <article class="page" id="shader-graph-guide" data-group="カメラと描画" data-title="シェーダーグラフの使い方（はじめの 1 本と作例）" data-nav="シェーダーグラフの使い方" data-keywords="シェーダーグラフ shader graph 使い方 はじめて 入門 考え方 作例 レシピ 例 点滅 白く光る ヒット ダメージ 流す スクロール ゲージ hp バー 縁 リム rim 光る 膨らむ 頂点 呼吸 柔らかく 水際 交わる 霧 フォグ 遠く ビネット 縁を暗く 白黒 グレー モノクロ uv time sine remap lerp step smoothstep saturate 困ったとき 動かない 変わらない 真っ白 マゼンタ 透けない">
@@ -15262,6 +15424,21 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
 
   <h2 id="changelog-history">更新履歴</h2>
 
+  <h3 id="changelog-v0-161-0">v0.161.0 <span class="dim">（2026-12-29）</span></h3>
+  <p>雨を降らせられるようにした Ver です（<a href="#rain">雨を降らせる</a>）。地面と壁が濡れ、水たまりにまわりの光や物が映ります。既定は切で、雨を使わないシーンの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>濡れる</strong>：<a href="#api-RainWeather">雨</a> の <span class="ui">雨を使う</span> を入れると、地面と壁が暗くなり、つやが出ます。ざらざらした面ほど暗くなり、金属・光る色・葉の透ける色は変わりません。</li>
+    <li><strong>屋根の下は濡れない</strong>：屋根・橋・トンネルの下は乾いたままです。雨は風の向きへ少し傾き、風下の壁と地面も乾いたままになります。</li>
+    <li><strong>水たまり</strong>：平らな地面と、縁石の際のような低い所にできます。坂と机の上にはできません。<a href="#api-RainPuddleVolume">水たまりの範囲</a> を置くと、その中だけ無くしたり増やしたりできます。</li>
+    <li><strong>降り始めから乾くまで</strong>：雨の強さに合わせて少しずつ濡れ、止むと道から先に乾きます。降っている間は、水たまりに波紋が広がり、壁を水が流れます。</li>
+    <li><strong>雨粒と水はね</strong>：カメラの前に雨粒を降らせ、地面で水が跳ねます。街灯の光の中では明るく見えます。</li>
+    <li><strong>映り込みと照り返し</strong>：鏡・水面に映った道も、照り返し（GI）の計算の中の道も、濡れた姿になります。</li>
+    <li><strong>スクリプト</strong>：<a href="#api-Rain">Rain</a> の <code>SetAmount</code>・<code>SetWetness</code>・<code>GetAmount</code>・<code>GetWetness</code> を足しました。</li>
+    <li><strong>マテリアルの「雨に濡れる」</strong>：外すと、その物は濡れません（<a href="#api-Material">receivesRain</a>）。既定は入です。</li>
+    <li><strong>重さ</strong>：1920 × 1080・RTX 4060 Laptop で、降っている間の GPU は約 0.35 ms、CPU は 0.05〜0.09 ms です。物の映り込み（レイトレ反射）を入れていると、濡れて映る面が増えた分だけ反射も重くなります（<a href="#rain-cost">重さ</a>）</li>
+    <li><strong>試験のシーン</strong>：EngineTests に Rain_Surfaces・Rain_Shelter・Rain_Puddles・Rain_Weather・Rain_Sample を足しました。</li>
+  </ul>
+
   <h3 id="changelog-v0-160-0">v0.160.0 <span class="dim">（2026-12-29）</span></h3>
   <p>床や壁に、汚れ・ひび・水たまり・看板などの絵を後から貼れるようにした Ver です（<a href="#decal">汚れやひびを貼る</a>）。デカールを置かないシーンの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
   <ul>
@@ -18449,6 +18626,35 @@ void OnAnimationEvent(AnimationEvent@ event)
       }
     ],
     see: [["anim-events", "アニメーションのイベント"], ["api-Animator", "アニメーション（Animator）"]]
+  },
+
+  {
+    id: "Rain", kind: "namespace", cat: "環境", brief: "雨を降らせる・止ませる",
+    keywords: "雨 rain 天気 天候 降らせる 止む 濡れ 水たまり 乾く 晴れ",
+    summary: "ゲームの途中で、雨の強さと濡れ具合を変えます。",
+    intro: "<p>シーンの <a href=\"#api-RainWeather\">雨</a> で <span class=\"ui\">雨を使う</span> が入っているときだけ働きます。切のシーンでは、呼んでも何も起きず、値は 0 が返ります。<code>SetAmount</code> を 1 度でも呼ぶと、雨の強さはインスペクタの <span class=\"ui\">雨の強さ</span> ではなく、渡した値で決まります。</p>",
+    sections: [
+      {
+        title: "関数", members: [
+          { n: "SetAmount", s: "void SetAmount(float amount, float seconds = 0)", t: "f", d: "雨の強さを amount（0〜1）へ、seconds 秒かけて変えます。0 秒ならすぐ変わります。0 にすると雨が止み、少しずつ乾いていきます。" },
+          { n: "SetWetness", s: "void SetWetness(float wetness, float puddles)", t: "f", d: "面の濡れと、水たまりのたまり具合（どちらも 0〜1）を、すぐ変えます。その後は、雨の強さに合わせて濡れたり乾いたりします。" },
+          { n: "GetAmount", s: "float GetAmount()", t: "f", d: "今の雨の強さ（0〜1）。変わっている途中なら、途中の値です。" },
+          { n: "GetWetness", s: "float GetWetness()", t: "f", d: "今の濡れ具合（0〜1）。シーン全体の値で、屋根の下かどうかは分かりません。" }
+        ]
+      }
+    ],
+    examples: [
+      {
+        title: "使用例",
+        code: `
+// 5 秒かけて土砂降りにする
+Rain::SetAmount(1.0f, 5.0f);
+
+// もう濡れて、水たまりができた姿から始める
+Rain::SetWetness(1.0f, 1.0f);`
+      }
+    ],
+    see: [["rain", "雨を降らせる"], ["api-RainWeather", "雨"], ["api-CVar", "CVar"]]
   },
 
   {
@@ -22177,7 +22383,8 @@ void SetRain(float amount)
       ["透け", "translucency", "float", "0", "0〜1。葉・紙・布のような薄い面として、裏から当たる光を透かす割合。"],
       ["まわりの物を映す", "rayReflection", "bool", "オフ", "ガラスのような半透明の物に、まわりの物を鏡として映すか（レイトレーシング反射が入のとき）。"],
       ["両面", "twoSided", "bool", "オフ", "裏の面も描くか。旗や紙のような厚みの無い板に使う。中の詰まった物に入れると、見えない裏の面の分だけ重くなる。"],
-      ["デカールを受ける", "receivesDecals", "bool", "<strong>オン</strong>", "汚れやひびの <a href=\"#decal\">デカール</a> をこの物の面に貼るか。箱の中にあっても付けたくない物は外す。"]
+      ["デカールを受ける", "receivesDecals", "bool", "<strong>オン</strong>", "汚れやひびの <a href=\"#decal\">デカール</a> をこの物の面に貼るか。箱の中にあっても付けたくない物は外す。"],
+      ["雨に濡れる", "receivesRain", "bool", "<strong>オン</strong>", "<a href=\"#rain\">雨</a> が降ったときに、この物を濡らすか。傘の内側や車の中のように、濡れると困る物は外す。"]
     ],
     notes: "<ul>" +
       "<li><strong>透け</strong>：0 より大きくすると、光源と反対の側から見たときに、光が面を抜けて明るく見えます。光に向かって見ると強く光ります。光が横から当たる所も、光の境目へ少し回り込んで柔らかく明るくなります。透けを入れた面は金属感を 0 として描きます。半透明（ディザリングをオフにして不透明度を下げた物）には効きません。</li>" +
@@ -22517,6 +22724,30 @@ void LateUpdate()   // 追いかける相手が動いた後に動かす
     ],
     notes: "<ul><li><span class=\"ui\">GameObject</span> ▸ <span class=\"ui\">環境</span> ▸ <span class=\"ui\">局所の霧（FogVolume）</span> で、Game ビューの中央の地面に、底が着く高さで 10m の箱の霧を作れます。</li><li>カメラから <code>r.Fog.Volumetric.Distance</code>（既定 150m）までは、ボリュメトリックフォグの格子で描きます。霧は高さフォグと同じく、平行光源・空の光・点光源・スポット・エリアライトに照らされ、物の影と雲の影も落ちます。半透明の物・水面・パーティクルの手前の霧にもなります。</li><li>格子より奥の部分は、全画面の合成と半透明の物が、視線が形を通る区間を 16 か所で調べて足します。格子の端をまたぐ霧にも段は出ません。格子より奥の部分は太陽・空の光・雲の影・発光で光り、ノイズ・物の影・点光源・スポット・エリアライトは効きません。</li><li>高さフォグかボリュメトリックフォグ（<code>r.Fog.Enabled</code>・<code>r.Fog.Volumetric.Enabled</code>）を切ったシーンでは、格子に局所の霧だけを入れ、高さフォグは高さフォグの式のまま掛けます。両方入っているシーンでは、高さフォグと局所の霧を一緒に格子で描きます。両方入っていて <code>r.Fog.ApplyToSky</code> を切ったシーンでは、空の手前の局所の霧は描かれません。</li><li>1 フレームに格子へ入れるのは 32 個まで、格子より奥まで届くものは 16 個までです。超えたときは、カメラから遠いものから落とします。</li><li>格子より奥まで届く局所の霧があるフレームは、全画面の合成が重くなります（1920×1080 で、画面の広い範囲にかかる霧 3 個でおよそ 0.1ms）。</li><li>エディタの Game の窓には、形の輪郭が水色の線で重なります（選んだものは濃く。無効にしたものも選ぶと出ます。CVar <code>d.FogVolume.Visualize</code> で消せます）。</li><li>ノイズの模様は雲のノイズの画像（繰り返す 3D の模様）を使い回します。雲を使っていないシーンでも、ノイズが要るときだけ作ります。</li></ul>",
     see: [["api-HeightFog", "高さフォグ"], ["api-CVar", "CVar"]]
+  },
+
+  {
+    id: "RainWeather", kind: "component", cat: "環境", display: "雨", type: "RainWeather",
+    accessor: "", title: "雨（RainWeather）", brief: "雨を降らせ、地面と壁を濡らす",
+    keywords: "雨 rain 天気 天候 濡れ 濡れた床 水たまり 水溜まり 波紋 雨粒 水はね 屋根 軒下 乾く puddle wetness",
+    summary: "雨を降らせ、地面と壁を濡らします。平らな所とくぼみに水たまりができ、屋根の下は濡れません。インスペクタの <span class=\"ui\">雨を使う</span> で入れます（<a href=\"#rain\">雨を降らせる</a>）。",
+    intro: "<p>値は CVar <code>r.Rain.*</code> としてシーンの <span class=\"path\">_environment.json</span> に保存されます（<kbd>Ctrl</kbd>+<kbd>S</kbd>）。欄の意味は <a href=\"#rain-look\">見た目を変える</a> にあります。ゲームの途中で降らせたり止ませたりするのは <a href=\"#api-Rain\">Rain</a> の命令です。</p>",
+    notes: "<ul><li>空・雲・霧と同じく、シーンを開くとエンジンが空のオブジェクト（空を置いていないシーンでは保存されない Environment）に付けます。有効のチェックは <code>r.Rain.Enabled</code> と同じ値です。</li><li>切のシーンでは、GPU も CPU も使いません。</li><li>「レイトレーシング反射」が切だと、水たまりには空だけが映ります。</li></ul>",
+    see: [["rain", "雨を降らせる"], ["api-Rain", "Rain"], ["api-RainPuddleVolume", "水たまりの範囲"], ["api-RayTracedReflection", "レイトレーシング反射"]]
+  },
+
+  {
+    id: "RainPuddleVolume", kind: "component", cat: "環境", display: "水たまりの範囲", type: "RainPuddleVolume",
+    accessor: "owner.rainPuddleVolume", title: "水たまりの範囲（RainPuddleVolume）", brief: "箱の中だけ、水たまりを無くす・増やす",
+    keywords: "雨 rain 水たまり 水溜まり 範囲 箱 無くす 増やす 排水 くぼみ puddle volume",
+    summary: "箱の中の地面だけ、水たまりの量を変えます。通り道に水たまりを作りたくない所や、くぼみの水を増やしたい所に置きます。",
+    requires: "トランスフォーム（自動で足します）",
+    props: [
+      ["大きさ", "size", "Vector3", "(4, 2, 4)", "箱の幅・高さ・奥行き [m]。トランスフォームのスケールも掛かります。箱の中心と向きは、トランスフォームの位置と回転です。"],
+      ["水たまりの量", "amount", "float", "0", "0〜2。<a href=\"#api-RainWeather\">雨</a> の水たまりの量に掛ける倍率。0 で水たまりができず、2 で倍の広さになります。"]
+    ],
+    notes: "<ul><li><span class=\"ui\">GameObject</span> ▸ <span class=\"ui\">環境</span> ▸ <span class=\"ui\">水たまりの範囲（RainPuddleVolume）</span> で、Game ビューの中央の地面に作れます。選ぶと、シーンビューに箱が見えます。</li><li>地面が箱の中に入るように置きます。箱より上や下の床は変わりません。</li><li>濡れた見た目は変わりません。物を濡らしたくないときは、<a href=\"#api-Material\">マテリアル</a> の <span class=\"ui\">雨に濡れる</span> を外します。</li></ul>",
+    see: [["rain-puddle", "水たまりができる所を決める"], ["api-RainWeather", "雨"]]
   },
 
   {

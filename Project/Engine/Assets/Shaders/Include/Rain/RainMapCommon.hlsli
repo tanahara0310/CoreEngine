@@ -18,5 +18,16 @@ static const float kRainMapNoSurface = -1.0e6f;    // 何も無い所の高さ
 static const float kRainGroundBasinScale = 0.1f;   // くぼみの深さを画像へ書くときの、1 にあたる深さ [m]
 /// @brief 平らと見なす傾きと、水がとどまらない傾き（2 度と 5 度の tan）
 static const float2 kRainFlatSlope = float2(0.0349f, 0.0875f);
+/// @brief 壁の画素が地図を引く所を、面の向きへずらす幅 [m]
+static const float kRainWallOffset = 0.3f;
+/// @brief 自分より上に物があると見なし始める高さの差 [m]（平らな面と、45 度の面）
+static const float2 kRainHeightBias = float2(0.08f, 0.35f);
+
+/// @brief 面の向きで決まる、自分より上に物があると見なし始める高さの差 [m]
+float RainHeightBias(float3 faceNormal)
+{
+    const float tilt = length(faceNormal.xz) / max(faceNormal.y, 0.5f);
+    return lerp(kRainHeightBias.x, kRainHeightBias.y, saturate(tilt));
+}
 
 #endif // RAIN_MAP_COMMON_HLSLI

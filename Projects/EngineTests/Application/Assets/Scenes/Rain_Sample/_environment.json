@@ -1,0 +1,13 @@
+{
+    "r.Cloud.Enabled": true,
+    "r.LensFlare.Enabled": false,
+    "r.LocalExposure.Enabled": false,
+    "r.TimeOfDay.Advance": false,
+    "version": "1.0",
+    "r.Cloud.GlobalCoverage": 0.45,
+    "r.RTReflection.Enabled": true,
+    "r.Fog.SkyColorBlend": 0.0,
+    "r.Rain.Enabled": true,
+    "r.Rain.InitialWetness": 0.0,
+    "r.Rain.InitialPuddles": 0.0
+}

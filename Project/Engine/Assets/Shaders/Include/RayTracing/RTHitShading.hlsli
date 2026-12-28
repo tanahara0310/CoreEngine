@@ -15,6 +15,9 @@
 // 水が引いたあとの濡れ跡（DeferredLighting と同じ式）
 #include "../Lighting/WetSurface.hlsli"
 #include "../../Cloud/Common/CloudShadowCommon.hlsli"
+// 雨の濡れ（RainSurface と同じ式）
+#include "../Rain/RainMapCommon.hlsli"
+#include "../Rain/RainMaterial.hlsli"
 // 材質の表・頂点・テクスチャの引き方
 #include "RTSceneTables.hlsli"
 // 動く光の照り返し（DDGI）の読み方
@@ -51,7 +54,14 @@ cbuffer RTHitShadingConstants : register(b2, RT_HIT_REGISTER_SPACE)
     uint gHitDDGIIrradianceIndex;     // 点の照り返し
     uint gHitDDGIDistanceIndex;       // 点から見た距離
     uint gHitDDGIProbeDataIndex;      // 点の状態
-    uint gHitDDGIPad;
+    // 雨の濡れ。gHitRainWetness が 0 なら濡らさない
+    uint gHitRainMapIndex;            // 雨が当たる所の地図（kRTHitNoTexture = 地図なし）
+    float2 gHitRainSlope;             // 1 m 上がるごとに、雨の筋が横へずれる量
+    float2 gHitRainMapCenter;         // 地図の真ん中の XZ（高さ 0 の所）[m]
+    float gHitRainMapHalfExtent;      // 地図の半分の広さ [m]
+    float gHitRainWetness;            // 濡れ具合
+    float gHitRainWetRoughness;       // 濡れきった面の粗さの上限
+    float gHitRainWetAlbedoScale;     // いちばんしみ込む面が濡れきったときの色の倍率
     DDGIVolume gHitDDGIVolume;        // 点の入れ物
 };
 
@@ -74,6 +84,7 @@ struct RTHitSurface
     float ao;          // 環境光に掛ける AO（1 = 遮蔽なし）
     bool lit;          // false ならアンリット
     bool moving;       // 動く物（スキンメッシュ）。濡れ跡を付けない
+    bool receivesRain; // 雨に濡れる
     bool thin;         // アルファで抜く材質（葉など、裏からも見える薄い物）
 };
 
@@ -179,6 +190,7 @@ RTHitSurface FetchHitSurface(RTHitPrimitive hit, float3 rayDirection, float cone
     surface.roughness = saturate(max(roughness, 0.01f));
     surface.lit = (subMesh.flags & kRTHitSubMeshFlagLit) != 0;
     surface.moving = (subMesh.flags & kRTHitSubMeshFlagMoving) != 0;
+    surface.receivesRain = (subMesh.flags & kRTHitSubMeshFlagRejectRain) == 0;
     surface.thin = (subMesh.flags & kRTHitSubMeshFlagThin) != 0;
     return surface;
 }
@@ -221,6 +233,27 @@ RTHitUnderwaterLighting AboveWaterLighting()
     lighting.ambientTransmittance = float3(1.0f, 1.0f, 1.0f);
     lighting.transmittedMainLight = float3(0.0f, 0.0f, 0.0f);
     return lighting;
+}
+
+/// @brief 当たった面の、雨の濡れ具合 [0,1]
+float SampleHitRainWetness(RTHitSurface surface)
+{
+    if (gHitRainWetness <= 0.0f || !surface.receivesRain)
+    {
+        return 0.0f;
+    }
+    // 動く物は、面の向きを真上と見なす
+    const float3 normal = surface.moving ? float3(0.0f, 1.0f, 0.0f) : surface.normal;
+    const float wetness = gHitRainWetness * RainCatch(normal.y, normal.y);
+    const float3 position = surface.position + float3(normal.x, 0.0f, normal.z) * kRainWallOffset;
+    const float2 column = position.xz - gHitRainSlope * position.y;
+    if (gHitRainMapIndex == kRTHitNoTexture || any(abs(column - gHitRainMapCenter) >= gHitRainMapHalfExtent))
+    {
+        return wetness;
+    }
+    Texture2D<float> rainMap = ResourceDescriptorHeap[gHitRainMapIndex];
+    const int2 texel = (int2)floor(column * kRainMapTexelsPerMeter) & (int)(kRainMapResolution - 1);
+    return wetness * saturate(2.0f - (rainMap.Load(int3(texel, 0)) - position.y) / RainHeightBias(normal));
 }
 
 /// @brief 当たった面の環境光の選び方
@@ -292,10 +325,14 @@ float3 ShadeHitSurfaceWithAmbient(
             surface.position, gWetSurfaceBottomHeight, gWetSurfaceSamplesPerMeter,
             gWetSurfaceRegion.xy, gWetSurfaceRegion.zw);
     }
-    const float roughness = ApplyWetRoughness(surface.roughness, wetness * (1.0f - underwater.factor));
+    const float rainWetness = SampleHitRainWetness(surface) * (1.0f - underwater.factor);
+    const float roughness = min(ApplyWetRoughness(surface.roughness, wetness * (1.0f - underwater.factor)),
+        WetRoughness(surface.roughness, rainWetness, gHitRainWetRoughness));
 
     const float3 F0 = lerp(float3(DIELECTRIC_F0, DIELECTRIC_F0, DIELECTRIC_F0), surface.albedo, surface.metallic);
-    const float3 albedo = ApplyWetDarkening(surface.albedo, max(underwater.factor, wetness));
+    // 水辺の濡れ跡と雨の濡れは、濃い方だけを使う
+    const float3 albedo = min(ApplyWetDarkening(surface.albedo, max(underwater.factor, wetness)),
+        surface.albedo * WetAlbedoFactor(surface.roughness, surface.metallic, rainWetness, gHitRainWetAlbedoScale));
     float3 color = surface.emissive;
     float mainLightCloudShadow = 1.0f;
     if (gDirectionalLightCount > 0)

@@ -12,12 +12,8 @@
 
 #include "RainMapCommon.hlsli"
 
-/// @brief 壁の画素が地図を引く所を、面の向きへずらす幅 [m]
-static const float kRainWallOffset = 0.3f;
 /// @brief 地図の端で「雨が当たる」へ移す幅 [m]
 static const float kRainMapEdgeFade = 8.0f;
-/// @brief 自分より上に物があると見なし始める高さの差 [m]（平らな面と、45 度の面）
-static const float2 kRainHeightBias = float2(0.08f, 0.35f);
 
 /// @brief 雨の筋が高さ 0 を通る所の XZ [m]
 float2 RainColumn(float3 worldPos)
@@ -71,9 +67,7 @@ float SampleRainExposure(float3 worldPos, float3 faceNormal)
     {
         return 1.0f;
     }
-    const float tilt = length(faceNormal.xz) / max(faceNormal.y, 0.5f);
-    const float bias = lerp(kRainHeightBias.x, kRainHeightBias.y, saturate(tilt));
-    return lerp(1.0f, SampleOpenSky(column, position.y, bias), inside);
+    return lerp(1.0f, SampleOpenSky(column, position.y, RainHeightBias(faceNormal)), inside);
 }
 
 #endif // RAIN_EXPOSURE_HLSLI

@@ -114,7 +114,8 @@ namespace CoreEngine
                 row.occlusionStrength = material->GetOcclusionStrength();
                 row.flags = (material->IsLightingEnabled() ? kRTHitSubMeshFlagLit : 0u)
                     | (material->IsDitheringEnabled() ? kRTHitSubMeshFlagDither : 0u)
-                    | (material->IsDrawnTwoSided() ? kRTHitSubMeshFlagTwoSided : 0u);
+                    | (material->IsDrawnTwoSided() ? kRTHitSubMeshFlagTwoSided : 0u)
+                    | (material->ReceivesRain() ? 0u : kRTHitSubMeshFlagRejectRain);
                 // 法線テクスチャは材質が法線マップを使うときだけ（GBuffer.PS と同じ）
                 if (material->IsNormalMapEnabled() && normalTexture.ptr != 0) {
                     row.normalTextureIndex = descriptors.GetSRVHeapIndex(normalTexture);

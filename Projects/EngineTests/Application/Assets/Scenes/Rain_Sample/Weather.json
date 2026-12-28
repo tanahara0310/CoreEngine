@@ -1,0 +1,40 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "changeSeconds": 10.0,
+                "rainAmount": 0.8,
+                "rainyCloud": 0.95,
+                "rainyFog": 0.012
+            },
+            "type": "Weather"
+        }
+    ],
+    "id": "4fbc2dc23f683df2",
+    "name": "Weather",
+    "order": 109
+}

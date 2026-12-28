@@ -101,6 +101,11 @@ namespace CoreEngine
         /// @return 作ったオブジェクト（作れなければ nullptr）
         GameObject* CreateFogVolume(const Context& context, const Vector3& groundPosition);
 
+        /// @brief Transform と水たまりの範囲（RainPuddleVolume）を持つオブジェクトを作る
+        /// @param groundPosition 箱の中心を合わせる地面の位置
+        /// @return 作ったオブジェクト（作れなければ nullptr）
+        GameObject* CreatePuddleVolume(const Context& context, const Vector3& groundPosition);
+
         /// @brief Transform と四角い布（ClothSheet・Cloth）を持つオブジェクトを作る
         /// @param groundPosition 布の下の辺の真ん中を置く所
         /// @return 作ったオブジェクト（作れなければ nullptr）

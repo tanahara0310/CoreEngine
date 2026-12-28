@@ -133,6 +133,9 @@ namespace CoreEngine
         /// @brief 局所の霧のオブジェクトを Game ビューの中央の地面に作って選ぶ（Undo に積む）
         void CreateFogVolumeObject();
 
+        /// @brief 水たまりの範囲のオブジェクトを Game ビューの中央の地面に作って選ぶ（Undo に積む）
+        void CreatePuddleVolumeObject();
+
         /// @brief 四角い布のオブジェクトを Game ビューの中央の地面に作って選ぶ（Undo に積む）
         void CreateClothObject();
 

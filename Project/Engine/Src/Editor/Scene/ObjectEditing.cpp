@@ -7,6 +7,7 @@
 #include "Editor/Command/EditorCommandStack.h"
 #include "Editor/Scene/EditorSceneAccess.h"
 #include "GameObject/Component/Environment/FogVolumeComponent.h"
+#include "GameObject/Component/Environment/RainPuddleVolumeComponent.h"
 #include "GameObject/Component/Render/SpriteRendererComponent.h"
 #include "GameObject/Component/Transform/ITransformSource.h"
 #include "GameObject/Component/Transform/TransformComponent.h"
@@ -69,6 +70,9 @@ namespace CoreEngine::ObjectEditing
 
         /// 局所の霧のオブジェクトの名前
         constexpr const char* kFogVolumeObjectName = "Fog Volume";
+
+        /// 水たまりの範囲のオブジェクトの名前
+        constexpr const char* kPuddleVolumeObjectName = "Puddle Volume";
 
         /// 四角い布のオブジェクトの名前
         constexpr const char* kClothObjectName = "Cloth";
@@ -1016,6 +1020,22 @@ namespace CoreEngine::ObjectEditing
             });
         if (object) {
             LogCreated("局所の霧のオブジェクト", *object);
+        }
+        return object;
+    }
+
+    GameObject* CreatePuddleVolume(const Context& context, const Vector3& groundPosition)
+    {
+        // 地面が箱の中に入るよう、箱の中心を地面に合わせる
+        GameObject* const object = CreateObject(context, MakeUniqueName(*context.manager, kPuddleVolumeObjectName),
+            [&groundPosition](GameObject& created) {
+                if (TransformComponent* const transform = created.AddComponent<TransformComponent>()) {
+                    transform->SetTranslate(groundPosition);
+                }
+                created.AddComponent<RainPuddleVolumeComponent>();
+            });
+        if (object) {
+            LogCreated("水たまりの範囲のオブジェクト", *object);
         }
         return object;
     }
