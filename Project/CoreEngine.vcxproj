@@ -291,6 +291,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Script\Binding\TimeBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\GameObjectBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\DecalBinding.cpp" />
+    <ClCompile Include="Engine\Src\Script\Binding\RainBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\ComponentBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\ScriptInputBinding.cpp" />
@@ -385,6 +386,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\ClothPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\DecalPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainMapPass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainDropPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainSurfacePass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RTWaterReflectionPass.cpp" />
@@ -446,7 +448,10 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Decal\Decals.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Rain\RainCVars.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Rain\RainDropRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Rain\RainMap.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Rain\RainRippleMap.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Rain\RainSimulation.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Rain\RainSurfaceRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Rain\RainSystem.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp" />
@@ -1786,6 +1791,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Script\Binding\TimeBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\GameObjectBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\DecalBinding.h" />
+    <ClInclude Include="Engine\Src\Script\Binding\RainBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\ComponentBinding.h" />
     <ClInclude Include="Engine\Src\Reflection\MethodDescriptor.h" />
@@ -1859,8 +1865,11 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Decal\Decals.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Rain\RainCVars.h" />
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainDropRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Rain\RainGpuTypes.h" />
     <ClInclude Include="Engine\Src\Graphics\Rain\RainMap.h" />
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainRippleMap.h" />
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainSimulation.h" />
     <ClInclude Include="Engine\Src\Graphics\Rain\RainSurfaceRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Rain\RainSystem.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h" />
@@ -2123,6 +2132,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\ClothPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\DecalPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainMapPass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainDropPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainSurfacePass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterRefractionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RTWaterReflectionPass.h" />

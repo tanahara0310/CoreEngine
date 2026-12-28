@@ -242,6 +242,9 @@ namespace CoreEngine
         bind(gi_.Get(), RTDynamicDiffuseGI::EnabledCVar(), giEnabledRevision_);
         bind(reflection_.Get(), RTReflection::EnabledCVar(), reflectionEnabledRevision_);
         bind(rain_.Get(), RainCVars::Enabled, rainEnabledRevision_);
+        if (RainWeatherComponent* const rain = rain_.Get()) {
+            rain->GetSimulation().Reset();
+        }
     }
 
     void EnvironmentFeature::FollowToggleCVars()
@@ -265,10 +268,19 @@ namespace CoreEngine
 
     void EnvironmentFeature::UpdateRain(SceneContext& ctx)
     {
+        RainWeatherComponent* const rain = rain_.Get();
         auto* const domainContext = ctx.engine ? ctx.engine->GetRenderDomainContext() : nullptr;
-        if (RainCVars::Enabled.Get() && domainContext && domainContext->EnsureRainInitialized()) {
-            domainContext->GetRainSystem()->Update();
+        if (!rain || !RainCVars::Enabled.Get() || !domainContext || !domainContext->EnsureRainInitialized()) {
+            return;
         }
+        // 停止中は始めの姿のまま。再生すると時間が進む
+        RainSimulation& simulation = rain->GetSimulation();
+        if (PlaybackStateManager::GetInstance().IsEditing()) {
+            simulation.Reset();
+        } else {
+            simulation.Step(Time::DeltaTime());
+        }
+        domainContext->GetRainSystem()->Update(simulation.GetWeather());
     }
 
     void EnvironmentFeature::UpdateAtmosphere(SceneContext& ctx)

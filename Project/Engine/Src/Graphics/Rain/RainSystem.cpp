@@ -32,14 +32,14 @@ namespace CoreEngine
     bool RainSystem::Initialize(GraphicsCore* graphics, ShaderProgramCache* shaderPrograms)
     {
         isInitialized_ = graphics && shaderPrograms && surfaceRenderer_.Initialize(graphics, shaderPrograms)
-            && map_.Initialize(graphics, shaderPrograms);
+            && map_.Initialize(graphics, shaderPrograms) && rippleMap_.Initialize(graphics, shaderPrograms)
+            && dropRenderer_.Initialize(graphics, shaderPrograms);
         return isInitialized_;
     }
 
-    void RainSystem::Update()
+    void RainSystem::Update(const RainWeather& weather)
     {
-        state_.wetness = RainCVars::InitialWetness.Get();
-        state_.puddles = RainCVars::InitialPuddles.Get();
+        state_.weather = weather;
         state_.mapDirection = BuildMapDirection();
         isActive_ = true;
     }

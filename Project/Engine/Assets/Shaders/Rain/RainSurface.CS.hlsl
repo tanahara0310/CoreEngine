@@ -2,6 +2,7 @@
 // 雨の濡れと水たまり：雨が当たる面の材質（G バッファ）を書き換える
 // 深度から面の位置と向きを求め、雨の地図で屋根の下を除いて、色を暗くして粗さを下げる。
 // 平らな所とくぼみには、水平でなめらかな水の面を作る。
+// 降っている間は、水たまりに波紋を広げ、壁に水を流す。
 // ============================================================
 
 #include "../Include/Common/ColorSpace.hlsli"
@@ -10,6 +11,8 @@
 #include "../Include/Rain/RainMapView.hlsli"
 #include "../Include/Rain/RainMaterial.hlsli"
 #include "../Include/Rain/RainPuddleVolume.hlsli"
+#include "../Include/Rain/RainRippleCommon.hlsli"
+#include "../Include/Rain/RainWallFlow.hlsli"
 
 // CPU 側 Graphics/Rain/RainGpuTypes.h の SurfaceConstants と一致させること
 cbuffer RainSurfaceConstants : register(b0)
@@ -32,7 +35,8 @@ cbuffer RainSurfaceConstants : register(b0)
     float gPuddleSize;      // 水たまりの大きさの目安 [m]
     float gPuddleRoughness; // 水たまりの粗さ
     uint gPuddleVolumeCount; // 水たまりの範囲の数
-    float2 gPad0_;
+    float gAmount;          // 雨の強さ [0,1]
+    float gTime;            // 時刻 [秒]
 };
 
 ConstantBuffer<WetSurfaceConstants> gWetSurface : register(b1);
@@ -43,6 +47,7 @@ Texture2D<float4> gSwashWetness : register(t2);
 Texture2D<float> gRainMap : register(t3);
 Texture2D<float2> gRainGround : register(t4);
 StructuredBuffer<PuddleVolume> gPuddleVolumes : register(t5);
+Texture2D<float2> gRainRipples : register(t6);
 RWTexture2D<float4> gAlbedoAO : register(u0); // rgb は sRGB の値のまま
 RWTexture2D<float4> gNormalRoughness : register(u1);
 RWTexture2D<float4> gEmissiveMetallic : register(u2);
@@ -61,6 +66,17 @@ static const float kPuddleMinNormalY = 0.97f;
 /// @brief 画素の広さ 1m あたり、水たまりの縁を広げる幅
 static const float kPuddleSoftnessPerMeter = 0.35f;
 static const float kPuddleMaxSoftness = 0.15f;
+/// @brief 波紋を消す、カメラからの奥行き [m]（消え始め・消え終わり）
+static const float2 kRippleFadeDistance = float2(15.0f, 25.0f);
+/// @brief 波紋が見えない遠くで、代わりに上げる水たまりの粗さ
+static const float kFarRippleRoughness = 0.06f;
+/// @brief 壁の水の筋を消す、画素の広さ [m]（消え始め・消え終わり）
+static const float2 kWallFlowFadeFootprint = float2(0.006f, 0.018f);
+/// @brief 壁の水の筋が流れる面の向きの y（全部出る・出ない）
+static const float2 kWallFlowNormalY = float2(0.35f, 0.6f);
+/// @brief 水の筋の粗さ
+static const float kWallFlowRoughness = 0.08f;
+
 /// @brief 確かめの表示：雨が当たる所
 static const uint kDebugViewExposure = 1;
 /// @brief 確かめの表示：水たまりと、まわりの湿った所
@@ -110,6 +126,36 @@ PixelPuddle ComputePuddle(float3 worldPos, float3 faceNormal, float openSky, flo
         puddle.dampness = PuddleDampness(field, level);
     }
     return puddle;
+}
+
+/// @brief 水たまりの面の向き（波紋で揺れる）と粗さ
+float4 PuddleSurface(float3 worldPos, float viewDepth)
+{
+    const float nearRatio =
+        1.0f - smoothstep(kRippleFadeDistance.x, kRippleFadeDistance.y, viewDepth);
+    float2 slope = float2(0.0f, 0.0f);
+    if (gAmount > 0.0f && nearRatio > 0.0f)
+    {
+        slope = gRainRipples.SampleLevel(gRainMapSampler, worldPos.xz / kRainRippleTileMeters, 0.0f) * nearRatio;
+    }
+    return float4(normalize(float3(-slope.x, 1.0f, -slope.y)),
+        gPuddleRoughness + kFarRippleRoughness * gAmount * (1.0f - nearRatio));
+}
+
+/// @brief 壁を流れる水で、面の向きと粗さを変える
+/// @param strength 水の筋の強さ [0,1]
+/// @return 水の膜の濃さ [0,1]
+float ApplyWallFlow(float3 worldPos, float3 faceNormal, float dryRoughness, float strength, inout float3 normal,
+    inout float roughness)
+{
+    // 壁の向きに近い軸で横の位置を測り、壁に沿って筋がつながるようにする
+    const bool facesX = abs(faceNormal.x) > abs(faceNormal.z);
+    const WallFlow flow = ComputeWallFlow(facesX ? worldPos.z : worldPos.x, worldPos.y, dryRoughness, gTime, gAmount);
+    const float film = flow.film * strength;
+    const float3 across = facesX ? float3(0.0f, 0.0f, 1.0f) : float3(1.0f, 0.0f, 0.0f);
+    normal = normalize(normal + across * (flow.slope * strength));
+    roughness = lerp(roughness, min(roughness, kWallFlowRoughness), film);
+    return film;
 }
 
 /// @brief 確かめの表示の色（sRGB）
@@ -173,17 +219,28 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     // 水たまりは、動かない不透明な面にだけ作る
     const float metallic = gEmissiveMetallic[pixel].a;
     PixelPuddle puddle = (PixelPuddle)0;
+    float wallFlow = 0.0f;
     if (isStaticSurface && metallic >= 0.0f)
     {
+        const float pixelMeters = viewDepth * length(gRayStepY);
         const float facing = max(dot(faceNormal, normalize(-position)), 0.05f);
-        puddle = ComputePuddle(worldPos, faceNormal, openSky, viewDepth * length(gRayStepY) / facing);
+        puddle = ComputePuddle(worldPos, faceNormal, openSky, pixelMeters / facing);
+        wallFlow = openSky * (gAmount > 0.0f ? 1.0f : 0.0f)
+            * (1.0f - smoothstep(kWallFlowNormalY.x, kWallFlowNormalY.y, abs(faceNormal.y)))
+            * (1.0f - smoothstep(kWallFlowFadeFootprint.x, kWallFlowFadeFootprint.y, pixelMeters));
     }
     if (gDebugView != 0)
     {
         gAlbedoAO[pixel] = float4(DebugColor(exposure, puddle), 1.0f);
         return;
     }
-    const float wetness = max(gWetness * exposure, puddle.dampness);
+    float wetness = max(gWetness * exposure, puddle.dampness);
+    float roughness = WetRoughness(normalRoughness.a, wetness, gWetRoughness);
+    if (wallFlow > 0.0f)
+    {
+        wetness = max(wetness,
+            ApplyWallFlow(worldPos, faceNormal, normalRoughness.a, wallFlow, shadingNormal, roughness));
+    }
     if (wetness <= 0.0f)
     {
         return;
@@ -200,13 +257,17 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
             gAlbedoAO[pixel] = float4(LinearToSRGB(SRGBToLinear(albedoAO.rgb) * albedoFactor), albedoAO.a);
         }
     }
-    normalRoughness.a = WetRoughness(normalRoughness.a, wetness, gWetRoughness);
+    normalRoughness.a = roughness;
     if (puddle.coverage > 0.0f)
     {
         // 水の面は水平でなめらか。縁は水が浅いので、下の面の凹凸が残る
-        const float3 normal = normalize(lerp(shadingNormal, float3(0.0f, 1.0f, 0.0f), puddle.coverage));
-        normalRoughness.rgb = normal * 0.5f + 0.5f;
-        normalRoughness.a = lerp(normalRoughness.a, gPuddleRoughness, puddle.coverage);
+        const float4 surface = PuddleSurface(worldPos, viewDepth);
+        shadingNormal = normalize(lerp(shadingNormal, surface.xyz, puddle.coverage));
+        normalRoughness.a = lerp(roughness, surface.w, puddle.coverage);
+    }
+    if (puddle.coverage > 0.0f || wallFlow > 0.0f)
+    {
+        normalRoughness.rgb = shadingNormal * 0.5f + 0.5f;
     }
     gNormalRoughness[pixel] = normalRoughness;
 }

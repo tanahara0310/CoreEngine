@@ -1,0 +1,55 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    1.1,
+                    4.7,
+                    -2.4
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "type": 2,
+                "color": [
+                    1.0,
+                    0.82,
+                    0.55,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ],
+                "intensity": 400000.0,
+                "range": 14.0,
+                "innerConeAngleDeg": 25.0,
+                "outerConeAngleDeg": 60.0,
+                "sourceRadius": 0.1,
+                "castShadows": true
+            },
+            "type": "Light",
+            "version": 2
+        }
+    ],
+    "id": "23242f3aec65cbb9",
+    "name": "Lamp_Light",
+    "order": 20
+}

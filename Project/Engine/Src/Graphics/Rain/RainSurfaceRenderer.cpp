@@ -23,7 +23,7 @@ namespace CoreEngine
         namespace SurfaceBind {
             enum Slot : size_t {
                 RainSurfaceConstants, gWetSurface, gRainMapView, gSceneDepth, gMotionVector, gSwashWetness, gRainMap,
-                gRainGround, gPuddleVolumes,
+                gRainGround, gPuddleVolumes, gRainRipples,
                 gAlbedoAO, gNormalRoughness, gEmissiveMetallic, Count
             };
             inline constexpr ShaderBindingDecl kDecls[] = {
@@ -36,6 +36,7 @@ namespace CoreEngine
                 { "gRainMap",             ShaderBindingType::SRV, BindingUsage::Required },
                 { "gRainGround",          ShaderBindingType::SRV, BindingUsage::Required },
                 { "gPuddleVolumes",       ShaderBindingType::SRV, BindingUsage::Required },
+                { "gRainRipples",         ShaderBindingType::SRV, BindingUsage::Required },
                 { "gAlbedoAO",            ShaderBindingType::UAV, BindingUsage::Required },
                 { "gNormalRoughness",     ShaderBindingType::UAV, BindingUsage::Required },
                 { "gEmissiveMetallic",    ShaderBindingType::UAV, BindingUsage::Required },
@@ -72,10 +73,12 @@ namespace CoreEngine
         constants.height = targets.height;
         constants.cameraPosition = view.position;
         constants.projectionZW = { view.projection.m[2][2], view.projection.m[3][2] };
-        constants.wetness = state.wetness;
+        constants.amount = state.weather.amount;
+        constants.time = state.weather.time;
+        constants.wetness = state.weather.wetness;
         constants.wetRoughness = RainCVars::WetRoughness.Get();
         constants.wetAlbedoScale = RainCVars::WetAlbedoScale.Get();
-        constants.puddleShare = RainCVars::PuddleAmount.Get() * state.puddles;
+        constants.puddleShare = RainCVars::PuddleAmount.Get() * state.weather.puddles;
         constants.puddleSize = RainCVars::PuddleSize.Get();
         constants.puddleRoughness = RainCVars::PuddleRoughness.Get();
         constants.puddleVolumeCount = puddleVolumes_.Set(input.puddleVolumes);
@@ -97,6 +100,7 @@ namespace CoreEngine
         binder.Set(table[SurfaceBind::gRainMap], input.map->GetHeights());
         binder.Set(table[SurfaceBind::gRainGround], input.map->GetGround());
         binder.Set(table[SurfaceBind::gPuddleVolumes], puddleVolumes_.Srv());
+        binder.Set(table[SurfaceBind::gRainRipples], input.ripples);
         binder.Set(table[SurfaceBind::gSceneDepth], targets.sceneDepth);
         binder.Set(table[SurfaceBind::gMotionVector], targets.motionVector);
         // 使わないときも結ぶ（定数の swashEnabled が 0 なので読まない）

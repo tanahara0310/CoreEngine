@@ -24,6 +24,7 @@ namespace CoreEngine
         D3D12_GPU_VIRTUAL_ADDRESS shoreWetness = 0;     ///< 水辺の濡れ跡の定数（DeferredLightingTechnique::WetSurfaceConstants）
         D3D12_GPU_DESCRIPTOR_HANDLE swashWetness{};     ///< 浜を上がった膜の濡れ跡（0 = 読まない）
         const RainMap* map = nullptr;                   ///< 雨が当たる所と、地面の形の地図
+        D3D12_GPU_DESCRIPTOR_HANDLE ripples{};          ///< 波紋の傾きの画像
         std::span<const RainGpu::PuddleVolume> puddleVolumes; ///< 水たまりの範囲（kMaxPuddleVolumes 個まで）
     };
 

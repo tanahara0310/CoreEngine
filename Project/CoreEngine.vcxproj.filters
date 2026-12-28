@@ -274,6 +274,9 @@
     <ClCompile Include="Engine\Src\Script\Binding\DecalBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Script\Binding\RainBinding.cpp">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
@@ -556,6 +559,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainMapPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainDropPass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainSurfacePass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -730,7 +736,16 @@
     <ClCompile Include="Engine\Src\Graphics\Rain\RainCVars.cpp">
       <Filter>Engine\Src\Graphics\Rain</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Rain\RainDropRenderer.cpp">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Rain\RainMap.cpp">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Rain\RainRippleMap.cpp">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Rain\RainSimulation.cpp">
       <Filter>Engine\Src\Graphics\Rain</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Rain\RainSurfaceRenderer.cpp">
@@ -3114,6 +3129,9 @@
     <ClInclude Include="Engine\Src\Script\Binding\DecalBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Script\Binding\RainBinding.h">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
@@ -3333,10 +3351,19 @@
     <ClInclude Include="Engine\Src\Graphics\Rain\RainCVars.h">
       <Filter>Engine\Src\Graphics\Rain</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainDropRenderer.h">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Rain\RainGpuTypes.h">
       <Filter>Engine\Src\Graphics\Rain</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Rain\RainMap.h">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainRippleMap.h">
+      <Filter>Engine\Src\Graphics\Rain</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Rain\RainSimulation.h">
       <Filter>Engine\Src\Graphics\Rain</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Rain\RainSurfaceRenderer.h">
@@ -4123,6 +4150,9 @@
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainMapPass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainDropPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainSurfacePass.h">

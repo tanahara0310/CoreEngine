@@ -66,6 +66,7 @@ namespace CoreEngine
         input.shoreWetness = context.dxCommon->GetUploadRing().AllocateConstants(shore.constants);
         input.swashWetness = shore.swashWetness;
         input.map = &context.rainSystem->GetMap();
+        input.ripples = context.rainSystem->GetRippleMap().GetSlopes();
         const ViewInfo& view = context.frameViews->Get(context.viewSettings.viewType);
         CollectPuddleVolumes(context, view.position, puddleVolumes_);
         input.puddleVolumes = puddleVolumes_;

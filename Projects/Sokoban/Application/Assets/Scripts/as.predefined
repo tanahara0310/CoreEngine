@@ -455,6 +455,7 @@ class GameObject {
 	CoreEngine::MeshRenderer@ get_meshRenderer() property;
 	CoreEngine::ParticleSystem@ get_particleSystem() property;
 	CoreEngine::PhysicsMaterial@ get_physicsMaterial() property;
+	CoreEngine::RainPuddleVolume@ get_rainPuddleVolume() property;
 	CoreEngine::RectTransform@ get_rectTransform() property;
 	CoreEngine::Rigidbody@ get_rigidbody() property;
 	CoreEngine::Scatter@ get_scatter() property;
@@ -1137,6 +1138,8 @@ class Material {
 	void set_twoSided(bool) property;
 	bool get_receivesDecals() const property;
 	void set_receivesDecals(bool) property;
+	bool get_receivesRain() const property;
+	void set_receivesRain(bool) property;
 }
 class MeshRenderer {
 	bool get_exists() const property;
@@ -1209,6 +1212,16 @@ class PhysicsMaterial {
 	void set_restitutionCombine(int) property;
 	int get_frictionCombine() const property;
 	void set_frictionCombine(int) property;
+}
+class RainPuddleVolume {
+	bool get_exists() const property;
+	bool get_enabled() const property;
+	void set_enabled(bool) property;
+	CoreEngine::GameObject@ get_gameObject() const property;
+	CoreEngine::Vector3 get_size() const property;
+	void set_size(const CoreEngine::Vector3&in) property;
+	float get_amount() const property;
+	void set_amount(float) property;
 }
 class RectTransform {
 	bool get_exists() const property;
@@ -1994,6 +2007,12 @@ CoreEngine::ShaderMaterial@ GetMaterial(const string&in name);
 }
 namespace CoreEngine::Water {
 void AddRipple(const CoreEngine::Vector3&in position, float radius, float depth);
+}
+namespace CoreEngine::Rain {
+void SetAmount(float amount, float seconds = 0.0f);
+void SetWetness(float wetness, float puddles);
+float GetAmount();
+float GetWetness();
 }
 namespace CoreEngine::Session {
 void SetInt(const string&in key, int value);

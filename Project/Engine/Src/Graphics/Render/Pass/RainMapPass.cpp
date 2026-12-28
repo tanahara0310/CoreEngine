@@ -13,6 +13,10 @@ namespace CoreEngine
         if (!context.rainSystem || !context.rainSystem->HasWetSurface() || !context.frameViews) {
             return;
         }
+        if (context.rainSystem->IsRaining()) {
+            const RainWeather& weather = context.rainSystem->GetState().weather;
+            context.rainSystem->GetRippleMap().Update(context.cmdList, weather.time, weather.amount);
+        }
         RainMap& map = context.rainSystem->GetMap();
         const AccelerationStructureManager* const structures = context.accelerationStructureManager;
         const ViewInfo& view = context.frameViews->Get(context.viewSettings.viewType);

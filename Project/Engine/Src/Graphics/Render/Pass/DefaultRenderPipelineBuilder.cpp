@@ -10,6 +10,7 @@
 #include "Graphics/Render/Pass/ClothPass.h"
 #include "Graphics/Render/Pass/GBufferPass.h"
 #include "Graphics/Render/Pass/DecalPass.h"
+#include "Graphics/Render/Pass/RainDropPass.h"
 #include "Graphics/Render/Pass/RainMapPass.h"
 #include "Graphics/Render/Pass/RainSurfacePass.h"
 #include "Graphics/Render/Pass/HiZOcclusionPass.h"
@@ -167,6 +168,8 @@ namespace CoreEngine
         // 半透明が画面の色を読むフレームは、その前に水面まで載った色を写し直す
         pipeline.AddPass(std::make_unique<TransparentSceneColorCopyPass>(), RenderPassPhase::Transparent, -10);
         pipeline.AddPass(std::make_unique<TransparentQueuePass>(), RenderPassPhase::Transparent, 0);
+        // 雨粒と水はね（雨が降っているシーンだけ）
+        pipeline.AddPass(std::make_unique<RainDropPass>(), RenderPassPhase::Transparent, 5);
         // ラインは水面と半透明の後に重ねる
         pipeline.AddPass(std::make_unique<LineQueuePass>(), RenderPassPhase::Transparent, 10);
 

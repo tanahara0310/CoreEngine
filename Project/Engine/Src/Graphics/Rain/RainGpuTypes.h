@@ -33,7 +33,8 @@ namespace CoreEngine::RainGpu
         float puddleSize = 1.0f;     ///< 水たまりの大きさの目安 [m]
         float puddleRoughness = 0.0f; ///< 水たまりの粗さ
         uint32_t puddleVolumeCount = 0; ///< 水たまりの範囲の数
-        Vector2 pad{};
+        float amount = 0.0f;         ///< 雨の強さ [0,1]
+        float time = 0.0f;           ///< 時刻 [秒]
     };
     static constexpr Cb::Field kSurfaceConstantsFields[] = {
         CB_FIELD(SurfaceConstants, rayOrigin), CB_FIELD(SurfaceConstants, width),
@@ -45,10 +46,67 @@ namespace CoreEngine::RainGpu
         CB_FIELD(SurfaceConstants, waterHeight), CB_FIELD(SurfaceConstants, debugView),
         CB_FIELD(SurfaceConstants, puddleShare), CB_FIELD(SurfaceConstants, puddleSize),
         CB_FIELD(SurfaceConstants, puddleRoughness), CB_FIELD(SurfaceConstants, puddleVolumeCount),
-        CB_FIELD(SurfaceConstants, pad),
+        CB_FIELD(SurfaceConstants, amount), CB_FIELD(SurfaceConstants, time),
     };
     CB_VERIFY_LAYOUT(SurfaceConstants, kSurfaceConstantsFields);
     CB_BIND_HLSL(SurfaceConstants, kSurfaceConstantsFields, "RainSurfaceConstants");
+
+    /// @brief 波紋の画像を作る計算の定数（HLSL 側 Rain/RainRipple.CS.hlsl の RainRippleConstants と一致させること）
+    struct alignas(16) RippleConstants {
+        float time = 0.0f;   ///< 時刻 [秒]
+        float amount = 0.0f; ///< 雨の強さ [0,1]
+        Vector2 pad{};
+    };
+    static constexpr Cb::Field kRippleConstantsFields[] = {
+        CB_FIELD(RippleConstants, time), CB_FIELD(RippleConstants, amount), CB_FIELD(RippleConstants, pad),
+    };
+    CB_VERIFY_LAYOUT(RippleConstants, kRippleConstantsFields);
+    CB_BIND_HLSL(RippleConstants, kRippleConstantsFields, "RainRippleConstants");
+
+    /// @brief 雨粒と水はねを照らすライトの数の上限（HLSL 側の kRainLocalLightCount と同じ）
+    inline constexpr uint32_t kMaxDropLights = 8;
+    /// @brief 雨粒が見える範囲の半径 [m]（光がここまで届くライトだけを使う）
+    inline constexpr float kDropLightReach = 12.0f;
+
+    /// @brief 雨粒と水はねを照らすライト（HLSL 側 Include/Rain/RainDropCommon.hlsli の RainLight と一致させること）
+    struct alignas(16) DropLight {
+        Vector3 position{};
+        float range = 0.0f;     ///< 光の届く距離 [m]
+        Vector3 color{};        ///< 色と強さ
+        float cosOuter = -2.0f; ///< スポットの外の角度（点光源は、どの向きにも届く値）
+        Vector3 direction{};
+        float cosInner = -1.0f; ///< スポットの内の角度
+    };
+
+    /// @brief 雨粒と水はねを描く定数（HLSL 側 Include/Rain/RainDropCommon.hlsli の RainDropConstants と一致させること）
+    struct alignas(16) DropConstants {
+        Matrix4x4 viewProjection{};
+        Vector3 cameraPosition{};
+        float time = 0.0f;           ///< 時刻 [秒]
+        Vector3 cameraForward{};
+        float pixelAngle = 0.0f;     ///< 1 画素が見込む角度（1m 先での大きさ [m]）
+        Vector3 cameraRight{};
+        float skyLightScale = 0.0f;  ///< 空の光の倍率（0 = 空の光が無い）
+        Vector3 cameraUp{};
+        uint32_t lightCount = 0;     ///< ライトの数
+        Vector3 rainDirection{};     ///< 雨の落ちる向き（長さ 1）
+        uint32_t waterEnabled = 0;   ///< 1 = 水面がある
+        Vector4 waterRegion{};       ///< 水面の範囲（xy = 中心の XZ・zw = 半分の広さ）[m]
+        float waterHeight = 0.0f;    ///< 静かなときの水面の高さ [m]
+        Vector3 ambientLight{};      ///< 平行光源がまわりから回り込んで、雨粒を照らす光
+        DropLight lights[kMaxDropLights] = {};
+    };
+    static constexpr Cb::Field kDropConstantsFields[] = {
+        CB_FIELD(DropConstants, viewProjection), CB_FIELD(DropConstants, cameraPosition),
+        CB_FIELD(DropConstants, time), CB_FIELD(DropConstants, cameraForward), CB_FIELD(DropConstants, pixelAngle),
+        CB_FIELD(DropConstants, cameraRight), CB_FIELD(DropConstants, skyLightScale),
+        CB_FIELD(DropConstants, cameraUp), CB_FIELD(DropConstants, lightCount),
+        CB_FIELD(DropConstants, rainDirection), CB_FIELD(DropConstants, waterEnabled),
+        CB_FIELD(DropConstants, waterRegion), CB_FIELD(DropConstants, waterHeight), CB_FIELD(DropConstants, ambientLight),
+        CB_FIELD(DropConstants, lights),
+    };
+    CB_VERIFY_LAYOUT(DropConstants, kDropConstantsFields);
+    CB_BIND_HLSL(DropConstants, kDropConstantsFields, "RainDropConstants");
 
     /// @brief 1 つの画面で使える、水たまりの範囲の数
     inline constexpr uint32_t kMaxPuddleVolumes = 32;
