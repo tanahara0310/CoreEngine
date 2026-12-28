@@ -271,6 +271,9 @@
     <ClCompile Include="Engine\Src\Script\Binding\GameObjectBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Script\Binding\DecalBinding.cpp">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
@@ -710,6 +713,9 @@
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalPlacement.cpp">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Decal\Decals.cpp">
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp">
@@ -3072,6 +3078,9 @@
     <ClInclude Include="Engine\Src\Script\Binding\GameObjectBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Script\Binding\DecalBinding.h">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
@@ -3280,6 +3289,9 @@
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalPlacement.h">
+      <Filter>Engine\Src\Graphics\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Decal\Decals.h">
       <Filter>Engine\Src\Graphics\Decal</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h">

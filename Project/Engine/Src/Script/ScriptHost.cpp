@@ -23,6 +23,7 @@
 #include "Script/Binding/TimeBinding.h"
 #include "Script/Binding/TweenBinding.h"
 #include "Script/Binding/UIBinding.h"
+#include "Script/Binding/DecalBinding.h"
 #include "Script/Binding/VisualEffectBinding.h"
 #include "Script/ScriptComponent.h"
 #include "Script/ScriptComponentType.h"
@@ -395,6 +396,7 @@ namespace CoreEngine
         }
         configured = Script::RegisterCameraShakeBinding(engine_) && configured;
         configured = Script::RegisterVisualEffectBinding(engine_, services.engine) && configured;
+        configured = Script::RegisterDecalBinding(engine_, services.engine) && configured;
         configured = Script::RegisterCameraRigBinding(engine_) && configured;
         configured = Script::RegisterSceneBinding(engine_, services.engine) && configured;
         configured = Script::RegisterRenderingBinding(engine_, services.engine) && configured;

@@ -29,6 +29,9 @@ namespace CoreEngine
         /// @brief 有効なデカールの一覧（全部のシーンの分。アクティブでないオブジェクトの物は入らない）
         static const std::vector<DecalComponent*>& GetActive() { return active_; }
 
+        /// @brief 重ねる順が同じときに上下を決める番号を 1 つ取る（後から取った番号ほど上）
+        static uint64_t IssueSequence() { return nextSequence_++; }
+
         void Awake() override;
         void OnEnable() override;
         void OnDisable() override;
@@ -81,6 +84,6 @@ namespace CoreEngine
 
         TransformComponent* transform_ = nullptr;
         std::shared_ptr<const DecalLook> look_;
-        uint64_t sequence_ = nextSequence_++; ///< 作った順
+        uint64_t sequence_ = IssueSequence(); ///< 作った順
     };
 }

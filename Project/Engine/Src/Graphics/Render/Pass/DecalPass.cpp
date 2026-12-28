@@ -7,6 +7,7 @@
 #include "Graphics/Decal/DecalCVars.h"
 #include "Graphics/Decal/DecalComponent.h"
 #include "Graphics/Decal/DecalLibrary.h"
+#include "Graphics/Decal/Decals.h"
 #include "Graphics/Render/FrameBlackboard.h"
 #include "Graphics/Render/GBuffer/GBufferManager.h"
 #include "Graphics/Render/RenderGraph.h"
@@ -25,7 +26,7 @@ namespace CoreEngine
             return;
         }
         const std::optional<DecalDraw> preview = context.decalRenderer->TakePreview();
-        if (DecalComponent::GetActive().empty() && !preview) {
+        if (DecalComponent::GetActive().empty() && !Decals::HasAny() && !preview) {
             return;
         }
         const ViewInfo& view = context.frameViews->Get(context.viewSettings.viewType);
@@ -48,6 +49,7 @@ namespace CoreEngine
                 draws_.push_back(*draw);
             }
         }
+        Decals::AppendDraws(*objects, draws_);
         if (preview) {
             draws_.push_back(*preview);
         }

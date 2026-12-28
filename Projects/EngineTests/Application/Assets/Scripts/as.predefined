@@ -449,6 +449,7 @@ class GameObject {
 	CoreEngine::Cloth@ get_cloth() property;
 	CoreEngine::ClothBody@ get_clothBody() property;
 	CoreEngine::ClothSheet@ get_clothSheet() property;
+	CoreEngine::Decal@ get_decal() property;
 	CoreEngine::FogVolume@ get_fogVolume() property;
 	CoreEngine::GpuParticleSystem@ get_gpuParticleSystem() property;
 	CoreEngine::Light@ get_light() property;
@@ -1006,6 +1007,26 @@ class ClothSheet {
 	float get_spacing() const property;
 	void set_spacing(float) property;
 }
+class Decal {
+	bool get_exists() const property;
+	bool get_enabled() const property;
+	void set_enabled(bool) property;
+	CoreEngine::GameObject@ get_gameObject() const property;
+	string get_decal() const property;
+	void set_decal(const string&in) property;
+	CoreEngine::Vector3 get_size() const property;
+	void set_size(const CoreEngine::Vector3&in) property;
+	CoreEngine::Vector4 get_color() const property;
+	void set_color(const CoreEngine::Vector4&in) property;
+	float get_opacity() const property;
+	void set_opacity(float) property;
+	int get_order() const property;
+	void set_order(int) property;
+	int get_cell() const property;
+	void set_cell(int) property;
+	float get_visibleDistance() const property;
+	void set_visibleDistance(float) property;
+}
 class FogVolume {
 	bool get_exists() const property;
 	bool get_enabled() const property;
@@ -1116,6 +1137,8 @@ class Material {
 	void set_rayReflection(bool) property;
 	bool get_twoSided() const property;
 	void set_twoSided(bool) property;
+	bool get_receivesDecals() const property;
+	void set_receivesDecals(bool) property;
 }
 class MeshRenderer {
 	bool get_exists() const property;
@@ -1939,6 +1962,13 @@ CoreEngine::GameObject@ Play(const string&in path, const CoreEngine::Vector3&in 
 CoreEngine::GameObject@ PlayAttached(const string&in path, CoreEngine::GameObject@ target);
 void Prewarm(const string&in path, int count = 1);
 void ClearAll();
+}
+namespace CoreEngine::Decals {
+int Spawn(const string&in path, const CoreEngine::Vector3&in position, const CoreEngine::Vector3&in normal, float size = 0.0f, float seconds = 0.0f);
+int SpawnAttached(const string&in path, const CoreEngine::Vector3&in position, const CoreEngine::Vector3&in normal, CoreEngine::GameObject@ target, float size = 0.0f, float seconds = 0.0f);
+bool Remove(int id);
+void Clear();
+int GetCount();
 }
 namespace CoreEngine::CameraRig {
 bool Activate(const string&in name, float blendSeconds = 0.0f, bool unscaledTime = false);

@@ -9,6 +9,7 @@ namespace CoreEngine
     {
         extern CVar<bool> Enabled;
         extern CVar<float> DistanceScale;
+        extern CVar<int> MaxSpawned;
         extern CVar<float> MinPixels;
         extern CVar<bool> DebugTiles;
     }

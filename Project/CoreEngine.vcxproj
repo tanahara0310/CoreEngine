@@ -290,6 +290,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Script\Binding\TestBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\TimeBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\GameObjectBinding.cpp" />
+    <ClCompile Include="Engine\Src\Script\Binding\DecalBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\ComponentBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\ScriptInputBinding.cpp" />
@@ -440,6 +441,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalDocument.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalLibrary.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalPlacement.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Decal\Decals.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Decal\DecalRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\DeformedVertexBuffers.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Pipeline\TwoSidedPipelineStates.cpp" />
@@ -1772,6 +1774,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Script\Binding\TestBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\TimeBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\GameObjectBinding.h" />
+    <ClInclude Include="Engine\Src\Script\Binding\DecalBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\ComponentBinding.h" />
     <ClInclude Include="Engine\Src\Reflection\MethodDescriptor.h" />
@@ -1842,6 +1845,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalGpuTypes.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalLibrary.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalPlacement.h" />
+    <ClInclude Include="Engine\Src\Graphics\Decal\Decals.h" />
     <ClInclude Include="Engine\Src\Graphics\Decal\DecalRenderer.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothScheduler.h" />
     <ClInclude Include="Engine\Src\Graphics\Cloth\ClothSimulation.h" />
