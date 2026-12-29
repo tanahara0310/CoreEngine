@@ -8791,12 +8791,16 @@ a.chip:hover {
   <table>
     <thead><tr><th>シーン</th><th>使わない</th><th>高画質</th><th>バランス</th><th>速さ優先</th></tr></thead>
     <tbody>
-      <tr><td>夜の街（光が多い）・DLSS</td><td>13.5 ms</td><td>10.2 ms</td><td>9.0 ms</td><td>8.8 ms</td></tr>
-      <tr><td>夜の街（光が多い）・FSR</td><td>13.5 ms</td><td>9.8 ms</td><td>9.1 ms</td><td>8.5 ms</td></tr>
+      <tr><td>夜の街（光が多い）・DLSS</td><td>13.3 ms</td><td>10.2 ms</td><td>8.9 ms</td><td>8.3 ms</td></tr>
+      <tr><td>夜の街（光が多い）・FSR</td><td>13.3 ms</td><td>9.7 ms</td><td>9.0 ms</td><td>8.4 ms</td></tr>
+      <tr><td>昼の街・DLSS</td><td>9.3 ms</td><td>8.7 ms</td><td>7.9 ms</td><td>7.5 ms</td></tr>
+      <tr><td>昼の街・FSR</td><td>9.3 ms</td><td>8.1 ms</td><td>7.3 ms</td><td>6.3 ms</td></tr>
+      <tr><td>海辺（波の計算が重い）・DLSS</td><td>12.3 ms</td><td>12.3 ms</td><td>11.4 ms</td><td>11.1 ms</td></tr>
+      <tr><td>海辺（波の計算が重い）・FSR</td><td>12.3 ms</td><td>11.3 ms</td><td>10.4 ms</td><td>10.1 ms</td></tr>
     </tbody>
   </table>
   </div>
-  <p>重ねる計算だけだと、DLSS は 1.5〜1.9 ms、FSR は約 1.1 ms です。60fps で止めた状態で測ったので、GPU の速さが少し下がっていて、小さく描いたときの値は実際より大きめに出ています。</p>
+  <p>効き目はシーンで変わります。光の多い夜の街では 3〜5 ms 軽くなりますが、海辺は波の計算と物の形を描く時間が減らないので、0〜2 ms です。重ねる計算そのものに、DLSS は 1.5〜2.0 ms、FSR は約 1 ms かかります。値は、何回か測ったうちの、工程ごとのいちばん軽い値を足した物です。</p>
   <p>軽くなるのは、画素ごとに計算する工程（光・影・反射・照り返し・ポストエフェクト）です。物の数・波の計算・スクリプト・物理の時間は変わりません。どこが重いかは <a href="#profiling-stats">Profiler パネル</a> で見ます。</p>
 
   <div class="callout warn" data-title="苦手なこと"><ul>
@@ -15564,7 +15568,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p>画面より小さく描いて、何枚も重ねて画面の大きさに戻せるようにした Ver です（<a href="#upscaling">軽くする（超解像）</a>）。既定は切で、使わないときの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
   <ul>
     <li><strong>超解像</strong>：<span class="ui">Edit<span class="arrow">▸</span>Project Settings…</span> の <span class="ui">Upscaling</span> で <span class="ui">方式</span> を <span class="ui">自動</span> にすると、NVIDIA の RTX では DLSS、それ以外では FSR 3.1 で動きます。画質は、等倍・高画質（1.5 倍）・バランス（1.7 倍）・速さ優先（2 倍）から選びます。</li>
-    <li><strong>重さ</strong>：光の多い夜の街のシーンで、GPU の時間が 13.5 ms から、高画質で約 10 ms、速さ優先で約 9 ms になりました（RTX 4060 Laptop・1920 × 1080）。</li>
+    <li><strong>重さ</strong>：光の多い夜の街のシーンで、GPU の時間が 13.3 ms から、高画質で約 10 ms、速さ優先で約 8.4 ms になりました（RTX 4060 Laptop・1920 × 1080）。波の計算が重い海辺では、効き目は 0〜2 ms です。</li>
     <li><strong>UI はぼけない</strong>：UI・縁取り・ギズモは、画面の大きさのまま描きます。</li>
     <li><strong>スクリプト</strong>：<a href="#api-Upscaling">Upscaling</a> の <code>SetMethod</code>・<code>SetQuality</code>・<code>IsAvailable</code>・<code>ResetHistory</code> などを足しました。ゲームの設定の画面から選べるようにできます。</li>
     <li><strong>書き出し</strong>：始めは DLSS を入れず、FSR で動きます。書き出しの窓の <span class="ui">DLSS を入れて書き出す</span> を入れると、DLSS の DLL も入り、起動画面に NVIDIA DLSS の表示が出ます。</li>
