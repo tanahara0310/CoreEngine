@@ -1,9 +1,11 @@
 // ============================================================
 // 物の映り込み：画素を仕分けて、撃つ画素の一覧と、映り込みのある升の一覧を作る
 // 粗い面では、同じ面が続く 2x2 画素に 1 本だけ撃つ（撃つ画素はフレームごとに巡る）。
+// ざらつき取りを DLSS に任せるときは、粗い面の画素が決まった確率で撃つ（撃った画素はその分明るくする）。
 // 映り込みの無い升には「撃っていない」を書いて、後の段が飛ばせるようにする。
 // ============================================================
 
+#include "../Include/Common/Sampling.hlsli"
 #include "../Include/RayTracing/RTReflectionCommon.hlsli"
 
 Texture2D<float> gSceneDepth : register(t0);
@@ -24,6 +26,8 @@ static const float kPlaneTolerance = 0.003f;
 static const float kNormalTolerance = 0.95f;
 /// @brief 同じ面とみなす、粗さの差
 static const float kRoughnessTolerance = 0.05f;
+/// @brief 撃つ向きの乱数と重ならないようにする、列の番号の印
+static const uint kThinningSequence = 0x27d4eb2du;
 /// @brief 空になった升を書き直す回数（交互に使う 2 枚の履歴を両方消す）
 static const uint kEmptyTileWrites = 2u;
 
@@ -89,7 +93,9 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex, uint3 dis
     const uint2 pixel = dispatchThreadId.xy;
     const PixelSurface surface = LoadPixelSurface(pixel);
     const bool shares = surface.reflects && CanShareRay(pixel, surface);
-    const bool shoots = surface.reflects && !shares;
+    const bool skips = surface.reflects
+        && UintToUnitFloat(WhiteNoiseFixed(pixel, gFrameIndex ^ kThinningSequence).x) >= ReflectionKeepRate(surface.roughness);
+    const bool shoots = surface.reflects && !shares && !skips;
 
     // 撃つ画素を一覧へ詰める
     const uint rayCount = WaveActiveCountBits(shoots);
@@ -144,7 +150,9 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex, uint3 dis
         // 撃つ画素の値は、撃つ段が書く
         if (!shoots)
         {
-            gReflectionTrace[pixel] = float4(0.0f, 0.0f, 0.0f, shares ? kSharedReflectionRay : kNoReflectionRay);
+            // 確率で外れた画素は、光が届かなかったレイとして扱う
+            gReflectionTrace[pixel] =
+                float4(0.0f, 0.0f, 0.0f, skips ? 0.0f : (shares ? kSharedReflectionRay : kNoReflectionRay));
         }
     }
     else if (age < kEmptyTileWrites)

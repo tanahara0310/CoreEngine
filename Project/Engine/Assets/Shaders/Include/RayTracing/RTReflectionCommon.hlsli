@@ -36,9 +36,9 @@ cbuffer RTReflectionConstants : register(b0)
     float3 gRayStepY;          // 下へ 1 画素進んだときの視線の変わり方
     uint gWhiteNoise;          // 1 = 画素とフレームで関わりの無い乱数で撃つ（ざらつき取りを DLSS に任せるとき）
     float3 gPrevViewPosition;  // 前のフレームのカメラの位置
-    float gPad3_;
+    float gThinRoughness;      // これ以上の粗さの面は、画素ごとに gThinKeepRate の確率で撃つ
     float3 gPrevRayOrigin;     // 前のフレームの視線（gRayOrigin と同じ形）
-    float gPad4_;
+    float gThinKeepRate;       // 粗い面の画素がレイを撃つ確率
     float3 gPrevRayStepX;
     float gPad5_;
     float3 gPrevRayStepY;
@@ -100,6 +100,12 @@ static const uint kReflectionGroupsPerRow = 1024u;
 uint PackPixel(uint2 pixel)
 {
     return pixel.x | (pixel.y << 16);
+}
+
+/// @brief 画素がレイを撃つ確率
+float ReflectionKeepRate(float roughness)
+{
+    return roughness >= gThinRoughness ? gThinKeepRate : 1.0f;
 }
 
 /// @brief PackPixel の逆

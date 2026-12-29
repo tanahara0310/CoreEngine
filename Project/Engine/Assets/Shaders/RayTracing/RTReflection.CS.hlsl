@@ -105,6 +105,7 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
     const uint seed = PcgHash(pixel.x * 73856093u ^ pixel.y * 19349663u ^ gFrameIndex * 83492791u);
     const RTReflectionRayResult result = TraceReflectionRay(gScene, GetLocalLightTables(), ray, roughness,
         pixelFootprint, coneSpread, gBackgroundColor.rgb, true, seed);
-    gReflectionTrace[pixel] = float4(result.radiance, EncodeHitDistance(result.hitDistance, result.movingHit));
+    gReflectionTrace[pixel] = float4(
+        result.radiance / ReflectionKeepRate(roughness), EncodeHitDistance(result.hitDistance, result.movingHit));
     gReflectionDirection[pixel] = OctahedralEncode(ray.Direction);
 }
