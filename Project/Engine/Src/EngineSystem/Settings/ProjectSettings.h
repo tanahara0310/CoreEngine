@@ -109,6 +109,12 @@ namespace CoreEngine
         /// @brief ゲームの書き出しに DLSS の DLL を入れるかを決めて保存する
         bool SetExportDlss(bool isIncluded);
 
+        /// @brief ゲームの書き出しに、影と映り込みのざらつき取りを DLSS に任せるための DLL を入れるか
+        bool GetExportRayReconstruction() const { return exportRayReconstruction_; }
+
+        /// @brief ゲームの書き出しに、影と映り込みのざらつき取りを DLSS に任せるための DLL を入れるかを決めて保存する
+        bool SetExportRayReconstruction(bool isIncluded);
+
         /// @brief ファイルへ書き出す（ファイルにある他の項目は残す）
         bool Save() const;
 
@@ -138,5 +144,6 @@ namespace CoreEngine
         ProjectTransitionSettings defaultTransition_;
         std::vector<std::string> exportExcludedScenes_;
         bool exportDlss_ = false;
+        bool exportRayReconstruction_ = false;
     };
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.162.0">
+<meta name="engine-version" content="0.163.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8673,7 +8673,7 @@ a.chip:hover {
   </ul></div>
 </article>
 
-<article class="page" id="upscaling" data-group="カメラと描画" data-title="軽くする（超解像）" data-nav="超解像" data-keywords="超解像 アップスケール アップスケーリング 解像度 小さく描く 軽くする 重い fps フレームレート 画質 画質設定 DLSS FSR DLAA NVIDIA AMD アンチエイリアス ギザギザ ジャギー ちらつき 4060 upscale upscaling super resolution render scale">
+<article class="page" id="upscaling" data-group="カメラと描画" data-title="軽くする（超解像）" data-nav="超解像" data-keywords="超解像 アップスケール アップスケーリング 解像度 小さく描く 軽くする 重い fps フレームレート 画質 画質設定 DLSS FSR DLAA NVIDIA AMD アンチエイリアス ギザギザ ジャギー ちらつき 4060 upscale upscaling super resolution render scale Ray Reconstruction レイ再構成 ざらつき ノイズ デノイズ denoise 影 映り込み 反射">
   <h1>軽くする（超解像）</h1>
   <p class="lead">画面より小さく描いて、何枚も重ねて画面の大きさに戻します。光・反射・照り返しのように、画素の数だけ重くなる工程が軽くなります。シーンや材質を作り直す必要はありません。</p>
 
@@ -8719,12 +8719,41 @@ a.chip:hover {
       <tr><td><span class="ui">方式</span></td><td><code>r.Upscale.Method</code></td><td>0（使わない）</td><td>0 使わない・1 自動・2 DLSS・3 FSR・4 引き伸ばすだけ</td></tr>
       <tr><td><span class="ui">画質</span></td><td><code>r.Upscale.Quality</code></td><td>1（高画質）</td><td>0 等倍・1 高画質・2 バランス・3 速さ優先</td></tr>
       <tr><td><span class="ui">くっきりさせる強さ</span></td><td><code>r.Upscale.Sharpness</code></td><td>0.3</td><td>0〜1。上げると輪郭が強くなり、上げすぎると縁が白く光ります。0 で掛けません</td></tr>
+      <tr><td><span class="ui">影と映り込みも任せる</span></td><td><code>r.Upscale.RayReconstruction</code></td><td>切</td><td>レイトレーシングの影と映り込みのざらつき取りも、DLSS が行います。方式が DLSS で動いている間だけ選べます（<a href="#upscaling-rr">影と映り込みも DLSS に任せる</a>）</td></tr>
       <tr><td><span class="ui">模様の細かさの調整</span></td><td><code>r.Upscale.MipBias</code></td><td>0</td><td>負にすると材質の絵が細かくなり、下げすぎるとちらつきます。小さく描く分の調整は自動で入っているので、ふだんは 0 のままにします</td></tr>
-      <tr><td><span class="ui">確かめの表示</span></td><td><code>r.Upscale.DebugView</code></td><td>0（通常）</td><td><span class="ui">詳細設定</span> の中にあります。1 で物の動きを色で見せます。2 で、前の絵を動きの分だけずらして重ねた差を見せます。黒いほど正しく重なっています</td></tr>
+      <tr><td><span class="ui">確かめの表示</span></td><td><code>r.Upscale.DebugView</code></td><td>0（通常）</td><td><span class="ui">詳細設定</span> の中にあります。1 で物の動きを色で見せます。2 で、前の絵を動きの分だけずらして重ねた差を見せます。黒いほど正しく重なっています。3 で、広げる前の小さい絵を見せます。4〜8 は、影と映り込みを任せている間だけ出る、DLSS へ渡す手がかり（面の色・映り込みの強さ・法線・粗さ・映り込みの距離）です</td></tr>
     </tbody>
   </table>
   </div>
   <p>超解像を使う間、輪郭をなめらかにする TAA と、その後の CAS は、超解像の側の計算に置きかわります。設定を戻さなくても、<span class="ui">使わない</span> にすれば元どおりに動きます。</p>
+
+  <h2 id="upscaling-rr">影と映り込みも DLSS に任せる</h2>
+  <p>レイトレーシングの影と映り込みは、1 画素に撃つレイが少ないので、そのままではざらざらの絵になります。ふだんは、エンジンがまわりの画素と前の絵を混ぜて、ざらつきを消しています。この仕事を、大きさを戻す計算と一緒に DLSS に任せられます（NVIDIA の名前では Ray Reconstruction）。既定は切です。</p>
+  <p>いちばん変わるのは、濡れた路面や床に映る細い明かりです。エンジンの処理では薄くなって消えてしまうネオンや街灯が、ぼけた光の筋として残ります。影は、細い柱や網の影が線のまま残ります。</p>
+  <ol class="steps">
+    <li><strong>DLSS で動かす</strong><a href="#upscaling-start">超解像を使う</a> の手順で、<span class="ui">方式</span> を <span class="ui">自動</span> か <span class="ui">DLSS</span> にします。</li>
+    <li><strong>任せる</strong>下の <span class="ui">影と映り込みも任せる</span> を入れます。選べないときは、理由がその下に出ます。</li>
+    <li><strong>画質を下げて、重さを合わせる</strong>任せると重くなります。<span class="ui">速さ優先</span> か <span class="ui">バランス</span> と組み合わせます。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>シーン</th><th>使わない</th><th>高画質</th><th>バランス</th><th>速さ優先</th></tr></thead>
+    <tbody>
+      <tr><td>濡れた夜の街・エンジンの処理</td><td>13.8 ms</td><td>11.6 ms</td><td>10.2 ms</td><td>9.6 ms</td></tr>
+      <tr><td>濡れた夜の街・DLSS に任せる</td><td>－</td><td>14.4 ms</td><td>12.3 ms</td><td>10.4 ms</td></tr>
+      <tr><td>昼の雨の街（影だけ）・エンジンの処理</td><td>9.3 ms</td><td>9.5 ms</td><td>8.6 ms</td><td>8.3 ms</td></tr>
+      <tr><td>昼の雨の街（影だけ）・DLSS に任せる</td><td>－</td><td>13.3 ms</td><td>11.9 ms</td><td>9.7 ms</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>RTX 4060 Laptop・1920 × 1080 で測った、GPU 全体の時間です。昼の雨の街は、物の映り込みを切ってあり、影だけを任せています。任せる計算の重さは、映り込みの量でなく、画面の大きさと画質で決まります。そのため、ライトの影と映り込みの多いシーンほど得になり、昼の街のように影が太陽の 1 つだけのシーンでは、重くなるだけで見合いません。速さ優先で任せても、映り込みは、高画質でエンジンが処理した絵より正しい明るさに近くなります。</p>
+  <div class="callout note" data-title="任せるときに知っておくこと"><ul>
+    <li><strong>使える PC</strong>：NVIDIA の RTX と、新しいドライバー（580 以降）が要ります。使えない PC では、設定を入れてあってもエンジンの処理で動きます。</li>
+    <li><strong>任せる範囲</strong>：レイトレーシングの影と映り込みだけです。照り返しと、物のすき間の影は、今までどおりエンジンが処理します。</li>
+    <li><strong>くっきりさせる強さ</strong>：任せている間は効きません。</li>
+    <li><strong>メモリ</strong>：GPU のメモリを約 200 MB 多く使います。</li>
+    <li><strong>撃つレイ</strong>：ラフネスが <code>r.RTReflection.HalfRateRoughness</code> 以上の面は、フレームごとに半分の画素だけが撃ちます。</li>
+  </ul></div>
 
   <h2 id="upscaling-script">遊ぶ人に選ばせる</h2>
   <p>ゲームの設定の画面から選べるようにするには、<a href="#api-Upscaling">Upscaling</a> の命令を使います。下の例は、Q キーを押すたびに、使わない → 高画質 → バランス → 速さ優先 と切り替えます。</p>
@@ -8770,7 +8799,7 @@ a.chip:hover {
   <p>カメラを別の場所へ一瞬で移すと、前の場所の絵が重なって、1 枚だけにじむことがあります。10m より遠くへ移したとき・45 度より大きく向きを変えたとき・シーンを切り替えたときは、自動で前の絵を捨てます。それより近くへ移すときは、移した直後に <code>Upscaling::ResetHistory()</code> を呼びます。</p>
 
   <h2 id="upscaling-export">書き出したゲームで使う</h2>
-  <p>書き出したゲームは、始めは DLSS を入れず、FSR で動きます。<span class="ui">File<span class="arrow">▸</span>ゲームを書き出す</span> の <span class="ui">DLSS を入れて書き出す</span> を入れると、DLSS の DLL（約 57MB）も一緒に入ります。</p>
+  <p>書き出したゲームは、始めは DLSS を入れず、FSR で動きます。<span class="ui">File<span class="arrow">▸</span>ゲームを書き出す</span> の <span class="ui">DLSS を入れて書き出す</span> を入れると、DLSS の DLL（約 57MB）も一緒に入ります。<a href="#upscaling-rr">影と映り込みも任せる</a> ゲームでは、その下の <span class="ui">影と映り込みを DLSS に任せる DLL も入れる</span> も入れます（約 46MB 増えます）。入れないゲームでは、任せる設定にしてあっても、エンジンの処理で動きます。</p>
   <div class="callout warn" data-title="DLSS を入れて配るときの決まり"><ul>
     <li><strong>NVIDIA の表示</strong>：起動画面とクレジットに、NVIDIA DLSS を使っていることを書く決まりです。起動画面には自動で「NVIDIA DLSS」と出ます。クレジットには自分で書きます。</li>
     <li><strong>売るゲーム</strong>：発売の前に NVIDIA へ知らせます。NVIDIA のロゴの決まりも確かめてください。</li>
@@ -8783,7 +8812,7 @@ a.chip:hover {
   <script type="text/x-code" data-lang="text" data-file="ターミナル（エンジンのフォルダで）">
     git submodule update --init --checkout Project/Externals/DLSS
   </script>
-  <p>入ったかどうかは、エディタのログで分かります。<code>DLSS: 使えます</code> と出れば DLSS で動きます。<code>DLSS: SDK の無いビルドなので使いません</code> と出たら、SDK が入っていません。</p>
+  <p>入ったかどうかは、エディタのログで分かります。<code>DLSS: 使えます</code> と出れば DLSS で動きます。<code>DLSS: SDK の無いビルドなので使いません</code> と出たら、SDK が入っていません。影と映り込みを任せられるかは、<code>DLSS RR:</code> で始まる行に出ます。</p>
 
   <h2 id="upscaling-cost">重さ</h2>
   <p>RTX 4060 Laptop・1920 × 1080 で測った、GPU 全体の時間です。</p>
@@ -12713,7 +12742,7 @@ a.chip:hover {
       <tr><td><span class="ui">映す粗さの上限</span></td><td><code>r.RTReflection.MaxRoughness</code></td><td>0.5</td><td>0.05〜1。ラフネスがこれ以上の面には物を映しません。大きくすると粗い面にも映り、重くなります</td></tr>
       <tr><td><span class="ui">映る距離</span></td><td><code>r.RTReflection.MaxDistance</code></td><td>500 m</td><td>1〜5000 m。これより遠い物は映りません。終わりに近い物は空の色へ溶けます</td></tr>
       <tr><td><span class="ui">映った物をランプで照らす</span></td><td><code>r.RTReflection.LocalLights</code></td><td>オン</td><td>映った物に点光源・スポット・エリアライトの光と影を付けます。切ると、映った物には太陽と空の光だけが当たります</td></tr>
-      <tr><td><span class="ui">撃つ数を減らす粗さ</span></td><td><code>r.RTReflection.HalfRateRoughness</code></td><td>0.3</td><td>0〜1。ラフネスがこれ以上の面は、2×2 の画素に 1 本だけ撃ちます。1 にすると、どの面も全部の画素で撃ちます</td></tr>
+      <tr><td><span class="ui">撃つ数を減らす粗さ</span></td><td><code>r.RTReflection.HalfRateRoughness</code></td><td>0.3</td><td>0〜1。ラフネスがこれ以上の面は、2×2 の画素に 1 本だけ撃ちます。1 にすると、どの面も全部の画素で撃ちます。<a href="#upscaling-rr">影と映り込みを DLSS に任せている</a> 間は、2 画素に 1 本ほどになります</td></tr>
       <tr><td>（詳細設定）</td><td><code>r.RTReflection.RoughnessFade</code></td><td>0.1</td><td>0〜0.5。粗さの上限の手前で、空の映り込みへ移す幅</td></tr>
       <tr><td>（詳細設定）</td><td><code>r.RTReflection.Denoise</code></td><td>オン</td><td>粗い面の映り込みのざらざらをならします。切ると撃ったままの絵になります（見比べる用）</td></tr>
       <tr><td>（詳細設定）</td><td><code>r.RTReflection.MaxHistoryFrames</code></td><td>32</td><td>1〜64。前のフレームと重ねる数の上限。大きいほどざらざらが減り、動きへ追いつくのが遅くなります</td></tr>
@@ -15563,6 +15592,19 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-163-0">v0.163.0 <span class="dim">（2026-12-30）</span></h3>
+  <p>レイトレーシングの影と映り込みのざらつき取りを、DLSS に任せられるようにした Ver です（<a href="#upscaling-rr">影と映り込みも DLSS に任せる</a>）。既定は切です。任せないときも、床に映る細い明かりが前より明るく残ります。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>影と映り込みを DLSS に任せる</strong>：プロジェクト設定の <span class="ui">Upscaling</span> で <span class="ui">影と映り込みも任せる</span> を入れると、レイトレーシングのざらつき取りも DLSS（Ray Reconstruction）が行います。濡れた路面に映る細い明かりと、細い物の影が残ります。NVIDIA の RTX で、超解像を DLSS で動かしているときに使えます。</li>
+    <li><strong>重さ</strong>：濡れた夜の街のシーンで、エンジンの処理の高画質が 11.6 ms、DLSS に任せた速さ優先が 10.4 ms、任せた高画質が 14.4 ms です（RTX 4060 Laptop・1920 × 1080・GPU の時間）。</li>
+    <li><strong>映り込みの明るさ</strong>：DLSS に任せないときの映り込みで、小さくて強い明かりが暗く沈んでいたのを直しました。濡れた路面の明かりが明るくなります。動いているときの細かいちらつきは、少し増えます。</li>
+    <li><strong>スクリプト</strong>：<a href="#api-Upscaling">Upscaling</a> に <code>SetRayReconstruction</code>・<code>IsRayReconstructionAvailable</code>・<code>IsRayReconstructionActive</code> などを足しました。</li>
+    <li><strong>書き出し</strong>：書き出しの窓に <span class="ui">影と映り込みを DLSS に任せる DLL も入れる</span> を足しました（約 46MB）。始めは入れません。</li>
+    <li><strong>確かめの表示</strong>：<span class="ui">詳細設定</span> の <span class="ui">確かめの表示</span> に、広げる前の絵と、DLSS へ渡す手がかり 5 つを足しました。</li>
+    <li><strong>DLSS の SDK</strong>：DLL が 1 つ増えました。DLSS をビルドに入れている人は、<a href="#upscaling-sdk">DLSS をビルドに入れる</a> のコマンドで入れ直します。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に RayReconstruction_Shadow・RayReconstruction_Reflection を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-162-0">v0.162.0 <span class="dim">（2026-12-30）</span></h3>
   <p>画面より小さく描いて、何枚も重ねて画面の大きさに戻せるようにした Ver です（<a href="#upscaling">軽くする（超解像）</a>）。既定は切で、使わないときの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
@@ -19315,7 +19357,7 @@ void Update()
 
   {
     id: "Upscaling", kind: "namespace", cat: "描画", brief: "超解像の方式と画質を変える",
-    keywords: "超解像 DLSS FSR 解像度 画質 軽くする アップスケール 設定画面",
+    keywords: "超解像 DLSS FSR 解像度 画質 軽くする アップスケール 設定画面 Ray Reconstruction レイ再構成 ざらつき ノイズ 影 映り込み",
     summary: "画面より小さく描いて大きさを戻す設定（超解像）を、ゲームの途中で変えます。",
     intro: "<p>プロジェクト設定の <span class=\"ui\">Upscaling</span> と同じ設定です。変えた値は、次のフレームから効きます。描く大きさが変わるときは、絵を作り直すので 1 度だけ止まることがあります。</p>",
     sections: [
@@ -19329,6 +19371,10 @@ void Update()
           { n: "GetQuality", s: "UpscaleQuality GetQuality()", t: "f", d: "選んである画質。" },
           { n: "SetSharpness", s: "void SetSharpness(float sharpness)", t: "f", d: "仕上げでくっきりさせる強さ（0〜1）。0 で掛けません。" },
           { n: "GetSharpness", s: "float GetSharpness()", t: "f", d: "くっきりさせる強さ。" },
+          { n: "SetRayReconstruction", s: "void SetRayReconstruction(bool isEnabled)", t: "f", d: "レイトレーシングの影と映り込みのざらつき取りも、DLSS に任せるかを決めます。DLSS で動いている間だけ効きます。" },
+          { n: "GetRayReconstruction", s: "bool GetRayReconstruction()", t: "f", d: "任せる設定になっていれば true。" },
+          { n: "IsRayReconstructionAvailable", s: "bool IsRayReconstructionAvailable()", t: "f", d: "この PC で任せられるなら true。設定の画面で、その項目を選べなくするときに使います。" },
+          { n: "IsRayReconstructionActive", s: "bool IsRayReconstructionActive()", t: "f", d: "今のフレームで、実際に任せて動いていれば true。" },
           { n: "ResetHistory", s: "void ResetHistory()", t: "f", d: "重ねている前の絵を捨てます。カメラを一瞬で別の場所へ移した直後に呼びます。" }
         ]
       }
@@ -19339,6 +19385,9 @@ void Update()
         code: `
 // DLSS が使えない PC では、設定の画面の DLSS を選べなくする
 dlssButton.interactable = Upscaling::IsAvailable(UpscaleMethod::DLSS);
+
+// 影と映り込みを DLSS に任せられない PC では、その項目を選べなくする
+rayButton.interactable = Upscaling::IsRayReconstructionAvailable();
 
 // 自動・高画質にする
 Upscaling::SetMethod(UpscaleMethod::Auto);

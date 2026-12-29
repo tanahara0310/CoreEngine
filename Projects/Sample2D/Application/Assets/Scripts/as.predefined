@@ -2034,6 +2034,10 @@ void SetQuality(CoreEngine::UpscaleQuality quality);
 CoreEngine::UpscaleQuality GetQuality();
 void SetSharpness(float sharpness);
 float GetSharpness();
+void SetRayReconstruction(bool isEnabled);
+bool GetRayReconstruction();
+bool IsRayReconstructionAvailable();
+bool IsRayReconstructionActive();
 void ResetHistory();
 }
 namespace CoreEngine::Session {
