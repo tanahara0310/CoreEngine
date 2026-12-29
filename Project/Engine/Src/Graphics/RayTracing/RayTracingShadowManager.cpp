@@ -122,7 +122,8 @@ namespace CoreEngine
         CVar<bool> cvHalfResolutionTrace{
             "r.RTShadow.HalfResolutionTrace", true,
             "トレース〜デノイズを 1/2 解像度で行い、最後にバイラテラルアップサンプルする。"
-            "レイ本数もデノイズ帯域も 1/4 になる（最終マスクはフル解像度のまま）" };
+            "レイ本数もデノイズ帯域も 1/4 になる（最終マスクはフル解像度のまま）。"
+            "超解像で小さく描く間は、入でも描く大きさのまま計算する" };
 
         CVar<float> cvUpsamplePhiDepth{
             "r.RTShadow.UpsamplePhiDepth", 8.0f,
@@ -353,7 +354,9 @@ namespace CoreEngine
     // =========================================================================
     UINT RayTracingShadowManager::GetTraceScale() const
     {
-        return settings_.halfResolutionTrace ? 2u : 1u;
+        // 画面より小さく描く間に影の計算まで半分にすると、細い物の影が消える。描く大きさのまま計算する
+        const bool isUpscaled = dxCommon_ && dxCommon_->GetRenderWidth() < dxCommon_->GetClientWidth();
+        return (settings_.halfResolutionTrace && !isUpscaled) ? 2u : 1u;
     }
 
     void RayTracingShadowManager::OnResize(uint32_t width, uint32_t height)

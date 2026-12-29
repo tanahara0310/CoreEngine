@@ -73,10 +73,8 @@ namespace CoreEngine
 
         // ===== ウィンドウリサイズ対応 =====
 
-        /// @brief ウィンドウサイズ変更時に自動リサイズ対象のターゲットをリサイズ
-        /// @param newWidth 新しい幅
-        /// @param newHeight 新しい高さ
-        void ResizeAutoTargets(uint32_t newWidth, uint32_t newHeight);
+        /// @brief 自動リサイズ対象のターゲットを、今の画面の大きさ・描く大きさに合わせて作り直す
+        void ResizeAutoTargets();
 
         // ===== デバッグ情報 =====
 

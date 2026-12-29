@@ -126,6 +126,16 @@ namespace CoreEngine
         int32_t GetClientWidth() const noexcept { return clientWidth_; }
         int32_t GetClientHeight() const noexcept { return clientHeight_; }
 
+        /// @brief シーンを描く大きさ [画素]（超解像を使わないときは、クライアント領域と同じ）
+        int32_t GetRenderWidth() const noexcept;
+        int32_t GetRenderHeight() const noexcept;
+
+        /// @brief シーンを描く大きさを、クライアント領域に対する割合で決める
+        /// @details 変わったときは GPU の完了を待ち、登録された IResizable へ知らせる。
+        ///          コマンドを積み始める前（BeginFrame の前）に呼ぶこと
+        /// @param scale 割合（1 = 同じ大きさ）
+        void SetRenderScale(float scale);
+
     private:
         // 管理クラス（生成は .cpp のコンストラクタ。破棄順序は Shutdown で明示的に制御する）
         std::unique_ptr<DeviceManager> deviceManager_;
@@ -139,9 +149,13 @@ namespace CoreEngine
         std::unique_ptr<UploadRing> uploadRing_;
         std::unique_ptr<ConstantBufferPool> constantBufferPool_;
 
+        /// @brief 登録された IResizable へ、登録順に大きさの変化を知らせる
+        void NotifyResizables();
+
         std::vector<IResizable*> resizables_;
 
         int32_t clientWidth_ = 0;
         int32_t clientHeight_ = 0;
+        float renderScale_ = 1.0f; ///< クライアント領域に対する、シーンを描く大きさの割合
     };
 }

@@ -1297,6 +1297,15 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\CASPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscalePass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaler.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaling.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\RenderingTechnique\Lighting\DeferredLightingTechnique.cpp">
       <Filter>Engine\Src\Graphics\Render\RenderingTechnique\Lighting</Filter>
     </ClCompile>
@@ -4179,6 +4188,15 @@
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\CASPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscalePass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaler.h">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaling.h">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterCausticsPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
@@ -6409,6 +6427,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\Texture\Runtime">
       <UniqueIdentifier>{82D779B0-A476-419E-9B0D-E84582C3910B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Upscaling">
+      <UniqueIdentifier>{F4AA0FDC-405C-42B0-A701-51947C39D3AA}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\Water">
       <UniqueIdentifier>{79C2596E-AEE7-4E3F-AAC7-C231E50A7DFA}</UniqueIdentifier>

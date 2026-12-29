@@ -271,6 +271,7 @@ float4 PSMain(float4 position : SV_Position) : SV_Target
             }
             RenderTargetDescriptor desc(name);
             desc.format = format;
+            desc.sizeBase = RenderTargetSizeBase::Display;
             desc.needsDepthStencil = false;
             std::fill(std::begin(desc.clearColor), std::end(desc.clearColor), 0.0f);
             return targets.CreateRenderTarget(desc);

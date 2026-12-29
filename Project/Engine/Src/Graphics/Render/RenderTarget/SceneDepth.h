@@ -73,8 +73,12 @@ namespace CoreEngine
 
         /// @brief フレームの初めに深度を直す値を詰め、このフレームで深度を写すかを決める
         /// @details 水面を描くフレームと、前のフレームで半透明が深度を読んだフレームは写す（写しの実体はここで用意する）
+        /// @param params 深度を直す値（screenWidth・screenHeight はシーンを描く大きさ）
+        /// @param displayWidth 画面の幅
+        /// @param displayHeight 画面の高さ
         /// @param waterReadsDepth このフレームで水面を描くか
-        void BeginShaderRead(UploadRing& uploadRing, const ShaderParams& params, bool waterReadsDepth);
+        void BeginShaderRead(UploadRing& uploadRing, const ShaderParams& params,
+            std::int32_t displayWidth, std::int32_t displayHeight, bool waterReadsDepth);
 
         /// @brief このフレームで深度を写すか
         bool IsCopyWanted() const { return copyWanted_; }
@@ -98,6 +102,8 @@ namespace CoreEngine
 
         /// @brief 深度を直す値の定数（`gSceneDepthParams`。BeginShaderRead の前は 0）
         D3D12_GPU_VIRTUAL_ADDRESS GetShaderParams() const { return shaderParams_; }
+        /// @brief 画面の大きさの絵へ描くもの（UI）に差す、深度を直す値の定数
+        D3D12_GPU_VIRTUAL_ADDRESS GetDisplayShaderParams() const { return displayShaderParams_; }
 
     private:
         /// @brief 写しの実体と SRV を用意する（大きさが変わったら作り直す）
@@ -140,6 +146,7 @@ namespace CoreEngine
         std::int32_t copyHeight_ = 0;
         D3D12_GPU_DESCRIPTOR_HANDLE farTextureSRV_ = {};
         D3D12_GPU_VIRTUAL_ADDRESS shaderParams_ = 0;
+        D3D12_GPU_VIRTUAL_ADDRESS displayShaderParams_ = 0;
         bool copyRequested_ = false; ///< このフレームで半透明が深度を読んだ
         bool copyWanted_ = false;    ///< このフレームで写す
         bool copyReady_ = false;     ///< このフレームで写し終えた

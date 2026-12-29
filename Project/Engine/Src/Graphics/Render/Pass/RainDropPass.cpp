@@ -34,7 +34,7 @@ namespace CoreEngine
         input.lights = context.lightManager;
         input.skyIrradianceSH = sky.irradianceSH;
         input.skyLightScale = sky.params.enabled != 0 ? sky.params.scale : 0.0f;
-        input.viewHeight = static_cast<uint32_t>(context.dxCommon->GetClientHeight());
+        input.viewHeight = static_cast<uint32_t>(context.dxCommon->GetRenderHeight());
         context.rainSystem->GetDropRenderer().Render(context.cmdList,
             context.frameViews->Get(context.viewSettings.viewType), context.rainSystem->GetState(), input);
     }

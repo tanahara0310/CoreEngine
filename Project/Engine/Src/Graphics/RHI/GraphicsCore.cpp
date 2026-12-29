@@ -20,6 +20,7 @@
 #include "Utility/Profiler/ProfileZone.h"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <stdexcept>
 #include <utility>
@@ -29,6 +30,20 @@
 
 namespace CoreEngine
 {
+    namespace
+    {
+        constexpr float kMinRenderScale = 0.25f; ///< シーンを描く大きさの割合の下限
+
+        /// @brief 画面の 1 辺の画素数を、描く大きさの画素数へ直す（縮めるときは偶数にそろえる）
+        int32_t ScaleToRenderSize(int32_t clientSize, float scale)
+        {
+            if (scale >= 1.0f) {
+                return clientSize;
+            }
+            return (std::max)(static_cast<int32_t>(std::lround(static_cast<float>(clientSize) * scale)) & ~1, 2);
+        }
+    }
+
     // ================================================================
     // ライフサイクル
     // ================================================================
@@ -173,14 +188,7 @@ namespace CoreEngine
             throw std::runtime_error("GraphicsCore: failed to resize the main swap chain");
         }
 
-        // 登録順に通知する（シーン深度 / GBuffer → レンダーターゲット群 の順で作り直される）。
-        // 通知先が自分を解除してもよいよう、コピーを回す
-        const std::vector<IResizable*> targets = resizables_;
-        for (IResizable* resizable : targets) {
-            if (resizable) {
-                resizable->OnWindowResize(width, height);
-            }
-        }
+        NotifyResizables();
 
         CORE_PROFILE_EVENT("窓", std::format("大きさを変えた（{}×{}）", width, height));
         CORE_PROFILE_UNSTEADY_FRAME();
@@ -189,6 +197,47 @@ namespace CoreEngine
             L"Window Resized: " + std::to_wstring(width) + L"x" + std::to_wstring(height),
             LogLevel::INFO,
             LogCategory::Graphics);
+    }
+
+    void GraphicsCore::NotifyResizables()
+    {
+        // 登録順に通知する（シーン深度 / GBuffer → レンダーターゲット群 の順で作り直される）。
+        // 通知先が自分を解除してもよいよう、コピーを回す
+        const std::vector<IResizable*> targets = resizables_;
+        for (IResizable* resizable : targets) {
+            if (resizable) {
+                resizable->OnWindowResize(clientWidth_, clientHeight_);
+            }
+        }
+    }
+
+    int32_t GraphicsCore::GetRenderWidth() const noexcept
+    {
+        return ScaleToRenderSize(clientWidth_, renderScale_);
+    }
+
+    int32_t GraphicsCore::GetRenderHeight() const noexcept
+    {
+        return ScaleToRenderSize(clientHeight_, renderScale_);
+    }
+
+    void GraphicsCore::SetRenderScale(float scale)
+    {
+        const float next = std::clamp(scale, kMinRenderScale, 1.0f);
+        if (next == renderScale_) {
+            return;
+        }
+        CORE_PROFILE_ZONE("GraphicsCore::SetRenderScale");
+        renderScale_ = next;
+
+        frameSync_->WaitForGpuIdle();
+        deferredRelease_->Collect(frameSync_->CompletedValue());
+        NotifyResizables();
+
+        CORE_PROFILE_EVENT("窓", std::format("描く大きさを変えた（{}×{}）", GetRenderWidth(), GetRenderHeight()));
+        CORE_PROFILE_UNSTEADY_FRAME();
+        Logger::GetInstance().Infof(LogCategory::Graphics,
+            "描く大きさ: {}x{}（画面 {}x{}）", GetRenderWidth(), GetRenderHeight(), clientWidth_, clientHeight_);
     }
 
     void GraphicsCore::RegisterResizable(IResizable* resizable)

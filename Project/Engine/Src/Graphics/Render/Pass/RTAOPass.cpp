@@ -179,8 +179,8 @@ namespace CoreEngine
             context.cmdList,
             stage.guides,
             view.invViewProjection,
-            static_cast<UINT>(context.dxCommon->GetClientWidth()),
-            static_cast<UINT>(context.dxCommon->GetClientHeight()),
+            static_cast<UINT>(context.dxCommon->GetRenderWidth()),
+            static_cast<UINT>(context.dxCommon->GetRenderHeight()),
             context.rtScene ? context.rtScene->GetHitTableIndices() : RTHitTableIndices{});
     }
 

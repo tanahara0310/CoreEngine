@@ -61,8 +61,8 @@ namespace CoreEngine
             out.cmdList = context.cmdList;
             // ワールド座標は深度から復元する
             out.invViewProj = context.frameViews->Get(context.viewSettings.viewType).invViewProjection;
-            out.width = static_cast<UINT>(context.dxCommon->GetClientWidth());
-            out.height = static_cast<UINT>(context.dxCommon->GetClientHeight());
+            out.width = static_cast<UINT>(context.dxCommon->GetRenderWidth());
+            out.height = static_cast<UINT>(context.dxCommon->GetRenderHeight());
             return true;
         }
 

@@ -120,9 +120,9 @@ namespace CoreEngine
                     cmdList->SetGraphicsRootDescriptorTable(pipeline->GetSceneDepthSlot().index,
                         sceneDepth_->GetFarTextureSRV());
                 }
-                if (pipeline->GetSceneDepthParamsSlot().IsValid() && sceneDepth_->GetShaderParams() != 0) {
+                if (pipeline->GetSceneDepthParamsSlot().IsValid() && sceneDepth_->GetDisplayShaderParams() != 0) {
                     cmdList->SetGraphicsRootConstantBufferView(pipeline->GetSceneDepthParamsSlot().index,
-                        sceneDepth_->GetShaderParams());
+                        sceneDepth_->GetDisplayShaderParams());
                 }
             }
         } else {

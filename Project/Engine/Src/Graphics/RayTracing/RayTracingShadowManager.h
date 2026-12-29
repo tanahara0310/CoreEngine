@@ -245,7 +245,7 @@ namespace CoreEngine
         /// @brief 実際に適用される A-Trous パス数（0〜RTDenoiser::kMaxAtrousPassCount）
         int GetEffectiveAtrousPassCount() const;
 
-        /// @brief トレース解像度の縮小率（1 = フル解像度 / 2 = ハーフ解像度）
+        /// @brief トレース解像度の縮小率（1 = 描く大きさのまま / 2 = その半分）
         UINT GetTraceScale() const;
 
         /// @brief 指定ビュー・ライトのシャドウ結果テクスチャを取得する

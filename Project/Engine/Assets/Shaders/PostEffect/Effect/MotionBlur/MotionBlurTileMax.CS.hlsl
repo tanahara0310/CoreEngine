@@ -6,6 +6,7 @@
 // 1画素あたり十数サンプルで済む（McGuire 方式）。
 
 #include "MotionBlurCommon.hlsli"
+#include "SourceCoord.hlsli"
 
 Texture2D<float2> gVelocity : register(t0); // G-Buffer MotionVector（NDC差分）
 RWTexture2D<float2> gOutput : register(u0); // タイル最大速度[px]
@@ -32,6 +33,8 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
 
     const uint2 tileOrigin = dispatchId.xy * tileSize;
     const float2 screenSizeF = float2(screenSize);
+    uint2 sourceSize;
+    gVelocity.GetDimensions(sourceSize.x, sourceSize.y);
 
     // タイル内の全画素からブラー距離が最大の速度ベクトルを選ぶ。
     // 「成分ごとの max」ではなく「長さが最大のベクトル」を取ること。
@@ -44,7 +47,7 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         for (uint x = 0; x < tileSize; ++x)
         {
             const uint2 p = min(tileOrigin + uint2(x, y), screenSize - 1);
-            const float2 ndc = gVelocity.Load(int3(p, 0));
+            const float2 ndc = gVelocity.Load(int3(ToSourceCoord(p, screenSize, sourceSize), 0));
             const float2 v = ScaleAndClampVelocity(
                 NdcVelocityToPixels(ndc, screenSizeF), shutterFraction, maxBlurPixels);
             const float sq = dot(v, v);

@@ -34,6 +34,7 @@
 #include "Graphics/Render/RenderingTechnique/TAA/TAATechnique.h"
 #include "Graphics/Render/RenderingTechnique/CAS/CASTechnique.h"
 #include "CASPass.h"
+#include "UpscalePass.h"
 #include "Graphics/Atmosphere/AtmosphereManager.h"
 #include "Camera/Camera.h"
 #include "Camera/View/ViewBuilder.h"
@@ -110,6 +111,20 @@ namespace CoreEngine
                 RenderingTechniqueNames::CAS) != nullptr;
         }
 
+        /// @brief 超解像の出力用ターゲットを画面サイズに合わせて用意する
+        void EnsureUpscaleTarget(const RenderContext& context)
+        {
+            if (!context.renderTargetManager
+                || context.renderTargetManager->HasRenderTarget(RenderTargetNames::UpscaleOutput)) {
+                return;
+            }
+
+            RenderTargetDescriptor desc(RenderTargetNames::UpscaleOutput);
+            desc.sizeBase = RenderTargetSizeBase::Display;
+            desc.needsDepthStencil = false;
+            context.renderTargetManager->CreateRenderTarget(desc);
+        }
+
     /// @brief CAS 出力用ターゲットを画面サイズに合わせて用意する
         void EnsureCASTarget(const RenderContext& context)
         {
@@ -120,6 +135,7 @@ namespace CoreEngine
 
             // 入力と同じ HDR フォーマット（既定）。CAS はトーンマップ前に掛かる
             RenderTargetDescriptor desc(RenderTargetNames::CASOutput);
+            desc.sizeBase = RenderTargetSizeBase::Display;
             desc.needsDepthStencil = false;
             desc.clearColor[0] = 0.0f;
             desc.clearColor[1] = 0.0f;
@@ -355,6 +371,10 @@ namespace CoreEngine
             EnsureTAATargets(context);
         }
 
+        if (UpscalePass::IsActive(context)) {
+            EnsureUpscaleTarget(context);
+        }
+
         if (IsCASActive(context)) {
             EnsureCASTarget(context);
         }
@@ -381,7 +401,8 @@ namespace CoreEngine
                 // 水面は描く前の深度の写しで水の厚みを測る（水面は GameView だけ）
                 const bool waterReadsDepth = context.viewSettings.viewType == RenderViewType::GameView
                     && context.renderManager && context.renderManager->HasWaterSurfaceItems();
-                context.sceneDepth->BeginShaderRead(context.dxCommon->GetUploadRing(), params, waterReadsDepth);
+                context.sceneDepth->BeginShaderRead(context.dxCommon->GetUploadRing(), params,
+                    context.dxCommon->GetClientWidth(), context.dxCommon->GetClientHeight(), waterReadsDepth);
                 if (context.sceneDepth->IsCopyWanted()) {
                     context.frameBlackboard->SetResource(
                         FrameBlackboard::SceneDepthCopy,
@@ -481,6 +502,16 @@ namespace CoreEngine
                 }
             }
 
+            if (UpscalePass::IsActive(context)) {
+                if (RenderTarget* upscaleTarget =
+                        context.renderTargetManager->GetRenderTarget(RenderTargetNames::UpscaleOutput)) {
+                    context.frameBlackboard->SetResource(
+                        FrameBlackboard::UpscaleOutput,
+                        upscaleTarget->GetSRVHandle(),
+                        &upscaleTarget->Resource());
+                }
+            }
+
             if (IsCASActive(context)) {
                 if (RenderTarget* casTarget = context.renderTargetManager->GetRenderTarget(RenderTargetNames::CASOutput)) {
                     context.frameBlackboard->SetResource(
@@ -552,12 +583,20 @@ namespace CoreEngine
         postEffectSubpasses_.clear();
 
         // シーン画の受け渡し連鎖を 1 箇所で組み立てる:
-        //   SceneColor →(TAA)→ TAAOutput →(CAS)→ CASOutput → ポストエフェクト列 → BackBuffer
+        //   SceneColor →(TAA)→ TAAOutput →(超解像)→ UpscaleOutput →(CAS)→ CASOutput
+        //   → ポストエフェクト列 → BackBuffer
         // 各段が無効なら、その段を飛ばして前段の論理名がそのまま次段へ渡る。
         const char* sceneImage = FrameBlackboard::SceneColor;
 
         if (IsTAAActive(context)) {
             sceneImage = FrameBlackboard::TAAOutput;
+        }
+
+        if (UpscalePass::IsActive(context)) {
+            if (auto* upscalePass = GetPass<UpscalePass>()) {
+                upscalePass->SetInputResourceName(sceneImage);
+            }
+            sceneImage = FrameBlackboard::UpscaleOutput;
         }
 
         if (IsCASActive(context)) {
@@ -670,13 +709,15 @@ namespace CoreEngine
         // 一時ターゲットの払い出しはフレーム単位。ここでカーソルを戻す
         postEffectTransientPool_.BeginFrame();
 
-        // 一時ターゲットの解像度スケールの基準になるフル解像度
+        // 一時ターゲットの解像度スケールの基準になるフル解像度（超解像の後は画面の大きさ）
+        const std::string baseTargetName = UpscalePass::IsActive(context)
+            ? std::string(RenderTargetNames::UpscaleOutput)
+            : context.viewSettings.sceneColorTargetName;
         uint32_t baseWidth = 0;
         uint32_t baseHeight = 0;
-        if (RenderTarget* sceneColorTarget =
-                context.renderTargetManager->GetRenderTarget(context.viewSettings.sceneColorTargetName)) {
-            baseWidth  = static_cast<uint32_t>(sceneColorTarget->GetWidth());
-            baseHeight = static_cast<uint32_t>(sceneColorTarget->GetHeight());
+        if (const RenderTarget* baseTarget = context.renderTargetManager->GetRenderTarget(baseTargetName)) {
+            baseWidth  = static_cast<uint32_t>(baseTarget->GetWidth());
+            baseHeight = static_cast<uint32_t>(baseTarget->GetHeight());
         }
 
         std::string currentInput = sceneImageResourceName_;

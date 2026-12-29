@@ -12,6 +12,17 @@
 
 namespace CoreEngine
 {
+    RenderTargetSize ResolveRenderTargetSize(const GraphicsCore& graphics, const RenderTargetDescriptor& desc)
+    {
+        const bool isDisplaySize = desc.sizeBase == RenderTargetSizeBase::Display;
+        const int32_t baseWidth = isDisplaySize ? graphics.GetClientWidth() : graphics.GetRenderWidth();
+        const int32_t baseHeight = isDisplaySize ? graphics.GetClientHeight() : graphics.GetRenderHeight();
+        return {
+            (desc.width > 0) ? desc.width : std::max(1u, static_cast<uint32_t>(baseWidth * desc.resolutionScale)),
+            (desc.height > 0) ? desc.height : std::max(1u, static_cast<uint32_t>(baseHeight * desc.resolutionScale)),
+        };
+    }
+
     void OffscreenRenderTarget::Initialize(GraphicsCore* dx, DescriptorAllocator* descriptorAllocator, SceneDepth* sharedDepth,
                                            const RenderTargetDescriptor& desc, int index)
     {
@@ -28,12 +39,7 @@ namespace CoreEngine
         autoResize_ = desc.autoResize;
         SetClearColor(desc.clearColor);
 
-        const uint32_t width = (desc.width > 0)
-            ? desc.width
-            : std::max(1u, static_cast<uint32_t>(dx->GetClientWidth() * desc.resolutionScale));
-        const uint32_t height = (desc.height > 0)
-            ? desc.height
-            : std::max(1u, static_cast<uint32_t>(dx->GetClientHeight() * desc.resolutionScale));
+        const auto [width, height] = ResolveRenderTargetSize(*dx, desc);
         CreateOrResizeResource(width, height);
         CreateViews();
     }

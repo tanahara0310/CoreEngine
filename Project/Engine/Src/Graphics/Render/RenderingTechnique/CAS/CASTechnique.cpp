@@ -3,7 +3,6 @@
 #include "Editor/ImGui/CVarPanel.h"
 #include "CASTechnique.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
-#include "Graphics/Render/GBuffer/GBufferManager.h"
 #include "Graphics/Render/RenderTarget/RenderTargetManager.h"
 #include "Graphics/Render/RenderTarget/RenderTarget.h"
 #include "Graphics/Render/RenderTarget/RenderTargetNames.h"
@@ -57,7 +56,7 @@ namespace CoreEngine
         params_.sharpness = cvSharpness.Get();
 
         if (!IsEnabled() || !context.renderTargetManager || !context.frameBlackboard
-            || !context.gBufferManager || !context.dxCommon) {
+            || !context.dxCommon) {
             return;
         }
 
@@ -75,8 +74,8 @@ namespace CoreEngine
             return;
         }
 
-        params_.screenSize[0] = static_cast<float>(context.gBufferManager->GetWidth());
-        params_.screenSize[1] = static_cast<float>(context.gBufferManager->GetHeight());
+        params_.screenSize[0] = static_cast<float>(casTarget->GetWidth());
+        params_.screenSize[1] = static_cast<float>(casTarget->GetHeight());
 
         // 今フレームぶんの定数を確保する。フレームを跨いで使い回さないので、
         // GPU が前フレームを描いている最中に CPU が値を書き潰すことがない

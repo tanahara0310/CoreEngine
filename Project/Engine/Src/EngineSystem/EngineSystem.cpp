@@ -418,6 +418,11 @@ namespace CoreEngine
         auto* render = GetService<Render>();
         auto* sceneManager = GetService<SceneManager>();
 
+        // 描く大きさが変わるときは絵を作り直すので、コマンドを積み始める前に決める
+        if (renderDomainContext_) {
+            renderDomainContext_->UpdateRenderScale();
+        }
+
         // ===== フレーム開始 =====
         // フレーム番号・記録先コマンドリスト・前フレームの後始末をここで確定し、
         // 以降は RenderContext 経由で配る

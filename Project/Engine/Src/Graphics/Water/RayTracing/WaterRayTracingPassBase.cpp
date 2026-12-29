@@ -357,8 +357,8 @@ namespace CoreEngine
 
         out.viewProjection = view.viewProjection;
         out.cameraPosition = view.position;
-        out.width = static_cast<UINT>(context.dxCommon->GetClientWidth());
-        out.height = static_cast<UINT>(context.dxCommon->GetClientHeight());
+        out.width = static_cast<UINT>(context.dxCommon->GetRenderWidth());
+        out.height = static_cast<UINT>(context.dxCommon->GetRenderHeight());
 
         // FFT の海で描いているときだけ波面テクスチャを接続する（それ以外は enabled = 0）
         out.fftOceanInput = surfaceData.fftOcean;
