@@ -5,6 +5,7 @@
 
 #include "Graphics/RayTracing/GI/DDGIVolumeGpu.h"
 #include "Graphics/Water/WaterSurfaceData.h"
+#include "Math/Vector/Vector2.h"
 
 namespace CoreEngine
 {
@@ -38,6 +39,13 @@ namespace CoreEngine
         uint32_t ddgiDistanceIndex = UINT32_MAX;      ///< DDGI の点から見た距離
         uint32_t ddgiProbeDataIndex = UINT32_MAX;     ///< DDGI の点の状態
         DDGIVolumeGpu ddgiVolume{};                   ///< DDGI の点の入れ物（段の数が 0 なら読まない）
+        uint32_t rainMapIndex = UINT32_MAX;           ///< 雨が当たる所の地図（UINT32_MAX = 地図なし）
+        Vector2 rainSlope{};                          ///< 1 m 上がるごとに、雨の筋が横へずれる量
+        Vector2 rainMapCenter{};                      ///< 雨の地図の真ん中の XZ（高さ 0 の所）[m]
+        float rainMapHalfExtent = 0.0f;               ///< 雨の地図の半分の広さ [m]
+        float rainWetness = 0.0f;                     ///< 雨の濡れ具合（0 なら濡らさない）
+        float rainWetRoughness = 1.0f;                ///< 濡れきった面の粗さの上限
+        float rainWetAlbedoScale = 1.0f;              ///< いちばんしみ込む面が濡れきったときの色の倍率
     };
 
     /// @brief レイが当たった点を照らす点光源・スポット・エリアライトの配列（番号はシェーダー可視ヒープ内のインデックス）

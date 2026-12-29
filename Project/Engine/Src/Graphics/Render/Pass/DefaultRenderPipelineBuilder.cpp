@@ -10,6 +10,9 @@
 #include "Graphics/Render/Pass/ClothPass.h"
 #include "Graphics/Render/Pass/GBufferPass.h"
 #include "Graphics/Render/Pass/DecalPass.h"
+#include "Graphics/Render/Pass/RainDropPass.h"
+#include "Graphics/Render/Pass/RainMapPass.h"
+#include "Graphics/Render/Pass/RainSurfacePass.h"
 #include "Graphics/Render/Pass/HiZOcclusionPass.h"
 #include "Graphics/Render/Pass/SSAOPass.h"
 #include "Graphics/Render/Pass/TAAPass.h"
@@ -56,6 +59,9 @@ namespace CoreEngine
         pipeline.AddPass(std::make_unique<RTDebugRayRecordPass>(), RenderPassPhase::FrameSetup, 5);
 #endif
 
+        // フレーム前処理: 雨が当たる所を見分ける地図（雨を使うシーンだけ。要る区画だけ作り直す）
+        pipeline.AddPass(std::make_unique<RainMapPass>(), RenderPassPhase::FrameSetup, 7);
+
         // フレーム前処理: 大気散乱 LUT 生成（パラメータ変更時のみ Compute 実行）
         // パス自身が SRV ヒープをバインドするため、フレーム先頭でも安全に実行できる
         pipeline.AddPass(std::make_unique<AtmosphereLUTPass>(), RenderPassPhase::FrameSetup, 10);
@@ -98,6 +104,7 @@ namespace CoreEngine
 
         // デカール: G-Buffer の材質を書き換える（AO・影・反射・ライティングは書き換えた後を読む）
         pipeline.AddPass(std::make_unique<DecalPass>(), RenderPassPhase::GBuffer, 10);
+        pipeline.AddPass(std::make_unique<RainSurfacePass>(), RenderPassPhase::GBuffer, 20);
 
         // G-Buffer 完成直後: Hi-Z ピラミッド構築 + 遮蔽判定（メイン GameView のみ。
         // 結果はフレームリング一巡後の Model::Draw が Submit スキップに使う）
@@ -161,6 +168,8 @@ namespace CoreEngine
         // 半透明が画面の色を読むフレームは、その前に水面まで載った色を写し直す
         pipeline.AddPass(std::make_unique<TransparentSceneColorCopyPass>(), RenderPassPhase::Transparent, -10);
         pipeline.AddPass(std::make_unique<TransparentQueuePass>(), RenderPassPhase::Transparent, 0);
+        // 雨粒と水はね（雨が降っているシーンだけ）
+        pipeline.AddPass(std::make_unique<RainDropPass>(), RenderPassPhase::Transparent, 5);
         // ラインは水面と半透明の後に重ねる
         pipeline.AddPass(std::make_unique<LineQueuePass>(), RenderPassPhase::Transparent, 10);
 

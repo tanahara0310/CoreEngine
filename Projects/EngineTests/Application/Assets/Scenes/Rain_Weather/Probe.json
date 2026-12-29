@@ -1,0 +1,39 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "timeScale": 20.0,
+                "rainSeconds": 8.0,
+                "drySeconds": 20.0
+            },
+            "type": "RainWeatherProbe"
+        }
+    ],
+    "id": "94344e8e02f044f1",
+    "name": "Probe",
+    "order": 21
+}

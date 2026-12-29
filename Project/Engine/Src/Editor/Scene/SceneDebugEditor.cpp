@@ -1105,6 +1105,20 @@ namespace CoreEngine
         }
     }
 
+    void SceneDebugEditor::CreatePuddleVolumeObject()
+    {
+        if (RefuseInPrefabMode()) {
+            return;
+        }
+        if (!gameObjectManager_) {
+            return;
+        }
+        if (GameObject* const created = ObjectEditing::CreatePuddleVolume(
+                MakeObjectEditingContext(), ComputeDropPosition(nullptr))) {
+            objectSelector_.SelectObject(created);
+        }
+    }
+
     void SceneDebugEditor::CreateClothObject()
     {
         if (RefuseInPrefabMode()) {

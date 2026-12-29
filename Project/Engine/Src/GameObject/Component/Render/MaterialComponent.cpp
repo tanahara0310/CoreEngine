@@ -44,6 +44,7 @@ namespace CoreEngine
         if (pendingRayReflection_) { SetRayReflectionEnabled(*pendingRayReflection_); pendingRayReflection_.reset(); }
         if (pendingTwoSided_) { SetTwoSided(*pendingTwoSided_); pendingTwoSided_.reset(); }
         if (pendingReceivesDecals_) { SetReceivesDecals(*pendingReceivesDecals_); pendingReceivesDecals_.reset(); }
+        if (pendingReceivesRain_) { SetReceivesRain(*pendingReceivesRain_); pendingReceivesRain_.reset(); }
     }
 
     bool MaterialComponent::ForEachMaterial(const std::function<void(MaterialInstance*)>& fn) const
@@ -239,6 +240,13 @@ namespace CoreEngine
         }
     }
 
+    void MaterialComponent::SetReceivesRain(bool enable)
+    {
+        if (!ForEachMaterial([enable](MaterialInstance* mat) { mat->SetReceivesRain(enable); })) {
+            pendingReceivesRain_ = enable;
+        }
+    }
+
     // ===== 取得 =====
     // 実体（MaterialInstance）が出来るのはメッシュを読み終えた後なので、
     // それまでは Start で流し込む控えを返す。どちらも無ければエンジン既定値
@@ -339,5 +347,11 @@ namespace CoreEngine
     {
         if (const MaterialInstance* mat = GetMaterial()) { return mat->ReceivesDecals(); }
         return pendingReceivesDecals_.value_or(true);
+    }
+
+    bool MaterialComponent::ReceivesRain() const
+    {
+        if (const MaterialInstance* mat = GetMaterial()) { return mat->ReceivesRain(); }
+        return pendingReceivesRain_.value_or(true);
     }
 }

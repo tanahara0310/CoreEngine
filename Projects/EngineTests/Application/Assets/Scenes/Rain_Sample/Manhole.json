@@ -1,0 +1,54 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.20943951023931956,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -1.6,
+                    0.0,
+                    1.8
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "size": [
+                    0.9,
+                    0.9,
+                    0.2
+                ],
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "opacity": 1.0,
+                "order": 0,
+                "visibleDistance": 100.0,
+                "decal": {
+                    "guid": "f28e97e3-0d2e-5fe5-a189-e3f0b7fb192c",
+                    "path": "Application/Assets/Decals/DecalSample_Manhole.decal"
+                }
+            },
+            "type": "Decal"
+        }
+    ],
+    "id": "4ff18687b8826bce",
+    "name": "Manhole",
+    "order": 106
+}

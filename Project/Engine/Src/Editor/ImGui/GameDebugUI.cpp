@@ -364,6 +364,9 @@ namespace CoreEngine
             if (ImGui::MenuItem("局所の霧（FogVolume）")) {
                 sceneDebugEditor_->CreateFogVolumeObject();
             }
+            if (ImGui::MenuItem("水たまりの範囲（RainPuddleVolume）")) {
+                sceneDebugEditor_->CreatePuddleVolumeObject();
+            }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("UI", sceneDebugEditor_ != nullptr)) {

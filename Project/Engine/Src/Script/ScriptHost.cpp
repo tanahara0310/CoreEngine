@@ -13,6 +13,7 @@
 #include "Script/Binding/PhysicsBinding.h"
 #include "Script/Binding/CVarBinding.h"
 #include "Script/Binding/GizmosBinding.h"
+#include "Script/Binding/RainBinding.h"
 #include "Script/Binding/RandomBinding.h"
 #include "Script/Binding/RenderingBinding.h"
 #include "Script/Binding/WaterBinding.h"
@@ -401,8 +402,9 @@ namespace CoreEngine
         configured = Script::RegisterSceneBinding(engine_, services.engine) && configured;
         configured = Script::RegisterRenderingBinding(engine_, services.engine) && configured;
         configured = Script::RegisterWaterBinding(engine_, services.engine) && configured;
+        configured = Script::RegisterRainBinding(engine_, services.engine) && configured;
         if (!services.engine) {
-            logger.Logf(LogLevel::Warn, LogCategory::Script, "エンジンが見つからないので、スクリプトの Scene・Rendering・Font・Physics・Water は何もしません");
+            logger.Logf(LogLevel::Warn, LogCategory::Script, "エンジンが見つからないので、スクリプトの Scene・Rendering・Font・Physics・Water・Rain は何もしません");
         }
         configured = Script::RegisterSessionBinding(engine_) && configured;
         configured = Script::RegisterRandomBinding(engine_) && configured;

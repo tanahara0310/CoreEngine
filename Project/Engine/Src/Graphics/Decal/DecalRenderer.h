@@ -17,6 +17,7 @@
 
 namespace CoreEngine
 {
+    struct GBufferMaterialTargets;
     class GraphicsCore;
     class ShaderProgramCache;
     struct DecalLook;
@@ -33,17 +34,6 @@ namespace CoreEngine
         float visibleDistance = 100.0f;     ///< この距離で消える [m]
         int32_t order = 0;                  ///< 重ねる順（大きいほど上）
         uint64_t sequence = 0;              ///< 作った順（重ねる順が同じなら、大きいほど上）
-    };
-
-    /// @brief デカールが読み書きする画像
-    struct DecalTargets {
-        D3D12_GPU_DESCRIPTOR_HANDLE sceneDepth{};       ///< 深度（SRV）
-        D3D12_GPU_DESCRIPTOR_HANDLE motionVector{};     ///< 動きと印（SRV）
-        D3D12_GPU_DESCRIPTOR_HANDLE albedoAO{};         ///< 色と AO（UAV）
-        D3D12_GPU_DESCRIPTOR_HANDLE normalRoughness{};  ///< 法線と粗さ（UAV）
-        D3D12_GPU_DESCRIPTOR_HANDLE emissiveMetallic{}; ///< 発光と金属度（UAV）
-        uint32_t width = 0;
-        uint32_t height = 0;
     };
 
     /// @brief デカールを G バッファへ貼る計算
@@ -70,7 +60,7 @@ namespace CoreEngine
         std::optional<DecalDraw> TakePreview() { return std::exchange(preview_, std::nullopt); }
 
         /// @brief 選んだデカールを貼る
-        void Render(ID3D12GraphicsCommandList* cmdList, const ViewInfo& view, const DecalTargets& targets);
+        void Render(ID3D12GraphicsCommandList* cmdList, const ViewInfo& view, const GBufferMaterialTargets& targets);
 
     private:
         /// @brief 画面の升の数だけバッファをそろえる
@@ -78,7 +68,7 @@ namespace CoreEngine
 
         /// @brief 升ごとに届くデカールを選び、貼る計算の起動の引数を書く
         void Classify(ID3D12GraphicsCommandList* cmdList, D3D12_GPU_VIRTUAL_ADDRESS constants,
-            const DecalTargets& targets);
+            const GBufferMaterialTargets& targets);
 
         GraphicsCore* graphics_ = nullptr;
         ComputePass classifyPass_; ///< 升ごとに届くデカールを選ぶ

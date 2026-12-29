@@ -94,7 +94,7 @@ namespace CoreEngine
         if (Model* const model = FindModel(); model && model == markedModel_) {
             for (const uint32_t index : markedMaterials_) {
                 model->GetMaterial(index)->SetForcedTwoSided(false);
-                model->GetMaterial(index)->SetForcedDecalRejection(false);
+                model->GetMaterial(index)->SetDeforming(false);
             }
         }
         markedModel_ = nullptr;
@@ -351,7 +351,7 @@ namespace CoreEngine
                 std::find(markedMaterials_.begin(), markedMaterials_.end(), i) != markedMaterials_.end();
             if (isCloth || wasCloth) {
                 model->GetMaterial(i)->SetForcedTwoSided(isCloth);
-                model->GetMaterial(i)->SetForcedDecalRejection(isCloth);
+                model->GetMaterial(i)->SetDeforming(isCloth);
             }
             if (isCloth) {
                 materials.push_back(i);

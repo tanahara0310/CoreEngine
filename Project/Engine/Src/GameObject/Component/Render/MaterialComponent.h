@@ -54,6 +54,8 @@ public:
             p.tooltip = "裏の面も描く。旗や紙のような厚みの無い板に使う。中の詰まった物に入れると、見えない裏の面まで描く分だけ重くなる")
         REFLECT_ACCESSOR("receivesDecals", "デカールを受ける", ReceivesDecals, SetReceivesDecals,
             p.tooltip = "汚れ・ひび・ポスターなどのデカールを、この面にも貼らせる。床の上を動く箱や扉のように、床のデカールが付くと困る物は切る。人・草・布・揺れる木には、入れていても貼られない")
+        REFLECT_ACCESSOR("receivesRain", "雨に濡れる", ReceivesRain, SetReceivesRain,
+            p.tooltip = "雨の部品があるシーンで、この面を濡らす。傘の内側や車の中のように、濡れると困る物は切る")
     REFLECT_END()
 
     /// @brief 兄弟のメッシュ描画を捕まえ、遅延適用していた値を反映する
@@ -107,6 +109,9 @@ public:
     /// @brief デカールを貼らせるか（全マテリアルスロットへ適用）
     void SetReceivesDecals(bool enable);
 
+    /// @brief 雨で濡らすか（全マテリアルスロットへ適用）
+    void SetReceivesRain(bool enable);
+
     // ===== 取得 =====
 
     /// @brief 代表マテリアル（スロット 0）。モデル未ロードなら nullptr
@@ -131,6 +136,7 @@ public:
     bool IsRayReflectionEnabled() const;
     bool IsTwoSided() const;
     bool ReceivesDecals() const;
+    bool ReceivesRain() const;
 
 private:
     /// @brief 全マテリアルスロットへ関数を適用する（未ロードなら false）
@@ -162,5 +168,6 @@ private:
     std::optional<bool> pendingRayReflection_;
     std::optional<bool> pendingTwoSided_;
     std::optional<bool> pendingReceivesDecals_;
+    std::optional<bool> pendingReceivesRain_;
 };
 }

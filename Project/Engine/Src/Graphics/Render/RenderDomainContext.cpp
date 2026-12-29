@@ -17,6 +17,7 @@
 #include "Graphics/Water/Query/WaterHeightQueryManager.h"
 #include "Graphics/Cloth/ClothSimulation.h"
 #include "Graphics/Decal/DecalRenderer.h"
+#include "Graphics/Rain/RainSystem.h"
 #include "Graphics/Water/Ripple/WaterRippleSimulation.h"
 #include "Graphics/Water/Surface/WaterShoreMeshDisplacement.h"
 #include "Graphics/Water/Query/WaterQuery.h"
@@ -214,6 +215,21 @@ namespace CoreEngine
         return decalRenderer_->IsInitialized();
     }
 
+    bool RenderDomainContext::EnsureRainInitialized()
+    {
+        if (!dxCommon_) {
+            return false;
+        }
+        if (!rainSystem_) {
+            rainSystem_ = std::make_unique<RainSystem>();
+            if (rainSystem_->Initialize(dxCommon_, shaderProgramCache_)) {
+                Logger::GetInstance().Infof(LogCategory::Graphics,
+                    "RenderDomainContext: RainSystem 初期化完了\n");
+            }
+        }
+        return rainSystem_->IsInitialized();
+    }
+
     void RenderDomainContext::WaitForRayTracingPipelines()
     {
         rtEffects_.WaitForPipelines();
@@ -243,6 +259,7 @@ namespace CoreEngine
         waterRippleSimulation_.reset();
         clothSimulation_.reset();
         decalRenderer_.reset();
+        rainSystem_.reset();
         waterShoreMeshDisplacement_.reset();
         waterShoreFoam_.reset();
         waterWhitecapFoam_.reset();
@@ -290,6 +307,7 @@ namespace CoreEngine
         context.waterRippleSimulation = waterRippleSimulation_.get();
         context.clothSimulation = clothSimulation_.get();
         context.decalRenderer = decalRenderer_.get();
+        context.rainSystem = rainSystem_.get();
         context.waterObjectFoam = waterObjectFoam_.get();
         context.waterHeightQueryManager = waterHeightQueryManager_.get();
         context.atmosphereManager = atmosphereManager_.get();
@@ -304,7 +322,7 @@ namespace CoreEngine
 
     void RenderDomainContext::EndFrame(LightManager* lightManager)
     {
-        // 大気・雲は「Update() を呼んだシーンでのみ有効」というフレーム有効化フラグを持つ。
+        // 大気・雲・霧・雨は「Update() を呼んだシーンでのみ有効」というフレーム有効化フラグを持つ。
         // 全 View の描画（AerialPerspective 合成を含む）が終わったここで落とし、
         // 他シーンへの漏れ出しを防ぐ。
         if (atmosphereManager_) {
@@ -315,6 +333,9 @@ namespace CoreEngine
         }
         if (fogManager_) {
             fogManager_->EndFrame();
+        }
+        if (rainSystem_) {
+            rainSystem_->EndFrame();
         }
     }
 

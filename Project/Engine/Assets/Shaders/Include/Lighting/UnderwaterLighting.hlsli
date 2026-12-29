@@ -17,6 +17,8 @@
 #ifndef UNDERWATER_LIGHTING_INCLUDED
 #define UNDERWATER_LIGHTING_INCLUDED
 
+#include "WetSurface.hlsli"
+
 /// @brief 水中ライティング置換に必要な値一式
 struct UnderwaterContext
 {
@@ -56,20 +58,6 @@ UnderwaterContext BuildUnderwaterContext(
             ctx.factor);
     }
     return ctx;
-}
-
-/// @brief 濡れ暗色化（wet surface darkening）を albedo へ適用する
-/// @details 水柱が数 cm の極浅域は 透過率 ≈ 1・集光率 ≈ 1 で、乾いた砂のアルベドのまま
-///          描かれてしまう。その上に水面のフレネル照り返しだけが薄く乗るため、
-///          「明るい砂の上に青白い膜が浮いた層」に見える（波線と平行な薄い層の正体の一つ）。
-///          実際の濡れた多孔質面（砂・岩）は、隙間が水で満たされて屈折率差が減り、
-///          内部全反射と前方散乱の増加で拡散反射率が乾燥時の 0.5〜0.7 倍へ落ちる。
-///          F0（鏡面反射率）は濡れても変わらないので触らない
-///          （★この関数は F0 計算より後に呼ぶこと★）。
-float3 ApplyWetDarkening(float3 albedo, float underwaterFactor)
-{
-    const float kWetAlbedoFactor = 0.62f;
-    return albedo * lerp(1.0f, kWetAlbedoFactor, underwaterFactor);
 }
 
 /// @brief RT コースティクス（水中の透過直接光 = 放射照度 E）を放射輝度へ合成する

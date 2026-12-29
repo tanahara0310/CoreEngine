@@ -6,7 +6,7 @@
 // ============================================================
 
 #include "../Include/Common/ColorSpace.hlsli"
-#include "../Include/Common/DepthReconstruction.hlsli"
+#include "../Include/Common/SurfaceMarks.hlsli"
 #include "../Include/Decal/DecalCommon.hlsli"
 
 Texture2D<float> gSceneDepth : register(t0);
@@ -21,54 +21,12 @@ RWTexture2D<float4> gEmissiveMetallic : register(u2);
 
 SamplerState gDecalSampler : register(s0);
 
+#include "../Include/Common/SurfaceGeometry.hlsli"
+
 /// @brief 動く物の印（motionVector.a）がこれ以上なら貼らない
 static const float kMovingObjectMark = 0.5f;
-/// @brief デカールを受けない印（motionVector.b）がこれ以上なら貼らない
-static const float kRejectDecalMark = 0.125f;
-/// @brief 面の向きを、深度から求めた向きから G バッファの向きへ移し始める奥行きと、移し終わる奥行き [m]
-static const float2 kFaceNormalFade = float2(50.0f, 100.0f);
 /// @brief 面をかすめる視線で、絵のにじみの幅を求める式の分母の下限
 static const float kMinFacing = 0.01f;
-
-/// @brief 画素に写っている面の、カメラから見た位置
-float3 LoadSurfacePosition(int2 pixel, float ndcDepth)
-{
-    return DecalViewRay(uint2(pixel)) * LinearizeViewDepth(ndcDepth, gProjectionZW);
-}
-
-/// @brief 画素から axis の向きへ進んだときの、面の上の移動量
-/// @details 前と後ろのうち、隣 2 画素の深度をまっすぐ延ばした値が画素の深度に近い方で測る。
-///          平らな面の深度は画面の上でまっすぐ変わるので、隣にある別の面を選ばない
-float3 SurfaceStep(int2 pixel, int2 axis, float ndcDepth, float3 position)
-{
-    const float2 forward = float2(gSceneDepth.Load(int3(pixel + axis, 0)), gSceneDepth.Load(int3(pixel + 2 * axis, 0)));
-    const float2 backward = float2(gSceneDepth.Load(int3(pixel - axis, 0)), gSceneDepth.Load(int3(pixel - 2 * axis, 0)));
-    const float forwardError = abs(2.0f * forward.x - forward.y - ndcDepth);
-    const float backwardError = abs(2.0f * backward.x - backward.y - ndcDepth);
-    return forwardError <= backwardError
-        ? LoadSurfacePosition(pixel + axis, forward.x) - position
-        : position - LoadSurfacePosition(pixel - axis, backward.x);
-}
-
-/// @brief 画素に写っている面の、凹凸を含まない向き（カメラの側を向く）
-/// @param shadingNormal G バッファの法線
-float3 LoadFaceNormal(int2 pixel, float ndcDepth, float3 position, float viewDepth, float3 shadingNormal)
-{
-    const float weight = saturate((kFaceNormalFade.y - viewDepth) / (kFaceNormalFade.y - kFaceNormalFade.x));
-    if (weight <= 0.0f)
-    {
-        return shadingNormal;
-    }
-    float3 faceNormal = cross(SurfaceStep(pixel, int2(1, 0), ndcDepth, position),
-        SurfaceStep(pixel, int2(0, 1), ndcDepth, position));
-    const float length2 = dot(faceNormal, faceNormal);
-    if (length2 <= 1.0e-20f)
-    {
-        return shadingNormal;
-    }
-    faceNormal *= (dot(faceNormal, position) > 0.0f) ? -rsqrt(length2) : rsqrt(length2);
-    return normalize(lerp(shadingNormal, faceNormal, weight));
-}
 
 /// @brief 升に届く枚数の色（青 1 枚 → 緑 8 枚 → 赤 16 枚以上）
 float3 TileCountColor(uint count)
@@ -113,7 +71,7 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
     const float4 emissiveMetallic = gEmissiveMetallic[pixel];
     const float2 marks = gMotionVector.Load(int3(pixel, 0)).ba;
     if (normalRoughness.a == 0.0f || emissiveMetallic.a < 0.0f
-        || marks.y >= kMovingObjectMark || marks.x >= kRejectDecalMark)
+        || marks.y >= kMovingObjectMark || HasSurfaceMark(marks.x, kSurfaceMarkRejectsDecals))
     {
         return;
     }
@@ -132,7 +90,7 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
     surface.emissive = emissiveMetallic.rgb;
     surface.metallic = emissiveMetallic.a;
 
-    const float3 ray = DecalViewRay(pixel);
+    const float3 ray = PixelViewRay(pixel);
     const float viewDepth = LinearizeViewDepth(ndcDepth, gProjectionZW);
     DecalGeometry geometry;
     geometry.position = ray * viewDepth;

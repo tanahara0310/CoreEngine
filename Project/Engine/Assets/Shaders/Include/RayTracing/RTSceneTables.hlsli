@@ -22,6 +22,7 @@ static const uint kRTHitSubMeshFlagDither = 1u << 1;
 static const uint kRTHitSubMeshFlagMoving = 1u << 2;
 static const uint kRTHitSubMeshFlagAlphaTest = 1u << 3;
 static const uint kRTHitSubMeshFlagTwoSided = 1u << 4;
+static const uint kRTHitSubMeshFlagRejectRain = 1u << 5;
 /// 裏からも見える薄い物の印（アルファで抜く材質か、両面の材質）
 static const uint kRTHitSubMeshFlagThin = kRTHitSubMeshFlagAlphaTest | kRTHitSubMeshFlagTwoSided;
 // 動いている形の決まった不透明な物（TLAS の印 kRTInstanceMaskMovingSolid と同じ物）

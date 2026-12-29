@@ -21,7 +21,7 @@ namespace CoreEngine
             AlbedoAO = 0,       ///< PBR: rgb=アルベド,a=AO
             NormalRoughness,    ///< PBR: rgb=ワールド法線(encoded),a=ラフネス（0=アンリット）
             EmissiveMetallic,   ///< PBR: rgb=エミッシブ,a=メタリック
-            MotionVector,       ///< rg=NDC空間モーションベクター（現フレーム-前フレーム）, b=印（1=水面・0.25=デカールを受けない）, a=動く物
+            MotionVector,       ///< rg=NDC空間モーションベクター（現フレーム-前フレーム）, b=印（1=水面。ほかは SurfaceMarks.hlsli）, a=動く物
             Count
         };
 

@@ -30,8 +30,10 @@
 #include "Editor/Environment/FogEditor.h"
 #include "Editor/Environment/DDGIEditor.h"
 #include "Editor/Environment/RTReflectionEditor.h"
+#include "Editor/Environment/RainEditor.h"
 #include "Editor/Scene/PlayModeController.h"
 #include "Editor/Scene/SceneDecalGizmos.h"
+#include "Editor/Scene/SceneRainGizmos.h"
 #include "Editor/Scene/SceneFogVolumeGizmos.h"
 #include "Editor/Scene/SceneLightGizmos.h"
 #include "Editor/Scene/SceneSelectionOutline.h"
@@ -131,6 +133,7 @@ namespace CoreEngine
         std::unique_ptr<FogEditor> fogEditor_;
         std::unique_ptr<DDGIEditor> ddgiEditor_;
         std::unique_ptr<RTReflectionEditor> rtReflectionEditor_;
+        std::unique_ptr<RainEditor> rainEditor_;
 
         // シーンビューのライトのアイコンと範囲の線
         std::unique_ptr<Editor::SceneLightGizmos> lightGizmos_;
@@ -138,6 +141,7 @@ namespace CoreEngine
         // シーンビューの局所の霧の輪郭
         std::unique_ptr<Editor::SceneFogVolumeGizmos> fogVolumeGizmos_;
         std::unique_ptr<Editor::SceneDecalGizmos> decalGizmos_;
+        std::unique_ptr<Editor::SceneRainGizmos> rainGizmos_;
 
         // シーンビューで選んでいる物の縁の線
         std::unique_ptr<Editor::SceneSelectionOutline> selectionOutline_;

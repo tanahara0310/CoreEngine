@@ -17,6 +17,8 @@
 #include "Graphics/Render/Pass/RenderPass.h"
 #include "Graphics/Shader/CBufferLayout.h"
 #include "Graphics/Shader/CBufferReflectionCheck.h"
+#include "Graphics/Rain/RainCVars.h"
+#include "Graphics/Rain/RainSystem.h"
 #include "Math/Vector/Vector4.h"
 
 namespace CoreEngine
@@ -48,7 +50,13 @@ namespace CoreEngine
             uint32_t ddgiIrradianceIndex;
             uint32_t ddgiDistanceIndex;
             uint32_t ddgiProbeDataIndex;
-            uint32_t ddgiPad;
+            uint32_t rainMapIndex;
+            Vector2 rainSlope;
+            Vector2 rainMapCenter;
+            float rainMapHalfExtent;
+            float rainWetness;
+            float rainWetRoughness;
+            float rainWetAlbedoScale;
             DDGIVolumeGpu ddgiVolume;
         };
         /// @brief 入れ物の中の値を、RTHitShadingConstants の中の位置で並べる
@@ -81,7 +89,13 @@ namespace CoreEngine
             CB_FIELD(RTHitShadingConstants, ddgiIrradianceIndex),
             CB_FIELD(RTHitShadingConstants, ddgiDistanceIndex),
             CB_FIELD(RTHitShadingConstants, ddgiProbeDataIndex),
-            CB_FIELD(RTHitShadingConstants, ddgiPad),
+            CB_FIELD(RTHitShadingConstants, rainMapIndex),
+            CB_FIELD(RTHitShadingConstants, rainSlope),
+            CB_FIELD(RTHitShadingConstants, rainMapCenter),
+            CB_FIELD(RTHitShadingConstants, rainMapHalfExtent),
+            CB_FIELD(RTHitShadingConstants, rainWetness),
+            CB_FIELD(RTHitShadingConstants, rainWetRoughness),
+            CB_FIELD(RTHitShadingConstants, rainWetAlbedoScale),
             RT_HIT_DDGI_FIELD(cascadeOriginSpacing),
             RT_HIT_DDGI_FIELD(cascadeScroll),
             RT_HIT_DDGI_FIELD(probeCountX),
@@ -201,6 +215,20 @@ namespace CoreEngine
             input.wetSurfaceRegionHalfExtentXZ[1] = surface->regionHalfExtentXZ[1];
         }
 
+        // 雨の濡れ（RainSurfacePass と同じ値）
+        if (RainSystem* rain = context.rainSystem; rain && rain->HasWetSurface()) {
+            const RainGpu::MapView& map = rain->GetMap().GetView();
+            input.rainWetness = rain->GetState().weather.wetness;
+            input.rainWetRoughness = RainCVars::WetRoughness.Get();
+            input.rainWetAlbedoScale = RainCVars::WetAlbedoScale.Get();
+            if (map.enabled != 0) {
+                input.rainMapIndex = descriptors->GetSRVHeapIndex(rain->GetMap().GetHeights());
+                input.rainSlope = map.slope;
+                input.rainMapCenter = map.center;
+                input.rainMapHalfExtent = map.halfExtent;
+            }
+        }
+
         // 動く光の照り返し（DDGI。このフレームに点を測り終えたときだけ読む）
         if (const RTDynamicDiffuseGI* gi = FindRTEffect<RTDynamicDiffuseGI>(context)) {
             const DDGILightingResources ddgi = gi->GetLightingResources(context.frameNumber);
@@ -251,6 +279,13 @@ namespace CoreEngine
         constants.ddgiDistanceIndex = input.ddgiDistanceIndex;
         constants.ddgiProbeDataIndex = input.ddgiProbeDataIndex;
         constants.ddgiVolume = input.ddgiVolume;
+        constants.rainMapIndex = input.rainMapIndex;
+        constants.rainSlope = input.rainSlope;
+        constants.rainMapCenter = input.rainMapCenter;
+        constants.rainMapHalfExtent = input.rainMapHalfExtent;
+        constants.rainWetness = input.rainWetness;
+        constants.rainWetRoughness = input.rainWetRoughness;
+        constants.rainWetAlbedoScale = input.rainWetAlbedoScale;
         return dx.GetUploadRing().AllocateConstants(constants);
     }
 }

@@ -5,6 +5,7 @@
 #include "Camera/View/ViewRays.h"
 #include "Graphics/Decal/DecalCVars.h"
 #include "Graphics/Decal/DecalLibrary.h"
+#include "Graphics/Render/GBuffer/GBufferMaterialTargets.h"
 #include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
 #include "Graphics/RHI/GraphicsCore.h"
@@ -286,7 +287,7 @@ namespace CoreEngine
     }
 
     void DecalRenderer::Classify(
-        ID3D12GraphicsCommandList* cmdList, D3D12_GPU_VIRTUAL_ADDRESS constants, const DecalTargets& targets)
+        ID3D12GraphicsCommandList* cmdList, D3D12_GPU_VIRTUAL_ADDRESS constants, const GBufferMaterialTargets& targets)
     {
         classifyPass_.Bind(cmdList);
         ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
@@ -302,7 +303,7 @@ namespace CoreEngine
             DivRoundUp(targets.width, kClassifyGroupSize), DivRoundUp(targets.height, kClassifyGroupSize), 1);
     }
 
-    void DecalRenderer::Render(ID3D12GraphicsCommandList* cmdList, const ViewInfo& view, const DecalTargets& targets)
+    void DecalRenderer::Render(ID3D12GraphicsCommandList* cmdList, const ViewInfo& view, const GBufferMaterialTargets& targets)
     {
         if (!isInitialized_ || !cmdList || visible_.empty() || targets.width == 0 || targets.height == 0
             || !EnsureTileBuffers(targets.width, targets.height)) {
