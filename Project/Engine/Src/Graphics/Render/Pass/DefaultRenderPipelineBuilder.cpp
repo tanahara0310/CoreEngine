@@ -37,6 +37,7 @@
 #include "Graphics/Render/Pass/SceneColorCopyPass.h"
 #include "Graphics/Render/Pass/SceneDepthCopyPass.h"
 #include "Graphics/Render/Pass/WaterSurfacePass.h"
+#include "Graphics/Render/Pass/UpscaleMotionPass.h"
 #include "Graphics/Render/Pass/UpscalePass.h"
 #include "Graphics/Render/Pass/PostEffectPass.h"
 #include "Graphics/Render/Pass/BackBufferPass.h"
@@ -176,6 +177,9 @@ namespace CoreEngine
 
         // TAA: トーンマップ前の HDR 空間で解決する（ポストエフェクト列より必ず前）
         pipeline.AddPass(std::make_unique<TAAPass>(), RenderPassPhase::PostProcess, 0);
+
+        // 超解像の材料: 画素ごとの動き（前の絵を重ねる方式だけ）
+        pipeline.AddPass(std::make_unique<UpscaleMotionPass>(), RenderPassPhase::PostProcess, 1);
 
         // 超解像: 小さく描いた絵を画面の大きさへ直す。ここから後ろは画面の大きさで動く
         pipeline.AddPass(std::make_unique<UpscalePass>(), RenderPassPhase::PostProcess, 3);

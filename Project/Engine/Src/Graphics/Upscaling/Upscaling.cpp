@@ -2,7 +2,9 @@
 #include "Upscaling.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
+#include <utility>
 
 namespace CoreEngine
 {
@@ -10,6 +12,17 @@ namespace CoreEngine
     {
         /// @brief UpscaleQuality ごとの、広げる倍率
         constexpr float kUpscaleRatios[] = { 1.0f, 1.5f, 1.7f, 2.0f };
+
+        constexpr float kJitterSamplesPerPixel = 8.0f; ///< 画面の 1 画素あたりの、ずらす位置の数
+        constexpr float kTemporalLodOffset = -1.0f;    ///< 前の絵を重ねる分だけ、さらに細かい絵を読む
+
+        bool sResetRequested = false;
+
+        float GetUpscaleRatio()
+        {
+            const int last = static_cast<int>(std::size(kUpscaleRatios)) - 1;
+            return kUpscaleRatios[std::clamp(UpscaleCVars::Quality.Get(), 0, last)];
+        }
     }
 
     namespace UpscaleCVars
@@ -20,6 +33,12 @@ namespace CoreEngine
         CVar<int> Quality{ "r.Upscale.Quality", static_cast<int>(UpscaleQuality::Quality),
             "超解像の倍率（0 = 等倍・1 = 高画質 1.5 倍・2 = バランス 1.7 倍・3 = 速さ優先 2 倍）。大きいほど軽く、粗くなる",
             CVarRange{ 0.0f, 3.0f } };
+        CVar<float> MipBias{ "r.Upscale.MipBias", 0.0f,
+            "超解像を使う間、模様の細かさに足す値。細かい模様がちらつくときは + にする",
+            CVarRange{ -2.0f, 2.0f } };
+        CVar<int> DebugView{ "r.Upscale.DebugView", static_cast<int>(UpscaleDebugView::None),
+            "確かめの表示（0 = なし・1 = 物の動き・2 = 前の絵を動きの分だけずらして、今の絵との差を見せる）",
+            CVarRange{ 0.0f, 2.0f } };
     }
 
     UpscaleMethod Upscaling::GetActiveMethod()
@@ -28,9 +47,39 @@ namespace CoreEngine
         return method == UpscaleMethod::Stretch ? method : UpscaleMethod::Off;
     }
 
+    bool Upscaling::IsTemporal()
+    {
+        const UpscaleMethod method = GetActiveMethod();
+        return method == UpscaleMethod::DLSS || method == UpscaleMethod::FSR;
+    }
+
     float Upscaling::GetRenderScale()
     {
-        const int last = static_cast<int>(std::size(kUpscaleRatios)) - 1;
-        return 1.0f / kUpscaleRatios[std::clamp(UpscaleCVars::Quality.Get(), 0, last)];
+        return 1.0f / GetUpscaleRatio();
+    }
+
+    uint32_t Upscaling::GetJitterSampleCount()
+    {
+        const float ratio = GetUpscaleRatio();
+        return static_cast<uint32_t>(std::ceil(kJitterSamplesPerPixel * ratio * ratio));
+    }
+
+    float Upscaling::GetTextureLodBias()
+    {
+        if (GetActiveMethod() == UpscaleMethod::Off) {
+            return 0.0f;
+        }
+        const float temporal = IsTemporal() ? kTemporalLodOffset - std::log2(GetUpscaleRatio()) : 0.0f;
+        return temporal + UpscaleCVars::MipBias.Get();
+    }
+
+    void Upscaling::ResetHistory()
+    {
+        sResetRequested = true;
+    }
+
+    bool Upscaling::ConsumeResetRequest()
+    {
+        return std::exchange(sResetRequested, false);
     }
 }

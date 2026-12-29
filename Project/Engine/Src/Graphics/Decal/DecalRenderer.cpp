@@ -12,6 +12,7 @@
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
+#include "Graphics/Upscaling/Upscaling.h"
 #include "Math/IntegerMath.h"
 #include "Utility/Logger/Logger.h"
 
@@ -325,6 +326,7 @@ namespace CoreEngine
         constants.height = targets.height;
         constants.projectionZW = { view.projection.m[2][2], view.projection.m[3][2] };
         constants.debugTiles = DecalCVars::DebugTiles.Get() ? 1u : 0u;
+        constants.textureGradientScale = std::exp2(Upscaling::GetTextureLodBias());
         const D3D12_GPU_VIRTUAL_ADDRESS constantsAddress = uploadRing.AllocateConstants(constants);
 
         {

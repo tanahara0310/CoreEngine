@@ -59,6 +59,8 @@ cbuffer gTerrainSurface : register(b1)
     uint gSurfaceFlags;          // 読み方の印（kTerrainSurface*）
     float gSurfaceNearDistance;  // これより近くは写真の画像で塗る [m]
     float gSurfaceFadeWidth;     // 写真から色の図へ移る幅 [m]
+    float gSurfaceGradientScale; // 画像の上での 1 画素分の動きに掛ける値（小さいほど細かい画像を読む）
+    float3 gSurfacePadding;
 };
 
 Texture2D<uint> gControlMap : register(t1);    // 下の材質（bit 0〜4）・上の材質（5〜9）・上の割合（10〜17）
@@ -182,7 +184,8 @@ float4 SampleTerrainColorMap(float2 xz)
 float4 SampleTerrainTexture(uint index, float2 uv, float2 duvdx, float2 duvdy)
 {
     const Texture2D<float4> texture = ResourceDescriptorHeap[NonUniformResourceIndex(index)];
-    return texture.SampleGrad(gSurfaceSampler, uv, duvdx, duvdy);
+    return texture.SampleGrad(
+        gSurfaceSampler, uv, duvdx * gSurfaceGradientScale, duvdy * gSurfaceGradientScale);
 }
 
 /// @brief 材質の画像を 1 か所で読む

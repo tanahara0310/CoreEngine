@@ -21,10 +21,16 @@ namespace CoreEngine
         /// @brief このフレームで画面の大きさへ直すか
         static bool IsActive(const RenderContext& context);
 
+        /// @brief 前フレームのシーンの絵を控えておくか（確かめの表示だけが使う）
+        static bool WantsPreviousColor();
+
         /// @brief 入力の論理リソース名を設定する（RenderPipeline が Graph 構築時に呼ぶ）
         void SetInputResourceName(const std::string& name) { inputResourceName_ = name; }
 
     private:
+        /// @brief 今のシーンの絵を、次のフレームのために控える
+        void KeepColorForNextFrame(const RenderContext& context) const;
+
         std::string inputResourceName_ = FrameBlackboard::SceneColor;
     };
 }

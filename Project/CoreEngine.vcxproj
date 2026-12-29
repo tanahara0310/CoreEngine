@@ -640,6 +640,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\SSAOPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\TAAPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\CASPass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscaleMotionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscalePass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaler.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaling.cpp" />
@@ -2144,6 +2145,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\SSAOPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\TAAPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\CASPass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscaleMotionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscalePass.h" />
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaler.h" />
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaling.h" />

@@ -5,8 +5,10 @@
 #include "Graphics/Render/RenderTarget/OffscreenRenderTarget.h"
 #include "Graphics/Render/RenderTarget/RenderTargetManager.h"
 #include "Graphics/Render/RenderTarget/RenderTargetNames.h"
+#include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/Upscaling/Upscaler.h"
+#include "Graphics/Upscaling/Upscaling.h"
 
 namespace CoreEngine
 {
@@ -16,8 +18,34 @@ namespace CoreEngine
             || !context.upscaler || !context.upscaler->IsInitialized()) {
             return false;
         }
-        return context.dxCommon->GetRenderWidth() != context.dxCommon->GetClientWidth()
+        return (Upscaler::NeedsMotion() && Upscaling::GetActiveMethod() != UpscaleMethod::Off)
+            || context.dxCommon->GetRenderWidth() != context.dxCommon->GetClientWidth()
             || context.dxCommon->GetRenderHeight() != context.dxCommon->GetClientHeight();
+    }
+
+    void UpscalePass::KeepColorForNextFrame(const RenderContext& context) const
+    {
+        RenderTarget* const source =
+            context.renderTargetManager->GetRenderTarget(context.viewSettings.sceneColorTargetName);
+        RenderTarget* const destination =
+            context.renderTargetManager->GetRenderTarget(RenderTargetNames::UpscalePreviousColor);
+        if (!source || !destination || !WantsPreviousColor()) {
+            return;
+        }
+        {
+            BarrierBatch batch(context.cmdList);
+            batch.Transition(source->Resource(), D3D12_RESOURCE_STATE_COPY_SOURCE);
+            batch.Transition(destination->Resource(), D3D12_RESOURCE_STATE_COPY_DEST);
+        }
+        context.cmdList->CopyResource(destination->GetResource(), source->GetResource());
+        BarrierBatch batch(context.cmdList);
+        batch.Transition(source->Resource(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        batch.Transition(destination->Resource(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    }
+
+    bool UpscalePass::WantsPreviousColor()
+    {
+        return static_cast<UpscaleDebugView>(UpscaleCVars::DebugView.Get()) == UpscaleDebugView::Reprojection;
     }
 
     void UpscalePass::DeclareResources(RenderGraphBuilder& builder, const RenderContext& context)
@@ -26,6 +54,10 @@ namespace CoreEngine
             return;
         }
         builder.Read(inputResourceName_, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        if (Upscaler::NeedsMotion()) {
+            builder.Read(FrameBlackboard::UpscaleMotion, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
+        builder.Read(FrameBlackboard::UpscalePreviousColor, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         builder.Write(FrameBlackboard::UpscaleOutput, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
     }
 
@@ -43,6 +75,11 @@ namespace CoreEngine
         input.output = output->GetUAVHandle();
         input.outputWidth = static_cast<uint32_t>(output->GetWidth());
         input.outputHeight = static_cast<uint32_t>(output->GetHeight());
+        if (Upscaler::NeedsMotion()) {
+            context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::UpscaleMotion, input.motion);
+        }
+        context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::UpscalePreviousColor, input.previousColor);
         context.upscaler->Execute(context.cmdList, input);
+        KeepColorForNextFrame(context);
     }
 }

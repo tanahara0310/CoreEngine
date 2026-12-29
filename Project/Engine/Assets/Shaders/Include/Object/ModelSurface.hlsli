@@ -178,7 +178,7 @@ SurfaceInput MakeSurfaceInput(VertexShaderOutput input)
 SurfaceOutput DefaultSurface(SurfaceInput IN)
 {
     SurfaceOutput OUT;
-    float4 textureColor = gTexture.Sample(gSampler, IN.uv);
+    float4 textureColor = SampleSurfaceTexture(gTexture, gSampler, IN.uv);
     OUT.baseColor = gMaterial.color.rgb * textureColor.rgb;
     OUT.alpha = gMaterial.color.a * textureColor.a;
     OUT.normalWS = SampleNormalMapWorld(IN.normalWS, IN.tangentWS, IN.bitangentSign, IN.uv);
@@ -214,7 +214,7 @@ float3 SurfaceModelNormalTangent(SurfaceInput IN)
     {
         return float3(0.0f, 0.0f, 1.0f);
     }
-    return UnpackNormalMap(gNormalMap.Sample(gSampler, IN.uv));
+    return UnpackNormalMap(SampleSurfaceTexture(gNormalMap, gSampler, IN.uv));
 }
 
 /// @brief 秒（240 秒で 0 に戻る）
