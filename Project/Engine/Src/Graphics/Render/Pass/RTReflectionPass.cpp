@@ -182,8 +182,8 @@ namespace CoreEngine
         input.normalRoughnessSRV = guides.normalRoughnessSRV;
         input.invViewProjection = view.invViewProjection;
         input.viewPosition = view.position;
-        input.width = static_cast<uint32_t>(context.dxCommon->GetClientWidth());
-        input.height = static_cast<uint32_t>(context.dxCommon->GetClientHeight());
+        input.width = static_cast<uint32_t>(context.dxCommon->GetRenderWidth());
+        input.height = static_cast<uint32_t>(context.dxCommon->GetRenderHeight());
         input.viewMatrix = view.viewMatrix;
         input.projection = view.projection;
         input.viewProjection = view.viewProjection;

@@ -1,5 +1,7 @@
 // Outline.CS.hlsl - Depth Based Outline コンピュートシェーダー
 
+#include "SourceCoord.hlsli"
+
 Texture2D<float4> gTexture : register(t0); // カラーテクスチャ
 Texture2D<float> gDepth : register(t1); // 深度テクスチャ（NDC空間）
 RWTexture2D<float4> gOutput : register(u0); // 出力テクスチャ
@@ -37,7 +39,9 @@ float ToLinearDepth(float ndcDepth)
 float SampleLinearDepth(int2 coord, int2 size)
 {
     coord = clamp(coord, int2(0, 0), size - int2(1, 1));
-    float rawDepth = gDepth.Load(int3(coord, 0));
+    uint2 depthSize;
+    gDepth.GetDimensions(depthSize.x, depthSize.y);
+    float rawDepth = gDepth.Load(int3(ToSourceCoord(coord, uint2(size), depthSize), 0));
     return ToLinearDepth(rawDepth);
 }
 

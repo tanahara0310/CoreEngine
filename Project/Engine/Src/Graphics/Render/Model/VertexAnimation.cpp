@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "VertexAnimation.h"
 
+#include "Graphics/Upscaling/Upscaling.h"
 #include "Scene/Environment/WindCVars.h"
 #include "Utility/FrameRate/Time.h"
 
@@ -41,6 +42,7 @@ namespace CoreEngine
     VertexAnimationParams VertexAnimationParams::Build()
     {
         VertexAnimationParams params{};
+        params.textureLodBias = Upscaling::GetTextureLodBias();
         if (!VertexAnimationCVars::Enabled.Get()) {
             // 強さ 0・時間 0 で止める（魚は時間 0 の姿勢で止まる）
             return params;

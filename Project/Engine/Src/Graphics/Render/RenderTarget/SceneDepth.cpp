@@ -6,6 +6,7 @@
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Utility/Logger/Logger.h"
 
+#include <algorithm>
 #include <cassert>
 
 using namespace Microsoft::WRL;
@@ -161,9 +162,14 @@ namespace CoreEngine
             depthStencilResource_.Get(), srvDesc, "SceneDepthSRV"));
     }
 
-    void SceneDepth::BeginShaderRead(UploadRing& uploadRing, const ShaderParams& params, bool waterReadsDepth)
+    void SceneDepth::BeginShaderRead(UploadRing& uploadRing, const ShaderParams& params,
+        std::int32_t displayWidth, std::int32_t displayHeight, bool waterReadsDepth)
     {
         shaderParams_ = uploadRing.AllocateConstants(params);
+        ShaderParams displayParams = params;
+        displayParams.screenWidth = static_cast<float>((std::max)(displayWidth, 1));
+        displayParams.screenHeight = static_cast<float>((std::max)(displayHeight, 1));
+        displayShaderParams_ = uploadRing.AllocateConstants(displayParams);
         copyWanted_ = (copyRequested_ || waterReadsDepth) && EnsureShaderCopy();
         copyRequested_ = false;
         copyReady_ = false;

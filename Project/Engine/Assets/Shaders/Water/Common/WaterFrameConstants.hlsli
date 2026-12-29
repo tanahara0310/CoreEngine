@@ -99,7 +99,7 @@ cbuffer WaterFrameConstants : register(b5)
     int gSeaMapEnabled;           // 1 = 波の変位を水深と上の物までの高さで弱める
     uint2 gSeaMapResolution;      // 地図の X・Z のテクセル数
     float gSeaMapDepthOffset;     // 今の水面の高さ − 測ったときの水面の高さ [m]
-    float gSeaMapPad;
+    float gPixelFootprintScale;   // 泡の模様と法線の細かさを決める、1 画素の幅に掛ける値（超解像で小さく描くと 1 より小さい）
 
     // ---- 白波の残りの泡の格子（gFFTOceanFoam。SampleWhitecapResidue）----
     float4 gFoamResidueOriginsXZ;    // 段ごとの XZ の最小の角 [m]（xy = 近く・zw = 遠く。風下へ流した座標）

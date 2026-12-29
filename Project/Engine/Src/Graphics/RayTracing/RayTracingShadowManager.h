@@ -245,8 +245,14 @@ namespace CoreEngine
         /// @brief 実際に適用される A-Trous パス数（0〜RTDenoiser::kMaxAtrousPassCount）
         int GetEffectiveAtrousPassCount() const;
 
-        /// @brief トレース解像度の縮小率（1 = フル解像度 / 2 = ハーフ解像度）
+        /// @brief 実際に撃つ、影の縁のレイ本数（1〜16）
+        int GetEffectivePenumbraSamples() const;
+
+        /// @brief トレース解像度の縮小率（1 = 描く大きさのまま / 2 = その半分）
         UINT GetTraceScale() const;
+
+        /// @brief 半分の大きさで計算する設定を、超解像の間だけ描く大きさのままにしているか
+        bool IsTraceKeptFull() const;
 
         /// @brief 指定ビュー・ライトのシャドウ結果テクスチャを取得する
         /// @param viewId 参照するビュー ID

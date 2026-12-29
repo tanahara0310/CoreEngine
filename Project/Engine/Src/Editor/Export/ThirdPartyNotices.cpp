@@ -66,7 +66,7 @@ namespace CoreEngine::Editor
         }
     }
 
-    std::string ThirdPartyNotices::Build(std::string& error)
+    std::string ThirdPartyNotices::Build(bool includesDlss, std::string& error)
     {
         error.clear();
         Logger& log = Logger::GetInstance();
@@ -94,6 +94,10 @@ namespace CoreEngine::Editor
             if (const auto fonts = library.find("splashFonts"); fonts != library.end() && fonts->is_array()
                 && std::none_of(fonts->begin(), fonts->end(),
                     [splashFont](const json& id) { return id.is_string() && id.get<std::string>() == splashFont; })) {
+                continue;
+            }
+            // DLSS は、入れて書き出すときだけ載せる
+            if (library.value("onlyWithDlss", false) && !includesDlss) {
                 continue;
             }
             const std::string name = StringField(library, "name");

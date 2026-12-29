@@ -9,6 +9,7 @@
 // 定数（struct Material / gMaterial）は頂点シェーダーとも共有するため別ファイルに置いている
 #include "ObjectMaterialConstants.hlsli"
 #include "../Common/NormalMap.hlsli"
+#include "VertexAnimation.hlsli"
 
 // ===== マテリアルテクスチャ & サンプラー =====
 Texture2D<float4> gTexture : register(t0); // ベースカラー
@@ -55,18 +56,18 @@ bool ShouldDiscardByAlpha(float finalAlpha, float2 screenPos)
 /// glTF 仕様: MetallicRoughness テクスチャは G=Roughness, B=Metallic
 void GetPBRParameters(float2 uv, out float outMetallic, out float outRoughness, out float outAO)
 {
-    float4 mr = gMetallicRoughnessMap.Sample(gSampler, uv);
+    float4 mr = SampleSurfaceTexture(gMetallicRoughnessMap, gSampler, uv);
     outMetallic = gMaterial.metallic * mr.b;
     outRoughness = gMaterial.roughness * mr.g;
 
-    float occlusion = gAOMap.Sample(gSampler, uv);
+    float occlusion = SampleSurfaceTexture(gAOMap, gSampler, uv);
     outAO = lerp(1.0f, occlusion, gMaterial.occlusionStrength);
 }
 
 /// @brief エミッシブカラーを取得（ファクター × テクスチャ）
 float3 GetEmissive(float2 uv)
 {
-    return gMaterial.emissiveFactor * gEmissiveMap.Sample(gSampler, uv).rgb;
+    return gMaterial.emissiveFactor * SampleSurfaceTexture(gEmissiveMap, gSampler, uv).rgb;
 }
 
 /// @brief ノーマルマップから法線を取得してワールド空間に変換
@@ -76,7 +77,7 @@ float3 SampleNormalMapWorld(float3 vertexNormal, float3 vertexTangent, float bit
     if (gMaterial.useNormalMap == 0)
         return normalize(vertexNormal);
 
-    const float3 tangentSpaceNormal = UnpackNormalMap(gNormalMap.Sample(gSampler, uv));
+    const float3 tangentSpaceNormal = UnpackNormalMap(SampleSurfaceTexture(gNormalMap, gSampler, uv));
     return normalize(mul(tangentSpaceNormal, NormalMapTangentFrame(vertexNormal, vertexTangent, bitangentSign)));
 }
 

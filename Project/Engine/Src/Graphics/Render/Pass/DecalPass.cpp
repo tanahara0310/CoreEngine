@@ -8,6 +8,7 @@
 #include "Graphics/Decal/DecalComponent.h"
 #include "Graphics/Decal/DecalLibrary.h"
 #include "Graphics/Decal/Decals.h"
+#include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/Render/GBuffer/GBufferManager.h"
 #include "Graphics/Render/GBuffer/GBufferMaterialTargets.h"
 #include "Scene/SceneManager.h"
@@ -19,7 +20,7 @@ namespace CoreEngine
     void DecalPass::DeclareResources(RenderGraphBuilder& builder, const RenderContext& context)
     {
         hasVisible_ = false;
-        if (!DecalCVars::Enabled.Get() || !context.decalRenderer || !context.gBufferManager || !context.sceneDepth
+        if (!DecalCVars::Enabled.Get() || !context.dxCommon || !context.decalRenderer || !context.gBufferManager || !context.sceneDepth
             || !context.frameViews) {
             return;
         }
@@ -52,7 +53,7 @@ namespace CoreEngine
             draws_.push_back(*preview);
         }
         hasVisible_ = context.decalRenderer->Select(
-            view, static_cast<uint32_t>(context.gBufferManager->GetHeight()), draws_);
+            view, static_cast<uint32_t>(context.dxCommon->GetClientHeight()), draws_);
         if (!hasVisible_) {
             return;
         }

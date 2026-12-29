@@ -16,7 +16,7 @@ cbuffer DecalConstants : register(b0)
     uint gHeight;         // 画面の高さ
     float2 gProjectionZW; // 深度をカメラからの奥行きへ直す値（proj._33, proj._43）
     uint gDebugTiles;     // 1 なら、升ごとの枚数を色で見せる
-    float gPad0_;
+    float gTextureGradientScale; // 絵の上での 1 画素分の動きに掛ける値（小さいほど細かい絵を引く）
 };
 
 /// @brief 貼るデカール 1 枚（位置はカメラから見た差で持つ）
@@ -136,7 +136,8 @@ struct DecalSampling
 float4 SampleDecalTexture(uint textureIndex, SamplerState decalSampler, DecalSampling sampling)
 {
     const Texture2D<float4> decalTexture = ResourceDescriptorHeap[NonUniformResourceIndex(textureIndex)];
-    return decalTexture.SampleGrad(decalSampler, sampling.uv, sampling.uvDdx, sampling.uvDdy);
+    return decalTexture.SampleGrad(decalSampler, sampling.uv,
+        sampling.uvDdx * gTextureGradientScale, sampling.uvDdy * gTextureGradientScale);
 }
 
 /// @brief 絵を引く位置と、にじみの幅を求める

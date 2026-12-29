@@ -122,7 +122,9 @@ namespace CoreEngine
         CVar<bool> cvHalfResolutionTrace{
             "r.RTShadow.HalfResolutionTrace", true,
             "トレース〜デノイズを 1/2 解像度で行い、最後にバイラテラルアップサンプルする。"
-            "レイ本数もデノイズ帯域も 1/4 になる（最終マスクはフル解像度のまま）" };
+            "レイ本数もデノイズ帯域も 1/4 になる（最終マスクはフル解像度のまま）。"
+            "超解像で小さく描く間は、入でも描く大きさのまま計算し、その分、縁のレイ本数を半分、"
+            "A-Trous のパス数を 1 つ少なくする" };
 
         CVar<float> cvUpsamplePhiDepth{
             "r.RTShadow.UpsamplePhiDepth", 8.0f,
@@ -351,9 +353,16 @@ namespace CoreEngine
     // =========================================================================
     // アクセサ
     // =========================================================================
+    bool RayTracingShadowManager::IsTraceKeptFull() const
+    {
+        // 画面より小さく描く間に影の計算まで半分にすると、細い物の影が消える
+        const bool isUpscaled = dxCommon_ && dxCommon_->GetRenderWidth() < dxCommon_->GetClientWidth();
+        return settings_.halfResolutionTrace && isUpscaled;
+    }
+
     UINT RayTracingShadowManager::GetTraceScale() const
     {
-        return settings_.halfResolutionTrace ? 2u : 1u;
+        return (settings_.halfResolutionTrace && !IsTraceKeptFull()) ? 2u : 1u;
     }
 
     void RayTracingShadowManager::OnResize(uint32_t width, uint32_t height)
@@ -380,7 +389,15 @@ namespace CoreEngine
 
     int RayTracingShadowManager::GetEffectiveAtrousPassCount() const
     {
-        return RTDenoiser::ClampAtrousPassCount(settings_.atrousPassCount);
+        // 描く大きさのまま計算する間は点が細かいので、1 回少なくても画面でぼける幅は足りる
+        return RTDenoiser::ClampAtrousPassCount(settings_.atrousPassCount - (IsTraceKeptFull() ? 1 : 0));
+    }
+
+    int RayTracingShadowManager::GetEffectivePenumbraSamples() const
+    {
+        // 描く大きさのまま計算する間は点が細かいので、1 点の本数を半分にして、同じ広さへ撃つ本数をそろえる
+        const int samples = std::clamp(settings_.penumbraSamples, 1, 16);
+        return IsTraceKeptFull() ? (samples + 1) / 2 : samples;
     }
 
     RTDenoiseSettings RayTracingShadowManager::MakeDenoiseSettings() const
@@ -390,7 +407,7 @@ namespace CoreEngine
         denoise.historyClampSigma = settings_.historyClampSigma;
         denoise.historyDepthTolerance = settings_.historyDepthTolerance;
         denoise.stillnessSigma = settings_.stillnessSigma;
-        denoise.atrousPassCount = settings_.atrousPassCount;
+        denoise.atrousPassCount = GetEffectiveAtrousPassCount();
         denoise.atrousPhiValue = settings_.denoisePhiShadow;
         denoise.atrousPhiDepth = settings_.denoisePhiDepth;
         denoise.upsamplePhiDepth = settings_.upsamplePhiDepth;
@@ -613,7 +630,7 @@ namespace CoreEngine
         view.dispatchInfo.blasCount = asMgr_ ? asMgr_->GetBLASCount() : 0;
         view.dispatchInfo.AddExtra("traceScale", static_cast<float>(traceScale));
         view.dispatchInfo.AddExtra("samples/px", static_cast<float>(numSamples));
-        view.dispatchInfo.AddExtra("penumbraSpp", static_cast<float>(std::clamp(settings_.penumbraSamples, 1, 16)));
+        view.dispatchInfo.AddExtra("penumbraSpp", static_cast<float>(GetEffectivePenumbraSamples()));
         view.dispatchInfo.AddExtra("atrousPasses", static_cast<float>(GetEffectiveAtrousPassCount()));
         view.dispatchInfo.AddExtra("lightType", static_cast<float>(light.type));
         if (isDirectional) {
@@ -683,7 +700,7 @@ namespace CoreEngine
         constants.traceOffsetX = static_cast<int>(view.traceOffsetX);
         constants.traceOffsetY = static_cast<int>(view.traceOffsetY);
         constants.traceScale = static_cast<int>(traceScale);
-        constants.penumbraSamples = std::clamp(settings_.penumbraSamples, 1, 16);
+        constants.penumbraSamples = GetEffectivePenumbraSamples();
         // 初回フレームや履歴無効化中は適応サンプリングの判定材料が無いので基本本数で撃つ
         constants.historyValid = (denoiser_.IsHistoryValid(channel) && !settings_.disableHistory) ? 1 : 0;
         constants.invViewProj = invViewProj;

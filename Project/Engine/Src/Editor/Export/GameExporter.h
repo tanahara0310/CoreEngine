@@ -19,6 +19,8 @@ namespace CoreEngine::Editor
         std::vector<std::string> scenes;   ///< プロジェクトのシーンの名前（名前の順）
         std::string initialScene;          ///< 起動シーン（外せない）
         std::vector<std::string> excludedScenes; ///< 書き出さないシーン（今あって起動シーンでないものだけ）
+        bool canIncludeDlss = false;       ///< Release の Binaries に DLSS の DLL があるか
+        bool includeDlss = false;          ///< DLSS の DLL を入れるか（入れなければ、ゲームは FSR で動く）
         std::string error;                 ///< 書き出せない訳（書き出せるなら空）
     };
 
@@ -76,6 +78,10 @@ namespace CoreEngine::Editor
         /// @brief 書き出さないシーンを決めて、プロジェクト設定へ保存する（起動シーンと無いシーンは外さない）
         /// @return 保存できたら true
         bool SetExcludedScenes(ExportPlan& plan, std::vector<std::string> scenes);
+
+        /// @brief DLSS の DLL を入れるかを決めて、プロジェクト設定へ保存する
+        /// @return 保存できたら true
+        bool SetIncludeDlss(ExportPlan& plan, bool isIncluded);
 
         /// @brief 書き出す（別のスレッドで呼んでよい）
         /// @details 書き出す先の Engine/Assets・Application/Assets・Application/Config・Engine/Cooked・

@@ -18,6 +18,8 @@
 #include "Graphics/Cloth/ClothSimulation.h"
 #include "Graphics/Decal/DecalRenderer.h"
 #include "Graphics/Rain/RainSystem.h"
+#include "Graphics/Upscaling/Upscaler.h"
+#include "Graphics/Upscaling/Upscaling.h"
 #include "Graphics/Water/Ripple/WaterRippleSimulation.h"
 #include "Graphics/Water/Surface/WaterShoreMeshDisplacement.h"
 #include "Graphics/Water/Query/WaterQuery.h"
@@ -49,6 +51,7 @@ namespace CoreEngine
     {
         dxCommon_ = dxCommon;
         shaderProgramCache_ = shaderProgramCache;
+        Upscaling::SetDlssProbe([this] { return EnsureUpscaler() && upscaler_->PrepareDlss(); });
         auto* device = dxCommon->GetDevice();
         auto* descriptorAllocator = dxCommon->GetDescriptorAllocator();
 
@@ -260,6 +263,8 @@ namespace CoreEngine
         clothSimulation_.reset();
         decalRenderer_.reset();
         rainSystem_.reset();
+        Upscaling::SetDlssProbe({});
+        upscaler_.reset();
         waterShoreMeshDisplacement_.reset();
         waterShoreFoam_.reset();
         waterWhitecapFoam_.reset();
@@ -271,8 +276,35 @@ namespace CoreEngine
         sceneDepth_.reset();
     }
 
-    void RenderDomainContext::OnWindowResize(int32_t width, int32_t height)
+    void RenderDomainContext::UpdateRenderScale()
     {
+        if (!dxCommon_) {
+            return;
+        }
+        const bool canUpscale = Upscaling::GetActiveMethod() != UpscaleMethod::Off && EnsureUpscaler();
+        dxCommon_->SetRenderScale(canUpscale ? Upscaling::GetRenderScale() : 1.0f);
+        if (upscaler_) {
+            upscaler_->ReleaseUnused();
+        }
+    }
+
+    bool RenderDomainContext::EnsureUpscaler()
+    {
+        if (!upscaler_) {
+            upscaler_ = std::make_unique<Upscaler>();
+            if (upscaler_->Initialize(dxCommon_, shaderProgramCache_)) {
+                Logger::GetInstance().Infof(LogCategory::Graphics, "RenderDomainContext: Upscaler 初期化完了\n");
+            }
+        }
+        return upscaler_->IsInitialized();
+    }
+
+    void RenderDomainContext::OnWindowResize(
+        [[maybe_unused]] int32_t displayWidth, [[maybe_unused]] int32_t displayHeight)
+    {
+        const int32_t width = dxCommon_->GetRenderWidth();
+        const int32_t height = dxCommon_->GetRenderHeight();
+
         // 深度を先に作り直す（GBuffer の DSV / 各パスの深度 SRV は同じスロットへ書き直される）
         if (sceneDepth_) {
             sceneDepth_->ResizeResource(width, height);
@@ -285,7 +317,7 @@ namespace CoreEngine
         rtEffects_.OnResize(static_cast<uint32_t>(width), static_cast<uint32_t>(height));
 
         Logger::GetInstance().Infof(LogCategory::Graphics,
-            "RenderDomainContext::OnWindowResize: %dx%d にリサイズ完了\n", width, height);
+            "RenderDomainContext::OnWindowResize: {}x{} にリサイズ完了", width, height);
     }
 
     void RenderDomainContext::PopulateRenderContext(RenderContext& context)
@@ -308,6 +340,7 @@ namespace CoreEngine
         context.clothSimulation = clothSimulation_.get();
         context.decalRenderer = decalRenderer_.get();
         context.rainSystem = rainSystem_.get();
+        context.upscaler = upscaler_.get();
         context.waterObjectFoam = waterObjectFoam_.get();
         context.waterHeightQueryManager = waterHeightQueryManager_.get();
         context.atmosphereManager = atmosphereManager_.get();

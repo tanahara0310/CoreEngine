@@ -12,6 +12,7 @@
 // 深度は Outline と同じ非反転 [0,1] を線形化して使う（近いほど小さい）
 
 #include "MotionBlurCommon.hlsli"
+#include "SourceCoord.hlsli"
 
 Texture2D<float4> gTexture : register(t0);     // シーンカラー（リニアHDR）
 Texture2D<float2> gVelocity : register(t1);    // G-Buffer MotionVector（NDC差分）
@@ -89,11 +90,15 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
     }
 
     const float2 screenSizeF = float2(screenSize);
+    // 動きと深度は、シーンを描いた大きさ
+    uint2 sourceSize;
+    gVelocity.GetDimensions(sourceSize.x, sourceSize.y);
+    const int2 sourceCoord = ToSourceCoord(coord, screenSize, sourceSize);
     const float2 vCenter = ScaleAndClampVelocity(
-        NdcVelocityToPixels(gVelocity.Load(int3(coord, 0)), screenSizeF),
+        NdcVelocityToPixels(gVelocity.Load(int3(sourceCoord, 0)), screenSizeF),
         shutterFraction, maxBlurPixels);
     const float centerSpeed = max(length(vCenter), kMinVelocityPixels);
-    const float centerDepth = LinearDepth(gDepth.Load(int3(coord, 0)));
+    const float centerDepth = LinearDepth(gDepth.Load(int3(sourceCoord, 0)));
 
     // 中心の自己寄与。速く動く画素ほど「その場に留まっていた時間」が短いので寄与を下げる
     float totalWeight = float(sampleCount) / (maxBlurPixels * centerSpeed);
@@ -108,13 +113,15 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         int2 sampleCoord = int2(round(float2(coord) + vMax * t));
         sampleCoord = clamp(sampleCoord, int2(0, 0), int2(screenSize) - 1);
 
+        const int2 sampleSourceCoord = ToSourceCoord(sampleCoord, screenSize, sourceSize);
+
         const float dist = length(float2(sampleCoord - coord));
 
         const float2 vSample = ScaleAndClampVelocity(
-            NdcVelocityToPixels(gVelocity.Load(int3(sampleCoord, 0)), screenSizeF),
+            NdcVelocityToPixels(gVelocity.Load(int3(sampleSourceCoord, 0)), screenSizeF),
             shutterFraction, maxBlurPixels);
         const float sampleSpeed = max(length(vSample), kMinVelocityPixels);
-        const float sampleDepth = LinearDepth(gDepth.Load(int3(sampleCoord, 0)));
+        const float sampleDepth = LinearDepth(gDepth.Load(int3(sampleSourceCoord, 0)));
 
         const float front = InFront(sampleDepth, centerDepth); // サンプルが手前
         const float back  = InFront(centerDepth, sampleDepth); // 中心が手前

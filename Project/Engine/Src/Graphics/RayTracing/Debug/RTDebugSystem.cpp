@@ -575,8 +575,8 @@ namespace CoreEngine
             return;
         }
 
-        const UINT width = static_cast<UINT>((std::max)(graphics_->GetClientWidth(), 1));
-        const UINT height = static_cast<UINT>((std::max)(graphics_->GetClientHeight(), 1));
+        const UINT width = static_cast<UINT>((std::max)(graphics_->GetRenderWidth(), 1));
+        const UINT height = static_cast<UINT>((std::max)(graphics_->GetRenderHeight(), 1));
         RayTracingOutputViewSet::TextureOptions options;
         options.format = DXGI_FORMAT_R32G32B32A32_FLOAT;
         if (!outputs_.EnsureTexture(graphics_, descriptorAllocator_, width, height, kSceneSlot,

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.161.0">
+<meta name="engine-version" content="0.162.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8673,6 +8673,146 @@ a.chip:hover {
   </ul></div>
 </article>
 
+<article class="page" id="upscaling" data-group="カメラと描画" data-title="軽くする（超解像）" data-nav="超解像" data-keywords="超解像 アップスケール アップスケーリング 解像度 小さく描く 軽くする 重い fps フレームレート 画質 画質設定 DLSS FSR DLAA NVIDIA AMD アンチエイリアス ギザギザ ジャギー ちらつき 4060 upscale upscaling super resolution render scale">
+  <h1>軽くする（超解像）</h1>
+  <p class="lead">画面より小さく描いて、何枚も重ねて画面の大きさに戻します。光・反射・照り返しのように、画素の数だけ重くなる工程が軽くなります。シーンや材質を作り直す必要はありません。</p>
+
+  <h2 id="upscaling-start">超解像を使う</h2>
+  <ol class="steps">
+    <li><strong>方式を選ぶ</strong><span class="ui">Edit<span class="arrow">▸</span>Project Settings…</span> を開き、左の一覧のいちばん下の <span class="ui">機能の設定<span class="arrow">▸</span>Upscaling</span> で、<span class="ui">方式</span> を <span class="ui">自動</span> にします。NVIDIA の RTX の GPU では DLSS、それ以外では FSR で動きます。</li>
+    <li><strong>画質を選ぶ</strong><span class="ui">画質</span> は、まず <span class="ui">高画質</span> のままにします。まだ重いときに、<span class="ui">バランス</span>、<span class="ui">速さ優先</span> の順に下げます。</li>
+    <li><strong>動かして見る</strong>止まった画面ではなく、再生してカメラを動かしながら、細い物と動く物を見ます。</li>
+  </ol>
+  <p>プロジェクト全体の設定です。シーンごとには変わりません。UI は画面の大きさのまま描くので、文字はぼけません。</p>
+
+  <h3 id="upscaling-quality">画質と、描く大きさ</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>画質</th><th>1920 × 1080 の画面で描く大きさ</th><th>向いているとき</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">等倍</span></td><td>1920 × 1080</td><td>もう十分に速い。輪郭のギザギザとちらつきだけを減らしたい（軽くはなりません）</td></tr>
+      <tr><td><span class="ui">高画質</span></td><td>1280 × 720</td><td>ふだんはこれ</td></tr>
+      <tr><td><span class="ui">バランス</span></td><td>1128 × 634</td><td>高画質でも重い</td></tr>
+      <tr><td><span class="ui">速さ優先</span></td><td>960 × 540</td><td>とにかく速くしたい。遠くの細い物が荒れます</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="upscaling-method">方式の違い</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>方式</th><th>動く GPU</th><th>見た目</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">DLSS</span></td><td>NVIDIA の RTX</td><td>AI が重ねる絵を選びます。細い線と動く物が、FSR よりきれいに残ります</td></tr>
+      <tr><td><span class="ui">FSR</span></td><td>どの GPU でも</td><td>計算で重ねる絵を選びます。止まった絵は DLSS に近く、遠くの細い線と、速く動く物のまわりが少し荒れます</td></tr>
+      <tr><td><span class="ui">引き伸ばすだけ</span></td><td>どの GPU でも</td><td>重ねません。ぼけます。効き目を比べるための物です</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>DLSS を選んでも、その PC で使えないときは FSR で動きます。使えない理由は <span class="ui">Console</span> とログに出ます。</p>
+
+  <h3 id="upscaling-values">設定の一覧</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>設定</th><th>CVar</th><th>既定</th><th>はたらき</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">方式</span></td><td><code>r.Upscale.Method</code></td><td>0（使わない）</td><td>0 使わない・1 自動・2 DLSS・3 FSR・4 引き伸ばすだけ</td></tr>
+      <tr><td><span class="ui">画質</span></td><td><code>r.Upscale.Quality</code></td><td>1（高画質）</td><td>0 等倍・1 高画質・2 バランス・3 速さ優先</td></tr>
+      <tr><td><span class="ui">くっきりさせる強さ</span></td><td><code>r.Upscale.Sharpness</code></td><td>0.3</td><td>0〜1。上げると輪郭が強くなり、上げすぎると縁が白く光ります。0 で掛けません</td></tr>
+      <tr><td><span class="ui">模様の細かさの調整</span></td><td><code>r.Upscale.MipBias</code></td><td>0</td><td>負にすると材質の絵が細かくなり、下げすぎるとちらつきます。小さく描く分の調整は自動で入っているので、ふだんは 0 のままにします</td></tr>
+      <tr><td><span class="ui">確かめの表示</span></td><td><code>r.Upscale.DebugView</code></td><td>0（通常）</td><td><span class="ui">詳細設定</span> の中にあります。1 で物の動きを色で見せます。2 で、前の絵を動きの分だけずらして重ねた差を見せます。黒いほど正しく重なっています</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>超解像を使う間、輪郭をなめらかにする TAA と、その後の CAS は、超解像の側の計算に置きかわります。設定を戻さなくても、<span class="ui">使わない</span> にすれば元どおりに動きます。</p>
+
+  <h2 id="upscaling-script">遊ぶ人に選ばせる</h2>
+  <p>ゲームの設定の画面から選べるようにするには、<a href="#api-Upscaling">Upscaling</a> の命令を使います。下の例は、Q キーを押すたびに、使わない → 高画質 → バランス → 速さ優先 と切り替えます。</p>
+  <script type="text/x-code" data-lang="as" data-file="UpscaleSwitch.as">
+    using namespace CoreEngine;
+
+    // Q キーで、超解像の画質を順に切り替える
+    [DisplayName("超解像の切り替え")]
+    class UpscaleSwitch : ScriptComponent
+    {
+        private int step_ = 0;
+
+        void Update()
+        {
+            if (Input::IsKeyTriggered(Key::Q)) {
+                step_ = (step_ + 1) % 4;
+                Apply();
+            }
+        }
+
+        private void Apply()
+        {
+            if (step_ == 0) {
+                Upscaling::SetMethod(UpscaleMethod::Off);
+                return;
+            }
+            // 自動：DLSS が使えれば DLSS、使えなければ FSR
+            Upscaling::SetMethod(UpscaleMethod::Auto);
+            if (step_ == 1) {
+                Upscaling::SetQuality(UpscaleQuality::Quality);
+            } else if (step_ == 2) {
+                Upscaling::SetQuality(UpscaleQuality::Balanced);
+            } else {
+                Upscaling::SetQuality(UpscaleQuality::Performance);
+            }
+        }
+    }
+  </script>
+
+  <p>エディタで試したときにスクリプトが変えた値は、停止すると再生前に戻ります。プロジェクトの設定は変わりません。</p>
+
+  <h3 id="upscaling-cut">カメラを一瞬で移すとき</h3>
+  <p>カメラを別の場所へ一瞬で移すと、前の場所の絵が重なって、1 枚だけにじむことがあります。10m より遠くへ移したとき・45 度より大きく向きを変えたとき・シーンを切り替えたときは、自動で前の絵を捨てます。それより近くへ移すときは、移した直後に <code>Upscaling::ResetHistory()</code> を呼びます。</p>
+
+  <h2 id="upscaling-export">書き出したゲームで使う</h2>
+  <p>書き出したゲームは、始めは DLSS を入れず、FSR で動きます。<span class="ui">File<span class="arrow">▸</span>ゲームを書き出す</span> の <span class="ui">DLSS を入れて書き出す</span> を入れると、DLSS の DLL（約 57MB）も一緒に入ります。</p>
+  <div class="callout warn" data-title="DLSS を入れて配るときの決まり"><ul>
+    <li><strong>NVIDIA の表示</strong>：起動画面とクレジットに、NVIDIA DLSS を使っていることを書く決まりです。起動画面には自動で「NVIDIA DLSS」と出ます。クレジットには自分で書きます。</li>
+    <li><strong>売るゲーム</strong>：発売の前に NVIDIA へ知らせます。NVIDIA のロゴの決まりも確かめてください。</li>
+    <li><strong>ライセンスの表記</strong>：<span class="path">THIRD_PARTY_NOTICES.txt</span> に自動で入ります。</li>
+  </ul></div>
+
+  <h2 id="upscaling-sdk">DLSS をビルドに入れる</h2>
+  <p>DLSS の SDK は、NVIDIA の使用許諾で公開できません。そのため、エンジンとは別の非公開リポジトリ（CoreEngine-DLSS-SDK）に置いてあります。入っていなくてもビルドは通り、超解像は FSR で動きます。</p>
+  <p>非公開リポジトリを見られる人は、エンジンのフォルダで次のコマンドを実行してから、ビルドします。エンジンを更新して SDK の Ver が変わったときも、同じコマンドで入れ直します。</p>
+  <script type="text/x-code" data-lang="text" data-file="ターミナル（エンジンのフォルダで）">
+    git submodule update --init --checkout Project/Externals/DLSS
+  </script>
+  <p>入ったかどうかは、エディタのログで分かります。<code>DLSS: 使えます</code> と出れば DLSS で動きます。<code>DLSS: SDK の無いビルドなので使いません</code> と出たら、SDK が入っていません。</p>
+
+  <h2 id="upscaling-cost">重さ</h2>
+  <p>RTX 4060 Laptop・1920 × 1080 で測った、GPU 全体の時間です。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>シーン</th><th>使わない</th><th>高画質</th><th>バランス</th><th>速さ優先</th></tr></thead>
+    <tbody>
+      <tr><td>夜の街（光が多い）・DLSS</td><td>13.3 ms</td><td>10.2 ms</td><td>8.9 ms</td><td>8.3 ms</td></tr>
+      <tr><td>夜の街（光が多い）・FSR</td><td>13.3 ms</td><td>9.7 ms</td><td>9.0 ms</td><td>8.4 ms</td></tr>
+      <tr><td>昼の街・DLSS</td><td>9.3 ms</td><td>8.7 ms</td><td>7.9 ms</td><td>7.5 ms</td></tr>
+      <tr><td>昼の街・FSR</td><td>9.3 ms</td><td>8.1 ms</td><td>7.3 ms</td><td>6.3 ms</td></tr>
+      <tr><td>海辺（波の計算が重い）・DLSS</td><td>12.3 ms</td><td>12.3 ms</td><td>11.4 ms</td><td>11.1 ms</td></tr>
+      <tr><td>海辺（波の計算が重い）・FSR</td><td>12.3 ms</td><td>11.3 ms</td><td>10.4 ms</td><td>10.1 ms</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>効き目はシーンで変わります。光の多い夜の街では 3〜5 ms 軽くなりますが、海辺は波の計算と物の形を描く時間が減らないので、0〜2 ms です。重ねる計算そのものに、DLSS は 1.5〜2.0 ms、FSR は約 1 ms かかります。値は、何回か測ったうちの、工程ごとのいちばん軽い値を足した物です。</p>
+  <p>軽くなるのは、画素ごとに計算する工程（光・影・反射・照り返し・ポストエフェクト）です。物の数・波の計算・スクリプト・物理の時間は変わりません。どこが重いかは <a href="#profiling-stats">Profiler パネル</a> で見ます。</p>
+
+  <div class="callout warn" data-title="苦手なこと"><ul>
+    <li><strong>遠くの細い物</strong>：1 画素より細い柱や電線は、描く大きさが小さいほど途切れやすくなります。</li>
+    <li><strong>粒と半透明の物</strong>：煙・火花・ガラスは、動きが分からないので、速く動くと少し尾を引きます。</li>
+    <li><strong>動くテクスチャ</strong>：板の上で絵だけが流れる物は、止まった物として重ねるので、ぼけることがあります。</li>
+    <li><strong>FSR と、遠くの細かいしま</strong>：遠くの横断歩道のように、しまが 1 画素より細くなる所は、まだらな白い帯に見えることがあります。DLSS では起きません。</li>
+    <li><strong>DLSS の速さ優先</strong>：止まっていても、物の輪郭と細い線が少し揺れて見えることがあります。気になるときは <span class="ui">バランス</span> にします。</li>
+    <li><strong>軽いシーン</strong>：重ねる計算に 1〜2 ms かかります。もともと軽いシーンでは、効き目が小さいか、かえって遅くなります。</li>
+  </ul></div>
+</article>
+
 <article class="page" id="shader-graph-guide" data-group="カメラと描画" data-title="シェーダーグラフの使い方（はじめの 1 本と作例）" data-nav="シェーダーグラフの使い方" data-keywords="シェーダーグラフ shader graph 使い方 はじめて 入門 考え方 作例 レシピ 例 点滅 白く光る ヒット ダメージ 流す スクロール ゲージ hp バー 縁 リム rim 光る 膨らむ 頂点 呼吸 柔らかく 水際 交わる 霧 フォグ 遠く ビネット 縁を暗く 白黒 グレー モノクロ uv time sine remap lerp step smoothstep saturate 困ったとき 動かない 変わらない 真っ白 マゼンタ 透けない">
   <h1>シェーダーグラフの使い方</h1>
   <p class="lead">シェーダーグラフを初めて使う人向けに、考え方・最初の 1 本・よく使う作例・困ったときの直し方をまとめます。窓の操作、ノードの一覧、目標ごとの決まりは <a href="#shader-graph">シェーダーグラフ</a> にあります。</p>
@@ -15424,6 +15564,19 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
 
   <h2 id="changelog-history">更新履歴</h2>
 
+  <h3 id="changelog-v0-162-0">v0.162.0 <span class="dim">（2026-12-30）</span></h3>
+  <p>画面より小さく描いて、何枚も重ねて画面の大きさに戻せるようにした Ver です（<a href="#upscaling">軽くする（超解像）</a>）。既定は切で、使わないときの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>超解像</strong>：<span class="ui">Edit<span class="arrow">▸</span>Project Settings…</span> の <span class="ui">Upscaling</span> で <span class="ui">方式</span> を <span class="ui">自動</span> にすると、NVIDIA の RTX では DLSS、それ以外では FSR 3.1 で動きます。画質は、等倍・高画質（1.5 倍）・バランス（1.7 倍）・速さ優先（2 倍）から選びます。</li>
+    <li><strong>重さ</strong>：光の多い夜の街のシーンで、GPU の時間が 13.3 ms から、高画質で約 10 ms、速さ優先で約 8.4 ms になりました（RTX 4060 Laptop・1920 × 1080）。波の計算が重い海辺では、効き目は 0〜2 ms です。</li>
+    <li><strong>UI はぼけない</strong>：UI・縁取り・ギズモは、画面の大きさのまま描きます。</li>
+    <li><strong>スクリプト</strong>：<a href="#api-Upscaling">Upscaling</a> の <code>SetMethod</code>・<code>SetQuality</code>・<code>IsAvailable</code>・<code>ResetHistory</code> などを足しました。ゲームの設定の画面から選べるようにできます。</li>
+    <li><strong>書き出し</strong>：始めは DLSS を入れず、FSR で動きます。書き出しの窓の <span class="ui">DLSS を入れて書き出す</span> を入れると、DLSS の DLL も入り、起動画面に NVIDIA DLSS の表示が出ます。</li>
+    <li><strong>スクリプトが変えた CVar</strong>：再生中に <code>CVar::SetFloat</code> などで変えた値が、停止した後に残ってプロジェクトの設定へ保存されることがあったのを直しました。停止すると再生前の値に戻ります。</li>
+    <li><strong>DLSS の SDK</strong>：使用許諾で公開できないので、別の非公開リポジトリに置きました。無くてもビルドは通り、FSR で動きます（<a href="#upscaling-sdk">DLSS をビルドに入れる</a>）。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に Upscale_Lines・Upscale_Motion・Upscale_Textures を足しました。</li>
+  </ul>
+
   <h3 id="changelog-v0-161-0">v0.161.0 <span class="dim">（2026-12-29）</span></h3>
   <p>雨を降らせられるようにした Ver です（<a href="#rain">雨を降らせる</a>）。地面と壁が濡れ、水たまりにまわりの光や物が映ります。既定は切で、雨を使わないシーンの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
   <ul>
@@ -19158,6 +19311,57 @@ void Update()
       }
     ],
     see: [["script-material", "マテリアルとシェーダ"], ["api-SpriteRenderer", "スプライト描画"], ["api-UIImage", "UI 画像"]]
+  },
+
+  {
+    id: "Upscaling", kind: "namespace", cat: "描画", brief: "超解像の方式と画質を変える",
+    keywords: "超解像 DLSS FSR 解像度 画質 軽くする アップスケール 設定画面",
+    summary: "画面より小さく描いて大きさを戻す設定（超解像）を、ゲームの途中で変えます。",
+    intro: "<p>プロジェクト設定の <span class=\"ui\">Upscaling</span> と同じ設定です。変えた値は、次のフレームから効きます。描く大きさが変わるときは、絵を作り直すので 1 度だけ止まることがあります。</p>",
+    sections: [
+      {
+        title: "関数", members: [
+          { n: "SetMethod", s: "void SetMethod(UpscaleMethod method)", t: "f", d: "方式を選びます。ふつうは Auto（DLSS が使えれば DLSS、使えなければ FSR）にします。Off で使わない状態に戻ります。" },
+          { n: "GetMethod", s: "UpscaleMethod GetMethod()", t: "f", d: "選んである方式。" },
+          { n: "GetActiveMethod", s: "UpscaleMethod GetActiveMethod()", t: "f", d: "実際に動いている方式。Auto を選んだときや、DLSS が使えない PC で DLSS を選んだときに、どちらで動いているかが分かります。" },
+          { n: "IsAvailable", s: "bool IsAvailable(UpscaleMethod method)", t: "f", d: "この PC で使える方式なら true。設定の画面で、DLSS を選べなくするときに使います。" },
+          { n: "SetQuality", s: "void SetQuality(UpscaleQuality quality)", t: "f", d: "どれだけ小さく描くかを選びます。" },
+          { n: "GetQuality", s: "UpscaleQuality GetQuality()", t: "f", d: "選んである画質。" },
+          { n: "SetSharpness", s: "void SetSharpness(float sharpness)", t: "f", d: "仕上げでくっきりさせる強さ（0〜1）。0 で掛けません。" },
+          { n: "GetSharpness", s: "float GetSharpness()", t: "f", d: "くっきりさせる強さ。" },
+          { n: "ResetHistory", s: "void ResetHistory()", t: "f", d: "重ねている前の絵を捨てます。カメラを一瞬で別の場所へ移した直後に呼びます。" }
+        ]
+      }
+    ],
+    examples: [
+      {
+        title: "使用例",
+        code: `
+// DLSS が使えない PC では、設定の画面の DLSS を選べなくする
+dlssButton.interactable = Upscaling::IsAvailable(UpscaleMethod::DLSS);
+
+// 自動・高画質にする
+Upscaling::SetMethod(UpscaleMethod::Auto);
+Upscaling::SetQuality(UpscaleQuality::Quality);`
+      }
+    ],
+    see: [["upscaling", "軽くする（超解像）"], ["api-UpscaleMethod", "UpscaleMethod"], ["api-UpscaleQuality", "UpscaleQuality"], ["api-CVar", "CVar"]]
+  },
+
+  {
+    id: "UpscaleMethod", kind: "enum", cat: "描画", brief: "超解像の方式",
+    keywords: "超解像 DLSS FSR 方式",
+    summary: "小さく描いた絵を、画面の大きさへ戻す方式です。",
+    values: [["Off", 0, "使わない"], ["Auto", 1, "DLSS が使えれば DLSS、使えなければ FSR"], ["DLSS", 2, "NVIDIA の RTX の GPU 用"], ["FSR", 3, "どの GPU でも"], ["Stretch", 4, "重ねずに引き伸ばすだけ（比べる用）"]],
+    see: [["api-Upscaling", "Upscaling.SetMethod"]]
+  },
+
+  {
+    id: "UpscaleQuality", kind: "enum", cat: "描画", brief: "超解像の画質",
+    keywords: "超解像 画質 倍率 解像度",
+    summary: "画面より、どれだけ小さく描くかです。",
+    values: [["Native", 0, "等倍（輪郭をなめらかにするだけ）"], ["Quality", 1, "高画質（1.5 倍に広げる）"], ["Balanced", 2, "バランス（1.7 倍に広げる）"], ["Performance", 3, "速さ優先（2 倍に広げる）"]],
+    see: [["api-Upscaling", "Upscaling.SetQuality"]]
   },
 
   {

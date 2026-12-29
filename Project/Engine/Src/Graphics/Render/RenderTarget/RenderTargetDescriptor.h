@@ -5,16 +5,22 @@
 
 namespace CoreEngine
 {
+    /// @brief 大きさを自動で決めるときの、もとになる大きさ
+    enum class RenderTargetSizeBase {
+        Render,  ///< シーンを描く大きさ
+        Display, ///< 画面の大きさ（超解像の後の絵）
+    };
+
     /// @brief レンダーターゲットの記述子
     /// レンダーターゲットの作成に必要な情報を保持
     struct RenderTargetDescriptor {
         /// @brief レンダーターゲットの名前（識別用）
         std::string name;
 
-        /// @brief 幅（0の場合はウィンドウサイズに自動追従）
+        /// @brief 幅（0の場合は sizeBase の大きさに自動追従）
         uint32_t width = 0;
 
-        /// @brief 高さ（0の場合はウィンドウサイズに自動追従）
+        /// @brief 高さ（0の場合は sizeBase の大きさに自動追従）
         uint32_t height = 0;
 
         /// @brief カラーフォーマット
@@ -33,10 +39,13 @@ namespace CoreEngine
         /// @brief クリアカラー（RGBA）
         float clearColor[4] = {0.1f, 0.25f, 0.5f, 1.0f};
 
-        /// @brief ウィンドウリサイズ時に自動的にリサイズするか
+        /// @brief 画面の大きさ・描く大きさが変わったときに自動的にリサイズするか
         bool autoResize = true;
 
-        /// @brief ウィンドウ追従時の解像度スケール（width / height が 0 のときのみ適用）
+        /// @brief 自動で決めるときの、もとになる大きさ
+        RenderTargetSizeBase sizeBase = RenderTargetSizeBase::Render;
+
+        /// @brief sizeBase に掛ける解像度スケール（width / height が 0 のときのみ適用）
         /// @details 0.5 で 1/2 解像度。反射など低解像度で十分なビューのターゲットに使う。
         float resolutionScale = 1.0f;
 

@@ -27,6 +27,7 @@ namespace CoreEngine
         constexpr const char* kPostEffectsKey = "postEffects";
         constexpr const char* kDefaultTransitionKey = "defaultTransition";
         constexpr const char* kExportExcludedScenesKey = "exportExcludedScenes";
+        constexpr const char* kExportDlssKey = "exportDlss";
 
         /// @brief ポストエフェクト 1 つの項目（欄があるときだけ読む）
         constexpr auto kPostEffectFields = [](auto& effect, auto&& field) {
@@ -173,6 +174,7 @@ namespace CoreEngine
         postEffects_.clear();
         defaultTransition_ = ProjectTransitionSettings{};
         exportExcludedScenes_.clear();
+        exportDlss_ = false;
 
         // ここはログの初期化より前に走りうるので、無くても壊れていても黙って既定へ倒す
         const nlohmann::json root = JsonManager::ParseFile(ProjectPaths::Resolve(kSettingsPath));
@@ -185,6 +187,7 @@ namespace CoreEngine
         postEffects_ = ReadPostEffects(root);
         defaultTransition_ = ReadDefaultTransition(root);
         ReadItem(root, kExportExcludedScenesKey, exportExcludedScenes_);
+        exportDlss_ = root.contains(kExportDlssKey) && root[kExportDlssKey].is_boolean() && root[kExportDlssKey].get<bool>();
     }
 
     bool ProjectSettings::SetInitialSceneName(std::string sceneName)
@@ -259,6 +262,15 @@ namespace CoreEngine
         return Save();
     }
 
+    bool ProjectSettings::SetExportDlss(bool isIncluded)
+    {
+        if (exportDlss_ == isIncluded) {
+            return true;
+        }
+        exportDlss_ = isIncluded;
+        return Save();
+    }
+
     bool ProjectSettings::AddPostEffect(const ProjectPostEffectSettings& effect)
     {
         const std::filesystem::path path = ProjectPaths::Resolve(kSettingsPath);
@@ -287,6 +299,11 @@ namespace CoreEngine
         root[kInitialSceneKey] = initialSceneName_;
         VisitOptionalFields(*this, [&root](const char* key, const auto& value) { WriteItem(root, key, value); });
         WriteItem(root, kExportExcludedScenesKey, exportExcludedScenes_);
+        if (exportDlss_) {
+            root[kExportDlssKey] = true;
+        } else {
+            root.erase(kExportDlssKey);
+        }
         return WriteSettingsFile(path, root);
     }
 }

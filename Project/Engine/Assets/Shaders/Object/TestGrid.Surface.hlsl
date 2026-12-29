@@ -156,8 +156,8 @@ void Surface(SurfaceInput IN, inout SurfaceOutput OUT)
             : (normal.x > 0.0f ? IN.positionWS.z : -IN.positionWS.z);
         position = float2(right, IN.positionWS.y);
     }
-    const float2 dx = ddx(position);
-    const float2 dy = ddy(position);
+    const float2 dx = ddx(position) * SurfaceTextureGradientScale();
+    const float2 dy = ddy(position) * SurfaceTextureGradientScale();
     const float2 footprint = sqrt(dx * dx + dy * dy);
     const float coarsest = max(footprint.x, footprint.y);
     const float distanceToCamera = length(gCamera.worldPosition - IN.positionWS);

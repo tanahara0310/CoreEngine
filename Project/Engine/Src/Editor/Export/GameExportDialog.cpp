@@ -132,6 +132,8 @@ namespace CoreEngine::Editor
         ImGui::Spacing();
         DrawScenes();
         ImGui::Spacing();
+        DrawDlss();
+        ImGui::Spacing();
 
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextColored(Theme::kTextMute, "%s",
@@ -166,6 +168,22 @@ namespace CoreEngine::Editor
         }
         ImGui::PopStyleColor(3);
         ImGui::EndDisabled();
+    }
+
+    void GameExportDialog::DrawDlss()
+    {
+        ImGui::BeginDisabled(!plan_.canIncludeDlss);
+        bool isIncluded = plan_.includeDlss;
+        if (ImGui::Checkbox("DLSS を入れて書き出す", &isIncluded)) {
+            settingsSaveFailed_ = !GameExporter::SetIncludeDlss(plan_, isIncluded);
+        }
+        ImGui::EndDisabled();
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(Theme::kTextMute, "%s", plan_.canIncludeDlss
+            ? "入れないときは、超解像は FSR で動きます。入れると約 57MB 増え、起動画面に NVIDIA DLSS の表示が出ます。"
+              "ゲームのクレジットにも NVIDIA DLSS を使っていることを書いてください。"
+            : "Release の Binaries に DLSS の DLL が無いので入れられません。超解像は FSR で動きます。");
+        ImGui::PopTextWrapPos();
     }
 
     void GameExportDialog::DrawScenes()

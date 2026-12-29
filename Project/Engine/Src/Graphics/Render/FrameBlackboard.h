@@ -55,6 +55,9 @@ namespace CoreEngine
         static const char* const GBufferMotionVector;
         static const char* const TAAHistory; ///< 前フレームの TAA 出力（読み取り側）
         static const char* const TAAOutput;  ///< 今フレームの TAA 出力（書き込み側 = 次フレームの履歴）
+        static const char* const UpscaleMotion; ///< 超解像に渡す、画素ごとの動き（描く大きさ）
+        static const char* const UpscalePreviousColor; ///< 前フレームのシーンの絵（超解像の確かめの表示だけが使う）
+        static const char* const UpscaleOutput; ///< 超解像の出力（画面の大きさ）
         static const char* const CASOutput;  ///< CAS（シャープ化）の出力
         static const char* const FFTOceanDisplacement; ///< FFT の海の波面の変位（FFTOceanPass が毎フレーム作る）
         static const char* const SkySpecular;          ///< 空のスペキュラキューブマップ（AtmosphereLUTPass が作り直す）

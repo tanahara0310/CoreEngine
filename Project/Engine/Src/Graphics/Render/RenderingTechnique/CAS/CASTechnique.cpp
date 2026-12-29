@@ -3,12 +3,12 @@
 #include "Editor/ImGui/CVarPanel.h"
 #include "CASTechnique.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
-#include "Graphics/Render/GBuffer/GBufferManager.h"
 #include "Graphics/Render/RenderTarget/RenderTargetManager.h"
 #include "Graphics/Render/RenderTarget/RenderTarget.h"
 #include "Graphics/Render/RenderTarget/RenderTargetNames.h"
 #include "Graphics/Render/Pass/RenderPass.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
+#include "Graphics/Upscaling/Upscaling.h"
 #include <cassert>
 #include <iterator>
 
@@ -49,15 +49,28 @@ namespace CoreEngine
         bindings_ = ResolveBindingTable(CASBind::kDecls);
     }
 
+    std::optional<float> CASTechnique::GetFrameSharpness() const
+    {
+        if (!Upscaling::IsTemporal()) {
+            return IsEnabled() ? std::optional<float>(cvSharpness.Get()) : std::nullopt;
+        }
+        // FSR は、重ねる計算の中でくっきりさせる
+        const float sharpness = UpscaleCVars::Sharpness.Get();
+        const bool isWanted = Upscaling::GetActiveMethod() == UpscaleMethod::DLSS && sharpness > 0.0f
+            && static_cast<UpscaleDebugView>(UpscaleCVars::DebugView.Get()) == UpscaleDebugView::None;
+        return isWanted ? std::optional<float>(sharpness) : std::nullopt;
+    }
+
     void CASTechnique::Execute(const RenderContext& context, D3D12_GPU_DESCRIPTOR_HANDLE& outputSrvHandle)
     {
         outputSrvHandle = {};
 
         // 調整値は CVar が保持する。UI・設定復元のどの経路で変わってもここで取り込む
-        params_.sharpness = cvSharpness.Get();
+        const std::optional<float> sharpness = GetFrameSharpness();
+        params_.sharpness = sharpness.value_or(0.0f);
 
-        if (!IsEnabled() || !context.renderTargetManager || !context.frameBlackboard
-            || !context.gBufferManager || !context.dxCommon) {
+        if (!sharpness || !context.renderTargetManager || !context.frameBlackboard
+            || !context.dxCommon) {
             return;
         }
 
@@ -75,8 +88,8 @@ namespace CoreEngine
             return;
         }
 
-        params_.screenSize[0] = static_cast<float>(context.gBufferManager->GetWidth());
-        params_.screenSize[1] = static_cast<float>(context.gBufferManager->GetHeight());
+        params_.screenSize[0] = static_cast<float>(casTarget->GetWidth());
+        params_.screenSize[1] = static_cast<float>(casTarget->GetHeight());
 
         // 今フレームぶんの定数を確保する。フレームを跨いで使い回さないので、
         // GPU が前フレームを描いている最中に CPU が値を書き潰すことがない

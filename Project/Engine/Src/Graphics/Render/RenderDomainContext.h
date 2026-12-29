@@ -27,6 +27,7 @@ namespace CoreEngine
     class ClothSimulation;
     class DecalRenderer;
     class RainSystem;
+    class Upscaler;
     class WaterObjectFoam;
     class WaterFoamPattern;
     class WaterWhitecapFoam;
@@ -79,10 +80,16 @@ namespace CoreEngine
         /// @brief シャットダウン（GPU完了後に呼ぶこと）
         void Shutdown();
 
-        /// @brief ウィンドウリサイズ時の処理（IResizable）
-        /// @param width 新しい幅
-        /// @param height 新しい高さ
-        void OnWindowResize(int32_t width, int32_t height) override;
+        /// @brief 画面の大きさ・描く大きさが変わったときの処理（IResizable）
+        void OnWindowResize(int32_t displayWidth, int32_t displayHeight) override;
+
+        /// @brief 超解像の設定に合わせて、シーンを描く大きさを決める
+        /// @details 毎フレーム、コマンドを積み始める前に呼ぶ。変わったときだけ絵を作り直す
+        void UpdateRenderScale();
+
+        /// @brief 超解像の計算を、まだ無ければ作る
+        /// @return 使えるなら true
+        bool EnsureUpscaler();
 
         // ===== フレーム =====
 
@@ -172,6 +179,7 @@ namespace CoreEngine
         std::unique_ptr<ClothSimulation> clothSimulation_;
         std::unique_ptr<DecalRenderer> decalRenderer_;
         std::unique_ptr<RainSystem> rainSystem_;
+        std::unique_ptr<Upscaler> upscaler_;  ///< 超解像（初めて使うときに作る）
         std::unique_ptr<WaterObjectFoam> waterObjectFoam_;
         std::unique_ptr<WaterFoamPattern> waterFoamPattern_;
         std::unique_ptr<WaterQuery> waterQuery_;

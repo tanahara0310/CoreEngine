@@ -23,5 +23,11 @@ namespace CoreEngine
         constexpr const char* TAAHistoryB = "TAAHistoryB";
         // CAS（シャープ化）の出力。履歴を持たないので 1 枚で足りる
         constexpr const char* CASOutput = "CASOutput";
+        /// @brief 超解像に渡す、画素ごとの動き（描く大きさ）
+        constexpr const char* UpscaleMotion = "UpscaleMotion";
+        /// @brief 前フレームのシーンの絵（超解像の確かめの表示だけが使う）
+        constexpr const char* UpscalePreviousColor = "UpscalePreviousColor";
+        /// @brief 超解像の出力（画面の大きさ）
+        constexpr const char* UpscaleOutput = "UpscaleOutput";
     }
 }

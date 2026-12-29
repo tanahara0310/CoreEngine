@@ -30,6 +30,7 @@
 #include "Graphics/Terrain/TerrainCVars.h"
 #include "Graphics/Terrain/TerrainGrassPipeline.h"
 #include "Graphics/Terrain/TerrainRenderPipeline.h"
+#include "Graphics/Upscaling/Upscaling.h"
 #include "Math/Frustum.h"
 #include "Math/MathCore.h"
 #include "Reflection/PropertySerializer.h"
@@ -105,8 +106,10 @@ namespace CoreEngine
             uint32_t flags;
             float nearDistance;
             float fadeWidth;
+            float gradientScale;
+            float padding[3];
         };
-        static_assert(sizeof(TerrainSurfaceConstants) == 16, "TerrainSurfaceConstants は gTerrainSurface と同じ 16 バイト");
+        static_assert(sizeof(TerrainSurfaceConstants) == 32, "TerrainSurfaceConstants は gTerrainSurface と同じ 32 バイト");
 
         /// @brief TerrainSurfaceConstants::flags の印（TerrainSurface.hlsli の kTerrainSurface* と同じ）
         constexpr uint32_t kSurfacePhoto = 1u << 0;
@@ -1533,6 +1536,7 @@ namespace CoreEngine
             | (TerrainCVars::SurfaceHeightBlend.Get() ? kSurfaceHeightBlend : 0u);
         surfaceConstants.nearDistance = TerrainCVars::SurfaceNearDistance.Get();
         surfaceConstants.fadeWidth = surfaceConstants.nearDistance * 0.25f;
+        surfaceConstants.gradientScale = std::exp2(Upscaling::GetTextureLodBias());
 
         UploadRing& ring = graphics_->GetUploadRing();
         const D3D12_GPU_VIRTUAL_ADDRESS constantsAddress = ring.AllocateConstants(constants);

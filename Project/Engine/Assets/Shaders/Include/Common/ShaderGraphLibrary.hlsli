@@ -7,6 +7,7 @@
 #include "SceneDepth.hlsli"
 #include "SceneColor.hlsli"
 #include "NormalMap.hlsli"
+#include "SurfaceTexture.hlsli"
 
 static const float SG_TwoPi = 6.28318530718f;
 
@@ -161,9 +162,9 @@ float4 SG_Triplanar(Texture2D<float4> tex, SamplerState samplerState, float3 pos
     float3 uv = position * tile;
     float3 weight = pow(abs(normal), blend);
     weight /= max(dot(weight, 1.0f), 1e-5f);
-    float4 x = tex.Sample(samplerState, uv.zy);
-    float4 y = tex.Sample(samplerState, uv.xz);
-    float4 z = tex.Sample(samplerState, uv.xy);
+    float4 x = SampleSurfaceTexture(tex, samplerState, uv.zy);
+    float4 y = SampleSurfaceTexture(tex, samplerState, uv.xz);
+    float4 z = SampleSurfaceTexture(tex, samplerState, uv.xy);
     return x * weight.x + y * weight.y + z * weight.z;
 }
 
@@ -175,9 +176,9 @@ float3 SG_TriplanarNormal(Texture2D<float4> tex, SamplerState samplerState, floa
     float3 weight = max(pow(abs(normal), blend), 0.0f);
     weight /= max(dot(weight, 1.0f), 1e-5f);
     const float3 imageUp = float3(1.0f, -1.0f, 1.0f);
-    float3 x = UnpackNormalMap(tex.Sample(samplerState, uv.zy)) * imageUp;
-    float3 y = UnpackNormalMap(tex.Sample(samplerState, uv.xz)) * imageUp;
-    float3 z = UnpackNormalMap(tex.Sample(samplerState, uv.xy)) * imageUp;
+    float3 x = UnpackNormalMap(SampleSurfaceTexture(tex, samplerState, uv.zy)) * imageUp;
+    float3 y = UnpackNormalMap(SampleSurfaceTexture(tex, samplerState, uv.xz)) * imageUp;
+    float3 z = UnpackNormalMap(SampleSurfaceTexture(tex, samplerState, uv.xy)) * imageUp;
     x = float3(x.xy + normal.zy, abs(x.z) * normal.x);
     y = float3(y.xy + normal.xz, abs(y.z) * normal.y);
     z = float3(z.xy + normal.xy, abs(z.z) * normal.z);
@@ -207,7 +208,7 @@ float3 SG_DirectionInUVSpace(float3 directionWS, float3 positionWS, float3 norma
 float2 SG_ParallaxMapping(Texture2D<float4> heightmap, SamplerState samplerState, float4 channel, float amplitude,
     float2 uv, float3 viewDirUV)
 {
-    float height = dot(heightmap.Sample(samplerState, uv), channel);
+    float height = dot(SampleSurfaceTexture(heightmap, samplerState, uv), channel);
     float scale = amplitude * 0.01f;
     height = height * scale - scale * 0.5f;
     float3 v = normalize(viewDirUV);

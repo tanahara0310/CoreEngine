@@ -2,6 +2,7 @@
 #include "Script/Binding/CVarBinding.h"
 
 #include "Script/Binding/BindingRegistrar.h"
+#include "Script/ScriptCVarWrites.h"
 #include "Utility/CVar/CVar.h"
 #include "Utility/CVar/CVarRegistry.h"
 #include "Utility/Logger/Logger.h"
@@ -77,6 +78,7 @@ namespace CoreEngine::Script
             if (!cvar) {
                 return false;
             }
+            CVarWrites::RememberOriginal(*cvar);
             // 範囲のはみ出しは CVar 側が丸める。通番も進むので自動保存と UI が追従する
             cvar->Set(value);
             return true;
@@ -93,6 +95,7 @@ namespace CoreEngine::Script
             if (!cvar) {
                 return false;
             }
+            CVarWrites::RememberOriginal(*cvar);
             cvar->ResetToDefault();
             return true;
         }

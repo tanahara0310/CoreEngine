@@ -1,5 +1,5 @@
 {
-  "about": "エンジンが使う外部ライブラリの一覧。licenseFiles はこのフォルダ（Project/Externals）からの相対パス。inGame が true のものは、書き出したゲームの THIRD_PARTY_NOTICES.txt に名前・版・取得元・ライセンスの本文が入る。splashFonts がある字体は、ゲームのローディング画面の字体（Project.json の splashFont）にその名前を選んだときだけ入る。ライブラリを足す・更新するときはここも直す。",
+  "about": "エンジンが使う外部ライブラリの一覧。licenseFiles はこのフォルダ（Project/Externals）からの相対パス。inGame が true のものは、書き出したゲームの THIRD_PARTY_NOTICES.txt に名前・版・取得元・ライセンスの本文が入る。splashFonts がある字体は、ゲームのローディング画面の字体（Project.json の splashFont）にその名前を選んだときだけ入る。onlyWithDlss が true のものは、DLSS を入れて書き出すときだけ入る。ライブラリを足す・更新するときはここも直す。",
   "libraries": [
     {
       "name": "AngelScript",
@@ -301,6 +301,25 @@
       "inGame": true,
       "splashFonts": [ "Michroma" ],
       "usage": "ローディング画面の英字の題名と割合の字体（Engine/Assets/Font/Splash。エディタの画面の割合にも使う）"
+    },
+    {
+      "name": "AMD FidelityFX Super Resolution 3 (Upscaler)",
+      "version": "3.1.6",
+      "source": "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK",
+      "license": "MIT",
+      "licenseFiles": [ "FidelityFX-FSR3/LICENSE.txt" ],
+      "inGame": true,
+      "usage": "超解像の FSR（Externals/FidelityFX-FSR3。シェーダだけを使い、Engine/Assets/Shaders/Upscaling/Fsr から読む）"
+    },
+    {
+      "name": "NVIDIA DLSS",
+      "version": "310.9.16",
+      "source": "https://github.com/NVIDIA/DLSS",
+      "license": "NVIDIA RTX SDKs License",
+      "licenseFiles": [ "DLSS/LICENSE.txt" ],
+      "inGame": true,
+      "onlyWithDlss": true,
+      "usage": "超解像の DLSS（DLSS の DLL を入れて書き出すときだけ、ゲームに入る）"
     }
   ]
 }

@@ -158,8 +158,8 @@ namespace CoreEngine
         }
         const bool written = gi->SampleScreen(context.cmdList, context.frameNumber,
             guides.sceneDepthSRV, guides.normalRoughnessSRV, view.invViewProjection, view.position,
-            static_cast<uint32_t>(context.dxCommon->GetClientWidth()),
-            static_cast<uint32_t>(context.dxCommon->GetClientHeight()),
+            static_cast<uint32_t>(context.dxCommon->GetRenderWidth()),
+            static_cast<uint32_t>(context.dxCommon->GetRenderHeight()),
             context.rtScene ? context.rtScene->GetHitTableIndices() : RTHitTableIndices{});
         // 書いたフレームだけ載せる（載っていなければ遅延ライティングは空の光で照らす）
         if (written && context.frameBlackboard) {

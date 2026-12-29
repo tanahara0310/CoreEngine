@@ -14,6 +14,7 @@
 #include "../Settings/EditorSettingsSubsystem.h"
 #include "Editor/ImGui/EditorSettingsPanel.h"
 #include "Editor/ImGui/SceneSettingsPanel.h"
+#include "Editor/ImGui/UpscalingPanel.h"
 #include "Utility/CVar/CVarRegistry.h"
 #include "Utility/Event/EventBus.h"
 #include "Utility/Tween/TweenManager.h"
@@ -762,6 +763,14 @@ namespace CoreEngine
                     renderingTechniqueManager->DrawImGui();
                 }
             },
+            });
+
+        // 小さく描いて画面の大きさに戻す設定
+        AddPanel({
+            .id = "Upscaling",
+            .placement = Editor::PanelPlacement::SettingsSection,
+            .group = Editor::PanelGroup::Rendering,
+            .draw = [this] { UpscalingPanel::Draw(engine_->GetService<GraphicsCore>()); },
             });
 
         // 開いているシーンの設定（足した Feature・既定の床・衝突マトリクス）

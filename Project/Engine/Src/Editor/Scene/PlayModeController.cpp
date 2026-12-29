@@ -13,6 +13,7 @@
 #include "GameObject/ObjectId.h"
 #include "Scene/SceneManager.h"
 #include "Scene/SceneSaveSystem.h"
+#include "Script/ScriptCVarWrites.h"
 #include "Editor/ImGui/GameDebugUI.h"
 #include "Utility/FrameRate/Time.h"
 #include "Utility/Logger/Logger.h"
@@ -218,6 +219,7 @@ namespace CoreEngine::Editor
             audio->StopAll();
         }
         Time::SetTimeScale(timeScale_);
+        Script::CVarWrites::RestoreAll();
     }
 }
 

@@ -857,7 +857,7 @@ namespace CoreEngine::Editor::ShaderGraph
                     } else if (main && args.target == Target::Sprite) {
                         args.Out(0, "SampleSprite(" + args.in[1] + ")");
                     } else {
-                        args.Out(0, args.in[0] + ".Sample(" + args.in[2] + ", " + args.in[1] + ")");
+                        args.Out(0, "SampleSurfaceTexture(" + args.in[0] + ", " + args.in[2] + ", " + args.in[1] + ")");
                     }
                     const std::string rgba = args.VariableName(0);
                     args.Out(1, rgba + ".r");

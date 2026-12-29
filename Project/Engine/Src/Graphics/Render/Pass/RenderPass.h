@@ -42,6 +42,7 @@ namespace CoreEngine
     class ClothSimulation;
     class DecalRenderer;
     class RainSystem;
+    class Upscaler;
     class WaterObjectFoam;
     class WaterWhitecapFoam;
     class WaterHeightQueryManager;
@@ -83,6 +84,7 @@ namespace CoreEngine
         ClothSimulation* clothSimulation = nullptr; ///< 布の揺れ（布の部品が初めて動くまで nullptr）
         DecalRenderer* decalRenderer = nullptr; ///< デカールを貼る計算（デカールの部品が初めて有効になるまで nullptr）
         RainSystem* rainSystem = nullptr; ///< 雨の状態と描く計算（雨を使うシーンを開くまで nullptr）
+        Upscaler* upscaler = nullptr; ///< 超解像（初めて使うまで nullptr）
         WaterObjectFoam* waterObjectFoam = nullptr; ///< 物がかき回した所の泡と流れ（カメラの前に置いた格子）
         WaterHeightQueryManager* waterHeightQueryManager = nullptr; ///< 水面の高さの問い合わせ（GPU で評価して読み戻す）
         AtmosphereManager* atmosphereManager = nullptr; ///< 大気散乱管理（LUT生成・太陽情報）

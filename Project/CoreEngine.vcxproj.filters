@@ -277,6 +277,9 @@
     <ClCompile Include="Engine\Src\Script\Binding\RainBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Script\Binding\UpscalingBinding.cpp">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
@@ -329,6 +332,9 @@
       <Filter>Engine\Src\Script</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Script\ScriptComponentType.cpp">
+      <Filter>Engine\Src\Script</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Script\ScriptCVarWrites.cpp">
       <Filter>Engine\Src\Script</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Script\ScriptDiagnostics.cpp">
@@ -862,6 +868,9 @@
     <ClCompile Include="Engine\Src\Editor\ImGui\SceneSettingsPanel.cpp">
       <Filter>Engine\Src\Editor\ImGui</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\ImGui\UpscalingPanel.cpp">
+      <Filter>Engine\Src\Editor\ImGui</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Collision\CollisionConfig.cpp">
       <Filter>Engine\Src\Collision</Filter>
     </ClCompile>
@@ -1296,6 +1305,24 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\CASPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscaleMotionPass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscalePass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling\Dlss</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling\Fsr</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaler.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaling.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\RenderingTechnique\Lighting\DeferredLightingTechnique.cpp">
       <Filter>Engine\Src\Graphics\Render\RenderingTechnique\Lighting</Filter>
@@ -3132,6 +3159,9 @@
     <ClInclude Include="Engine\Src\Script\Binding\RainBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Script\Binding\UpscalingBinding.h">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
@@ -3184,6 +3214,9 @@
       <Filter>Engine\Src\Script</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Script\ScriptComponentType.h">
+      <Filter>Engine\Src\Script</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Script\ScriptCVarWrites.h">
       <Filter>Engine\Src\Script</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Script\ScriptDiagnostics.h">
@@ -3511,6 +3544,9 @@
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\ImGui\SceneSettingsPanel.h">
+      <Filter>Engine\Src\Editor\ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\ImGui\UpscalingPanel.h">
       <Filter>Engine\Src\Editor\ImGui</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Collision\CollisionConfig.h">
@@ -4178,6 +4214,24 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\CASPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscaleMotionPass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscalePass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.h">
+      <Filter>Engine\Src\Graphics\Upscaling\Dlss</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.h">
+      <Filter>Engine\Src\Graphics\Upscaling\Fsr</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaler.h">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaling.h">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterCausticsPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
@@ -6409,6 +6463,15 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\Texture\Runtime">
       <UniqueIdentifier>{82D779B0-A476-419E-9B0D-E84582C3910B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Upscaling">
+      <UniqueIdentifier>{F4AA0FDC-405C-42B0-A701-51947C39D3AA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Upscaling\Dlss">
+      <UniqueIdentifier>{A137E30A-3165-429F-B164-BE4345FFD8A1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Upscaling\Fsr">
+      <UniqueIdentifier>{F6761225-D508-45DF-89A2-AA58EF39AE3E}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\Water">
       <UniqueIdentifier>{79C2596E-AEE7-4E3F-AAC7-C231E50A7DFA}</UniqueIdentifier>

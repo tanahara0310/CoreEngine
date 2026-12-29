@@ -1236,16 +1236,16 @@ namespace CoreEngine
     void RayTracingDebugPanel::DrawTraceTab(const RTDebugQuery& query, RTDebugSystem& debug)
     {
         traceActive_ = true;
-        const int clientW = query.graphics ? (std::max)(query.graphics->GetClientWidth(), 1) : 1;
-        const int clientH = query.graphics ? (std::max)(query.graphics->GetClientHeight(), 1) : 1;
+        const int renderW = query.graphics ? (std::max)(query.graphics->GetRenderWidth(), 1) : 1;
+        const int renderH = query.graphics ? (std::max)(query.graphics->GetRenderHeight(), 1) : 1;
 
         int pixel[2] = { traceX_, traceY_ };
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
         if (ImGui::InputInt2("画素", pixel)) {
             traceHold_ = false;
         }
-        traceX_ = std::clamp(pixel[0], 0, clientW - 1);
-        traceY_ = std::clamp(pixel[1], 0, clientH - 1);
+        traceX_ = std::clamp(pixel[0], 0, renderW - 1);
+        traceY_ = std::clamp(pixel[1], 0, renderH - 1);
         ImGui::SameLine();
         if (ImGui::Button(tracePicking_ ? "ゲーム画面をクリック…" : "ゲーム画面で選ぶ")) {
             tracePicking_ = !tracePicking_;
@@ -1779,12 +1779,12 @@ namespace CoreEngine
         }
 
         // 追う画素を選ぶ
-        const int clientW = (std::max)(graphics->GetClientWidth(), 1);
-        const int clientH = (std::max)(graphics->GetClientHeight(), 1);
+        const int renderW = (std::max)(graphics->GetRenderWidth(), 1);
+        const int renderH = (std::max)(graphics->GetRenderHeight(), 1);
         bool consumed = false;
         if (args.hovered && (tracePicking_ || traceFollowMouse_)) {
-            const int px = std::clamp(static_cast<int>(u * static_cast<float>(clientW)), 0, clientW - 1);
-            const int py = std::clamp(static_cast<int>(v * static_cast<float>(clientH)), 0, clientH - 1);
+            const int px = std::clamp(static_cast<int>(u * static_cast<float>(renderW)), 0, renderW - 1);
+            const int py = std::clamp(static_cast<int>(v * static_cast<float>(renderH)), 0, renderH - 1);
             if (traceFollowMouse_ && !traceHold_) {
                 traceX_ = px;
                 traceY_ = py;
@@ -1804,8 +1804,8 @@ namespace CoreEngine
 
         // 追っている画素の印
         if (traceActive_) {
-            const ImVec2 mark(args.imageMin.x + (static_cast<float>(traceX_) + 0.5f) / static_cast<float>(clientW) * size.x,
-                args.imageMin.y + (static_cast<float>(traceY_) + 0.5f) / static_cast<float>(clientH) * size.y);
+            const ImVec2 mark(args.imageMin.x + (static_cast<float>(traceX_) + 0.5f) / static_cast<float>(renderW) * size.x,
+                args.imageMin.y + (static_cast<float>(traceY_) + 0.5f) / static_cast<float>(renderH) * size.y);
             drawList->AddCircle(mark, 6.0f, IM_COL32(255, 220, 60, 255), 0, 1.5f);
         }
         return consumed;

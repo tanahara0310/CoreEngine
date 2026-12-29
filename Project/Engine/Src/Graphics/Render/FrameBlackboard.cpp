@@ -33,6 +33,9 @@ namespace CoreEngine
     const char* const FrameBlackboard::GBufferMotionVector = "GBufferMotionVector";
     const char* const FrameBlackboard::TAAHistory = "TAAHistory";
     const char* const FrameBlackboard::TAAOutput = "TAAOutput";
+    const char* const FrameBlackboard::UpscaleMotion = "UpscaleMotion";
+    const char* const FrameBlackboard::UpscalePreviousColor = "UpscalePreviousColor";
+    const char* const FrameBlackboard::UpscaleOutput = "UpscaleOutput";
     const char* const FrameBlackboard::CASOutput = "CASOutput";
     const char* const FrameBlackboard::FFTOceanDisplacement = "FFTOceanDisplacement";
     const char* const FrameBlackboard::SkySpecular = "SkySpecular";

@@ -34,6 +34,9 @@
 #include "Graphics/Render/RenderingTechnique/TAA/TAATechnique.h"
 #include "Graphics/Render/RenderingTechnique/CAS/CASTechnique.h"
 #include "CASPass.h"
+#include "UpscaleMotionPass.h"
+#include "UpscalePass.h"
+#include "Graphics/Upscaling/Upscaling.h"
 #include "Graphics/Atmosphere/AtmosphereManager.h"
 #include "Camera/Camera.h"
 #include "Camera/View/ViewBuilder.h"
@@ -88,7 +91,8 @@ namespace CoreEngine
             if (context.viewSettings.viewType != RenderViewType::GameView) {
                 return false;
             }
-            if (!context.renderingTechniqueManager) {
+            // 前の絵を重ねる超解像は、TAA の代わりになる
+            if (!context.renderingTechniqueManager || Upscaling::IsTemporal()) {
                 return false;
             }
 
@@ -106,8 +110,47 @@ namespace CoreEngine
                 return false;
             }
 
-            return context.renderingTechniqueManager->GetEnabledTechnique<CASTechnique>(
-                RenderingTechniqueNames::CAS) != nullptr;
+            const auto* cas =
+                context.renderingTechniqueManager->GetTechnique<CASTechnique>(RenderingTechniqueNames::CAS);
+            return cas && cas->GetFrameSharpness().has_value();
+        }
+
+        /// @brief 超解像の絵を 1 枚、無ければ作って、Blackboard へ載せる
+        void PrepareUpscaleTarget(const RenderContext& context, const char* targetName, const char* resourceName,
+            RenderTargetSizeBase sizeBase, DXGI_FORMAT format)
+        {
+            if (!context.renderTargetManager || !context.frameBlackboard) {
+                return;
+            }
+            RenderTarget* target = context.renderTargetManager->GetRenderTarget(targetName);
+            if (!target) {
+                RenderTargetDescriptor desc(targetName);
+                desc.sizeBase = sizeBase;
+                desc.format = format;
+                desc.needsDepthStencil = false;
+                target = context.renderTargetManager->CreateRenderTarget(desc);
+            }
+            if (target) {
+                context.frameBlackboard->SetResource(resourceName, target->GetSRVHandle(), &target->Resource());
+            }
+        }
+
+        /// @brief このフレームの超解像が使う絵をそろえる
+        void PrepareUpscaleTargets(const RenderContext& context)
+        {
+            if (!UpscalePass::IsActive(context)) {
+                return;
+            }
+            PrepareUpscaleTarget(context, RenderTargetNames::UpscaleOutput, FrameBlackboard::UpscaleOutput,
+                RenderTargetSizeBase::Display, DXGI_FORMAT_R16G16B16A16_FLOAT);
+            if (UpscaleMotionPass::IsActive(context)) {
+                PrepareUpscaleTarget(context, RenderTargetNames::UpscaleMotion, FrameBlackboard::UpscaleMotion,
+                    RenderTargetSizeBase::Render, DXGI_FORMAT_R16G16_FLOAT);
+            }
+            if (UpscalePass::WantsPreviousColor()) {
+                PrepareUpscaleTarget(context, RenderTargetNames::UpscalePreviousColor,
+                    FrameBlackboard::UpscalePreviousColor, RenderTargetSizeBase::Render, DXGI_FORMAT_R16G16B16A16_FLOAT);
+            }
         }
 
     /// @brief CAS 出力用ターゲットを画面サイズに合わせて用意する
@@ -120,6 +163,7 @@ namespace CoreEngine
 
             // 入力と同じ HDR フォーマット（既定）。CAS はトーンマップ前に掛かる
             RenderTargetDescriptor desc(RenderTargetNames::CASOutput);
+            desc.sizeBase = RenderTargetSizeBase::Display;
             desc.needsDepthStencil = false;
             desc.clearColor[0] = 0.0f;
             desc.clearColor[1] = 0.0f;
@@ -158,7 +202,8 @@ namespace CoreEngine
                 return;
             }
 
-            if (!IsTAAActive(context)) {
+            const bool isTemporalUpscale = Upscaling::IsTemporal();
+            if (!isTemporalUpscale && !IsTAAActive(context)) {
                 camera->SetProjectionJitter(0.0f, 0.0f);
                 return;
             }
@@ -171,7 +216,8 @@ namespace CoreEngine
             }
 
             // Halton(2,3) を [-0.5, 0.5) のピクセルオフセットへ
-            const uint32_t sampleIndex = static_cast<uint32_t>(context.frameNumber % kJitterSampleCount) + 1u;
+            const uint64_t sampleCount = isTemporalUpscale ? Upscaling::GetJitterSampleCount() : kJitterSampleCount;
+            const uint32_t sampleIndex = static_cast<uint32_t>(context.frameNumber % sampleCount) + 1u;
             const float offsetPixelX = RadicalInverse(sampleIndex, 2u) - 0.5f;
             const float offsetPixelY = RadicalInverse(sampleIndex, 3u) - 0.5f;
 
@@ -355,6 +401,8 @@ namespace CoreEngine
             EnsureTAATargets(context);
         }
 
+        PrepareUpscaleTargets(context);
+
         if (IsCASActive(context)) {
             EnsureCASTarget(context);
         }
@@ -381,7 +429,8 @@ namespace CoreEngine
                 // 水面は描く前の深度の写しで水の厚みを測る（水面は GameView だけ）
                 const bool waterReadsDepth = context.viewSettings.viewType == RenderViewType::GameView
                     && context.renderManager && context.renderManager->HasWaterSurfaceItems();
-                context.sceneDepth->BeginShaderRead(context.dxCommon->GetUploadRing(), params, waterReadsDepth);
+                context.sceneDepth->BeginShaderRead(context.dxCommon->GetUploadRing(), params,
+                    context.dxCommon->GetClientWidth(), context.dxCommon->GetClientHeight(), waterReadsDepth);
                 if (context.sceneDepth->IsCopyWanted()) {
                     context.frameBlackboard->SetResource(
                         FrameBlackboard::SceneDepthCopy,
@@ -552,12 +601,20 @@ namespace CoreEngine
         postEffectSubpasses_.clear();
 
         // シーン画の受け渡し連鎖を 1 箇所で組み立てる:
-        //   SceneColor →(TAA)→ TAAOutput →(CAS)→ CASOutput → ポストエフェクト列 → BackBuffer
+        //   SceneColor →(TAA)→ TAAOutput →(超解像)→ UpscaleOutput →(CAS)→ CASOutput
+        //   → ポストエフェクト列 → BackBuffer
         // 各段が無効なら、その段を飛ばして前段の論理名がそのまま次段へ渡る。
         const char* sceneImage = FrameBlackboard::SceneColor;
 
         if (IsTAAActive(context)) {
             sceneImage = FrameBlackboard::TAAOutput;
+        }
+
+        if (UpscalePass::IsActive(context)) {
+            if (auto* upscalePass = GetPass<UpscalePass>()) {
+                upscalePass->SetInputResourceName(sceneImage);
+            }
+            sceneImage = FrameBlackboard::UpscaleOutput;
         }
 
         if (IsCASActive(context)) {
@@ -670,13 +727,15 @@ namespace CoreEngine
         // 一時ターゲットの払い出しはフレーム単位。ここでカーソルを戻す
         postEffectTransientPool_.BeginFrame();
 
-        // 一時ターゲットの解像度スケールの基準になるフル解像度
+        // 一時ターゲットの解像度スケールの基準になるフル解像度（超解像の後は画面の大きさ）
+        const std::string baseTargetName = UpscalePass::IsActive(context)
+            ? std::string(RenderTargetNames::UpscaleOutput)
+            : context.viewSettings.sceneColorTargetName;
         uint32_t baseWidth = 0;
         uint32_t baseHeight = 0;
-        if (RenderTarget* sceneColorTarget =
-                context.renderTargetManager->GetRenderTarget(context.viewSettings.sceneColorTargetName)) {
-            baseWidth  = static_cast<uint32_t>(sceneColorTarget->GetWidth());
-            baseHeight = static_cast<uint32_t>(sceneColorTarget->GetHeight());
+        if (const RenderTarget* baseTarget = context.renderTargetManager->GetRenderTarget(baseTargetName)) {
+            baseWidth  = static_cast<uint32_t>(baseTarget->GetWidth());
+            baseHeight = static_cast<uint32_t>(baseTarget->GetHeight());
         }
 
         std::string currentInput = sceneImageResourceName_;

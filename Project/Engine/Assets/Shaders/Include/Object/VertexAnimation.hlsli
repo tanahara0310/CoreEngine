@@ -36,9 +36,14 @@ struct VertexAnimationParams
     float waterStrength; ///< 水の寄せ返しの強さ（海草）
     float2 windDir; ///< 風下の向き（ワールド XZ、正規化済み）
     float2 waterDir; ///< 寄せ返しの向き（ワールド XZ、正規化済み）
+    float textureLodBias; ///< 材質の絵のミップの段に足す値
+    float3 padding;
 };
 // b0 = gMaterial, b1〜b3, b7 = フォワードのシーン定数, b4〜b6 = 水面・大気が使うので空いている b9 を使う
 ConstantBuffer<VertexAnimationParams> gVertexAnim : register(b9);
+
+#define SURFACE_TEXTURE_LOD_BIAS (gVertexAnim.textureLodBias)
+#include "../Common/SurfaceTexture.hlsli"
 
 /// @brief 周波数 [Hz] を折り返し周期の逆数の整数倍に丸める
 float VertexAnimQuantizeHz(float hz)

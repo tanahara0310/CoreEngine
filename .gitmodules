@@ -1,0 +1,4 @@
+[submodule "DLSS"]
+	path = Project/Externals/DLSS
+	url = https://github.com/tanahara0310/CoreEngine-DLSS-SDK.git
+	update = none

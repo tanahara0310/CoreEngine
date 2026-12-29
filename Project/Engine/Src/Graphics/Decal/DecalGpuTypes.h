@@ -73,12 +73,13 @@ namespace CoreEngine::DecalGpu
         uint32_t height = 0;       ///< 画面の高さ
         Vector2 projectionZW{};    ///< 深度をカメラからの奥行きへ直す値
         uint32_t debugTiles = 0;   ///< 1 なら、升ごとの枚数を色で見せる
-        float pad = 0.0f;
+        float textureGradientScale = 1.0f; ///< 絵の上での 1 画素分の動きに掛ける値（小さいほど細かい絵を引く）
     };
     static constexpr Cb::Field kConstantsFields[] = {
         CB_FIELD(Constants, rayOrigin), CB_FIELD(Constants, decalCount), CB_FIELD(Constants, rayStepX),
         CB_FIELD(Constants, width), CB_FIELD(Constants, rayStepY), CB_FIELD(Constants, height),
-        CB_FIELD(Constants, projectionZW), CB_FIELD(Constants, debugTiles), CB_FIELD(Constants, pad),
+        CB_FIELD(Constants, projectionZW), CB_FIELD(Constants, debugTiles),
+        CB_FIELD(Constants, textureGradientScale),
     };
     CB_VERIFY_LAYOUT(Constants, kConstantsFields);
     CB_BIND_HLSL(Constants, kConstantsFields, "DecalConstants");

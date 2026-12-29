@@ -87,7 +87,7 @@ namespace CoreEngine
             reflectionData_ = reflectionBuilder_->BuildFromComputeShader(csBlob.Get(), "VertexAnimationDeform");
 
             // すべてルート引数で渡す（ディスクリプタを確保しない）。
-            // 定数: gVertexAnim 8 + gDeform 36、ディスクリプタ: CBV / SRV x2 / UAV で計 52 DWORD（上限 64）
+            // 定数: gVertexAnim 12 + gDeform 36、ディスクリプタ: CBV / SRV x2 / UAV で計 56 DWORD（上限 64）
             RootSignatureConfig config;
             config.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_NONE);
             config.SetDefaultCBVStrategy(BindingStrategy::RootDescriptor);

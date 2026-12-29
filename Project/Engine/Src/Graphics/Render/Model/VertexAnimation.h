@@ -8,7 +8,7 @@
 
 namespace CoreEngine
 {
-    /// @brief 頂点アニメーション（植物の揺れ・海草の寄せ返し・魚の泳ぎ）のフレーム共通定数
+    /// @brief モデルの描画のフレーム共通定数（植物の揺れ・海草の寄せ返し・魚の泳ぎと、材質の絵の細かさ）
     /// @details モデル描画のシェーダーへルート定数 gVertexAnim（b9）として差す（BaseModelRenderer）。
     ///          種類と倍率はマテリアル（MaterialConstants::vertexAnimation など）、
     ///          頂点ごとの値は VertexData::animData（glTF の TEXCOORD_1 / TEXCOORD_2）が持つ。
@@ -20,6 +20,8 @@ namespace CoreEngine
         float waterStrength = 0.0f;     ///< 水の寄せ返しの強さ（海草）
         Vector2 windDir{ 1.0f, 0.0f };  ///< 風下の向き（ワールド XZ、正規化済み）
         Vector2 waterDir{ 1.0f, 0.0f }; ///< 寄せ返しの向き（ワールド XZ、正規化済み）
+        float textureLodBias = 0.0f;    ///< 材質の絵のミップの段に足す値
+        float padding[3] = {};
 
         /// @brief time の折り返し周期 [s]
         /// @details シェーダーは全ての周波数をこの逆数の整数倍に丸めるので、折り返しても動きが途切れない。
@@ -41,6 +43,7 @@ namespace CoreEngine
         CB_FIELD(VertexAnimationParams, time), CB_FIELD(VertexAnimationParams, prevTime),
         CB_FIELD(VertexAnimationParams, windStrength), CB_FIELD(VertexAnimationParams, waterStrength),
         CB_FIELD(VertexAnimationParams, windDir), CB_FIELD(VertexAnimationParams, waterDir),
+        CB_FIELD(VertexAnimationParams, textureLodBias), CB_FIELD(VertexAnimationParams, padding),
     };
     CB_VERIFY_LAYOUT(VertexAnimationParams, kVertexAnimationParamsFields);
 

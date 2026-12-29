@@ -16,9 +16,10 @@ namespace CoreEngine::Editor
         inline constexpr std::string_view kFileName = "THIRD_PARTY_NOTICES.txt";
 
         /// @brief 表記の本文を作る（改行は CRLF・UTF-8）
+        /// @param includesDlss DLSS を入れて書き出すか（入れるなら、その表記も載せる）
         /// @param error 作れなかった訳（作れたら空）
         /// @return 表記の本文（作れなければ空）
-        std::string Build(std::string& error);
+        std::string Build(bool includesDlss, std::string& error);
     }
 }
 

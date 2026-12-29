@@ -5,6 +5,7 @@
 #include "Graphics/Shader/CBufferReflectionCheck.h"
 #include <wrl.h>
 #include <d3d12.h>
+#include <optional>
 #include <string>
 
 namespace CoreEngine
@@ -40,6 +41,10 @@ namespace CoreEngine
         /// @details 前段（TAA の有無）で変わるため、Graph 構築時に CASPass が設定する
         /// @param name FrameBlackboard の論理リソース名
         void SetInputResourceName(const std::string& name) { inputResourceName_ = name; }
+
+        /// @brief 今フレームの強さ（空なら掛けない）
+        /// @details 前の絵を重ねる超解像を使う間は、超解像の設定（r.Upscale.Sharpness）で決まる
+        std::optional<float> GetFrameSharpness() const;
 
         const CASParams& GetParams() const { return params_; }
         /// @brief シャープ量などのパラメータを設定する

@@ -6,6 +6,7 @@
 // 符号: 正 = 焦点面より奥（背景ボケ）、負 = 手前（前ボケ）
 
 #include "ColorSpace.hlsli"
+#include "SourceCoord.hlsli"
 
 Texture2D<float4> gTexture : register(t0); // フル解像度シーンカラー
 Texture2D<float> gDepth : register(t1);    // シーン深度（NDC [0,1]）
@@ -45,6 +46,9 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         return;
     }
 
+    uint2 depthSize;
+    gDepth.GetDimensions(depthSize.x, depthSize.y);
+
     // 2x2 ブロックの平均色と、ブロック内で最も「ボケの強い」CoC を取る
     const uint2 base = dispatchId.xy * 2;
     float3 color = float3(0.0f, 0.0f, 0.0f);
@@ -56,7 +60,8 @@ void main(uint3 dispatchId : SV_DispatchThreadID)
         {
             const uint2 p = min(base + uint2(x, y), fullSize - 1);
             color += gTexture.Load(int3(p, 0)).rgb;
-            const float c = ComputeCoc(LinearDepth(gDepth.Load(int3(p, 0))));
+            const int2 depthCoord = ToSourceCoord(p, fullSize, depthSize);
+            const float c = ComputeCoc(LinearDepth(gDepth.Load(int3(depthCoord, 0))));
             if (abs(c) > maxAbsCoc)
             {
                 maxAbsCoc = abs(c);

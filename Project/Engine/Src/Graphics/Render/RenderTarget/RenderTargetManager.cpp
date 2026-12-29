@@ -95,6 +95,7 @@ namespace CoreEngine
             }
 
             RenderTargetDescriptor desc(name);
+            desc.sizeBase = RenderTargetSizeBase::Display;
             // ポストエフェクトの中間に深度は要らない。既定のままだと 1 枚ごとに
             // 一度も使われない D32 が付いてくる（1080p で 8.3MB/枚）
             desc.needsDepthStencil = false;
@@ -201,6 +202,7 @@ namespace CoreEngine
         }
 
         RenderTargetDescriptor desc(RenderTargetNames::PostEffectFinal);
+        desc.sizeBase = RenderTargetSizeBase::Display;
         // 最終出力もバックバッファへ転送するだけなので深度は不要
         desc.needsDepthStencil = false;
         CreateRenderTarget(desc);
@@ -332,7 +334,7 @@ namespace CoreEngine
         return names;
     }
 
-    void RenderTargetManager::ResizeAutoTargets(uint32_t newWidth, uint32_t newHeight)
+    void RenderTargetManager::ResizeAutoTargets()
     {
         for (const auto& [name, desc] : descriptors_) {
             if (!desc.autoResize) {
@@ -345,12 +347,7 @@ namespace CoreEngine
             }
 
             if (auto* offscreen = dynamic_cast<OffscreenRenderTarget*>(it->second.get())) {
-                const uint32_t targetWidth = (desc.width > 0)
-                    ? desc.width
-                    : std::max(1u, static_cast<uint32_t>(newWidth * desc.resolutionScale));
-                const uint32_t targetHeight = (desc.height > 0)
-                    ? desc.height
-                    : std::max(1u, static_cast<uint32_t>(newHeight * desc.resolutionScale));
+                const auto [targetWidth, targetHeight] = ResolveRenderTargetSize(*dxCommon_, desc);
                 offscreen->Resize(targetWidth, targetHeight);
             }
         }

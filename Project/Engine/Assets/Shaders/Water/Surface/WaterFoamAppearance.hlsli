@@ -381,7 +381,7 @@ struct FoamPatternFilter
 /// @details 画素より細かくなる段から平均へ移し、dissolve の幅は 1 画素の模様の変化の半分を下限にする
 FoamPatternFilter ComputeFoamPatternFilter(float2 baseWorldXZ)
 {
-    const float footprint = max(length(ddx(baseWorldXZ)), length(ddy(baseWorldXZ)));
+    const float footprint = max(length(ddx(baseWorldXZ)), length(ddy(baseWorldXZ))) * gPixelFootprintScale;
     FoamPatternFilter filter;
     float slope = 0.0f;
     [unroll]

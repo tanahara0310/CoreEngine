@@ -11,6 +11,15 @@ namespace CoreEngine
     class DescriptorAllocator;
     class SceneDepth;
 
+    /// @brief レンダーターゲットの大きさ [画素]
+    struct RenderTargetSize {
+        uint32_t width = 1;
+        uint32_t height = 1;
+    };
+
+    /// @brief 記述子と、今の画面の大きさ・描く大きさから、作る大きさを決める
+    RenderTargetSize ResolveRenderTargetSize(const GraphicsCore& graphics, const RenderTargetDescriptor& desc);
+
     /// @brief オフスクリーンレンダーターゲット
     /// ポストエフェクトやマルチパスレンダリングで使用
     class OffscreenRenderTarget : public RenderTarget {
