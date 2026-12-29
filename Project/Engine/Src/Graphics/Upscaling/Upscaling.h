@@ -29,6 +29,13 @@ namespace CoreEngine
         None = 0,
         Motion = 1,       ///< 物の動き（向きを色、速さを明るさで見せる）
         Reprojection = 2, ///< 前の絵を動きの分だけずらして、今の絵との差を見せる
+        SourceColor = 3,  ///< 広げる前の、小さく描いた絵
+        // ここから下は、ざらつき取りを DLSS に任せている間だけ見せる
+        DiffuseAlbedo = 4,    ///< 渡す手がかり：面の色
+        SpecularAlbedo = 5,   ///< 渡す手がかり：映り込みの強さ
+        Normal = 6,           ///< 渡す手がかり：法線
+        Roughness = 7,        ///< 渡す手がかり：粗さ
+        SpecularDistance = 8, ///< 渡す手がかり：映り込みのレイが当たった距離
     };
 
     /// @brief 超解像の設定（プロジェクトの設定に保存する）
@@ -38,6 +45,7 @@ namespace CoreEngine
         extern CVar<int> Quality;
         extern CVar<float> Sharpness;
         extern CVar<float> MipBias;
+        extern CVar<bool> RayReconstruction;
         extern CVar<int> DebugView;
     }
 
@@ -56,6 +64,25 @@ namespace CoreEngine
 
         /// @brief 動かしている途中で DLSS が使えなくなったことを知らせる（次のフレームから代わりの方式になる）
         void DisableDlss();
+
+        /// @brief この PC で、影と映り込みのざらつき取りを DLSS（Ray Reconstruction）に任せられるか
+        /// @details 最初に聞かれたときに読み込んで確かめる
+        bool IsRayReconstructionAvailable();
+
+        /// @brief Ray Reconstruction を読み込んで、使えるかを返す関数を登録する（空なら、使えない扱いになる）
+        void SetRayReconstructionProbe(std::function<bool()> probe);
+
+        /// @brief 動かしている途中で Ray Reconstruction が使えなくなったことを知らせる（次のフレームから今のざらつき取りに戻る）
+        void DisableRayReconstruction();
+
+        /// @brief 今の設定が Ray Reconstruction を使う組み合わせか（方式が DLSS で動いていて、使う設定になっている）
+        bool WantsRayReconstruction();
+
+        /// @brief このフレームで、影と映り込みのざらつき取りを DLSS に任せるか（フレームの途中では変わらない）
+        bool IsRayReconstructionActive();
+
+        /// @brief このフレームで任せるかを決める（フレームの命令を積み始める前に 1 回だけ呼ぶ）
+        void SetRayReconstructionActive(bool isActive);
 
         /// @brief 前の絵を重ねる方式を使うか（使う間は TAA を止める）
         bool IsTemporal();

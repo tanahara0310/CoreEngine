@@ -3,24 +3,16 @@
 
 #include "EngineSystem/EngineVersion.h"
 #include "Graphics/RHI/GraphicsCore.h"
+#include "Graphics/Upscaling/Dlss/NgxCommon.h"
 #include "Utility/Logger/Logger.h"
 #include "Utility/Path/ProjectPaths.h"
 
-#if __has_include("DLSS/include/nvsdk_ngx.h")
-#define CORE_HAS_DLSS 1
-#pragma warning(push, 0)
-#include "DLSS/include/nvsdk_ngx.h"
-#include "DLSS/include/nvsdk_ngx_defs.h"
-#include "DLSS/include/nvsdk_ngx_helpers.h"
-#include "DLSS/include/nvsdk_ngx_params.h"
-#pragma warning(pop)
+#if CORE_HAS_DLSS
 #ifdef _DEBUG
 #pragma comment(lib, "nvsdk_ngx_s_dbg.lib")
 #else
 #pragma comment(lib, "nvsdk_ngx_s.lib")
 #endif
-#else
-#define CORE_HAS_DLSS 0
 #endif
 
 namespace CoreEngine
@@ -30,19 +22,6 @@ namespace CoreEngine
     {
         /// NVIDIA のドライバーがエンジンを見分ける番号
         constexpr const char* kNgxProjectId = "6d1f2c0e-52a7-4c38-9b1e-0c7be3f4a915";
-
-        /// @brief 広げる倍率に合う DLSS の設定を選ぶ
-        NVSDK_NGX_PerfQuality_Value SelectQuality(uint32_t renderWidth, uint32_t outputWidth)
-        {
-            const float ratio = static_cast<float>(outputWidth) / static_cast<float>(renderWidth);
-            if (ratio < 1.05f) {
-                return NVSDK_NGX_PerfQuality_Value_DLAA;
-            }
-            if (ratio < 1.6f) {
-                return NVSDK_NGX_PerfQuality_Value_MaxQuality;
-            }
-            return ratio < 1.85f ? NVSDK_NGX_PerfQuality_Value_Balanced : NVSDK_NGX_PerfQuality_Value_MaxPerf;
-        }
 
         void NVSDK_CONV WriteNgxLog(const char* message, NVSDK_NGX_Logging_Level, NVSDK_NGX_Feature)
         {
@@ -97,7 +76,7 @@ namespace CoreEngine
             create.Feature.InHeight = renderHeight;
             create.Feature.InTargetWidth = outputWidth;
             create.Feature.InTargetHeight = outputHeight;
-            create.Feature.InPerfQualityValue = SelectQuality(renderWidth, outputWidth);
+            create.Feature.InPerfQualityValue = Ngx::SelectQuality(renderWidth, outputWidth);
             create.InFeatureCreateFlags =
                 NVSDK_NGX_DLSS_Feature_Flags_IsHDR | NVSDK_NGX_DLSS_Feature_Flags_MVLowRes;
             const NVSDK_NGX_Result result = NGX_D3D12_CREATE_DLSS_EXT(cmdList, 1, 1, &feature, parameters, &create);
@@ -193,6 +172,11 @@ namespace CoreEngine
         return impl_->isAvailable;
     }
 
+    NVSDK_NGX_Parameter* DlssUpscaler::GetParameters() const
+    {
+        return impl_->parameters;
+    }
+
     bool DlssUpscaler::Execute(ID3D12GraphicsCommandList* cmdList, const Input& input)
     {
         if (!impl_->isAvailable || !impl_->EnsureFeature(cmdList, input)) {
@@ -243,6 +227,7 @@ namespace CoreEngine
     }
 
     bool DlssUpscaler::IsAvailable() const { return false; }
+    NVSDK_NGX_Parameter* DlssUpscaler::GetParameters() const { return nullptr; }
     bool DlssUpscaler::Execute(ID3D12GraphicsCommandList*, const Input&) { return false; }
     void DlssUpscaler::ReleaseFeature() {}
 #endif

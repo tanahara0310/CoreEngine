@@ -499,6 +499,15 @@ namespace CoreEngine
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     }
 
+    void RTDenoiser::PassThrough(ID3D12GraphicsCommandList* cmdList, uint32_t channel,
+        const RTDenoiseGuides& guides, const RTDenoiseSettings& settings)
+    {
+        Resolve(cmdList, channel, Texture::Input, guides, settings);
+        Barrier::Transition(cmdList, TextureResource(channel, Texture::Output),
+            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        channels_[channel].historyValid = false;
+    }
+
     void RTDenoiser::Resolve(ID3D12GraphicsCommandList* cmdList, uint32_t channel, Texture source,
         const RTDenoiseGuides& guides, const RTDenoiseSettings& settings)
     {

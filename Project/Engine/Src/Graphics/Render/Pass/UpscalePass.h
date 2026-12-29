@@ -1,5 +1,6 @@
 #pragma once
 #include "RenderPass.h"
+#include "Graphics/Upscaling/RayReconstructionGuides.h"
 #include <string>
 
 namespace CoreEngine
@@ -30,6 +31,9 @@ namespace CoreEngine
     private:
         /// @brief 今のシーンの絵を、次のフレームのために控える
         void KeepColorForNextFrame(const RenderContext& context) const;
+
+        /// @brief ざらつき取りを DLSS に任せるときの、手がかりの元の絵を集める（そろわなければ view を空にする）
+        static void SetGuideInput(const RenderContext& context, RayReconstructionGuides::Input& guides);
 
         std::string inputResourceName_ = FrameBlackboard::SceneColor;
     };

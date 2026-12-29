@@ -48,7 +48,7 @@ cbuffer ShadowRayConstants : register(b0)
     int gTraceScale; // 1 = フル解像度 / 2 = ハーフ解像度
     int gPenumbraSamples; // ペナンブラ（影の縁）で使うレイ本数（適応サンプリング）
     int gHistoryValid; // 履歴テクスチャが有効なら 1（初回フレームは 0）
-    int gPad2_;
+    int gWhiteNoise; // 1 = 画素とフレームと本数のどれとも関わりの無い乱数で撃つ（ざらつき取りを DLSS に任せるとき）
     float4x4 gInvViewProj; // WorldPosition ターゲット廃止に伴う深度復元用
     // 水面（水中の受光点は、屈折して届く光が水面へ入る点から光源へ向けて調べる）
     float gWaterHeight; // 平らな水面の高さ
@@ -293,7 +293,17 @@ void RTShadowRayGen()
     [loop]
     for (int s = 0; s < numSamples; ++s)
     {
-        uint2 fixedPoint = R2SequenceFixed(gFrameIndex * uint(kMaxSamples) + uint(s)) + rotation;
+        uint2 fixedPoint;
+        if (gWhiteNoise != 0)
+        {
+            const uint h = PcgHash(launchIndex.x
+                + PcgHash(launchIndex.y + PcgHash(gFrameIndex * uint(kMaxSamples) + uint(s))));
+            fixedPoint = uint2(h, PcgHash(h));
+        }
+        else
+        {
+            fixedPoint = R2SequenceFixed(gFrameIndex * uint(kMaxSamples) + uint(s)) + rotation;
+        }
         float r1 = float(fixedPoint.x) * (1.0f / 4294967296.0f);
         float r2 = float(fixedPoint.y) * (1.0f / 4294967296.0f);
 

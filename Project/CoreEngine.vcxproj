@@ -116,6 +116,7 @@
 copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)Binaries\dxcompiler.dll"
 copy "$(ProjectDir)Externals\SDL3\lib\x64\SDL3.dll" "$(TargetDir)Binaries\SDL3.dll"
 if exist "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" copy "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" "$(TargetDir)Binaries\nvngx_dlss.dll"
+if exist "$(ProjectDir)Externals\DLSS\bin\nvngx_dlssd.dll" copy "$(ProjectDir)Externals\DLSS\bin\nvngx_dlssd.dll" "$(TargetDir)Binaries\nvngx_dlssd.dll"
 if exist "$(TargetDir)dxcompiler.dll" del "$(TargetDir)dxcompiler.dll"
 if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"
 </Command>
@@ -153,6 +154,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"
 copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)Binaries\dxcompiler.dll"
 copy "$(ProjectDir)Externals\SDL3\lib\x64\SDL3.dll" "$(TargetDir)Binaries\SDL3.dll"
 if exist "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" copy "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" "$(TargetDir)Binaries\nvngx_dlss.dll"
+if exist "$(ProjectDir)Externals\DLSS\bin\nvngx_dlssd.dll" copy "$(ProjectDir)Externals\DLSS\bin\nvngx_dlssd.dll" "$(TargetDir)Binaries\nvngx_dlssd.dll"
 if exist "$(TargetDir)dxcompiler.dll" del "$(TargetDir)dxcompiler.dll"
 if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"
 robocopy "$(ProjectDir)Engine\Assets" "$(TargetDir)Engine\Assets" /MIR /NFL /NDL /NJH /NJS /NP
@@ -198,6 +200,7 @@ exit /b 0</Command>
 copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)Binaries\dxcompiler.dll"
 copy "$(ProjectDir)Externals\SDL3\lib\x64\SDL3.dll" "$(TargetDir)Binaries\SDL3.dll"
 if exist "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" copy "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" "$(TargetDir)Binaries\nvngx_dlss.dll"
+if exist "$(ProjectDir)Externals\DLSS\bin\nvngx_dlssd.dll" copy "$(ProjectDir)Externals\DLSS\bin\nvngx_dlssd.dll" "$(TargetDir)Binaries\nvngx_dlssd.dll"
 if exist "$(TargetDir)dxcompiler.dll" del "$(TargetDir)dxcompiler.dll"
 if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     </PostBuildEvent>
@@ -648,10 +651,14 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\CASPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscaleMotionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscalePass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Dlss\DlssRayReconstruction.cpp">
+      <AdditionalIncludeDirectories Condition="Exists('$(ProjectDir)Externals\DLSS\include\nvsdk_ngx_helpers_dlssd_d3d.h')">$(ProjectDir)Externals\DLSS\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.cpp">
       <AdditionalIncludeDirectories Condition="Exists('$(ProjectDir)Externals\DLSS\include\nvsdk_ngx.h')">$(ProjectDir)Externals\DLSS\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\RayReconstructionGuides.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaler.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaling.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\RenderingTechnique\Lighting\DeferredLightingTechnique.cpp" />
@@ -2160,8 +2167,11 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\CASPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscaleMotionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscalePass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Dlss\DlssRayReconstruction.h" />
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.h" />
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Dlss\NgxCommon.h" />
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.h" />
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\RayReconstructionGuides.h" />
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaler.h" />
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaling.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterCausticsPass.h" />

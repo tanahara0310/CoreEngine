@@ -52,6 +52,7 @@ namespace CoreEngine
         dxCommon_ = dxCommon;
         shaderProgramCache_ = shaderProgramCache;
         Upscaling::SetDlssProbe([this] { return EnsureUpscaler() && upscaler_->PrepareDlss(); });
+        Upscaling::SetRayReconstructionProbe([this] { return EnsureUpscaler() && upscaler_->LoadRayReconstruction(); });
         auto* device = dxCommon->GetDevice();
         auto* descriptorAllocator = dxCommon->GetDescriptorAllocator();
 
@@ -264,6 +265,7 @@ namespace CoreEngine
         decalRenderer_.reset();
         rainSystem_.reset();
         Upscaling::SetDlssProbe({});
+        Upscaling::SetRayReconstructionProbe({});
         upscaler_.reset();
         waterShoreMeshDisplacement_.reset();
         waterShoreFoam_.reset();
@@ -283,6 +285,8 @@ namespace CoreEngine
         }
         const bool canUpscale = Upscaling::GetActiveMethod() != UpscaleMethod::Off && EnsureUpscaler();
         dxCommon_->SetRenderScale(canUpscale ? Upscaling::GetRenderScale() : 1.0f);
+        Upscaling::SetRayReconstructionActive(
+            canUpscale && Upscaling::WantsRayReconstruction() && upscaler_->PrepareRayReconstruction());
         if (upscaler_) {
             upscaler_->ReleaseUnused();
         }

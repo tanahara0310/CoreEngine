@@ -74,12 +74,13 @@ namespace CoreEngine
         }
 
         namespace DebugBind {
-            enum Slot : size_t { DebugConstants, gColor, gPreviousColor, gMotion, gOutput, Count };
+            enum Slot : size_t { DebugConstants, gColor, gPreviousColor, gMotion, gGuide, gOutput, Count };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "DebugConstants", ShaderBindingType::CBV, BindingUsage::Required },
                 { "gColor",         ShaderBindingType::SRV, BindingUsage::Required },
                 { "gPreviousColor", ShaderBindingType::SRV, BindingUsage::Required },
                 { "gMotion",        ShaderBindingType::SRV, BindingUsage::Required },
+                { "gGuide",         ShaderBindingType::SRV, BindingUsage::Required },
                 { "gOutput",        ShaderBindingType::UAV, BindingUsage::Required },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
@@ -125,6 +126,35 @@ namespace CoreEngine
             return toViewRay * MathCore::Matrix::Transpose(RotationOf(view)) * RotationOf(previousView) * toPreviousClip;
         }
 
+        /// @brief 射影行列から、描く位置のずらし（NDC）を取り除く
+        Matrix4x4 RemoveJitter(const Matrix4x4& projection, const Vector2& jitterNdc)
+        {
+            Matrix4x4 result = projection;
+            for (int row = 0; row < 4; ++row) {
+                result.m[row][0] -= projection.m[row][3] * jitterNdc.x;
+                result.m[row][1] -= projection.m[row][3] * jitterNdc.y;
+            }
+            return result;
+        }
+
+        UpscaleDebugView GetDebugView()
+        {
+            return static_cast<UpscaleDebugView>(UpscaleCVars::DebugView.Get());
+        }
+
+        /// @brief 確かめの表示で見せる手がかりの絵（手がかりを見せない表示では空）
+        std::optional<RayReconstructionGuides::Guide> GuideOf(UpscaleDebugView view)
+        {
+            switch (view) {
+            case UpscaleDebugView::DiffuseAlbedo:    return RayReconstructionGuides::DiffuseAlbedo;
+            case UpscaleDebugView::SpecularAlbedo:   return RayReconstructionGuides::SpecularAlbedo;
+            case UpscaleDebugView::Normal:
+            case UpscaleDebugView::Roughness:        return RayReconstructionGuides::NormalRoughness;
+            case UpscaleDebugView::SpecularDistance: return RayReconstructionGuides::SpecularDistance;
+            default:                                 return std::nullopt;
+            }
+        }
+
         /// @brief まわりの 4 画素を混ぜて読むサンプラー（画面の外は端の画素になる）
         SamplerConfig MakeLinearClampSampler()
         {
@@ -167,10 +197,35 @@ namespace CoreEngine
         return isInitialized_ && (dlss_.IsAvailable() || dlss_.Initialize(graphics_));
     }
 
+    bool Upscaler::LoadRayReconstruction()
+    {
+        return dlss_.IsAvailable()
+            && (rayReconstruction_.IsAvailable()
+                || (rayReconstruction_.Initialize(graphics_, dlss_.GetParameters())
+                    && guides_.Initialize(graphics_, *shaderPrograms_)));
+    }
+
+    bool Upscaler::PrepareRayReconstruction()
+    {
+        const DlssRayReconstruction::Size size{
+            static_cast<uint32_t>(graphics_->GetRenderWidth()), static_cast<uint32_t>(graphics_->GetRenderHeight()),
+            static_cast<uint32_t>(graphics_->GetClientWidth()), static_cast<uint32_t>(graphics_->GetClientHeight()) };
+        if (guides_.EnsureTextures(size.renderWidth, size.renderHeight) && rayReconstruction_.Prepare(size)) {
+            return true;
+        }
+        Upscaling::DisableRayReconstruction();
+        return false;
+    }
+
     void Upscaler::ReleaseUnused()
     {
-        if (Upscaling::GetActiveMethod() != UpscaleMethod::DLSS) {
+        const bool usesRayReconstruction = Upscaling::IsRayReconstructionActive();
+        if (Upscaling::GetActiveMethod() != UpscaleMethod::DLSS || usesRayReconstruction) {
             dlss_.ReleaseFeature();
+        }
+        if (!usesRayReconstruction) {
+            rayReconstruction_.Release();
+            guides_.ReleaseTextures();
         }
         if (Upscaling::GetActiveMethod() != UpscaleMethod::FSR) {
             fsr_.ReleaseTextures();
@@ -179,8 +234,7 @@ namespace CoreEngine
 
     bool Upscaler::NeedsMotion()
     {
-        return Upscaling::IsTemporal()
-            || static_cast<UpscaleDebugView>(UpscaleCVars::DebugView.Get()) != UpscaleDebugView::None;
+        return Upscaling::IsTemporal() || GetDebugView() != UpscaleDebugView::None;
     }
 
     void Upscaler::WriteMotion(ID3D12GraphicsCommandList* cmdList, const MotionInput& input)
@@ -247,6 +301,32 @@ namespace CoreEngine
         return false;
     }
 
+    bool Upscaler::ExecuteRayReconstruction(ID3D12GraphicsCommandList* cmdList, const Input& input)
+    {
+        if (!previous_ || !input.colorResource || !input.depthResource || !input.motionResource
+            || !input.outputResource || !input.guides.view) {
+            return false;
+        }
+        DlssRayReconstruction::Input reconstruction;
+        reconstruction.color = input.colorResource;
+        reconstruction.depth = input.depthResource;
+        reconstruction.motion = input.motionResource;
+        reconstruction.diffuseAlbedo = guides_.GetResource(RayReconstructionGuides::DiffuseAlbedo);
+        reconstruction.specularAlbedo = guides_.GetResource(RayReconstructionGuides::SpecularAlbedo);
+        reconstruction.normalRoughness = guides_.GetResource(RayReconstructionGuides::NormalRoughness);
+        reconstruction.specularDistance = guides_.GetResource(RayReconstructionGuides::SpecularDistance);
+        reconstruction.output = input.outputResource;
+        reconstruction.worldToView = previous_->viewMatrix;
+        reconstruction.viewToClip = RemoveJitter(previous_->projection, previous_->jitterNdc);
+        reconstruction.jitterPixels = GetJitterPixels();
+        reconstruction.isHistoryLost = isHistoryLost_;
+        if (rayReconstruction_.Execute(cmdList, reconstruction)) {
+            return true;
+        }
+        Upscaling::DisableRayReconstruction();
+        return false;
+    }
+
     Vector2 Upscaler::GetJitterPixels() const
     {
         // NDC の y は画面の y と逆向き
@@ -280,10 +360,19 @@ namespace CoreEngine
         return fsr_.Execute(cmdList, fsr);
     }
 
+    bool Upscaler::CanDrawDebugView(const Input& input)
+    {
+        const UpscaleDebugView view = GetDebugView();
+        return view != UpscaleDebugView::None && input.motion.ptr != 0
+            && (!GuideOf(view) || Upscaling::IsRayReconstructionActive());
+    }
+
     void Upscaler::DrawDebugView(ID3D12GraphicsCommandList* cmdList, const Input& input)
     {
+        const UpscaleDebugView view = GetDebugView();
+        const std::optional<RayReconstructionGuides::Guide> guide = GuideOf(view);
         DebugConstants constants;
-        constants.mode = static_cast<uint32_t>(UpscaleCVars::DebugView.Get());
+        constants.mode = static_cast<uint32_t>(view);
         constants.hasPrevious = (!isHistoryLost_ && input.previousColor.ptr != 0) ? 1u : 0u;
         // NDC の y は画面の y と逆向き
         constants.jitterDeltaUV = { jitterDeltaNdc_.x * -0.5f, jitterDeltaNdc_.y * 0.5f };
@@ -295,6 +384,7 @@ namespace CoreEngine
         binder.Set(table[DebugBind::gColor], input.color);
         binder.Set(table[DebugBind::gPreviousColor], input.previousColor.ptr != 0 ? input.previousColor : input.color);
         binder.Set(table[DebugBind::gMotion], input.motion);
+        binder.Set(table[DebugBind::gGuide], guide ? guides_.GetSrv(*guide) : input.color);
         binder.Set(table[DebugBind::gOutput], input.output);
         binder.ValidateBeforeDraw(table);
         cmdList->Dispatch(DivRoundUp(input.outputWidth, kGroupSize), DivRoundUp(input.outputHeight, kGroupSize), 1);
@@ -302,9 +392,15 @@ namespace CoreEngine
 
     void Upscaler::Execute(ID3D12GraphicsCommandList* cmdList, const Input& input)
     {
-        if (input.motion.ptr != 0
-            && static_cast<UpscaleDebugView>(UpscaleCVars::DebugView.Get()) != UpscaleDebugView::None) {
+        const bool usesRayReconstruction = Upscaling::IsRayReconstructionActive() && input.guides.view;
+        if (usesRayReconstruction) {
+            guides_.Write(cmdList, input.guides);
+        }
+        if (CanDrawDebugView(input)) {
             DrawDebugView(cmdList, input);
+            return;
+        }
+        if (usesRayReconstruction && ExecuteRayReconstruction(cmdList, input)) {
             return;
         }
         const UpscaleMethod method = Upscaling::GetActiveMethod();

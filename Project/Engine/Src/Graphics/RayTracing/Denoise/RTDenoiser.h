@@ -96,6 +96,10 @@ namespace CoreEngine
         void Filter(ID3D12GraphicsCommandList* cmdList, uint32_t channel,
             const RTDenoiseGuides& guides, const RTDenoiseSettings& settings);
 
+        /// @brief 入力を、ならさずに出力へ写す（履歴は次のフレームから使えなくなる）
+        void PassThrough(ID3D12GraphicsCommandList* cmdList, uint32_t channel,
+            const RTDenoiseGuides& guides, const RTDenoiseSettings& settings);
+
         /// @brief テクスチャを持つ全チャンネルを新しい大きさで作り直す（GPU は止まっている）
         void OnResize(UINT width, UINT height, UINT traceScale);
 
