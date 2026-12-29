@@ -2,6 +2,9 @@
 #include "UpscaleMotionPass.h"
 
 #include "Camera/View/ViewInfo.h"
+#include "Graphics/PostEffect/Effect/PostEffectManager.h"
+#include "Graphics/PostEffect/Effect/PostEffectNames.h"
+#include "Graphics/PostEffect/Effect/ToneMapping/ToneMapping.h"
 #include "Graphics/Render/Pass/UpscalePass.h"
 #include "Graphics/Render/RenderGraph.h"
 #include "Graphics/Render/RenderTarget/OffscreenRenderTarget.h"
@@ -9,6 +12,8 @@
 #include "Graphics/Render/RenderTarget/RenderTargetNames.h"
 #include "Graphics/Upscaling/Upscaler.h"
 #include "Scene/SceneManager.h"
+
+#include <cmath>
 
 namespace CoreEngine
 {
@@ -45,6 +50,12 @@ namespace CoreEngine
         input.view = &view;
         input.scene = context.sceneManager ? context.sceneManager->GetCurrentGameObjectManager() : nullptr;
         input.frameNumber = context.frameNumber;
+        if (context.postEffectManager) {
+            if (const auto* toneMapping =
+                    context.postEffectManager->GetEffect<ToneMapping>(PostEffectNames::ToneMapping)) {
+                input.exposureScale = std::exp2(toneMapping->GetFrameExposureEV());
+            }
+        }
         input.output = output->GetUAVHandle();
         input.width = static_cast<uint32_t>(output->GetWidth());
         input.height = static_cast<uint32_t>(output->GetHeight());

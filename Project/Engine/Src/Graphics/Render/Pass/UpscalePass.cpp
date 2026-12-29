@@ -56,6 +56,8 @@ namespace CoreEngine
         builder.Read(inputResourceName_, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         if (Upscaler::NeedsMotion()) {
             builder.Read(FrameBlackboard::UpscaleMotion, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            builder.Read(FrameBlackboard::SceneDepth,
+                D3D12_RESOURCE_STATE_DEPTH_READ | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         }
         builder.Read(FrameBlackboard::UpscalePreviousColor, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         builder.Write(FrameBlackboard::UpscaleOutput, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
@@ -72,11 +74,20 @@ namespace CoreEngine
         if (!output || !context.frameBlackboard->TryGetSrvHandle(inputResourceName_, input.color)) {
             return;
         }
+        const auto resourceOf = [&context](const std::string& name) -> ID3D12Resource* {
+            GpuResource* resource = nullptr;
+            return context.frameBlackboard->TryResolveResource(name, resource) ? resource->Get() : nullptr;
+        };
+        input.colorResource = resourceOf(inputResourceName_);
+        input.depthResource = resourceOf(FrameBlackboard::SceneDepth);
+        input.motionResource = resourceOf(FrameBlackboard::UpscaleMotion);
+        input.outputResource = output->GetResource();
         input.output = output->GetUAVHandle();
         input.outputWidth = static_cast<uint32_t>(output->GetWidth());
         input.outputHeight = static_cast<uint32_t>(output->GetHeight());
         if (Upscaler::NeedsMotion()) {
             context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::UpscaleMotion, input.motion);
+            context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::SceneDepth, input.depth);
         }
         context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::UpscalePreviousColor, input.previousColor);
         context.upscaler->Execute(context.cmdList, input);

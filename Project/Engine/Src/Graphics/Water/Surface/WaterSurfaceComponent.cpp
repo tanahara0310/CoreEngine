@@ -8,6 +8,7 @@
 #include "Graphics/Material/MaterialInstance.h"
 #include "Graphics/Model/ModelManager.h"
 #include "Graphics/Pipeline/CustomShaderPipeline.h"
+#include "Graphics/Upscaling/Upscaling.h"
 #include "Graphics/Water/Surface/WaterShaderResourceBinder.h"
 #include "Graphics/Water/Surface/WaterSurfaceMeshGenerator.h"
 #include "EngineSystem/EngineSystem.h"
@@ -289,6 +290,7 @@ namespace CoreEngine
         }
         frameCB_.seaMapTexelsPerMeter = seaMap.texelsPerMeter;
         frameCB_.seaMapDepthOffset = seaMap.depthOffset;
+        frameCB_.pixelFootprintScale = Upscaling::GetPixelFootprintScale();
         for (int c = 0; c < 3; ++c) {
             frameCB_.seaMapCascadeWaveHeights[c] = seaMap.cascadeWaveHeights[c];
         }

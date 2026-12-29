@@ -107,7 +107,7 @@
       <EnableCOMDATFolding>false</EnableCOMDATFolding>
       <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalLibraryDirectories>$(ProjectDir)externals\assimp\lib\Debug;$(ProjectDir)Externals\SDL3\lib\x64</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(ProjectDir)externals\assimp\lib\Debug;$(ProjectDir)Externals\SDL3\lib\x64;$(ProjectDir)Externals\DLSS\lib</AdditionalLibraryDirectories>
       <AdditionalDependencies>assimp-vc143-mtd.lib;SDL3.lib</AdditionalDependencies>
       <DelayLoadDLLs>SDL3.dll;dxcompiler.dll</DelayLoadDLLs>
     </Link>
@@ -115,6 +115,7 @@
       <Command>if not exist "$(TargetDir)Binaries" mkdir "$(TargetDir)Binaries"
 copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)Binaries\dxcompiler.dll"
 copy "$(ProjectDir)Externals\SDL3\lib\x64\SDL3.dll" "$(TargetDir)Binaries\SDL3.dll"
+if exist "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" copy "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" "$(TargetDir)Binaries\nvngx_dlss.dll"
 if exist "$(TargetDir)dxcompiler.dll" del "$(TargetDir)dxcompiler.dll"
 if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"
 </Command>
@@ -134,7 +135,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)Externals\assimp\include;$(ProjectDir)Externals\spdlog\include;$(ProjectDir)Externals\imgui;$(ProjectDir)Engine/Src;$(ProjectDir)Externals\angelscript\include;$(ProjectDir)Externals\angelscript\add_on;$(ProjectDir)Externals\SDL3\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Externals\assimp\include;$(ProjectDir)Externals\spdlog\include;$(ProjectDir)Externals\imgui;$(ProjectDir)Engine/Src;$(ProjectDir)Externals;$(ProjectDir)Externals\angelscript\include;$(ProjectDir)Externals\angelscript\add_on;$(ProjectDir)Externals\SDL3\include</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
     <Link>
@@ -143,7 +144,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalLibraryDirectories>$(ProjectDir)externals\assimp\lib\Release;$(ProjectDir)Externals\SDL3\lib\x64</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(ProjectDir)externals\assimp\lib\Release;$(ProjectDir)Externals\SDL3\lib\x64;$(ProjectDir)Externals\DLSS\lib</AdditionalLibraryDirectories>
       <AdditionalDependencies>assimp-vc143-mt.lib;SDL3.lib</AdditionalDependencies>
       <DelayLoadDLLs>SDL3.dll;dxcompiler.dll</DelayLoadDLLs>
     </Link>
@@ -151,6 +152,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"
       <Command>if not exist "$(TargetDir)Binaries" mkdir "$(TargetDir)Binaries"
 copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)Binaries\dxcompiler.dll"
 copy "$(ProjectDir)Externals\SDL3\lib\x64\SDL3.dll" "$(TargetDir)Binaries\SDL3.dll"
+if exist "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" copy "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" "$(TargetDir)Binaries\nvngx_dlss.dll"
 if exist "$(TargetDir)dxcompiler.dll" del "$(TargetDir)dxcompiler.dll"
 if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"
 robocopy "$(ProjectDir)Engine\Assets" "$(TargetDir)Engine\Assets" /MIR /NFL /NDL /NJH /NJS /NP
@@ -176,7 +178,7 @@ exit /b 0</Command>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)Externals\assimp\include;$(ProjectDir)Externals\spdlog\include;$(ProjectDir)Externals\imgui;$(ProjectDir)Engine/Src;$(ProjectDir)Externals\angelscript\include;$(ProjectDir)Externals\angelscript\add_on;$(ProjectDir)Externals\SDL3\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Externals\assimp\include;$(ProjectDir)Externals\spdlog\include;$(ProjectDir)Externals\imgui;$(ProjectDir)Engine/Src;$(ProjectDir)Externals;$(ProjectDir)Externals\angelscript\include;$(ProjectDir)Externals\angelscript\add_on;$(ProjectDir)Externals\SDL3\include</AdditionalIncludeDirectories>
       <Optimization>MaxSpeed</Optimization>
       <WholeProgramOptimization>false</WholeProgramOptimization>
     </ClCompile>
@@ -186,7 +188,7 @@ exit /b 0</Command>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalLibraryDirectories>$(ProjectDir)externals\assimp\lib\Release;$(ProjectDir)Externals\SDL3\lib\x64</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(ProjectDir)externals\assimp\lib\Release;$(ProjectDir)Externals\SDL3\lib\x64;$(ProjectDir)Externals\DLSS\lib</AdditionalLibraryDirectories>
       <AdditionalDependencies>assimp-vc143-mt.lib;SDL3.lib</AdditionalDependencies>
       <DelayLoadDLLs>SDL3.dll;dxcompiler.dll</DelayLoadDLLs>
       <LinkTimeCodeGeneration />
@@ -195,6 +197,7 @@ exit /b 0</Command>
       <Command>if not exist "$(TargetDir)Binaries" mkdir "$(TargetDir)Binaries"
 copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)Binaries\dxcompiler.dll"
 copy "$(ProjectDir)Externals\SDL3\lib\x64\SDL3.dll" "$(TargetDir)Binaries\SDL3.dll"
+if exist "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" copy "$(ProjectDir)Externals\DLSS\bin\nvngx_dlss.dll" "$(TargetDir)Binaries\nvngx_dlss.dll"
 if exist "$(TargetDir)dxcompiler.dll" del "$(TargetDir)dxcompiler.dll"
 if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     </PostBuildEvent>
@@ -642,6 +645,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\CASPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscaleMotionPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscalePass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaler.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaling.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\RenderingTechnique\Lighting\DeferredLightingTechnique.cpp" />
@@ -2147,6 +2152,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\CASPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscaleMotionPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscalePass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.h" />
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.h" />
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaler.h" />
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaling.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterCausticsPass.h" />

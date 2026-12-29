@@ -110,6 +110,9 @@ namespace CoreEngine
         /// @note PostEffectManager が全エフェクトの PrepareFrame より先に 1 回呼ぶ
         float UpdateFrameExposure(float unscaledDeltaTime);
 
+        /// @brief 今フレームの露出 [EV]（UpdateFrameExposure が決めた値）
+        float GetFrameExposureEV() const { return frameExposureEV_; }
+
     protected:
         std::string  GetEffectName() const override { return "ToneMapping"; }
         std::wstring GetComputeShaderPath() const override { return L"ToneMapping.CS.hlsl"; }

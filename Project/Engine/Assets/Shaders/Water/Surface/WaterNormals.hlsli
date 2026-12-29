@@ -14,7 +14,7 @@
 float3 ApplyRippleToNormal(WaterPSInput input, float3 normal, inout float unresolvedMeanSquareSlope)
 {
     const float2 worldXZ = input.worldPosition.xz;
-    const float footprintMeters = max(length(ddx(worldXZ)), length(ddy(worldXZ)));
+    const float footprintMeters = max(length(ddx(worldXZ)), length(ddy(worldXZ))) * gPixelFootprintScale;
     if (gRippleEnabled == 0)
     {
         return normal;
@@ -51,7 +51,7 @@ float3 ResolveSurfaceNormal(WaterPSInput input, out float unresolvedMeanSquareSl
     {
         // 参照格子座標を回転格子系へ（FFTWater.VS の変位サンプリングと同一の引数）
         const float2 cuv = ComputeFFTCascadeUV(input.baseWorldXZ, ci);
-        const float4 texel = gFFTOceanNormal.Sample(gSampler, float3(cuv, (float)ci));
+        const float4 texel = gFFTOceanNormal.SampleBias(gSampler, float3(cuv, (float)ci), log2(gPixelFootprintScale));
         const float3 nLocal = normalize(texel.xyz * 2.0f - 1.0f); // (x=+texU, y=up, z=+texV)
 
         // テクスチャ格子系の傾きをワールドへ逆回転してから合算する

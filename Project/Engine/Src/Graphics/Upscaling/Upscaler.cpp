@@ -3,12 +3,15 @@
 
 #include "Camera/View/ViewInfo.h"
 #include "Graphics/RHI/GraphicsCore.h"
+#include "Graphics/RHI/Barrier/BarrierBatch.h"
+#include "Graphics/RHI/Resource/UavTexture.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Shader/CBufferLayout.h"
 #include "Graphics/Upscaling/Upscaling.h"
 #include "Math/IntegerMath.h"
+#include "Utility/FrameRate/Time.h"
 
 #include <cmath>
 #include <iterator>
@@ -27,11 +30,13 @@ namespace CoreEngine
         struct MotionConstants {
             Matrix4x4 backgroundToPrevious{};
             Vector2 jitterDelta{};
-            float padding[2] = {};
+            float exposureScale = 1.0f;
+            float padding = 0.0f;
         };
         constexpr Cb::Field kMotionConstantsFields[] = {
             CB_FIELD(MotionConstants, backgroundToPrevious),
-            CB_FIELD(MotionConstants, jitterDelta), CB_FIELD(MotionConstants, padding),
+            CB_FIELD(MotionConstants, jitterDelta), CB_FIELD(MotionConstants, exposureScale),
+            CB_FIELD(MotionConstants, padding),
         };
         CB_VERIFY_LAYOUT(MotionConstants, kMotionConstantsFields);
 
@@ -57,12 +62,13 @@ namespace CoreEngine
         }
 
         namespace MotionBind {
-            enum Slot : size_t { MotionConstants, gSceneDepth, gMotionVector, gOutput, Count };
+            enum Slot : size_t { MotionConstants, gSceneDepth, gMotionVector, gOutput, gExposure, Count };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "MotionConstants", ShaderBindingType::CBV, BindingUsage::Required },
                 { "gSceneDepth",     ShaderBindingType::SRV, BindingUsage::Required },
                 { "gMotionVector",   ShaderBindingType::SRV, BindingUsage::Required },
                 { "gOutput",         ShaderBindingType::UAV, BindingUsage::Required },
+                { "gExposure",       ShaderBindingType::UAV, BindingUsage::Required },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
         }
@@ -137,6 +143,7 @@ namespace CoreEngine
             return false;
         }
         graphics_ = graphics;
+        shaderPrograms_ = shaderPrograms;
         ID3D12Device* const device = graphics->GetDevice();
         RootSignatureConfig config;
         config.ConfigureSampler("gLinearClamp", MakeLinearClampSampler());
@@ -148,8 +155,26 @@ namespace CoreEngine
                 DebugBind::kDecls, DebugBind::Count)
             && motionPass_.Create(device, *shaderPrograms,
                 L"Engine/Assets/Shaders/Upscaling/UpscaleMotion.CS.hlsl", "UpscaleMotion", RootSignatureConfig{},
-                MotionBind::kDecls, MotionBind::Count);
+                MotionBind::kDecls, MotionBind::Count)
+            && UavTexture::Create(device, *graphics->GetDescriptorAllocator(), exposure_,
+                UavTexture::MakeDesc(1, 1, 1, DXGI_FORMAT_R32_FLOAT),
+                exposureSrv_, "UpscaleExposureSRV", exposureUav_, "UpscaleExposureUAV");
         return isInitialized_;
+    }
+
+    bool Upscaler::PrepareDlss()
+    {
+        return isInitialized_ && (dlss_.IsAvailable() || dlss_.Initialize(graphics_));
+    }
+
+    void Upscaler::ReleaseUnused()
+    {
+        if (Upscaling::GetActiveMethod() != UpscaleMethod::DLSS) {
+            dlss_.ReleaseFeature();
+        }
+        if (Upscaling::GetActiveMethod() != UpscaleMethod::FSR) {
+            fsr_.ReleaseTextures();
+        }
     }
 
     bool Upscaler::NeedsMotion()
@@ -162,7 +187,8 @@ namespace CoreEngine
     {
         const ViewInfo& view = *input.view;
         const FrameState current{
-            view.viewMatrix, view.projection, view.position, ForwardOf(view), view.jitterNdc, input.scene, input.frameNumber };
+            view.viewMatrix, view.projection, view.position, ForwardOf(view), view.jitterNdc, view.nearZ,
+            view.farZ, input.scene, input.frameNumber };
 
         const bool isRequested = Upscaling::ConsumeResetRequest();
         const float cutCos = std::cos(kCutDegrees * std::numbers::pi_v<float> / 180.0f);
@@ -176,7 +202,9 @@ namespace CoreEngine
         constants.backgroundToPrevious = MakeBackgroundReprojection(
             view.viewMatrix, view.projection, previous.viewMatrix, previous.projection, jitterDeltaNdc_);
         constants.jitterDelta = jitterDeltaNdc_;
+        constants.exposureScale = input.exposureScale;
 
+        Barrier::Transition(cmdList, exposure_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         motionPass_.Bind(cmdList);
         ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
         const BindingTable& table = motionPass_.bindings;
@@ -184,10 +212,72 @@ namespace CoreEngine
         binder.Set(table[MotionBind::gSceneDepth], input.depth);
         binder.Set(table[MotionBind::gMotionVector], input.motionVector);
         binder.Set(table[MotionBind::gOutput], input.output);
+        binder.Set(table[MotionBind::gExposure], exposureUav_.gpuHandle);
         binder.ValidateBeforeDraw(table);
         cmdList->Dispatch(DivRoundUp(input.width, kGroupSize), DivRoundUp(input.height, kGroupSize), 1);
 
+        Barrier::Transition(cmdList, exposure_, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        renderWidth_ = input.width;
+        renderHeight_ = input.height;
         previous_ = current;
+    }
+
+    bool Upscaler::ExecuteDlss(ID3D12GraphicsCommandList* cmdList, const Input& input)
+    {
+        if (!previous_ || !input.colorResource || !input.depthResource || !input.motionResource
+            || !input.outputResource) {
+            return false;
+        }
+        DlssUpscaler::Input dlss;
+        dlss.color = input.colorResource;
+        dlss.depth = input.depthResource;
+        dlss.motion = input.motionResource;
+        dlss.exposure = exposure_.Get();
+        dlss.output = input.outputResource;
+        dlss.renderWidth = renderWidth_;
+        dlss.renderHeight = renderHeight_;
+        dlss.outputWidth = input.outputWidth;
+        dlss.outputHeight = input.outputHeight;
+        dlss.jitterPixels = GetJitterPixels();
+        dlss.isHistoryLost = isHistoryLost_;
+        if (dlss_.Execute(cmdList, dlss)) {
+            return true;
+        }
+        Upscaling::DisableDlss();
+        return false;
+    }
+
+    Vector2 Upscaler::GetJitterPixels() const
+    {
+        // NDC の y は画面の y と逆向き
+        return previous_ ? Vector2{ previous_->jitterNdc.x * 0.5f * static_cast<float>(renderWidth_),
+                               previous_->jitterNdc.y * -0.5f * static_cast<float>(renderHeight_) }
+                         : Vector2{};
+    }
+
+    bool Upscaler::ExecuteFsr(ID3D12GraphicsCommandList* cmdList, const Input& input)
+    {
+        if (!previous_ || (!fsr_.IsInitialized() && !fsr_.Initialize(graphics_, shaderPrograms_))) {
+            return false;
+        }
+        FsrUpscaler::Input fsr;
+        fsr.color = input.color;
+        fsr.depth = input.depth;
+        fsr.motion = input.motion;
+        fsr.exposure = exposureSrv_.gpuHandle;
+        fsr.output = input.output;
+        fsr.renderWidth = renderWidth_;
+        fsr.renderHeight = renderHeight_;
+        fsr.outputWidth = input.outputWidth;
+        fsr.outputHeight = input.outputHeight;
+        fsr.jitterPixels = GetJitterPixels();
+        fsr.projectionScale = { previous_->projection.m[0][0], previous_->projection.m[1][1] };
+        fsr.nearZ = previous_->nearZ;
+        fsr.farZ = previous_->farZ;
+        fsr.deltaTime = Time::UnscaledDeltaTime();
+        fsr.sharpness = UpscaleCVars::Sharpness.Get();
+        fsr.isHistoryLost = isHistoryLost_;
+        return fsr_.Execute(cmdList, fsr);
     }
 
     void Upscaler::DrawDebugView(ID3D12GraphicsCommandList* cmdList, const Input& input)
@@ -215,6 +305,11 @@ namespace CoreEngine
         if (input.motion.ptr != 0
             && static_cast<UpscaleDebugView>(UpscaleCVars::DebugView.Get()) != UpscaleDebugView::None) {
             DrawDebugView(cmdList, input);
+            return;
+        }
+        const UpscaleMethod method = Upscaling::GetActiveMethod();
+        if ((method == UpscaleMethod::DLSS && ExecuteDlss(cmdList, input))
+            || (method == UpscaleMethod::FSR && ExecuteFsr(cmdList, input))) {
             return;
         }
 

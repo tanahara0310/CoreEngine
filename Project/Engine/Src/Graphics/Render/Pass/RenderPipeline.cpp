@@ -110,8 +110,9 @@ namespace CoreEngine
                 return false;
             }
 
-            return context.renderingTechniqueManager->GetEnabledTechnique<CASTechnique>(
-                RenderingTechniqueNames::CAS) != nullptr;
+            const auto* cas =
+                context.renderingTechniqueManager->GetTechnique<CASTechnique>(RenderingTechniqueNames::CAS);
+            return cas && cas->GetFrameSharpness().has_value();
         }
 
         /// @brief 超解像の絵を 1 枚、無ければ作って、Blackboard へ載せる

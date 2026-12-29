@@ -3,6 +3,7 @@
 #include "Utility/CVar/CVar.h"
 
 #include <cstdint>
+#include <functional>
 
 namespace CoreEngine
 {
@@ -35,6 +36,7 @@ namespace CoreEngine
     {
         extern CVar<int> Method;
         extern CVar<int> Quality;
+        extern CVar<float> Sharpness;
         extern CVar<float> MipBias;
         extern CVar<int> DebugView;
     }
@@ -44,6 +46,16 @@ namespace CoreEngine
     {
         /// @brief 実際に使う方式（自動と、使えない方式の代わりを決めた後の値）
         UpscaleMethod GetActiveMethod();
+
+        /// @brief この PC で使える方式か
+        /// @details DLSS は、最初に聞かれたときに読み込んで確かめる
+        bool IsAvailable(UpscaleMethod method);
+
+        /// @brief DLSS を読み込んで、使えるかを返す関数を登録する（空なら、使えない扱いになる）
+        void SetDlssProbe(std::function<bool()> probe);
+
+        /// @brief 動かしている途中で DLSS が使えなくなったことを知らせる（次のフレームから代わりの方式になる）
+        void DisableDlss();
 
         /// @brief 前の絵を重ねる方式を使うか（使う間は TAA を止める）
         bool IsTemporal();
@@ -56,6 +68,9 @@ namespace CoreEngine
 
         /// @brief 材質の絵を読むときに、ミップの段へ足す値（負 = 細かい絵を読む）
         float GetTextureLodBias();
+
+        /// @brief 計算で作る模様の細かさを決めるとき、描く 1 画素の幅に掛ける値（掛けると画面の 1 画素の幅になる）
+        float GetPixelFootprintScale();
 
         /// @brief 前の絵を捨てる（カメラを別の場所へ移した直後に呼ぶ）
         void ResetHistory();

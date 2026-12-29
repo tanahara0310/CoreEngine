@@ -155,7 +155,7 @@ struct WaterFrameConstants {
 	int seaMapEnabled = 0;                     // 1 = 波の変位を水深と上の物までの高さで弱める
 	uint32_t seaMapResolution[2] = { 0, 0 };   // 地図の X・Z のテクセル数
 	float seaMapDepthOffset = 0.0f;            // 今の水面の高さ − 測ったときの水面の高さ [m]
-	float seaMapPad = 0.0f;
+	float pixelFootprintScale = 1.0f;          // 泡の模様と法線の細かさを決める、1 画素の幅に掛ける値
 	// ---- 白波の残りの泡の格子（WaterWhitecapFoam::GetResidueWindows）----
 	float foamResidueOriginsXZ[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // 段ごとの XZ の最小の角 [m]（近く xy・遠く zw）
 	float foamResidueInvSizes[2] = { 0.0f, 0.0f };               // 段ごとの一辺の長さの逆数 [1/m]
@@ -217,7 +217,7 @@ static constexpr Cb::Field kWaterFrameConstantsFields[] = {
     CB_FIELD(WaterFrameConstants, shoreMeshCellSize), CB_FIELD(WaterFrameConstants, tideHeight),
     CB_FIELD(WaterFrameConstants, seaMapOriginXZ), CB_FIELD(WaterFrameConstants, seaMapTexelsPerMeter),
     CB_FIELD(WaterFrameConstants, seaMapEnabled), CB_FIELD(WaterFrameConstants, seaMapResolution),
-    CB_FIELD(WaterFrameConstants, seaMapDepthOffset), CB_FIELD(WaterFrameConstants, seaMapPad),
+    CB_FIELD(WaterFrameConstants, seaMapDepthOffset), CB_FIELD(WaterFrameConstants, pixelFootprintScale),
     CB_FIELD(WaterFrameConstants, foamResidueOriginsXZ), CB_FIELD(WaterFrameConstants, foamResidueInvSizes),
     CB_FIELD(WaterFrameConstants, foamResidueMeanCoverage), CB_FIELD(WaterFrameConstants, foamPatternTime),
     CB_FIELD(WaterFrameConstants, meshGridSizeXZ), CB_FIELD(WaterFrameConstants, shoreRunupTime),

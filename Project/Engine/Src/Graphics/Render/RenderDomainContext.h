@@ -87,6 +87,10 @@ namespace CoreEngine
         /// @details 毎フレーム、コマンドを積み始める前に呼ぶ。変わったときだけ絵を作り直す
         void UpdateRenderScale();
 
+        /// @brief 超解像の計算を、まだ無ければ作る
+        /// @return 使えるなら true
+        bool EnsureUpscaler();
+
         // ===== フレーム =====
 
         /// @brief 所有するマネージャ群を今フレームの RenderContext へ注入する

@@ -22,6 +22,14 @@
 
 namespace CoreEngine
 {
+    namespace
+    {
+        /// Externals に置いた外部のシェーダを include で探すフォルダ（エンジンの根から）
+        constexpr const wchar_t* kExternalIncludeFolders[] = {
+            L"Externals/FidelityFX-FSR3/upscalers/fsr3/include/gpu",
+        };
+    }
+
     void ShaderCompiler::Initialize()
     {
 
@@ -121,6 +129,11 @@ namespace CoreEngine
         {
             includeArgs.push_back(L"-I");
             includeArgs.push_back(dir.wstring());
+        }
+        for (const wchar_t* folder : kExternalIncludeFolders)
+        {
+            includeArgs.push_back(L"-I");
+            includeArgs.push_back((ProjectPaths::EngineRoot() / folder).wstring());
         }
         return includeArgs;
     }

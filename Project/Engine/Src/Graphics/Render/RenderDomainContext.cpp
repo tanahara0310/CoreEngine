@@ -51,6 +51,7 @@ namespace CoreEngine
     {
         dxCommon_ = dxCommon;
         shaderProgramCache_ = shaderProgramCache;
+        Upscaling::SetDlssProbe([this] { return EnsureUpscaler() && upscaler_->PrepareDlss(); });
         auto* device = dxCommon->GetDevice();
         auto* descriptorAllocator = dxCommon->GetDescriptorAllocator();
 
@@ -262,6 +263,7 @@ namespace CoreEngine
         clothSimulation_.reset();
         decalRenderer_.reset();
         rainSystem_.reset();
+        Upscaling::SetDlssProbe({});
         upscaler_.reset();
         waterShoreMeshDisplacement_.reset();
         waterShoreFoam_.reset();
@@ -279,15 +281,22 @@ namespace CoreEngine
         if (!dxCommon_) {
             return;
         }
-        const bool wantsUpscale = Upscaling::GetActiveMethod() != UpscaleMethod::Off;
-        if (wantsUpscale && !upscaler_) {
+        const bool canUpscale = Upscaling::GetActiveMethod() != UpscaleMethod::Off && EnsureUpscaler();
+        dxCommon_->SetRenderScale(canUpscale ? Upscaling::GetRenderScale() : 1.0f);
+        if (upscaler_) {
+            upscaler_->ReleaseUnused();
+        }
+    }
+
+    bool RenderDomainContext::EnsureUpscaler()
+    {
+        if (!upscaler_) {
             upscaler_ = std::make_unique<Upscaler>();
             if (upscaler_->Initialize(dxCommon_, shaderProgramCache_)) {
                 Logger::GetInstance().Infof(LogCategory::Graphics, "RenderDomainContext: Upscaler 初期化完了\n");
             }
         }
-        const bool canUpscale = wantsUpscale && upscaler_->IsInitialized();
-        dxCommon_->SetRenderScale(canUpscale ? Upscaling::GetRenderScale() : 1.0f);
+        return upscaler_->IsInitialized();
     }
 
     void RenderDomainContext::OnWindowResize(

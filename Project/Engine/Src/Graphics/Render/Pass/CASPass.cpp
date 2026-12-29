@@ -21,7 +21,7 @@ namespace CoreEngine
             return;
         }
 
-        auto* cas = context.renderingTechniqueManager->GetEnabledTechnique<CASTechnique>(RenderingTechniqueNames::CAS);
+        auto* cas = context.renderingTechniqueManager->GetTechnique<CASTechnique>(RenderingTechniqueNames::CAS);
         if (!cas) {
             return;
         }

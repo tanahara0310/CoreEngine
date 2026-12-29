@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <optional>
 #include <utility>
 
 namespace CoreEngine
@@ -17,6 +18,9 @@ namespace CoreEngine
         constexpr float kTemporalLodOffset = -1.0f;    ///< 前の絵を重ねる分だけ、さらに細かい絵を読む
 
         bool sResetRequested = false;
+
+        std::function<bool()> sDlssProbe;    ///< DLSS が使えるかを確かめる関数
+        std::optional<bool> sIsDlssAvailable; ///< DLSS が使えるか（空 = まだ確かめていない）
 
         float GetUpscaleRatio()
         {
@@ -33,6 +37,9 @@ namespace CoreEngine
         CVar<int> Quality{ "r.Upscale.Quality", static_cast<int>(UpscaleQuality::Quality),
             "超解像の倍率（0 = 等倍・1 = 高画質 1.5 倍・2 = バランス 1.7 倍・3 = 速さ優先 2 倍）。大きいほど軽く、粗くなる",
             CVarRange{ 0.0f, 3.0f } };
+        CVar<float> Sharpness{ "r.Upscale.Sharpness", 0.3f,
+            "超解像の仕上げで、くっきりさせる強さ（0 = 掛けない・1 = 最強）",
+            CVarRange{ 0.0f, 1.0f } };
         CVar<float> MipBias{ "r.Upscale.MipBias", 0.0f,
             "超解像を使う間、模様の細かさに足す値。細かい模様がちらつくときは + にする",
             CVarRange{ -2.0f, 2.0f } };
@@ -44,7 +51,38 @@ namespace CoreEngine
     UpscaleMethod Upscaling::GetActiveMethod()
     {
         const auto method = static_cast<UpscaleMethod>(UpscaleCVars::Method.Get());
-        return method == UpscaleMethod::Stretch ? method : UpscaleMethod::Off;
+        switch (method) {
+        case UpscaleMethod::Auto:
+        case UpscaleMethod::DLSS:
+            return IsAvailable(UpscaleMethod::DLSS) ? UpscaleMethod::DLSS : UpscaleMethod::FSR;
+        case UpscaleMethod::FSR:
+        case UpscaleMethod::Stretch:
+            return method;
+        default:
+            return UpscaleMethod::Off;
+        }
+    }
+
+    bool Upscaling::IsAvailable(UpscaleMethod method)
+    {
+        if (method != UpscaleMethod::DLSS) {
+            return true;
+        }
+        if (!sIsDlssAvailable && sDlssProbe) {
+            sIsDlssAvailable = sDlssProbe();
+        }
+        return sIsDlssAvailable.value_or(false);
+    }
+
+    void Upscaling::SetDlssProbe(std::function<bool()> probe)
+    {
+        sDlssProbe = std::move(probe);
+        sIsDlssAvailable.reset();
+    }
+
+    void Upscaling::DisableDlss()
+    {
+        sIsDlssAvailable = false;
     }
 
     bool Upscaling::IsTemporal()
@@ -71,6 +109,11 @@ namespace CoreEngine
         }
         const float temporal = IsTemporal() ? kTemporalLodOffset - std::log2(GetUpscaleRatio()) : 0.0f;
         return temporal + UpscaleCVars::MipBias.Get();
+    }
+
+    float Upscaling::GetPixelFootprintScale()
+    {
+        return IsTemporal() ? GetRenderScale() : 1.0f;
     }
 
     void Upscaling::ResetHistory()

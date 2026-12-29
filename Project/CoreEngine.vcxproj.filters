@@ -1303,6 +1303,12 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscalePass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling\Dlss</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling\Fsr</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaler.cpp">
       <Filter>Engine\Src\Graphics\Upscaling</Filter>
     </ClCompile>
@@ -4197,6 +4203,12 @@
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscalePass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.h">
+      <Filter>Engine\Src\Graphics\Upscaling\Dlss</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.h">
+      <Filter>Engine\Src\Graphics\Upscaling\Fsr</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaler.h">
       <Filter>Engine\Src\Graphics\Upscaling</Filter>
     </ClInclude>
@@ -6436,6 +6448,12 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\Upscaling">
       <UniqueIdentifier>{F4AA0FDC-405C-42B0-A701-51947C39D3AA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Upscaling\Dlss">
+      <UniqueIdentifier>{A137E30A-3165-429F-B164-BE4345FFD8A1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\Upscaling\Fsr">
+      <UniqueIdentifier>{F6761225-D508-45DF-89A2-AA58EF39AE3E}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\Water">
       <UniqueIdentifier>{79C2596E-AEE7-4E3F-AAC7-C231E50A7DFA}</UniqueIdentifier>
