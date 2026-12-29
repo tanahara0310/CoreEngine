@@ -206,6 +206,7 @@ namespace CoreEngine
         std::wstring titleText_;
         std::wstring subtitleText_;
         std::wstring tipText_;
+        std::wstring creditText_; ///< ゲームの右上に出す、表示の要る技術の名前（無ければ空）
         std::filesystem::path imagePath_;
         std::filesystem::path logoPath_;
         std::vector<std::filesystem::path> fontFiles_;

@@ -198,6 +198,19 @@ enum TransitionType {
 	Loading = 2,
 	Effect = 3
 }
+enum UpscaleMethod {
+	Off = 0,
+	Auto = 1,
+	DLSS = 2,
+	FSR = 3,
+	Stretch = 4
+}
+enum UpscaleQuality {
+	Native = 0,
+	Quality = 1,
+	Balanced = 2,
+	Performance = 3
+}
 }
 namespace CoreEngine::EditorGUI {
 enum MessageType {
@@ -2011,6 +2024,17 @@ void SetAmount(float amount, float seconds = 0.0f);
 void SetWetness(float wetness, float puddles);
 float GetAmount();
 float GetWetness();
+}
+namespace CoreEngine::Upscaling {
+void SetMethod(CoreEngine::UpscaleMethod method);
+CoreEngine::UpscaleMethod GetMethod();
+CoreEngine::UpscaleMethod GetActiveMethod();
+bool IsAvailable(CoreEngine::UpscaleMethod method);
+void SetQuality(CoreEngine::UpscaleQuality quality);
+CoreEngine::UpscaleQuality GetQuality();
+void SetSharpness(float sharpness);
+float GetSharpness();
+void ResetHistory();
 }
 namespace CoreEngine::Session {
 void SetInt(const string&in key, int value);

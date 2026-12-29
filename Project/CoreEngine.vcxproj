@@ -295,6 +295,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Script\Binding\GameObjectBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\DecalBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\RainBinding.cpp" />
+    <ClCompile Include="Engine\Src\Script\Binding\UpscalingBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\ComponentBinding.cpp" />
     <ClCompile Include="Engine\Src\Script\Binding\ScriptInputBinding.cpp" />
@@ -313,6 +314,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Script\Metadata\MetadataParser.cpp" />
     <ClCompile Include="Engine\Src\Script\ScriptComponent.cpp" />
     <ClCompile Include="Engine\Src\Script\ScriptComponentType.cpp" />
+    <ClCompile Include="Engine\Src\Script\ScriptCVarWrites.cpp" />
     <ClCompile Include="Engine\Src\Script\ScriptDiagnostics.cpp" />
     <ClCompile Include="Engine\Src\Script\ScriptFileWatcher.cpp" />
     <ClCompile Include="Engine\Src\Script\ScriptHost.cpp" />
@@ -493,6 +495,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Editor\Inspector\ModelImportInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\TextureImportInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\ImGui\SceneSettingsPanel.cpp" />
+    <ClCompile Include="Engine\Src\Editor\ImGui\UpscalingPanel.cpp" />
     <ClCompile Include="Engine\Src\Collision\CollisionConfig.cpp" />
     <ClCompile Include="Engine\Src\Collision\CollisionLayer.cpp" />
     <ClCompile Include="Engine\Src\Collision\CollisionWorld.cpp" />
@@ -1801,6 +1804,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Script\Binding\GameObjectBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\DecalBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\RainBinding.h" />
+    <ClInclude Include="Engine\Src\Script\Binding\UpscalingBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h" />
     <ClInclude Include="Engine\Src\Script\Binding\ComponentBinding.h" />
     <ClInclude Include="Engine\Src\Reflection\MethodDescriptor.h" />
@@ -1819,6 +1823,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Script\Metadata\MetadataParser.h" />
     <ClInclude Include="Engine\Src\Script\ScriptComponent.h" />
     <ClInclude Include="Engine\Src\Script\ScriptComponentType.h" />
+    <ClInclude Include="Engine\Src\Script\ScriptCVarWrites.h" />
     <ClInclude Include="Engine\Src\Script\ScriptDiagnostics.h" />
     <ClInclude Include="Engine\Src\Script\ScriptFileWatcher.h" />
     <ClInclude Include="Engine\Src\Script\ScriptHost.h" />
@@ -1928,6 +1933,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Editor\Inspector\ModelImportInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\TextureImportInspector.h" />
     <ClInclude Include="Engine\Src\Editor\ImGui\SceneSettingsPanel.h" />
+    <ClInclude Include="Engine\Src\Editor\ImGui\UpscalingPanel.h" />
     <ClInclude Include="Engine\Src\Collision\CollisionConfig.h" />
     <ClInclude Include="Engine\Src\Collision\CollisionLayer.h" />
     <ClInclude Include="Engine\Src\Collision\CollisionWorld.h" />

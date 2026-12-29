@@ -8,6 +8,7 @@
 #include "Editor/Export/ShaderCooker.h"
 #include "Editor/Export/TextureCooker.h"
 #include "Editor/Export/ThirdPartyNotices.h"
+#include "Graphics/Upscaling/Dlss/DlssUpscaler.h"
 #include "Editor/ShaderGraph/ShaderGraphAsset.h"
 #include "EngineSystem/EngineVersion.h"
 #include "EngineSystem/Settings/ProjectSettings.h"
@@ -319,6 +320,8 @@ namespace CoreEngine::Editor
             return plan;
         }
         plan.releaseBuiltAt = FormatWriteTime(plan.releaseExe);
+        plan.canIncludeDlss = std::filesystem::is_regular_file(releaseBinaries / DlssUpscaler::kDllName, ec);
+        plan.includeDlss = plan.canIncludeDlss && ProjectSettings::Get().GetExportDlss();
         return plan;
     }
 
@@ -334,6 +337,12 @@ namespace CoreEngine::Editor
         return ProjectSettings::Get().SetExportExcludedScenes(std::move(scenes));
     }
 
+    bool GameExporter::SetIncludeDlss(ExportPlan& plan, bool isIncluded)
+    {
+        plan.includeDlss = plan.canIncludeDlss && isIncluded;
+        return ProjectSettings::Get().SetExportDlss(isIncluded);
+    }
+
     ExportResult GameExporter::Export(const ExportPlan& plan, ExportProgress& progress)
     {
         ExportResult result;
@@ -343,7 +352,7 @@ namespace CoreEngine::Editor
         }
 
         // 外部ライブラリの表記は、何も消さないうちに作っておく
-        const std::string notices = ThirdPartyNotices::Build(result.error);
+        const std::string notices = ThirdPartyNotices::Build(plan.includeDlss, result.error);
         if (!result.error.empty()) {
             return result;
         }
@@ -398,7 +407,8 @@ namespace CoreEngine::Editor
         const std::filesystem::path releaseBinaries = plan.releaseExe.parent_path() / ProjectPaths::kBinariesFolder;
         const std::filesystem::path binaries = destination / ProjectPaths::kBinariesFolder;
         for (const auto& entry : std::filesystem::directory_iterator(releaseBinaries, ec)) {
-            if (entry.is_regular_file(ec)) {
+            const bool isSkipped = !plan.includeDlss && entry.path().filename() == DlssUpscaler::kDllName;
+            if (entry.is_regular_file(ec) && !isSkipped) {
                 items.push_back({ entry.path(), binaries / entry.path().filename() });
             }
         }
@@ -481,6 +491,14 @@ namespace CoreEngine::Editor
             std::filesystem::remove_all(folder, ec);
             if (ec) {
                 result.error = ToUtf8(folder) + " を消せませんでした" + kLockedHint;
+                return result;
+            }
+        }
+        // 前の書き出しで入れた DLSS は、入れない書き出しでは消す
+        if (!plan.includeDlss) {
+            std::filesystem::remove(binaries / DlssUpscaler::kDllName, ec);
+            if (ec) {
+                result.error = ToUtf8(binaries / DlssUpscaler::kDllName) + " を消せませんでした" + kLockedHint;
                 return result;
             }
         }

@@ -277,6 +277,9 @@
     <ClCompile Include="Engine\Src\Script\Binding\RainBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Script\Binding\UpscalingBinding.cpp">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Script\Binding\PhysicsBinding.cpp">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClCompile>
@@ -329,6 +332,9 @@
       <Filter>Engine\Src\Script</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Script\ScriptComponentType.cpp">
+      <Filter>Engine\Src\Script</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Script\ScriptCVarWrites.cpp">
       <Filter>Engine\Src\Script</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Script\ScriptDiagnostics.cpp">
@@ -860,6 +866,9 @@
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Editor\ImGui\SceneSettingsPanel.cpp">
+      <Filter>Engine\Src\Editor\ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\ImGui\UpscalingPanel.cpp">
       <Filter>Engine\Src\Editor\ImGui</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Collision\CollisionConfig.cpp">
@@ -3150,6 +3159,9 @@
     <ClInclude Include="Engine\Src\Script\Binding\RainBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Script\Binding\UpscalingBinding.h">
+      <Filter>Engine\Src\Script\Binding</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Script\Binding\PhysicsBinding.h">
       <Filter>Engine\Src\Script\Binding</Filter>
     </ClInclude>
@@ -3202,6 +3214,9 @@
       <Filter>Engine\Src\Script</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Script\ScriptComponentType.h">
+      <Filter>Engine\Src\Script</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Script\ScriptCVarWrites.h">
       <Filter>Engine\Src\Script</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Script\ScriptDiagnostics.h">
@@ -3529,6 +3544,9 @@
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\ImGui\SceneSettingsPanel.h">
+      <Filter>Engine\Src\Editor\ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\ImGui\UpscalingPanel.h">
       <Filter>Engine\Src\Editor\ImGui</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Collision\CollisionConfig.h">

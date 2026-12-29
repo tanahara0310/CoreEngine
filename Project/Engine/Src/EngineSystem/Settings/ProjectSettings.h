@@ -103,6 +103,12 @@ namespace CoreEngine
         /// @brief ゲームの書き出しに入れないシーンを決めて保存する
         bool SetExportExcludedScenes(std::vector<std::string> scenes);
 
+        /// @brief ゲームの書き出しに DLSS の DLL を入れるか
+        bool GetExportDlss() const { return exportDlss_; }
+
+        /// @brief ゲームの書き出しに DLSS の DLL を入れるかを決めて保存する
+        bool SetExportDlss(bool isIncluded);
+
         /// @brief ファイルへ書き出す（ファイルにある他の項目は残す）
         bool Save() const;
 
@@ -131,5 +137,6 @@ namespace CoreEngine
         std::vector<ProjectPostEffectSettings> postEffects_;
         ProjectTransitionSettings defaultTransition_;
         std::vector<std::string> exportExcludedScenes_;
+        bool exportDlss_ = false;
     };
 }

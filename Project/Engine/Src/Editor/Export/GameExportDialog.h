@@ -29,6 +29,8 @@ namespace CoreEngine::Editor
 
         void DrawReady();
         void DrawScenes();
+        /// @brief DLSS の DLL を入れるかの欄
+        void DrawDlss();
         void DrawExporting();
         void DrawDone();
 

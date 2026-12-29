@@ -3,6 +3,7 @@
 
 #include "EngineSystem/EngineVersion.h"
 #include "EngineSystem/Settings/ProjectSettings.h"
+#include "Graphics/Upscaling/Dlss/DlssUpscaler.h"
 #include "Utility/Path/ProjectPaths.h"
 #include "Utility/String/Utf8.h"
 #include "WinApp/WinApp.h"
@@ -149,6 +150,7 @@ namespace CoreEngine
         // ── ゲーム（96 DPI 基準） ──
         constexpr int32_t kGameLeft = 48;
         constexpr int32_t kGameRight = 720;
+        constexpr int32_t kGameCreditTop = 28;
         constexpr int32_t kGameTitleTop = 88;
         constexpr int32_t kGameSubtitleTop = 150;
         constexpr int32_t kGameNoteTop = 194;
@@ -628,6 +630,7 @@ namespace CoreEngine
         imagePath_ = ResolveImagePath();
         logoPath_ = ProjectPaths::Resolve(kLogoImage);
         if (style == Style::Game) {
+            creditText_ = DlssUpscaler::FindDll().empty() ? std::wstring{} : L"NVIDIA DLSS";
             gameFont_ = &ResolveFont();
             fontFiles_ = ResolveFontFiles(*gameFont_);
         } else {
@@ -1362,6 +1365,10 @@ namespace CoreEngine
                 kGameSubtitleColor, DT_LEFT | DT_TOP | DT_END_ELLIPSIS);
         }
         SetTextCharacterExtra(dc, 0);
+        if (!creditText_.empty()) {
+            DrawPlainLine(dc, creditText_, RECT{ left, S(kGameCreditTop), right, S(kGameCreditTop + 20) }, fonts_[kFontGameNote],
+                kGameNoteColor, DT_RIGHT | DT_TOP);
+        }
 
         // 初回の知らせ
         if (snapshot.firstRun) {
