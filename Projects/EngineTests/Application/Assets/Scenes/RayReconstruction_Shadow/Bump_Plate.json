@@ -1,0 +1,42 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    2.2,
+                    2.2,
+                    2.2
+                ],
+                "translate": [
+                    5.6,
+                    0.02,
+                    -6.2
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "model": {
+                    "guid": "a1ae0a66-8fa4-5a17-b406-d4c2458e3cc4",
+                    "path": "Application/Assets/Models/BrokenTangents/Plate_Good.gltf"
+                },
+                "texture": null
+            },
+            "type": "MeshRenderer"
+        }
+    ],
+    "id": "4c6b18441c618a05",
+    "name": "Bump_Plate",
+    "order": 62
+}

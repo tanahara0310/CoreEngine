@@ -58,7 +58,7 @@ cbuffer ShadowRayConstants : register(b0)
     float gWaterRegionHalfExtentX; // 水域の半径（XZ）
     float gWaterRegionHalfExtentZ;
     int gWaterEnabled; // 1 なら水中の受光点を屈折した経路で調べる
-    int gPad3_;
+    int gOffsetAlongFace; // 1 = レイの始点を、深度から求めた面の向きへずらす / 0 = G バッファの法線の向きへずらす
     // 材質の表（kRTHitNoTexture = アルファを調べず、どの物も不透明として当てる）
     uint gHitInstanceTableIndex;
     uint gHitSubMeshTableIndex;
@@ -86,6 +86,9 @@ cbuffer ShadowRayConstants : register(b0)
 static const int kLightTypeDirectional = 0;
 static const int kLightTypeSpot = 2;
 static const int kLightTypeArea = 3;
+
+/// @brief 法線と面の向きの一致（余弦）がこの幅の下の端より小さい面（草の葉など）は、法線の向きへ始点をずらす
+static const float2 kFaceAgreement = float2(0.5f, 0.8f);
 
 // ============================================================
 // ソフトシャドウ用ユーティリティ
@@ -240,13 +243,31 @@ void RTShadowRayGen()
         ScreenUVToNDC(screenUV), max(ndcDepth - kDepthQuantum, 0.0f), gInvViewProj);
     float depthPrecisionError = length(worldPos - worldPosQuantized);
 
+    // 受光点で 1 画素が覆う幅（面の向きの誤差と、アルファで抜ける所のテクスチャのミップの選択に使う）
+    const float2 neighborUV = screenUV + float2(float(gTraceScale) / gScreenWidth, 0.0f);
+    const float pixelFootprint = length(
+        ReconstructWorldPosition(ScreenUVToNDC(neighborUV), ndcDepth, gInvViewProj) - worldPos);
+
+    // レイの始点をずらす向き
+    float3 offsetNormal = N;
+    if (gOffsetAlongFace != 0)
+    {
+        const float3 nearPos = ReconstructWorldPosition(ScreenUVToNDC(screenUV), 0.0f, gInvViewProj);
+        const float tolerance =
+            0.002f + 2.0f * depthPrecisionError * float(gTraceScale) / max(pixelFootprint, 1.0e-6f);
+        const float3 faceNormal = ReconstructFaceNormal(gSceneDepth, fullCoord, ndcDepth, worldPos, N,
+            normalize(nearPos - worldPos), tolerance, float2(gScreenWidth, gScreenHeight), gInvViewProj);
+        offsetNormal = normalize(
+            lerp(N, faceNormal, smoothstep(kFaceAgreement.x, kFaceAgreement.y, dot(N, faceNormal))));
+    }
+
     // かすめ角では法線方向のオフセットが実効的に薄くなるので傾斜スケールを掛ける
-    float NdotL = saturate(dot(N, rayDir));
+    float NdotL = saturate(dot(offsetNormal, rayDir));
     float slopeScale = clamp(1.0f / max(NdotL, 0.15f), 1.0f, 6.0f);
     float bias = max(gShadowBias, depthPrecisionError * 4.0f) * slopeScale;
 
     // 法線方向 + ライト方向のバイアスでセルフシャドウを防止
-    float3 origin = worldPos + N * bias + rayDir * bias * 0.5f;
+    float3 origin = worldPos + offsetNormal * bias + rayDir * bias * 0.5f;
 
     // 水中の受光点は、水面の入射点から光源へ向けて水より上の遮蔽だけを調べる。
     // 水中の区間の遮蔽は RT コースティクスが屈折した経路で調べる
@@ -276,10 +297,6 @@ void RTShadowRayGen()
         }
     }
 
-    // 受光点で 1 画素が覆う幅（アルファで抜ける所を調べるテクスチャのミップの選択に使う）
-    const float2 neighborUV = screenUV + float2(float(gTraceScale) / gScreenWidth, 0.0f);
-    const float pixelFootprint = length(
-        ReconstructWorldPosition(ScreenUVToNDC(neighborUV), ndcDepth, gInvViewProj) - worldPos);
     const RTSceneTables tables = MakeRTSceneTables(gHitInstanceTableIndex, gHitSubMeshTableIndex);
 
     float shadowSum = 0.0f;

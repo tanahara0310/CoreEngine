@@ -218,7 +218,7 @@ namespace CoreEngine
         float    waterRegionHalfExtentX; // offset 144
         float    waterRegionHalfExtentZ; // offset 148
         int      waterEnabled;       // offset 152 1 なら水中の受光点を屈折した経路で調べる
-        int      pad3;               // offset 156 → row10 終了(160)
+        int      offsetAlongFace;    // offset 156 1 = レイの始点を面の向きへずらす → row10 終了(160)
         uint32_t hitInstanceTableIndex; // offset 160 材質のインスタンス表（kRTHitNoTexture = アルファを調べない）
         uint32_t hitSubMeshTableIndex;  // offset 164 材質のサブメッシュ表
         uint32_t pad4;               // offset 168
@@ -254,7 +254,7 @@ namespace CoreEngine
         CB_FIELD(ShadowRayConstants, waterHeight), CB_FIELD(ShadowRayConstants, waterRefractiveIndex),
         CB_FIELD(ShadowRayConstants, waterRegionCenterX), CB_FIELD(ShadowRayConstants, waterRegionCenterZ),
         CB_FIELD(ShadowRayConstants, waterRegionHalfExtentX), CB_FIELD(ShadowRayConstants, waterRegionHalfExtentZ),
-        CB_FIELD(ShadowRayConstants, waterEnabled), CB_FIELD(ShadowRayConstants, pad3),
+        CB_FIELD(ShadowRayConstants, waterEnabled), CB_FIELD(ShadowRayConstants, offsetAlongFace),
         CB_FIELD(ShadowRayConstants, hitInstanceTableIndex), CB_FIELD(ShadowRayConstants, hitSubMeshTableIndex),
         CB_FIELD(ShadowRayConstants, pad4), CB_FIELD(ShadowRayConstants, pad5),
         CB_FIELD(ShadowRayConstants, lightType), CB_FIELD(ShadowRayConstants, lightPositionX),
@@ -708,6 +708,7 @@ namespace CoreEngine
         constants.historyValid =
             (denoiser_.IsHistoryValid(channel) && !settings_.disableHistory && !usesRayReconstruction) ? 1 : 0;
         constants.whiteNoise = usesRayReconstruction ? 1 : 0;
+        constants.offsetAlongFace = usesRayReconstruction ? 1 : 0;
         constants.invViewProj = invViewProj;
         constants.waterHeight = waterSurface.height;
         constants.waterRefractiveIndex = waterSurface.refractiveIndex;
