@@ -126,6 +126,14 @@ float UintToUnitFloat(uint value)
     return float(value >> 8u) * (1.0f / 16777216.0f);
 }
 
+/// @brief 画素とも列の番号とも関わりの無い 2 つの乱数（固定小数。2^32 で割ると 0～1）
+/// @param sequence 列の番号。フレームや本数ごとに違う値を渡す
+uint2 WhiteNoiseFixed(uint2 pixel, uint sequence)
+{
+    const uint h = PcgHash(pixel.x + PcgHash(pixel.y + PcgHash(sequence)));
+    return uint2(h, PcgHash(h));
+}
+
 /// @brief 半精度（16 ビットの浮動小数点）で表せる上下 2 つの値のどちらかへ、近さに比べた確率で丸める
 /// @details 何度も書き直すと、丸めた値の平均が元の値に一致する（書く側の丸め方に左右されない）。
 ///          random は [0,1) の一様な乱数。

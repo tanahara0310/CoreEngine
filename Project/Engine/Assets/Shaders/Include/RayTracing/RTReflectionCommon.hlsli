@@ -34,7 +34,7 @@ cbuffer RTReflectionConstants : register(b0)
     float3 gRayStepX;          // 右へ 1 画素進んだときの視線の変わり方
     uint gTileCountX;          // 横に並ぶ升の数
     float3 gRayStepY;          // 下へ 1 画素進んだときの視線の変わり方
-    float gPad2_;
+    uint gWhiteNoise;          // 1 = 画素とフレームで関わりの無い乱数で撃つ（ざらつき取りを DLSS に任せるとき）
     float3 gPrevViewPosition;  // 前のフレームのカメラの位置
     float gPad3_;
     float3 gPrevRayOrigin;     // 前のフレームの視線（gRayOrigin と同じ形）

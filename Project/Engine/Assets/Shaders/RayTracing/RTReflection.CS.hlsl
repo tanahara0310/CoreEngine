@@ -24,6 +24,8 @@ static const float kDepthQuantum = 1.0f / 16777216.0f;
 static const float kMinOriginBias = 0.002f;
 /// @brief 乱数の列を 1 フレームごとに進める数
 static const uint kNoiseFrameStride = 288u;
+/// @brief 影のレイの乱数と重ならないようにする、列の番号の印
+static const uint kWhiteNoiseSequence = 0x5bd1e995u;
 
 /// @brief 画素から axis の向きへ 1 画素進んだときの、面の上の移動量
 /// @details 前後の画素のうち、深度の近い方で測る（物の縁をまたがない）
@@ -87,8 +89,10 @@ float3 SampleReflectionDirection(uint2 pixel, float3 N, float3 V, float alpha)
     const float3 localView = normalize(float3(dot(V, tangent), dot(V, bitangent), max(dot(V, N), 1.0e-3f)));
 
     // 画面の近くの画素どうしと、前後のフレームどうしで、違う向きを選ぶ
-    const uint index = HilbertIndex64(pixel) + kNoiseFrameStride * (gFrameIndex & 63u);
-    const float2 xi = float2(R2SequenceFixed(index)) * (1.0f / 4294967296.0f);
+    const uint2 fixedPoint = gWhiteNoise != 0
+        ? WhiteNoiseFixed(pixel, gFrameIndex ^ kWhiteNoiseSequence)
+        : R2SequenceFixed(HilbertIndex64(pixel) + kNoiseFrameStride * (gFrameIndex & 63u));
+    const float2 xi = float2(fixedPoint) * (1.0f / 4294967296.0f);
     const float3 local = SampleGGXBoundedVNDF(localView, alpha, xi);
     return normalize(tangent * local.x + bitangent * local.y + N * local.z);
 }

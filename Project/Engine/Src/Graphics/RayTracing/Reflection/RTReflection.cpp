@@ -17,6 +17,7 @@
 #include "Graphics/Shader/CBufferLayout.h"
 #include "Graphics/Shader/CBufferReflectionCheck.h"
 #include "Graphics/Shader/ShaderProgram.h"
+#include "Graphics/Upscaling/Upscaling.h"
 #include "Math/IntegerMath.h"
 #include "Utility/CVar/CVar.h"
 #include "Utility/Logger/Logger.h"
@@ -102,7 +103,7 @@ namespace CoreEngine
             Vector3 rayStepX;        // offset 256
             uint32_t tileCountX;     // offset 268
             Vector3 rayStepY;        // offset 272
-            float pad2;              // offset 284
+            uint32_t whiteNoise;     // offset 284
             Vector3 prevViewPosition; // offset 288
             float pad3;              // offset 300
             Vector3 prevRayOrigin;   // offset 304
@@ -135,7 +136,7 @@ namespace CoreEngine
             CB_FIELD(RTReflectionConstants, jitterDelta), CB_FIELD(RTReflectionConstants, projectionZW),
             CB_FIELD(RTReflectionConstants, rayOrigin), CB_FIELD(RTReflectionConstants, halfRateRoughness),
             CB_FIELD(RTReflectionConstants, rayStepX), CB_FIELD(RTReflectionConstants, tileCountX),
-            CB_FIELD(RTReflectionConstants, rayStepY), CB_FIELD(RTReflectionConstants, pad2),
+            CB_FIELD(RTReflectionConstants, rayStepY), CB_FIELD(RTReflectionConstants, whiteNoise),
             CB_FIELD(RTReflectionConstants, prevViewPosition), CB_FIELD(RTReflectionConstants, pad3),
             CB_FIELD(RTReflectionConstants, prevRayOrigin), CB_FIELD(RTReflectionConstants, pad4),
             CB_FIELD(RTReflectionConstants, prevRayStepX), CB_FIELD(RTReflectionConstants, pad5),
@@ -476,7 +477,7 @@ namespace CoreEngine
         settings_.maxRoughness = cvMaxRoughness.Get();
         settings_.roughnessFade = cvRoughnessFade.Get();
         settings_.maxDistance = cvMaxDistance.Get();
-        settings_.denoise = cvDenoise.Get();
+        settings_.denoise = cvDenoise.Get() && !Upscaling::IsRayReconstructionActive();
         settings_.maxHistoryFrames = cvMaxHistoryFrames.Get();
         settings_.halfRateRoughness = cvHalfRateRoughness.Get();
         settings_.localLights = cvLocalLights.Get();
@@ -540,6 +541,7 @@ namespace CoreEngine
         constants.frameIndex = RTDebug::NoiseFrame(frameCount_++);
         constants.pixelsPerTangent = 0.5f * static_cast<float>(input.height) * input.projection.m[1][1];
         constants.denoise = settings_.denoise ? 1u : 0u;
+        constants.whiteNoise = Upscaling::IsRayReconstructionActive() ? 1u : 0u;
         // ならさないときは、まわりから借りられないので全部の画素で撃つ
         constants.halfRateRoughness = settings_.denoise ? settings_.halfRateRoughness : 2.0f;
         constants.tileCountX = DivRoundUp(input.width, kTileSize);

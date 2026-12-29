@@ -296,9 +296,7 @@ void RTShadowRayGen()
         uint2 fixedPoint;
         if (gWhiteNoise != 0)
         {
-            const uint h = PcgHash(launchIndex.x
-                + PcgHash(launchIndex.y + PcgHash(gFrameIndex * uint(kMaxSamples) + uint(s))));
-            fixedPoint = uint2(h, PcgHash(h));
+            fixedPoint = WhiteNoiseFixed(launchIndex, gFrameIndex * uint(kMaxSamples) + uint(s));
         }
         else
         {

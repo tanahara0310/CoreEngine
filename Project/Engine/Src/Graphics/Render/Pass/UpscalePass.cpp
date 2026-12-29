@@ -2,6 +2,8 @@
 #include "UpscalePass.h"
 
 #include "Camera/View/ViewInfo.h"
+#include "Graphics/RayTracing/Effect/RTEffectSet.h"
+#include "Graphics/RayTracing/Reflection/RTReflection.h"
 #include "Graphics/Render/RenderGraph.h"
 #include "Graphics/Render/RenderTarget/OffscreenRenderTarget.h"
 #include "Graphics/Render/RenderTarget/RenderTargetManager.h"
@@ -53,6 +55,17 @@ namespace CoreEngine
             && blackboard.TryGetSrvHandle(FrameBlackboard::GBufferNormalRoughness, guides.normalRoughness)
             && blackboard.TryGetSrvHandle(FrameBlackboard::GBufferEmissiveMetallic, guides.emissiveMetallic);
         guides.view = hasGBuffer ? &context.frameViews->Get(context.viewSettings.viewType) : nullptr;
+
+        RTReflection* const reflection = FindRTEffect<RTReflection>(context);
+        if (!reflection || !reflection->IsDispatchedThisFrame()) {
+            return;
+        }
+        {
+            BarrierBatch batch(context.cmdList);
+            batch.Transition(reflection->GetTrace(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
+        guides.reflectionTrace = reflection->GetTraceSRV();
+        guides.normalRoughness = reflection->GetSurfaceSRV();
     }
 
     bool UpscalePass::WantsPreviousColor()
