@@ -4,7 +4,6 @@
 #include "GameObject/GameObject.h"
 #include "GameObject/GameObjectManager.h"
 #include "GameObject/Component/Light/LightComponent.h"
-#include "Graphics/Light/LightManager.h"
 #include "Graphics/Render/RenderManager.h"
 #include "Scene/SceneSaveSystem.h"
 
@@ -14,7 +13,6 @@ namespace CoreEngine
 {
     void LightingFeature::Initialize(SceneContext& ctx)
     {
-        lightManager_ = ctx.engine ? ctx.engine->GetService<LightManager>() : nullptr;
         CreateDefaultSun(ctx);
     }
 
@@ -90,10 +88,6 @@ namespace CoreEngine
         if (ctx.gameObjectManager) {
             ctx.gameObjectManager->ForEachComponent<LightComponent>(
                 [](LightComponent& light) { light.SyncWithManager(); });
-        }
-
-        if (lightManager_) {
-            lightManager_->UpdateAll();
         }
     }
 }

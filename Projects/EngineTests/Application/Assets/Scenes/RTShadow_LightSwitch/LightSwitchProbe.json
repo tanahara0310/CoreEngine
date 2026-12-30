@@ -1,0 +1,39 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "onFrames": 7,
+                "offFrames": 8,
+                "removeAfter": 8
+            },
+            "type": "LightSwitchProbe"
+        }
+    ],
+    "id": "14095c2bb7e75659",
+    "name": "LightSwitchProbe",
+    "order": 24
+}

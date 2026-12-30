@@ -460,6 +460,13 @@ namespace CoreEngine
         // フレーム番号は FrameSync が単一ソース（EngineSystem 側で別に数えない）
         context.frameNumber = frame.frameNumber;
 
+        // ゲームの更新を終えた後の全ライトの値を GPU へ送る
+        // （影・霧・映り込みがライトを選ぶときに見る値とそろえる）
+        if (context.lightManager) {
+            CORE_PROFILE_ZONE("LightManager::UpdateAll");
+            context.lightManager->UpdateAll();
+        }
+
         // RenderTargetManager はビュー確定より前に必要（TAA 履歴ターゲット等の判定に使う）
         if (render) {
             context.renderTargetManager = render->GetRenderTargetManager();
