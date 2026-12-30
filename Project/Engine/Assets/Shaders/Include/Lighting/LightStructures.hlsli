@@ -20,6 +20,8 @@ static const uint kLightTypeArea = 3u;
 static const uint kLocalLightTypeMask = 3u;
 /// @brief LocalLight::flags: 影を落とす
 static const uint kLocalLightCastsShadow = 4u;
+/// @brief LocalLight::flags: 前のフレームから、位置・向き・形のどれかが変わった
+static const uint kLocalLightMoved = 8u;
 
 /// @brief 点光源・スポット・エリアのライト 1 灯（C++ 側 LocalLightData と一致させる）
 struct LocalLight

@@ -49,11 +49,14 @@ namespace CoreEngine
 
         static constexpr uint32_t kTypeMask = 3u;         ///< flags のうち LightType が入っている所
         static constexpr uint32_t kCastsShadowFlag = 4u;  ///< 影を落とす
+        static constexpr uint32_t kMovedFlag = 8u;        ///< 前のフレームから、位置・向き・形のどれかが変わった
 
         LightType GetType() const { return static_cast<LightType>(flags & kTypeMask); }
         /// @brief 光の出どころを囲む球の半径（エリアは発光面の対角の半分、ほかは 0）
         float GetExtentRadius() const;
         bool operator==(const LocalLightData& other) const;
+        /// @brief 光と影の当たり方が同じか（色・強さ・印は比べない）
+        bool HasSameShape(const LocalLightData& other) const;
     };
     static_assert(sizeof(LocalLightData) == 80,
         "LocalLightData は HLSL 側 LightStructures.hlsli の 80 バイトストライドと一致させること");

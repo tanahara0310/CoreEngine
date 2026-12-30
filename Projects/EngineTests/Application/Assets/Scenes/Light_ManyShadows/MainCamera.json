@@ -41,6 +41,14 @@
                 "projection": 0
             },
             "type": "Camera"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "slideRange": 2.5,
+                "slideSpeed": 0.0
+            },
+            "type": "SlideCameraProbe"
         }
     ],
     "name": "MainCamera",

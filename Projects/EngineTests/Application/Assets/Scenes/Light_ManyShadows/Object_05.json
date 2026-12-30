@@ -67,6 +67,14 @@
                 "vertexAnimation": 0
             },
             "type": "Material"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "slideRange": 0.8,
+                "slideSpeed": 0.0
+            },
+            "type": "SlideCameraProbe"
         }
     ],
     "id": "d7c932799a95b2ae",

@@ -3,6 +3,8 @@
 // くじの画素が画面より粗いときは、まわりのくじの画素から、同じ面に乗っている物を 1 つ選んで結果を借りる
 // （ライトの向きと明るさは、この画素の面で計算し直す）。
 // 出力 = 拡散（面の色を掛ける前）と、つや（反射の強さを掛ける前）の 2 枚。
+// くじの当たり外れを打ち消す分を足すので、暗い所では負になることもある（重ねて平均すると正しい値になる）。
+// a = 前のフレームと重ねるときの重み（0 = ライトを受けない）。遠くの画素で撃った影ほど小さい。
 // ============================================================
 
 #include "ManyLightsCommon.hlsli"
@@ -10,6 +12,8 @@
 
 StructuredBuffer<uint> gTiles : register(t9);    // [0] = 数 / [1] から後ろ = ライトの届く升
 StructuredBuffer<uint> gSamples : register(t10); // PackLightSample の並び
+Texture2D<float4> gDiffuseRest : register(t11);  // くじの当たり外れを打ち消す分（拡散）
+Texture2D<float4> gSpecularRest : register(t12); // 同じく、つや
 RWTexture2D<float4> gDiffuseOutput : register(u0);
 RWTexture2D<float4> gSpecularOutput : register(u1);
 
@@ -42,12 +46,23 @@ bool CanBorrow(LitSurface surface, uint2 samplePixel)
         && dot(normalize(normalRoughness.rgb * 2.0f - 1.0f), surface.normal) >= kNormalTolerance;
 }
 
+/// @brief 影を撃った画素が離れるほど、重ねるときの重みを下げる速さ
+static const float kDistanceFalloff = 0.7f;
+/// @brief 重ねるときの重みの下限
+static const float kMinConfidence = 0.03f;
+
+/// @brief くじの画素が代表にした、画面の画素
+uint2 RepresentedPixel(uint2 samplePixel)
+{
+    return SampleToScreenPixel(samplePixel, UnpackLightSample(gSamples[LightSampleOffset(samplePixel)]).pixelOffset);
+}
+
 /// @brief この画素が結果を使う、くじの画素を選ぶ
 uint2 ChooseSamplePixel(LitSurface surface, uint2 pixel)
 {
-    if (gSampleScale == 1u)
+    if (gSampleScale == 1u || all(RepresentedPixel(pixel >> 1u) == pixel))
     {
-        return pixel;
+        return pixel / gSampleScale;
     }
     // まわりの 4 つから、近いほど選ばれやすいくじで 1 つ選ぶ。面が違えば残りを順に見る
     const float2 position = (float2(pixel) + 0.5f) * 0.5f - 0.5f;
@@ -68,17 +83,8 @@ uint2 ChooseSamplePixel(LitSurface surface, uint2 pixel)
 [numthreads(8, 8, 1)]
 void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
 {
-    const uint groupsPerTile = gSampleScale * gSampleScale;
-    const uint groupSlot = groupId.y * kManyLightsGroupsPerRow + groupId.x;
-    const uint tileSlot = groupSlot / groupsPerTile;
-    if (tileSlot >= gTiles[0])
-    {
-        return;
-    }
-    const uint part = groupSlot % groupsPerTile;
-    const uint2 pixel = UnpackTile(gTiles[1u + tileSlot]) * (kManyLightsTileSize * gSampleScale)
-        + uint2(part % gSampleScale, part / gSampleScale) * 8u + groupThreadId.xy;
-    if (any(pixel >= uint2(gWidth, gHeight)))
+    uint2 pixel;
+    if (!GetLitTilePixel(gTiles, groupId.xy, groupThreadId.xy, pixel))
     {
         return;
     }
@@ -89,7 +95,8 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
     if (LoadLitSurface(pixel, surface))
     {
         LightRadiance total = (LightRadiance)0;
-        const uint firstSample = LightSampleOffset(ChooseSamplePixel(surface, pixel));
+        const uint2 samplePixel = ChooseSamplePixel(surface, pixel);
+        const uint firstSample = LightSampleOffset(samplePixel);
         for (uint k = 0u; k < gSampleCount; ++k)
         {
             const LightSample sample = UnpackLightSample(gSamples[firstSample + k]);
@@ -107,6 +114,11 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
             }
         }
         EncodeManyLights(surface, total, diffuse, specular);
+        const float2 distance = float2(RepresentedPixel(samplePixel)) - float2(pixel);
+        diffuse.a = max(exp(-kDistanceFalloff * dot(distance, distance)), kMinConfidence);
+        specular.a = diffuse.a;
+        diffuse.rgb = clamp(diffuse.rgb + gDiffuseRest.Load(int3(samplePixel, 0)).rgb, -kMaxManyLights, kMaxManyLights);
+        specular.rgb = clamp(specular.rgb + gSpecularRest.Load(int3(samplePixel, 0)).rgb, -kMaxManyLights, kMaxManyLights);
     }
     gDiffuseOutput[pixel] = diffuse;
     gSpecularOutput[pixel] = specular;

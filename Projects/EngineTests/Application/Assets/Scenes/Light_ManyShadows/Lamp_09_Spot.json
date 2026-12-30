@@ -51,6 +51,14 @@
                 ]
             },
             "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "slideRange": 0.8,
+                "slideSpeed": 0.0
+            },
+            "type": "SlideCameraProbe"
         }
     ],
     "id": "9f7ebb60e32f929b",

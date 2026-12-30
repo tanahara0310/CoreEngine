@@ -15,4 +15,13 @@ namespace CoreEngine
     {
         return std::memcmp(this, &other, sizeof(LocalLightData)) == 0;
     }
+
+    bool LocalLightData::HasSameShape(const LocalLightData& other) const
+    {
+        LocalLightData compared = other;
+        compared.color = color;
+        compared.volumetricScattering = volumetricScattering;
+        compared.flags = (other.flags & ~kMovedFlag) | (flags & kMovedFlag);
+        return *this == compared;
+    }
 }

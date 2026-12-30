@@ -5,6 +5,8 @@
 // 大量のライトの照明（ManyLights）のシェーダが共用する定数と部品
 // 画素ごとに、効いていそうなライトをくじで選び（Select）、そのライトへ影のレイを撃ち（Trace）、
 // 光が届いたライトだけで照らす（Shade）。
+// 光が届いたライトは升ごとに覚え（Learn）、次のフレームのくじで当たりやすくする。
+// 残ったざらつきは、前のフレームと重ね（Temporal）、まわりの画素とならして消す（Spatial）。
 // くじを引くのは「くじの画素」で、画面の画素 gSampleScale x gSampleScale 個に 1 つ。
 // 升はくじの画素 kManyLightsTileSize x kManyLightsTileSize 個で、ライトの届く升だけを動かす。
 // ============================================================
@@ -30,7 +32,23 @@ cbuffer ManyLightsConstants : register(b0)
     float gMaxRayDistance;       // 影のレイの長さの上限 [m]
     float2 gProjectionZW;        // 深度をカメラからの奥行きへ直す値（proj._33, proj._43）
     uint gAccumulatedFrames;     // 重ね終えたフレームの数（お手本の表示）
+    uint gHistoryValid;          // 1 = 前のフレームまで重ねた絵が使える
+    float3 gRayOrigin;           // 左上の画素を通る視線（奥行き 1m まで）
+    float gMaxHistoryFrames;     // 前のフレームと重ねる数の上限
+    float3 gRayStepX;            // 右へ 1 画素進んだときの視線の変わり方
+    uint gLightHistoryValid;     // 1 = 前のフレームで光が届いたライトの記録が使える
+    float3 gRayStepY;            // 下へ 1 画素進んだときの視線の変わり方
+    float gCameraMove;           // 前のフレームからカメラが動いた距離 [m]
+    float3 gPrevRayOrigin;       // 前のフレームの視線（gRayOrigin と同じ形）
+    float gSpatialRadius;        // まわりの画素とならす半径の上限 [画素]
+    float3 gPrevRayStepX;
     float gPad0_;
+    float3 gPrevRayStepY;
+    float gPad4_;
+    float3 gPrevViewPosition;    // 前のフレームのカメラの位置
+    float gPad2_;
+    float2 gJitterDelta;         // 今と前のフレームのジッタの差（NDC）
+    float2 gPad3_;
 };
 
 /// @brief 升の 1 辺 [くじの画素]
@@ -48,6 +66,7 @@ static const uint kManyLightsNoiseFrameStride = 288u;
 static const uint kManyLightsSelectSequence = 0x9e3779b9u;
 static const uint kManyLightsShadeSequence = 0x85ebca6bu;
 static const uint kManyLightsRaySequence = 0xc2b2ae35u;
+static const uint kManyLightsHiddenSequence = 0x27d4eb2fu;
 
 /// @brief くじで選んだライト 1 灯
 struct LightSample
@@ -56,6 +75,8 @@ struct LightSample
     uint pixelOffset; // くじの画素が代表に選んだ画面の画素（受け持つ画素の中の番号）
     bool valid;       // 選んだか
     bool visible;     // 光が届いたか
+    bool fromHidden;  // 前のフレームで光が届かなかったライトのくじから選んだか
+    uint shares;      // まとめた当たりの数（1～4）
     float weight;     // 照らした明るさに掛ける値（選ばれやすさの逆数）
 };
 
@@ -63,7 +84,9 @@ uint PackLightSample(LightSample sample)
 {
     return (sample.listIndex & 1023u) | ((sample.pixelOffset & 3u) << 10u)
         | (sample.valid ? 1u << 12u : 0u) | (sample.visible ? 1u << 13u : 0u)
-        | (f32tof16(min(sample.weight, 65504.0f)) << 16u);
+        | ((clamp(sample.shares, 1u, 4u) - 1u) << 14u)
+        | ((f32tof16(clamp(sample.weight, 0.0f, 65504.0f)) & 0x7fffu) << 16u)
+        | (sample.fromHidden ? 1u << 31u : 0u);
 }
 
 /// @brief PackLightSample が光の届いた印を置く所
@@ -76,7 +99,9 @@ LightSample UnpackLightSample(uint packed)
     sample.pixelOffset = (packed >> 10u) & 3u;
     sample.valid = (packed & (1u << 12u)) != 0u;
     sample.visible = (packed & kLightSampleVisibleBit) != 0u;
-    sample.weight = f16tof32(packed >> 16u);
+    sample.fromHidden = (packed & (1u << 31u)) != 0u;
+    sample.shares = ((packed >> 14u) & 3u) + 1u;
+    sample.weight = f16tof32((packed >> 16u) & 0x7fffu);
     return sample;
 }
 
@@ -130,6 +155,49 @@ float2 ManyLightsNoise(uint2 pixel, uint sequence)
         ? WhiteNoiseFixed(pixel, gFrameIndex ^ sequence)
         : R2SequenceFixed(HilbertIndex64(pixel) + kManyLightsNoiseFrameStride * (gFrameIndex & 63u) + (sequence & 0xffffu));
     return float2(UintToUnitFloat(fixedPoint.x), UintToUnitFloat(fixedPoint.y));
+}
+
+/// @brief 升の一覧（[0] = 数）から、8x8 画素のグループのスレッドが受け持つ画面の画素を求める
+/// @return 受け持つ画素があるか
+bool GetLitTilePixel(StructuredBuffer<uint> tiles, uint2 groupId, uint2 groupThreadId, out uint2 pixel)
+{
+    pixel = uint2(0u, 0u);
+    const uint groupsPerTile = gSampleScale * gSampleScale;
+    const uint groupSlot = groupId.y * kManyLightsGroupsPerRow + groupId.x;
+    const uint tileSlot = groupSlot / groupsPerTile;
+    if (tileSlot >= tiles[0])
+    {
+        return false;
+    }
+    const uint part = groupSlot % groupsPerTile;
+    pixel = UnpackTile(tiles[1u + tileSlot]) * (kManyLightsTileSize * gSampleScale)
+        + uint2(part % gSampleScale, part / gSampleScale) * 8u + groupThreadId;
+    return all(pixel < uint2(gWidth, gHeight));
+}
+
+// ---- 光が届いたライトの記録 ----
+// 升 1 つに、ライトの札 128 枚ぶんの 2 ビットの数を、上の桁 4 語・下の桁 4 語の順に置く。
+// 3 = 今フレームに届いた。影のレイを撃っても届かなかったフレームごとに 1 減り、0 = 届かないライト。
+
+/// @brief 升 1 つの記録の語の数
+static const uint kLightHistoryWords = 8u;
+
+/// @brief ライトの札の番号（ライトの表の行から決める。別のライトと重なることもある）
+uint LightHistorySlot(uint lightRow)
+{
+    return (lightRow * 0x9e3779b1u) >> 25u;
+}
+
+/// @brief 前のフレームでの画素の位置（動きの分だけ戻す）
+float2 PreviousPixel(uint2 pixel, float2 motionNdc)
+{
+    return float2(pixel) - (motionNdc - gJitterDelta) * float2(0.5f, -0.5f) * float2(gWidth, gHeight);
+}
+
+/// @brief 画素を通る視線（奥行き 1m まで）
+float3 ManyLightsViewRay(float2 pixel)
+{
+    return gRayOrigin + gRayStepX * pixel.x + gRayStepY * pixel.y;
 }
 
 /// @brief 画面の画素の中心の NDC

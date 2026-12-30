@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "Camera/View/ViewRays.h"
 #include "Graphics/Light/LightData.h"
 #include "Graphics/Pipeline/ComputePass.h"
 #include "Graphics/RHI/Resource/GpuStructuredBuffer.h"
@@ -14,6 +15,7 @@
 #include "Graphics/RayTracing/RayTracingHitData.h"
 #include "Graphics/RayTracing/RayTracingOutputViewSet.h"
 #include "Math/Matrix/Matrix4x4.h"
+#include "Math/Vector/Vector2.h"
 #include "Math/Vector/Vector3.h"
 
 namespace CoreEngine
@@ -36,6 +38,10 @@ namespace CoreEngine
         int raysPerPixel = 1;          ///< 画面の 1 画素あたりの影のレイの本数
         float maxDistance = 500.0f;    ///< 影のレイの長さの上限 [m]
         float shadowBias = 0.01f;      ///< レイの始点を面から離す距離の下限 [m]
+        bool guideByHistory = true;    ///< 前のフレームで光が届いたライトを、くじで当たりやすくする
+        bool denoise = true;           ///< 前のフレームと重ね、まわりの画素とならす
+        int maxHistoryFrames = 12;     ///< 前のフレームと重ねる数の上限
+        float spatialRadius = 8.0f;    ///< まわりの画素とならす半径の上限 [画素]
         ManyLightsReference reference = ManyLightsReference::Off;
     };
 
@@ -57,13 +63,16 @@ namespace CoreEngine
         Matrix4x4 viewMatrix{};
         Matrix4x4 projection{};
         Vector3 viewPosition{};
+        Vector2 jitterNdc{};
         uint32_t width = 0;
         uint32_t height = 0;
     };
 
     /// @brief 大量のライトの照明（点光源・スポット・エリアを、数に関わらず 1 画素に決まった本数の影のレイで照らす）
     /// @details 縦横半分の画素ごとに、この面を明るくするライトほど当たりやすいくじで選び（Select）、
-    ///          選んだライトへ影のレイを撃ち（Trace）、光が届いたライトだけで画面の画素を照らす（Shade）。
+    ///          選んだライトへ影のレイを撃ち（Trace）、光が届いたライトだけで画面の画素を照らし（Shade）、
+    ///          前のフレームとまわりの画素でざらつきを消す（Denoise）。光が届いたライトは升ごとに覚えて、
+    ///          次のフレームのくじで当たりやすくする。
     ///          出力は画面の解像度の 2 枚で、拡散（面の色を掛ける前）と、つや（反射の強さを掛ける前）。
     class ManyLights : public RTEffect {
     public:
@@ -78,14 +87,17 @@ namespace CoreEngine
         static bool IsEnabledByCVar();
 
         /// @brief ライトの届く升を仕分けて、くじの画素ごとに照らすライトを選ぶ
-        /// @return このフレームに照らすなら true（後の 2 段を続けて呼ぶ）
+        /// @return このフレームに照らすなら true（後の 3 段を続けて呼ぶ）
         bool Select(ID3D12GraphicsCommandList* cmdList, const ManyLightsInput& input);
 
-        /// @brief 選んだライトへ影のレイを撃つ
+        /// @brief 選んだライトへ影のレイを撃ち、光が届いたライトを覚える
         void Trace(ID3D12GraphicsCommandList* cmdList);
 
         /// @brief 光が届いたライトだけで画面の画素を照らす
         void Shade(ID3D12GraphicsCommandList* cmdList);
+
+        /// @brief 前のフレームと重ね、まわりの画素とならして、2 枚の絵を仕上げる（ピクセルシェーダの読み取りの状態で終わる）
+        void Denoise(ID3D12GraphicsCommandList* cmdList);
 
         /// @brief 今フレームに照らすか（Select が成功したか）
         bool IsDispatchedThisFrame() const { return dispatchedThisFrame_; }
@@ -108,7 +120,14 @@ namespace CoreEngine
         enum TextureSlot : uint32_t {
             kSlotDiffuse = 0, kSlotSpecular,
             kSlotDiffuseMean, kSlotSpecularMean, ///< お手本の表示で重ねた平均
-            kSlotCount
+            kSlotDiffuseRest, kSlotSpecularRest, ///< くじの当たり外れを打ち消す分と、動いたライトの割合（くじの画素の大きさ）
+            // ここから下は、前のフレームの分と今フレームの分の 2 枚ずつ
+            kSlotVisibleShare,                            ///< 選んだライトのうち光が届いた割合（くじの画素の大きさ）
+            kSlotDiffuseHistory = kSlotVisibleShare + 2,  ///< 重ねた拡散と、重ねた数
+            kSlotSpecularHistory = kSlotDiffuseHistory + 2,
+            kSlotDeviation = kSlotSpecularHistory + 2,    ///< 1 フレームぶんの明るさのばらつきと、直近の数フレームの明るさ
+            kSlotHistoryGuide = kSlotDeviation + 2,       ///< 同じ面かを確かめる値
+            kSlotCount = kSlotHistoryGuide + 2
         };
 
         enum WorkBufferSlot : uint32_t {
@@ -117,13 +136,14 @@ namespace CoreEngine
             kBufferRays,      ///< 影のレイの一覧（[0] = 数）
             kBufferCounts,    ///< 数えている途中の値
             kBufferArguments, ///< 間接ディスパッチの引数
-            kWorkBufferCount
+            kBufferLightHistory, ///< 升ごとの、光が届いたライトの記録（前のフレームの分と今フレームの分の 2 本）
+            kWorkBufferCount = kBufferLightHistory + 2
         };
 
         /// @brief 計算シェーダの種類
         enum PassSlot : uint32_t {
-            kPassClassify = 0, kPassArguments, kPassSelect, kPassTrace, kPassShade, kPassReference, kPassAccumulate,
-            kPassCount
+            kPassClassify = 0, kPassArguments, kPassSelect, kPassTrace, kPassLearn, kPassShade, kPassTemporal,
+            kPassSpatial, kPassReference, kPassAccumulate, kPassCount
         };
 
         /// @brief 数えた値から引数を書く先と計算の仕方
@@ -136,7 +156,23 @@ namespace CoreEngine
             bool resetsCounters;
         };
 
-        bool EnsureTextures(uint32_t width, uint32_t height, bool reference);
+        /// @brief 画像の大きさ
+        enum class TextureExtent : uint8_t { Screen, Sample };
+        /// @brief 使う設定のときだけ持つ画像の種類
+        enum class TextureUse : uint8_t { Always, Reference, Denoise };
+        struct TextureDesc {
+            uint32_t slot;
+            const char* name;
+            DXGI_FORMAT format;
+            TextureExtent extent;
+            TextureUse use;
+        };
+
+        bool EnsureTextures(uint32_t width, uint32_t height, uint32_t sampleWidth, uint32_t sampleHeight);
+
+        /// @brief 2 枚ずつ持つ画像・バッファの、今フレームに書く方と前のフレームの方
+        uint32_t Current(uint32_t slot) const { return slot + historyIndex_; }
+        uint32_t Previous(uint32_t slot) const { return slot + (historyIndex_ ^ 1u); }
         void ReleaseTextures(uint32_t width, uint32_t height);
         bool EnsureWorkBuffers(uint32_t sampleWidth, uint32_t sampleHeight, uint32_t sampleCount);
         void ReleaseWorkBuffers();
@@ -151,6 +187,9 @@ namespace CoreEngine
         void BindSurfacePass(ID3D12GraphicsCommandList* cmdList, PassSlot pass);
 
         void Classify(ID3D12GraphicsCommandList* cmdList);
+        void Learn(ID3D12GraphicsCommandList* cmdList);
+        void Temporal(ID3D12GraphicsCommandList* cmdList);
+        void Spatial(ID3D12GraphicsCommandList* cmdList);
         void WriteArguments(ID3D12GraphicsCommandList* cmdList, const ArgumentsRequest& request);
         void DispatchIndirect(ID3D12GraphicsCommandList* cmdList, uint32_t argumentOffset);
         void ShadeReference(ID3D12GraphicsCommandList* cmdList);
@@ -182,6 +221,14 @@ namespace CoreEngine
         uint32_t sampleScale_ = 1;
         D3D12_GPU_VIRTUAL_ADDRESS constantsAddress_ = 0;
         D3D12_GPU_VIRTUAL_ADDRESS lightCountsAddress_ = 0;
+
+        // 前のフレームとのつながり
+        uint32_t historyIndex_ = 0;        ///< 今フレームに書く方の番号（0 / 1）
+        bool denoises_ = false;            ///< 今フレームに重ねてならすか
+        uint64_t lastLearnFrame_ = 0;      ///< 光が届いたライトを最後に覚えたフレーム（0 = 無し）
+        uint64_t lastHistoryFrame_ = 0;    ///< 最後に重ねたフレーム（0 = 無し）
+        ViewRays previousRays_{};
+        Vector2 previousJitter_{};
 
         // お手本の表示
         uint32_t accumulatedFrames_ = 0;

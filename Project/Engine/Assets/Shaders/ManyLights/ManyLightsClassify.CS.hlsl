@@ -1,7 +1,7 @@
 // ============================================================
 // 大量のライトの照明：ライトの届く升の一覧を作る
 // 1 グループ = 升 1 つ・1 スレッド = くじの画素 1 つ。
-// ライトの届く画素が 1 つも無い升は、2 枚の絵に 0 を書いて後の段を飛ばす。
+// ライトの届く画素が 1 つも無い升は、2 枚の絵と、後の段がとなりの升から読む値を空にして、後の段を飛ばす。
 // ============================================================
 
 #include "ManyLightsCommon.hlsli"
@@ -16,6 +16,11 @@ RWTexture2D<float4> gDiffuseOutput : register(u0);
 RWTexture2D<float4> gSpecularOutput : register(u1);
 RWStructuredBuffer<uint> gTiles : register(u2);  // [1] から後ろ = ライトの届く升
 RWStructuredBuffer<uint> gCounts : register(u3); // [0] = 升の数 / [1] = 影のレイの数
+RWStructuredBuffer<uint> gSamples : register(u4); // くじの画素ごとの、選んだライト
+RWStructuredBuffer<uint> gLightHistory : register(u5); // 光が届いたライトの記録（このフレームに書く方）
+RWTexture2D<uint> gHistoryGuide : register(u6);  // 重ねた絵が同じ面かを確かめる値（このフレームに書く方。0 = 無し）
+RWTexture2D<float4> gDiffuseRest : register(u7);
+RWTexture2D<float4> gSpecularRest : register(u8);
 
 groupshared uint gsHasLight;
 
@@ -63,6 +68,21 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex, uint3 dis
             const uint2 pixel = SampleToScreenPixel(dispatchThreadId.xy, i);
             gDiffuseOutput[pixel] = 0.0f.xxxx;
             gSpecularOutput[pixel] = 0.0f.xxxx;
+            gHistoryGuide[pixel] = 0u;
+        }
+        if (all(dispatchThreadId.xy < gSampleSize))
+        {
+            const uint firstSample = LightSampleOffset(dispatchThreadId.xy);
+            for (uint k = 0u; k < gSampleCount; ++k)
+            {
+                gSamples[firstSample + k] = 0u;
+            }
+            gDiffuseRest[dispatchThreadId.xy] = 0.0f.xxxx;
+            gSpecularRest[dispatchThreadId.xy] = 0.0f.xxxx;
+        }
+        if (groupIndex < kLightHistoryWords)
+        {
+            gLightHistory[(groupId.y * gTileCountX + groupId.x) * kLightHistoryWords + groupIndex] = 0xffffffffu;
         }
     }
     else if (groupIndex == 0)

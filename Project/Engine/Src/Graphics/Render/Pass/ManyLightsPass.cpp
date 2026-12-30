@@ -26,21 +26,22 @@ namespace CoreEngine
             RTEffectPassDesc::Of<ManyLightsSelectPass>(RenderPassPhase::PreLighting, 26),
             RTEffectPassDesc::Of<ManyLightsTracePass>(RenderPassPhase::PreLighting, 27),
             RTEffectPassDesc::Of<ManyLightsShadePass>(RenderPassPhase::PreLighting, 28),
+            RTEffectPassDesc::Of<ManyLightsDenoisePass>(RenderPassPhase::PreLighting, 29),
         })
 
     RT_DEBUG_EFFECT_REGISTER(kManyLightsEffect,
         .id = "ManyLights",
         .label = "大量のライト",
         .cvarPrefix = "r.ManyLights",
-        .passNames = { "ManyLightsSelect", "ManyLightsTrace", "ManyLightsShade" },
-        .stageLabels = { "選ぶ", "トレース", "照らす" },
+        .passNames = { "ManyLightsSelect", "ManyLightsTrace", "ManyLightsShade", "ManyLightsDenoise" },
+        .stageLabels = { "選ぶ", "トレース", "照らす", "ならす" },
         .collect = CollectGameViewDispatch<ManyLights, RTDebugGameViewRow::OnlyDispatched>);
 
     RT_DEBUG_CHANNEL_REGISTER(
         .effect = "大量のライト",
-        .stage = "照らす",
+        .stage = "ならす",
         .name = "拡散",
-        .description = "点光源・スポット・エリアが影つきで照らした明るさ（面の色を掛ける前）。ならす前はざらつくのが正しい",
+        .description = "点光源・スポット・エリアが影つきで照らした明るさ（面の色を掛ける前）。ならす前の絵は r.ManyLights.Denoise を切って見る",
         .components = { "R", "G", "B", "1 = ライトを受ける面" },
         .rangeMin = 0.0f,
         .rangeMax = 1.0f,
@@ -51,9 +52,9 @@ namespace CoreEngine
 
     RT_DEBUG_CHANNEL_REGISTER(
         .effect = "大量のライト",
-        .stage = "照らす",
+        .stage = "ならす",
         .name = "つや",
-        .description = "点光源・スポット・エリアのつや（反射の強さを掛ける前）。ならす前はざらつくのが正しい",
+        .description = "点光源・スポット・エリアのつや（反射の強さを掛ける前）。ならす前の絵は r.ManyLights.Denoise を切って見る",
         .components = { "R", "G", "B", "1 = ライトを受ける面" },
         .rangeMin = 0.0f,
         .rangeMax = 1.0f,
@@ -133,6 +134,7 @@ namespace CoreEngine
         input.viewMatrix = view.viewMatrix;
         input.projection = view.projection;
         input.viewPosition = view.position;
+        input.jitterNdc = view.jitterNdc;
         input.width = static_cast<uint32_t>(context.dxCommon->GetRenderWidth());
         input.height = static_cast<uint32_t>(context.dxCommon->GetRenderHeight());
         FindRTEffect<ManyLights>(context)->Select(context.cmdList, input);
@@ -157,19 +159,33 @@ namespace CoreEngine
     {
         if (IsManyLightsActive(context)) {
             DeclareSurfaceReads(builder);
+        }
+    }
+
+    void ManyLightsShadePass::Execute(const RenderContext& context)
+    {
+        if (ManyLights* manyLights = FindSelectedLights(context)) {
+            manyLights->Shade(context.cmdList);
+        }
+    }
+
+    void ManyLightsDenoisePass::DeclareResources(RenderGraphBuilder& builder, const RenderContext& context)
+    {
+        if (IsManyLightsActive(context)) {
+            DeclareSurfaceReads(builder);
             // 2 枚とも、書き終えたらピクセルシェーダの読み取りの状態へ移る
             builder.Write(FrameBlackboard::ManyLightsDiffuse, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
             builder.Write(FrameBlackboard::ManyLightsSpecular, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         }
     }
 
-    void ManyLightsShadePass::Execute(const RenderContext& context)
+    void ManyLightsDenoisePass::Execute(const RenderContext& context)
     {
         ManyLights* manyLights = FindSelectedLights(context);
         if (!manyLights || !context.frameBlackboard) {
             return;
         }
-        manyLights->Shade(context.cmdList);
+        manyLights->Denoise(context.cmdList);
         context.frameBlackboard->SetResource(
             FrameBlackboard::ManyLightsDiffuse, manyLights->GetDiffuseSRV(), &manyLights->GetDiffuse());
         context.frameBlackboard->SetResource(

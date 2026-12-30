@@ -29,10 +29,17 @@ namespace CoreEngine
 
     void LightBufferManager::SetLocalLight(uint32_t row, const LocalLightData& light)
     {
-        if (row >= localLights_.size() || localLights_[row] == light) {
+        if (row >= localLights_.size()) {
             return;
         }
-        localLights_[row] = light;
+        LocalLightData next = light;
+        if (!next.HasSameShape(localLights_[row])) {
+            next.flags |= LocalLightData::kMovedFlag;
+        }
+        if (localLights_[row] == next) {
+            return;
+        }
+        localLights_[row] = next;
         const bool hasDirty = dirtyFirst_ < dirtyLast_;
         dirtyFirst_ = hasDirty ? (std::min)(dirtyFirst_, row) : row;
         dirtyLast_ = hasDirty ? (std::max)(dirtyLast_, row + 1) : row + 1;

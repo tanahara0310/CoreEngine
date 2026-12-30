@@ -2,6 +2,7 @@
 #include "ManyLights.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <iterator>
 
@@ -49,6 +50,24 @@ namespace CoreEngine
             "影のレイの始点を面から離す距離の下限 [m]。小さいほど物の足元まで影が付き、小さすぎると面に黒い点が出る",
             CVarRange{ 0.0f, 0.2f } };
 
+        CVar<bool> cvGuideByHistory{
+            "r.ManyLights.GuideByHistory", true,
+            "前のフレームで光が届いたライトを覚えて、選ばれやすくする。壁の向こうの明るいライトに影のレイを使わなくなり、ざらつきが減る" };
+
+        CVar<bool> cvDenoise{
+            "r.ManyLights.Denoise", true,
+            "ざらつきを、前のフレームと重ね、まわりの画素とならして消す" };
+
+        CVar<int> cvMaxHistoryFrames{
+            "r.ManyLights.MaxHistoryFrames", 12,
+            "前のフレームと重ねる数の上限。大きいほどなめらかになり、動く影の遅れが増える。動いたライトの光が多い所は、自動で少なくなる",
+            CVarRange{ 1.0f, 64.0f } };
+
+        CVar<float> cvSpatialRadius{
+            "r.ManyLights.SpatialRadius", 8.0f,
+            "まわりの画素とならす半径の上限 [画素]。大きいほどなめらかになり、細かい影がぼける",
+            CVarRange{ 0.0f, 24.0f } };
+
         CVar<int> cvReference{
             "r.ManyLights.Reference", 0,
             "正しい絵と比べるための表示。カメラとライトを止めて使う。0 = 使わない / "
@@ -65,6 +84,7 @@ namespace CoreEngine
         constexpr uint32_t kTraceArguments = 8;
         constexpr uint32_t kArgumentsElementCount = 12;
         constexpr uint32_t kReadbackFrameCount = 4;
+        constexpr uint32_t kLightHistoryWords = 8; // ManyLightsCommon.hlsli と同じ値
 
         /// @brief ManyLightsCommon.hlsli の ManyLightsConstants
         struct alignas(16) ManyLightsConstants {
@@ -84,7 +104,23 @@ namespace CoreEngine
             float maxRayDistance;           // offset 124
             Vector2 projectionZW;           // offset 128
             uint32_t accumulatedFrames;     // offset 136
-            float pad0;                     // offset 140
+            uint32_t historyValid;          // offset 140
+            Vector3 rayOrigin;              // offset 144
+            float maxHistoryFrames;         // offset 156
+            Vector3 rayStepX;               // offset 160
+            uint32_t lightHistoryValid;     // offset 172
+            Vector3 rayStepY;               // offset 176
+            float cameraMove;               // offset 188
+            Vector3 prevRayOrigin;          // offset 192
+            float spatialRadius;            // offset 204
+            Vector3 prevRayStepX;           // offset 208
+            float pad0;                     // offset 220
+            Vector3 prevRayStepY;           // offset 224
+            float pad4;                     // offset 236
+            Vector3 prevViewPosition;       // offset 240
+            float pad2;                     // offset 252
+            Vector2 jitterDelta;            // offset 256
+            float pad3[2];                  // offset 264
         };
         constexpr Cb::Field kManyLightsConstantsFields[] = {
             CB_FIELD(ManyLightsConstants, invViewProj), CB_FIELD(ManyLightsConstants, viewPosition),
@@ -95,7 +131,15 @@ namespace CoreEngine
             CB_FIELD(ManyLightsConstants, hitInstanceTableIndex), CB_FIELD(ManyLightsConstants, hitSubMeshTableIndex),
             CB_FIELD(ManyLightsConstants, shadowBias), CB_FIELD(ManyLightsConstants, maxRayDistance),
             CB_FIELD(ManyLightsConstants, projectionZW), CB_FIELD(ManyLightsConstants, accumulatedFrames),
-            CB_FIELD(ManyLightsConstants, pad0),
+            CB_FIELD(ManyLightsConstants, historyValid), CB_FIELD(ManyLightsConstants, rayOrigin),
+            CB_FIELD(ManyLightsConstants, maxHistoryFrames), CB_FIELD(ManyLightsConstants, rayStepX),
+            CB_FIELD(ManyLightsConstants, lightHistoryValid), CB_FIELD(ManyLightsConstants, rayStepY),
+            CB_FIELD(ManyLightsConstants, cameraMove), CB_FIELD(ManyLightsConstants, prevRayOrigin),
+            CB_FIELD(ManyLightsConstants, spatialRadius), CB_FIELD(ManyLightsConstants, prevRayStepX),
+            CB_FIELD(ManyLightsConstants, pad0), CB_FIELD(ManyLightsConstants, prevRayStepY),
+            CB_FIELD(ManyLightsConstants, pad4), CB_FIELD(ManyLightsConstants, prevViewPosition),
+            CB_FIELD(ManyLightsConstants, pad2), CB_FIELD(ManyLightsConstants, jitterDelta),
+            CB_FIELD(ManyLightsConstants, pad3),
         };
         CB_VERIFY_LAYOUT(ManyLightsConstants, kManyLightsConstantsFields);
         CB_BIND_HLSL(ManyLightsConstants, kManyLightsConstantsFields, "ManyLightsConstants");
@@ -155,21 +199,32 @@ namespace CoreEngine
         }
 
         namespace SelectBind {
-            enum Slot : size_t { gTiles = SurfaceBind::Count, gSamples, gRays, gCounts, Count };
+            enum Slot : size_t {
+                gTiles = SurfaceBind::Count, gLightHistory, gVisibleShare, gSamples, gRays, gCounts, gDiffuseRest, gSpecularRest,
+                Count
+            };
             inline constexpr auto kDecls = WithSurfaceDecls({
-                { "gTiles",   ShaderBindingType::SRV, BindingUsage::Required },
-                { "gSamples", ShaderBindingType::UAV, BindingUsage::Required },
-                { "gRays",    ShaderBindingType::UAV, BindingUsage::Required },
-                { "gCounts",  ShaderBindingType::UAV, BindingUsage::Required },
+                { "gTiles",        ShaderBindingType::SRV, BindingUsage::Required },
+                { "gLightHistory", ShaderBindingType::SRV, BindingUsage::Required },
+                { "gVisibleShare", ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSamples",      ShaderBindingType::UAV, BindingUsage::Required },
+                { "gRays",         ShaderBindingType::UAV, BindingUsage::Required },
+                { "gCounts",       ShaderBindingType::UAV, BindingUsage::Required },
+                { "gDiffuseRest",  ShaderBindingType::UAV, BindingUsage::Required },
+                { "gSpecularRest", ShaderBindingType::UAV, BindingUsage::Required },
             });
             static_assert(kDecls.size() == Slot::Count, "kDecls と Slot の並びがずれている");
         }
 
         namespace ShadeBind {
-            enum Slot : size_t { gTiles = SurfaceBind::Count, gSamples, gDiffuseOutput, gSpecularOutput, Count };
+            enum Slot : size_t {
+                gTiles = SurfaceBind::Count, gSamples, gDiffuseRest, gSpecularRest, gDiffuseOutput, gSpecularOutput, Count
+            };
             inline constexpr auto kDecls = WithSurfaceDecls({
                 { "gTiles",          ShaderBindingType::SRV, BindingUsage::Required },
                 { "gSamples",        ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDiffuseRest",    ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSpecularRest",   ShaderBindingType::SRV, BindingUsage::Required },
                 { "gDiffuseOutput",  ShaderBindingType::UAV, BindingUsage::Required },
                 { "gSpecularOutput", ShaderBindingType::UAV, BindingUsage::Required },
             });
@@ -189,7 +244,8 @@ namespace CoreEngine
         namespace ClassifyBind {
             enum Slot : size_t {
                 ManyLightsConstants, gLightCounts, gSceneDepth, gNormalRoughness, gLightGridCells,
-                gDiffuseOutput, gSpecularOutput, gTiles, gCounts, Count
+                gDiffuseOutput, gSpecularOutput, gTiles, gCounts, gSamples, gLightHistory, gHistoryGuide, gDiffuseRest,
+                gSpecularRest, Count
             };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "ManyLightsConstants", ShaderBindingType::CBV, BindingUsage::Required },
@@ -201,6 +257,11 @@ namespace CoreEngine
                 { "gSpecularOutput",     ShaderBindingType::UAV, BindingUsage::Required },
                 { "gTiles",              ShaderBindingType::UAV, BindingUsage::Required },
                 { "gCounts",             ShaderBindingType::UAV, BindingUsage::Required },
+                { "gSamples",            ShaderBindingType::UAV, BindingUsage::Required },
+                { "gLightHistory",       ShaderBindingType::UAV, BindingUsage::Required },
+                { "gHistoryGuide",       ShaderBindingType::UAV, BindingUsage::Required },
+                { "gDiffuseRest",        ShaderBindingType::UAV, BindingUsage::Required },
+                { "gSpecularRest",       ShaderBindingType::UAV, BindingUsage::Required },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
         }
@@ -230,6 +291,71 @@ namespace CoreEngine
                 { "gLightGridList",      ShaderBindingType::SRV, BindingUsage::Required },
                 { "gRays",               ShaderBindingType::SRV, BindingUsage::Required },
                 { "gSamples",            ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
+
+        namespace LearnBind {
+            enum Slot : size_t {
+                ManyLightsConstants, gTiles, gSamples, gLightGridList, gGBufferMotion, gPreviousLightHistory,
+                gPreviousVisibleShare, gLightHistory, gVisibleShare, Count
+            };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "ManyLightsConstants",   ShaderBindingType::CBV, BindingUsage::Required },
+                { "gTiles",                ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSamples",              ShaderBindingType::SRV, BindingUsage::Required },
+                { "gLightGridList",        ShaderBindingType::SRV, BindingUsage::Required },
+                { "gGBufferMotion",        ShaderBindingType::SRV, BindingUsage::Required },
+                { "gPreviousLightHistory", ShaderBindingType::SRV, BindingUsage::Required },
+                { "gPreviousVisibleShare", ShaderBindingType::SRV, BindingUsage::Required },
+                { "gLightHistory",         ShaderBindingType::UAV, BindingUsage::Required },
+                { "gVisibleShare",         ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
+
+        namespace TemporalBind {
+            enum Slot : size_t {
+                ManyLightsConstants, gTiles, gDiffuse, gSpecular, gSceneDepth, gNormalRoughness, gGBufferMotion,
+                gPreviousDiffuse, gPreviousSpecular, gPreviousDeviation, gPreviousGuide, gDiffuseRest,
+                gDiffuseHistory, gSpecularHistory, gDeviation, gHistoryGuide, Count
+            };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "ManyLightsConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "gTiles",              ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDiffuse",            ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSpecular",           ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSceneDepth",         ShaderBindingType::SRV, BindingUsage::Required },
+                { "gNormalRoughness",    ShaderBindingType::SRV, BindingUsage::Required },
+                { "gGBufferMotion",      ShaderBindingType::SRV, BindingUsage::Required },
+                { "gPreviousDiffuse",    ShaderBindingType::SRV, BindingUsage::Required },
+                { "gPreviousSpecular",   ShaderBindingType::SRV, BindingUsage::Required },
+                { "gPreviousDeviation",  ShaderBindingType::SRV, BindingUsage::Required },
+                { "gPreviousGuide",      ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDiffuseRest",        ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDiffuseHistory",     ShaderBindingType::UAV, BindingUsage::Required },
+                { "gSpecularHistory",    ShaderBindingType::UAV, BindingUsage::Required },
+                { "gDeviation",          ShaderBindingType::UAV, BindingUsage::Required },
+                { "gHistoryGuide",       ShaderBindingType::UAV, BindingUsage::Required },
+            };
+            static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
+        }
+
+        namespace SpatialBind {
+            enum Slot : size_t {
+                ManyLightsConstants, gTiles, gDiffuseHistory, gSpecularHistory, gDeviation, gHistoryGuide, gNormalRoughness,
+                gDiffuseOutput, gSpecularOutput, Count
+            };
+            inline constexpr ShaderBindingDecl kDecls[] = {
+                { "ManyLightsConstants", ShaderBindingType::CBV, BindingUsage::Required },
+                { "gTiles",              ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDiffuseHistory",     ShaderBindingType::SRV, BindingUsage::Required },
+                { "gSpecularHistory",    ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDeviation",          ShaderBindingType::SRV, BindingUsage::Required },
+                { "gHistoryGuide",       ShaderBindingType::SRV, BindingUsage::Required },
+                { "gNormalRoughness",    ShaderBindingType::SRV, BindingUsage::Required },
+                { "gDiffuseOutput",      ShaderBindingType::UAV, BindingUsage::Required },
+                { "gSpecularOutput",     ShaderBindingType::UAV, BindingUsage::Required },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
         }
@@ -272,6 +398,9 @@ namespace CoreEngine
             { kPassArguments,  L"ManyLightsArguments.CS.hlsl",  "ManyLightsArguments",  ArgumentsBind::kDecls,         ArgumentsBind::Count },
             { kPassSelect,     L"ManyLightsSelect.CS.hlsl",     "ManyLightsSelect",     SelectBind::kDecls.data(),     SelectBind::Count },
             { kPassTrace,      L"ManyLightsTrace.CS.hlsl",      "ManyLightsTrace",      TraceBind::kDecls,             TraceBind::Count },
+            { kPassLearn,      L"ManyLightsLearn.CS.hlsl",      "ManyLightsLearn",      LearnBind::kDecls,             LearnBind::Count },
+            { kPassTemporal,   L"ManyLightsTemporal.CS.hlsl",   "ManyLightsTemporal",   TemporalBind::kDecls,          TemporalBind::Count },
+            { kPassSpatial,    L"ManyLightsSpatial.CS.hlsl",    "ManyLightsSpatial",    SpatialBind::kDecls,           SpatialBind::Count },
             { kPassShade,      L"ManyLightsShade.CS.hlsl",      "ManyLightsShade",      ShadeBind::kDecls.data(),      ShadeBind::Count },
             { kPassReference,  L"ManyLightsReference.CS.hlsl",  "ManyLightsReference",  ReferenceBind::kDecls.data(),  ReferenceBind::Count },
             { kPassAccumulate, L"ManyLightsAccumulate.CS.hlsl", "ManyLightsAccumulate", AccumulateBind::kDecls,        AccumulateBind::Count },
@@ -294,25 +423,44 @@ namespace CoreEngine
         return initialized_;
     }
 
-    bool ManyLights::EnsureTextures(uint32_t width, uint32_t height, bool reference)
+    bool ManyLights::EnsureTextures(uint32_t width, uint32_t height, uint32_t sampleWidth, uint32_t sampleHeight)
     {
-        struct TextureDesc { TextureSlot slot; const char* name; DXGI_FORMAT format; bool referenceOnly; };
+        constexpr DXGI_FORMAT kColor = DXGI_FORMAT_R16G16B16A16_FLOAT;
+        constexpr DXGI_FORMAT kMean = DXGI_FORMAT_R32G32B32A32_FLOAT;
+        constexpr TextureExtent kScreen = TextureExtent::Screen;
+        constexpr TextureExtent kSample = TextureExtent::Sample;
         static constexpr TextureDesc kTextures[] = {
-            { kSlotDiffuse,      "ManyLights_Diffuse",      DXGI_FORMAT_R16G16B16A16_FLOAT, false },
-            { kSlotSpecular,     "ManyLights_Specular",     DXGI_FORMAT_R16G16B16A16_FLOAT, false },
-            { kSlotDiffuseMean,  "ManyLights_DiffuseMean",  DXGI_FORMAT_R32G32B32A32_FLOAT, true },
-            { kSlotSpecularMean, "ManyLights_SpecularMean", DXGI_FORMAT_R32G32B32A32_FLOAT, true },
+            { kSlotDiffuse,             "ManyLights_Diffuse",          kColor,                  kScreen, TextureUse::Always },
+            { kSlotSpecular,            "ManyLights_Specular",         kColor,                  kScreen, TextureUse::Always },
+            { kSlotDiffuseMean,         "ManyLights_DiffuseMean",      kMean,                   kScreen, TextureUse::Reference },
+            { kSlotSpecularMean,        "ManyLights_SpecularMean",     kMean,                   kScreen, TextureUse::Reference },
+            { kSlotDiffuseRest,         "ManyLights_DiffuseRest",      kColor,                  kSample, TextureUse::Always },
+            { kSlotSpecularRest,        "ManyLights_SpecularRest",     kColor,                  kSample, TextureUse::Always },
+            { kSlotVisibleShare,        "ManyLights_VisibleShare0",    DXGI_FORMAT_R8_UNORM,    kSample, TextureUse::Always },
+            { kSlotVisibleShare + 1,    "ManyLights_VisibleShare1",    DXGI_FORMAT_R8_UNORM,    kSample, TextureUse::Always },
+            { kSlotDiffuseHistory,      "ManyLights_DiffuseHistory0",  kColor,                  kScreen, TextureUse::Denoise },
+            { kSlotDiffuseHistory + 1,  "ManyLights_DiffuseHistory1",  kColor,                  kScreen, TextureUse::Denoise },
+            { kSlotSpecularHistory,     "ManyLights_SpecularHistory0", kColor,                  kScreen, TextureUse::Denoise },
+            { kSlotSpecularHistory + 1, "ManyLights_SpecularHistory1", kColor,                  kScreen, TextureUse::Denoise },
+            { kSlotDeviation,           "ManyLights_Deviation0",       kColor,                  kScreen, TextureUse::Denoise },
+            { kSlotDeviation + 1,       "ManyLights_Deviation1",       kColor,                  kScreen, TextureUse::Denoise },
+            { kSlotHistoryGuide,        "ManyLights_HistoryGuide0",    DXGI_FORMAT_R32_UINT,    kScreen, TextureUse::Always },
+            { kSlotHistoryGuide + 1,    "ManyLights_HistoryGuide1",    DXGI_FORMAT_R32_UINT,    kScreen, TextureUse::Always },
         };
         static_assert(std::size(kTextures) == kSlotCount, "画像の一覧とスロットの数が違う");
         for (const TextureDesc& desc : kTextures) {
-            if (desc.referenceOnly && !reference) {
+            const bool used = desc.use == TextureUse::Always
+                || (desc.use == TextureUse::Reference && settings_.reference != ManyLightsReference::Off)
+                || (desc.use == TextureUse::Denoise && denoises_);
+            if (!used) {
                 textures_.ReleaseIfSizeMismatch(dxCommon_, descriptorAllocator_, 0, 0, desc.slot);
                 continue;
             }
+            const bool isSample = desc.extent == TextureExtent::Sample;
             RayTracingOutputViewSet::TextureOptions options{};
             options.format = desc.format;
-            if (!textures_.EnsureTexture(
-                    dxCommon_, descriptorAllocator_, width, height, desc.slot, "ManyLights", desc.name, options)) {
+            if (!textures_.EnsureTexture(dxCommon_, descriptorAllocator_, isSample ? sampleWidth : width,
+                    isSample ? sampleHeight : height, desc.slot, "ManyLights", desc.name, options)) {
                 return false;
             }
         }
@@ -325,6 +473,8 @@ namespace CoreEngine
             textures_.ReleaseIfSizeMismatch(dxCommon_, descriptorAllocator_, width, height, slot);
         }
         accumulatedFrames_ = 0;
+        lastHistoryFrame_ = 0;
+        lastLearnFrame_ = 0;
     }
 
     bool ManyLights::EnsureWorkBuffers(uint32_t sampleWidth, uint32_t sampleHeight, uint32_t sampleCount)
@@ -337,13 +487,15 @@ namespace CoreEngine
 
         const uint32_t tileCount = DivRoundUp(sampleWidth, kTileSize) * DivRoundUp(sampleHeight, kTileSize);
         const uint32_t totalSamples = sampleWidth * sampleHeight * sampleCount;
-        struct BufferDesc { WorkBufferSlot slot; const char* name; uint32_t elementCount; };
+        struct BufferDesc { uint32_t slot; const char* name; uint32_t elementCount; };
         const BufferDesc kBuffers[] = {
             { kBufferTiles,     "ManyLights_Tiles",     tileCount + 1 },
             { kBufferSamples,   "ManyLights_Samples",   totalSamples },
             { kBufferRays,      "ManyLights_Rays",      totalSamples + 1 },
             { kBufferCounts,    "ManyLights_Counts",    2 },
             { kBufferArguments, "ManyLights_Arguments", kArgumentsElementCount },
+            { kBufferLightHistory,     "ManyLights_LightHistory0", tileCount * kLightHistoryWords },
+            { kBufferLightHistory + 1, "ManyLights_LightHistory1", tileCount * kLightHistoryWords },
         };
         static_assert(std::size(kBuffers) == kWorkBufferCount, "バッファの一覧とスロットの数が違う");
         for (const BufferDesc& desc : kBuffers) {
@@ -375,6 +527,7 @@ namespace CoreEngine
         workSampleWidth_ = 0;
         workSampleHeight_ = 0;
         workSampleCount_ = 0;
+        lastLearnFrame_ = 0;
     }
 
     void ManyLights::BeginFrame()
@@ -401,6 +554,10 @@ namespace CoreEngine
         settings_.raysPerPixel = std::clamp(cvRaysPerPixel.Get(), 1, 2);
         settings_.maxDistance = cvMaxDistance.Get();
         settings_.shadowBias = cvShadowBias.Get();
+        settings_.guideByHistory = cvGuideByHistory.Get();
+        settings_.denoise = cvDenoise.Get();
+        settings_.maxHistoryFrames = std::max(cvMaxHistoryFrames.Get(), 1);
+        settings_.spatialRadius = cvSpatialRadius.Get();
         settings_.reference = static_cast<ManyLightsReference>(std::clamp(cvReference.Get(), 0, 2));
     }
 
@@ -458,12 +615,26 @@ namespace CoreEngine
         const uint32_t sampleWidth = DivRoundUp(input.width, sampleScale_);
         const uint32_t sampleHeight = DivRoundUp(input.height, sampleScale_);
         const uint32_t sampleCount = static_cast<uint32_t>(settings_.raysPerPixel) * sampleScale_ * sampleScale_;
-        if (!EnsureTextures(input.width, input.height, settings_.reference != ManyLightsReference::Off)
+        denoises_ = settings_.denoise && settings_.reference == ManyLightsReference::Off && !whiteNoise;
+        if (input.width != input_.width || input.height != input_.height) {
+            lastHistoryFrame_ = 0;
+        }
+        if (!EnsureTextures(input.width, input.height, sampleWidth, sampleHeight)
             || !EnsureWorkBuffers(sampleWidth, sampleHeight, sampleCount)) {
             dispatchInfo_.status = RayTracingDispatchStatus::OutputAllocationFailed;
             return false;
         }
         dispatchInfo_.outputSrvPtr = GetDiffuseSRV().ptr;
+
+        // 前のフレームも同じ段を通っていれば、その結果を使う
+        const uint64_t frameNumber = dxCommon_->Frame().FrameNumber();
+        const bool lightHistoryValid = settings_.guideByHistory && lastLearnFrame_ != 0 && lastLearnFrame_ + 1 == frameNumber;
+        const bool historyValid = denoises_ && lastHistoryFrame_ != 0 && lastHistoryFrame_ + 1 == frameNumber;
+        const ViewRays rays =
+            ViewRays::Build(input.viewMatrix, input.projection, input.viewPosition, input.width, input.height);
+        const bool usesPreviousView = lightHistoryValid || historyValid;
+        const ViewRays previousRays = usesPreviousView ? previousRays_ : rays;
+        historyIndex_ ^= 1u;
 
         input_ = input;
         ManyLightsConstants constants{};
@@ -484,6 +655,24 @@ namespace CoreEngine
         constants.maxRayDistance = settings_.maxDistance;
         constants.projectionZW = { input.projection.m[2][2], input.projection.m[3][2] };
         constants.accumulatedFrames = UpdateAccumulation(input);
+        constants.historyValid = historyValid ? 1u : 0u;
+        constants.lightHistoryValid = lightHistoryValid ? 1u : 0u;
+        constants.maxHistoryFrames = static_cast<float>(settings_.maxHistoryFrames);
+        constants.spatialRadius = settings_.spatialRadius;
+        constants.rayOrigin = rays.rayOrigin;
+        constants.rayStepX = rays.rayStepX;
+        constants.rayStepY = rays.rayStepY;
+        constants.prevRayOrigin = previousRays.rayOrigin;
+        constants.prevRayStepX = previousRays.rayStepX;
+        constants.prevRayStepY = previousRays.rayStepY;
+        constants.prevViewPosition = previousRays.position;
+        const Vector3 cameraMove = rays.position - previousRays.position;
+        constants.cameraMove = std::sqrt(
+            cameraMove.x * cameraMove.x + cameraMove.y * cameraMove.y + cameraMove.z * cameraMove.z);
+        constants.jitterDelta = usesPreviousView
+            ? Vector2{ input.jitterNdc.x - previousJitter_.x, input.jitterNdc.y - previousJitter_.y } : Vector2{};
+        previousRays_ = rays;
+        previousJitter_ = input.jitterNdc;
         constantsAddress_ = dxCommon_->GetUploadRing().AllocateConstants(constants);
         lightCountsAddress_ = dxCommon_->GetUploadRing().AllocateConstants(input.lightCounts);
 
@@ -502,6 +691,11 @@ namespace CoreEngine
             BarrierBatch batch(cmdList);
             batch.Transition(tiles, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             batch.Transition(arguments, kArgumentsState);
+            batch.Transition(workBuffers_[Previous(kBufferLightHistory)].resource, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            batch.Transition(textures_.Resource(Previous(kSlotVisibleShare)), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            batch.UAV(workBuffers_[kBufferSamples].resource);
+            batch.UAV(textures_.Resource(kSlotDiffuseRest));
+            batch.UAV(textures_.Resource(kSlotSpecularRest));
         }
 
         BindSurfacePass(cmdList, kPassSelect);
@@ -509,6 +703,10 @@ namespace CoreEngine
             ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
             const BindingTable& table = passes_[kPassSelect].bindings;
             binder.Set(table[SelectBind::gTiles], workBuffers_[kBufferTiles].srv.Gpu());
+            binder.Set(table[SelectBind::gLightHistory], workBuffers_[Previous(kBufferLightHistory)].srv.Gpu());
+            binder.Set(table[SelectBind::gVisibleShare], textures_.GetSRVHandle(Previous(kSlotVisibleShare)));
+            binder.Set(table[SelectBind::gDiffuseRest], textures_.GetUAVHandle(kSlotDiffuseRest));
+            binder.Set(table[SelectBind::gSpecularRest], textures_.GetUAVHandle(kSlotSpecularRest));
             binder.Set(table[SelectBind::gSamples], workBuffers_[kBufferSamples].uav.Gpu());
             binder.Set(table[SelectBind::gRays], workBuffers_[kBufferRays].uav.Gpu());
             binder.Set(table[SelectBind::gCounts], workBuffers_[kBufferCounts].uav.Gpu());
@@ -519,6 +717,8 @@ namespace CoreEngine
             batch.UAV(workBuffers_[kBufferRays].resource);
             batch.UAV(workBuffers_[kBufferCounts].resource);
             batch.UAV(workBuffers_[kBufferSamples].resource);
+            batch.Transition(textures_.Resource(kSlotDiffuseRest), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            batch.Transition(textures_.Resource(kSlotSpecularRest), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             batch.Transition(arguments, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         }
         WriteArguments(cmdList, { kBufferRays, 1, kRaysPerGroup, 1, kTraceArguments, true });
@@ -566,8 +766,11 @@ namespace CoreEngine
             for (GpuStructuredBuffer& buffer : workBuffers_) {
                 batch.Transition(buffer.resource, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             }
-            batch.Transition(GetDiffuse(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-            batch.Transition(GetSpecular(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            for (const uint32_t slot : { static_cast<uint32_t>(kSlotDiffuse), static_cast<uint32_t>(kSlotSpecular),
+                     static_cast<uint32_t>(kSlotDiffuseRest), static_cast<uint32_t>(kSlotSpecularRest),
+                     Current(kSlotVisibleShare), Current(kSlotHistoryGuide) }) {
+                batch.Transition(textures_.Resource(slot), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            }
         }
         passes_[kPassClassify].Bind(cmdList);
         {
@@ -582,6 +785,11 @@ namespace CoreEngine
             binder.Set(table[ClassifyBind::gSpecularOutput], textures_.GetUAVHandle(kSlotSpecular));
             binder.Set(table[ClassifyBind::gTiles], workBuffers_[kBufferTiles].uav.Gpu());
             binder.Set(table[ClassifyBind::gCounts], workBuffers_[kBufferCounts].uav.Gpu());
+            binder.Set(table[ClassifyBind::gSamples], workBuffers_[kBufferSamples].uav.Gpu());
+            binder.Set(table[ClassifyBind::gLightHistory], workBuffers_[Current(kBufferLightHistory)].uav.Gpu());
+            binder.Set(table[ClassifyBind::gHistoryGuide], textures_.GetUAVHandle(Current(kSlotHistoryGuide)));
+            binder.Set(table[ClassifyBind::gDiffuseRest], textures_.GetUAVHandle(kSlotDiffuseRest));
+            binder.Set(table[ClassifyBind::gSpecularRest], textures_.GetUAVHandle(kSlotSpecularRest));
             binder.ValidateBeforeDraw(table);
             cmdList->Dispatch(DivRoundUp(workSampleWidth_, kTileSize), DivRoundUp(workSampleHeight_, kTileSize), 1);
         }
@@ -644,8 +852,34 @@ namespace CoreEngine
             binder.ValidateBeforeDraw(table);
             DispatchIndirect(cmdList, kTraceArguments);
         }
-        BarrierBatch batch(cmdList);
-        batch.Transition(workBuffers_[kBufferSamples].resource, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(workBuffers_[kBufferSamples].resource, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
+        Learn(cmdList);
+    }
+
+    void ManyLights::Learn(ID3D12GraphicsCommandList* cmdList)
+    {
+        {
+            BarrierBatch batch(cmdList);
+            batch.UAV(workBuffers_[Current(kBufferLightHistory)].resource);
+        }
+        passes_[kPassLearn].Bind(cmdList);
+        ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+        const BindingTable& table = passes_[kPassLearn].bindings;
+        binder.Set(table[LearnBind::ManyLightsConstants], constantsAddress_);
+        binder.Set(table[LearnBind::gTiles], workBuffers_[kBufferTiles].srv.Gpu());
+        binder.Set(table[LearnBind::gSamples], workBuffers_[kBufferSamples].srv.Gpu());
+        binder.Set(table[LearnBind::gLightGridList], input_.lightGridListSRV);
+        binder.Set(table[LearnBind::gGBufferMotion], input_.motionVectorSRV);
+        binder.Set(table[LearnBind::gPreviousLightHistory], workBuffers_[Previous(kBufferLightHistory)].srv.Gpu());
+        binder.Set(table[LearnBind::gPreviousVisibleShare], textures_.GetSRVHandle(Previous(kSlotVisibleShare)));
+        binder.Set(table[LearnBind::gLightHistory], workBuffers_[Current(kBufferLightHistory)].uav.Gpu());
+        binder.Set(table[LearnBind::gVisibleShare], textures_.GetUAVHandle(Current(kSlotVisibleShare)));
+        binder.ValidateBeforeDraw(table);
+        DispatchIndirect(cmdList, kSelectArguments);
+        lastLearnFrame_ = dxCommon_->Frame().FrameNumber();
     }
 
     void ManyLights::Shade(ID3D12GraphicsCommandList* cmdList)
@@ -661,16 +895,90 @@ namespace CoreEngine
             const BindingTable& table = passes_[kPassShade].bindings;
             binder.Set(table[ShadeBind::gTiles], workBuffers_[kBufferTiles].srv.Gpu());
             binder.Set(table[ShadeBind::gSamples], workBuffers_[kBufferSamples].srv.Gpu());
+            binder.Set(table[ShadeBind::gDiffuseRest], textures_.GetSRVHandle(kSlotDiffuseRest));
+            binder.Set(table[ShadeBind::gSpecularRest], textures_.GetSRVHandle(kSlotSpecularRest));
             binder.Set(table[ShadeBind::gDiffuseOutput], textures_.GetUAVHandle(kSlotDiffuse));
             binder.Set(table[ShadeBind::gSpecularOutput], textures_.GetUAVHandle(kSlotSpecular));
             DispatchIndirect(cmdList, kShadeArguments);
         }
+    }
+
+    void ManyLights::Denoise(ID3D12GraphicsCommandList* cmdList)
+    {
+        if (!cmdList || !dispatchedThisFrame_) {
+            return;
+        }
         if (settings_.reference != ManyLightsReference::Off) {
             Accumulate(cmdList);
+        } else if (denoises_) {
+            Temporal(cmdList);
+            Spatial(cmdList);
         }
         BarrierBatch batch(cmdList);
         batch.Transition(GetDiffuse(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         batch.Transition(GetSpecular(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    }
+
+    void ManyLights::Temporal(ID3D12GraphicsCommandList* cmdList)
+    {
+        {
+            BarrierBatch batch(cmdList);
+            batch.Transition(GetDiffuse(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            batch.Transition(GetSpecular(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            for (const uint32_t slot : { kSlotDiffuseHistory, kSlotSpecularHistory, kSlotDeviation, kSlotHistoryGuide }) {
+                batch.Transition(textures_.Resource(Previous(slot)), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+                batch.Transition(textures_.Resource(Current(slot)), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            }
+            batch.UAV(textures_.Resource(Current(kSlotHistoryGuide)));
+        }
+        passes_[kPassTemporal].Bind(cmdList);
+        ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+        const BindingTable& table = passes_[kPassTemporal].bindings;
+        binder.Set(table[TemporalBind::ManyLightsConstants], constantsAddress_);
+        binder.Set(table[TemporalBind::gTiles], workBuffers_[kBufferTiles].srv.Gpu());
+        binder.Set(table[TemporalBind::gDiffuse], textures_.GetSRVHandle(kSlotDiffuse));
+        binder.Set(table[TemporalBind::gSpecular], textures_.GetSRVHandle(kSlotSpecular));
+        binder.Set(table[TemporalBind::gSceneDepth], input_.sceneDepthSRV);
+        binder.Set(table[TemporalBind::gNormalRoughness], input_.normalRoughnessSRV);
+        binder.Set(table[TemporalBind::gGBufferMotion], input_.motionVectorSRV);
+        binder.Set(table[TemporalBind::gPreviousDiffuse], textures_.GetSRVHandle(Previous(kSlotDiffuseHistory)));
+        binder.Set(table[TemporalBind::gPreviousSpecular], textures_.GetSRVHandle(Previous(kSlotSpecularHistory)));
+        binder.Set(table[TemporalBind::gPreviousDeviation], textures_.GetSRVHandle(Previous(kSlotDeviation)));
+        binder.Set(table[TemporalBind::gPreviousGuide], textures_.GetSRVHandle(Previous(kSlotHistoryGuide)));
+        binder.Set(table[TemporalBind::gDiffuseRest], textures_.GetSRVHandle(kSlotDiffuseRest));
+        binder.Set(table[TemporalBind::gDiffuseHistory], textures_.GetUAVHandle(Current(kSlotDiffuseHistory)));
+        binder.Set(table[TemporalBind::gSpecularHistory], textures_.GetUAVHandle(Current(kSlotSpecularHistory)));
+        binder.Set(table[TemporalBind::gDeviation], textures_.GetUAVHandle(Current(kSlotDeviation)));
+        binder.Set(table[TemporalBind::gHistoryGuide], textures_.GetUAVHandle(Current(kSlotHistoryGuide)));
+        binder.ValidateBeforeDraw(table);
+        DispatchIndirect(cmdList, kShadeArguments);
+        lastHistoryFrame_ = dxCommon_->Frame().FrameNumber();
+    }
+
+    void ManyLights::Spatial(ID3D12GraphicsCommandList* cmdList)
+    {
+        {
+            BarrierBatch batch(cmdList);
+            for (const uint32_t slot : { kSlotDiffuseHistory, kSlotSpecularHistory, kSlotDeviation, kSlotHistoryGuide }) {
+                batch.Transition(textures_.Resource(Current(slot)), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            }
+            batch.Transition(GetDiffuse(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            batch.Transition(GetSpecular(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        }
+        passes_[kPassSpatial].Bind(cmdList);
+        ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
+        const BindingTable& table = passes_[kPassSpatial].bindings;
+        binder.Set(table[SpatialBind::ManyLightsConstants], constantsAddress_);
+        binder.Set(table[SpatialBind::gTiles], workBuffers_[kBufferTiles].srv.Gpu());
+        binder.Set(table[SpatialBind::gDiffuseHistory], textures_.GetSRVHandle(Current(kSlotDiffuseHistory)));
+        binder.Set(table[SpatialBind::gSpecularHistory], textures_.GetSRVHandle(Current(kSlotSpecularHistory)));
+        binder.Set(table[SpatialBind::gDeviation], textures_.GetSRVHandle(Current(kSlotDeviation)));
+        binder.Set(table[SpatialBind::gHistoryGuide], textures_.GetSRVHandle(Current(kSlotHistoryGuide)));
+        binder.Set(table[SpatialBind::gNormalRoughness], input_.normalRoughnessSRV);
+        binder.Set(table[SpatialBind::gDiffuseOutput], textures_.GetUAVHandle(kSlotDiffuse));
+        binder.Set(table[SpatialBind::gSpecularOutput], textures_.GetUAVHandle(kSlotSpecular));
+        binder.ValidateBeforeDraw(table);
+        DispatchIndirect(cmdList, kShadeArguments);
     }
 
     void ManyLights::ShadeReference(ID3D12GraphicsCommandList* cmdList)

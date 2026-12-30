@@ -107,13 +107,16 @@ float LightRadianceWeight(LitSurface surface, LightRadiance radiance)
     return Luminance(radiance.diffuse * surface.diffuseColor + radiance.specular);
 }
 
+/// @brief 2 枚の絵に書く値の上限（16 ビットの小数に収める）
+static const float kMaxManyLights = 65000.0f;
+
 /// @brief 面の色と反射の強さで割った、2 枚の絵に書く値にする
 void EncodeManyLights(LitSurface surface, LightRadiance radiance, out float4 diffuse, out float4 specular)
 {
     const float3 tint = ManyLightsSpecularTint(
         surface.F0, surface.roughness, saturate(dot(surface.normal, surface.view)));
-    diffuse = float4(any(isnan(radiance.diffuse)) ? 0.0f.xxx : min(radiance.diffuse, 65000.0f), 1.0f);
-    specular = float4(any(isnan(radiance.specular)) ? 0.0f.xxx : min(radiance.specular / tint, 65000.0f), 1.0f);
+    diffuse = float4(any(isnan(radiance.diffuse)) ? 0.0f.xxx : clamp(radiance.diffuse, -kMaxManyLights, kMaxManyLights), 1.0f);
+    specular = float4(any(isnan(radiance.specular)) ? 0.0f.xxx : clamp(radiance.specular / tint, -kMaxManyLights, kMaxManyLights), 1.0f);
 }
 
 #endif // MANY_LIGHTS_SURFACE_HLSLI

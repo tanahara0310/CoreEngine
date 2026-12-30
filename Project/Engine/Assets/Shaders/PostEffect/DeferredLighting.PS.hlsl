@@ -487,8 +487,9 @@ PixelShaderOutput main(PixelShaderInput input)
     gManyLightsDiffuse.GetDimensions(manyLightsW, manyLightsH);
     if (manyLightsW > 1.0f && manyLightsH > 1.0f)
     {
-        Lo += ComposeManyLights(gManyLightsDiffuse.Load(loadCoord).rgb, gManyLightsSpecular.Load(loadCoord).rgb,
-            albedo, metallic, F0, roughness, saturate(dot(N, V)));
+        // ならす前の絵は、暗い所で負になることがある
+        Lo += ComposeManyLights(max(gManyLightsDiffuse.Load(loadCoord).rgb, 0.0f),
+            max(gManyLightsSpecular.Load(loadCoord).rgb, 0.0f), albedo, metallic, F0, roughness, saturate(dot(N, V)));
     }
     else
     {
