@@ -23,6 +23,7 @@ struct RTLocalLightTables
     uint cellsIndex;   // 格子の升ごとの、届くライトの印
     uint lightCount;   // 格子に入っているライトの数（0 = 照らさない）
     float3 gridCenter; // 格子の中心
+    uint profilesIndex; // 配光の表
 };
 
 /// @brief 面に届くライト 1 灯
@@ -136,6 +137,7 @@ float3 ShadeHitLocalLights(RaytracingAccelerationStructure scene, RTLocalLightTa
         StructuredBuffer<LocalLight> lights = ResourceDescriptorHeap[tables.lightsIndex];
         StructuredBuffer<uint> list = ResourceDescriptorHeap[tables.listIndex];
         StructuredBuffer<uint> cells = ResourceDescriptorHeap[tables.cellsIndex];
+        StructuredBuffer<uint> profiles = ResourceDescriptorHeap[tables.profilesIndex];
         LightGridCursor cursor = BeginLightGridCell(cells, WorldLightGridCell(tables.gridCenter, surface.position));
         uint listIndex;
         [loop]
@@ -143,7 +145,7 @@ float3 ShadeHitLocalLights(RaytracingAccelerationStructure scene, RTLocalLightTa
         {
             const LocalLight light = lights[list[listIndex]];
             LocalLightSample arrived;
-            if (SampleLocalLight(light, surface.position, kLocalLightMinDistance, arrived))
+            if (SampleLocalLight(light, profiles, surface.position, kLocalLightMinDistance, arrived))
             {
                 AddLocalLight(pick, light, arrived, surface.normal);
             }

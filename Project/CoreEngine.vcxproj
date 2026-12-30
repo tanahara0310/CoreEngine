@@ -622,6 +622,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Light\LightChangeTracker.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Light\LightData.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Light\LightGrid.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Light\LightEmissionLibrary.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Light\LightProfile.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Light\LightPhotometry.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Light\LightManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Line\LineManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\Animation\AnimationLoader.cpp" />
@@ -2103,6 +2106,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Light\LightBufferManager.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightChangeTracker.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightGrid.h" />
+    <ClInclude Include="Engine\Src\Graphics\Light\LightEmissionLibrary.h" />
+    <ClInclude Include="Engine\Src\Graphics\Light\LightProfile.h" />
+    <ClInclude Include="Engine\Src\Graphics\Light\LightPhotometry.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightData.h" />
     <ClInclude Include="Engine\Src\Graphics\Line\Line.h" />
     <ClInclude Include="Engine\Src\Graphics\Line\LineManager.h" />

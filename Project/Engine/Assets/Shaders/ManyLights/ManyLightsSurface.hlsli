@@ -8,7 +8,7 @@
 
 #include "../Include/Common/ColorSpace.hlsli"
 #include "../Include/Lighting/LightStructures.hlsli"
-#include "../Include/Lighting/LocalLightSample.hlsli"
+#include "../Include/Lighting/AreaLightShading.hlsli"
 #include "../Include/Lighting/LightGrid.hlsli"
 #include "../Include/Lighting/Translucency.hlsli"
 #include "../Include/Lighting/WetSurface.hlsli"
@@ -26,6 +26,7 @@ Texture2D<float4> gSwashWetness : register(t5);
 StructuredBuffer<LocalLight> gLocalLights : register(t6);
 StructuredBuffer<uint> gLightGridList : register(t7);
 StructuredBuffer<uint> gLightGridCells : register(t8);
+StructuredBuffer<uint> gLightProfiles : register(t13);
 SamplerState gSampler : register(s0);
 
 #include "../Include/Lighting/WetSurfacePixel.hlsli"
@@ -79,19 +80,42 @@ struct LightRadiance
     float3 specular; // つや
 };
 
+/// @brief 光が届くライトを求める
+bool ArriveLocalLight(LitSurface surface, LocalLight light, out LocalLightSample arrived)
+{
+    return SampleLocalLight(light, gLightProfiles, surface.position, kLocalLightMinDistance, arrived);
+}
+
 LightRadiance ShadeLocalLight(LitSurface surface, LocalLight light, LocalLightSample arrived)
 {
     LightRadiance result = (LightRadiance)0;
     const float3 L = arrived.direction;
-    const float3 radiance = light.color * arrived.attenuation;
-    const float NdotL = dot(surface.normal, L);
-    if (NdotL > 0.0f)
+    // つやとして返した残りが拡散する
+    const float3 rest = 1.0f - FresnelSchlick(max(dot(normalize(surface.view + L), surface.view), 0.0f), surface.F0);
+    if (arrived.quadShare > 0.0f)
     {
-        const float3 H = normalize(surface.view + L);
-        const float3 F = FresnelSchlick(max(dot(H, surface.view), 0.0f), surface.F0);
-        result.diffuse = (1.0f - F) * (NdotL / PI) * radiance;
-        result.specular = CookTorranceBRDF(surface.normal, surface.view, L, surface.roughness, surface.F0)
-            * NdotL * radiance;
+        const AreaLightTables tables = { gAreaLightMatrixIndex, gAreaLightAmplitudeIndex };
+        LocalLight quadLight = light;
+        if (IsTubeLight(light))
+        {
+            quadLight = FaceTubeLight(light, surface.position);
+        }
+        const QuadLighting quad = ShadeQuadLight(tables, gSampler, quadLight, arrived,
+            surface.position, surface.normal, surface.view, surface.roughness, surface.F0);
+        result.diffuse = rest * quad.diffuse;
+        result.specular = quad.specular;
+    }
+    else
+    {
+        const float3 radiance = light.color * arrived.attenuation;
+        const float sinAngle = min(light.sourceRadius / max(arrived.distance, 1.0e-4f), 0.999f);
+        const float cosine = SphereHorizonCosine(dot(surface.normal, L), sinAngle);
+        if (cosine > 0.0f)
+        {
+            result.diffuse = rest * (cosine / PI) * radiance;
+            result.specular = SphereLightSpecular(surface.normal, surface.view, L, sinAngle, surface.roughness, surface.F0)
+                * radiance;
+        }
     }
     if (surface.translucency > 0.0f && LocalLightType(light) != kLightTypeArea)
     {

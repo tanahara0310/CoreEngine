@@ -6,6 +6,7 @@
 // 【include する側の決まり】ManyLightsCommon.hlsli と LightStructures.hlsli を先に取り込むこと
 // ============================================================
 
+#include "../Include/Lighting/LocalLightSample.hlsli"
 #include "../Include/RayTracing/RTTrace.hlsli"
 
 /// @brief D24_UNORM の深度の 1 コード
@@ -52,36 +53,58 @@ float3 SampleLightDisk(float3 axis, float radius, float2 random)
     return (tangent * cos(phi) + bitangent * sin(phi)) * r;
 }
 
-/// @brief ライトの光る球か発光面の上の 1 点から、光が面へ届くか
-/// @param random 光る面の上の点を選ぶ [0,1) の乱数 2 つ
-bool IsLightVisible(RaytracingAccelerationStructure scene, RTSceneTables tables, ShadowReceiver receiver,
-    LocalLight light, float2 random)
+/// @brief ライトの光る球・管・発光面の上の 1 点（管は、面の方を向いた細い発光面とみなす）
+/// @param random 点を選ぶ [0,1) の乱数 2 つ
+float3 SampleLightPoint(LocalLight light, float3 position, float2 random)
 {
-    const float3 toCenter = normalize(light.position - receiver.position);
-    float3 target = light.position;
-    if (LocalLightType(light) == kLightTypeArea)
+    if (IsTubeLight(light))
     {
-        const float3 up = cross(light.direction, light.right);
-        target += light.right * ((random.x * 2.0f - 1.0f) * light.halfSize.x)
-            + up * ((random.y * 2.0f - 1.0f) * light.halfSize.y);
+        light = FaceTubeLight(light, position);
     }
-    else if (light.sourceRadius > 0.0f)
+    else if (LocalLightType(light) != kLightTypeArea)
     {
-        target += SampleLightDisk(toCenter, light.sourceRadius, random);
+        return light.position + SampleLightDisk(normalize(light.position - position), light.sourceRadius, random);
     }
+    return light.position + light.right * ((random.x * 2.0f - 1.0f) * light.halfSize.x)
+        + cross(light.direction, light.right) * ((random.y * 2.0f - 1.0f) * light.halfSize.y);
+}
 
+/// @brief 面から、ライトの上の点までの間に、光をさえぎる物が無いか
+bool IsPointVisible(RaytracingAccelerationStructure scene, RTSceneTables tables, ShadowReceiver receiver, float3 target)
+{
     // かすめる向きほど、始点を面から離す
-    const float slope = clamp(1.0f / max(dot(receiver.offsetNormal, toCenter), 0.15f), 1.0f, 6.0f);
+    const float3 direction = normalize(target - receiver.position);
+    const float slope = clamp(1.0f / max(dot(receiver.offsetNormal, direction), 0.15f), 1.0f, 6.0f);
     const float bias = max(gShadowBias, receiver.depthError * 4.0f) * slope;
 
     RayDesc ray;
-    ray.Origin = receiver.position + receiver.offsetNormal * bias + toCenter * bias * 0.5f;
+    ray.Origin = receiver.position + receiver.offsetNormal * bias + direction * bias * 0.5f;
     const float3 toTarget = target - ray.Origin;
     const float targetDistance = length(toTarget);
     ray.Direction = toTarget / max(targetDistance, 1.0e-4f);
     ray.TMin = 0.001f;
     ray.TMax = max(min(targetDistance - 0.01f, gMaxRayDistance), ray.TMin);
     return !TraceRTOcclusion(scene, tables, ray, kRTInstanceMaskShadowCaster, receiver.pixelFootprint, 0.0f);
+}
+
+/// @brief 光る面の上の点を選び直す回数の上限
+static const uint kLightPointTries = 4u;
+
+/// @brief ライトの光る面の上の 1 点から、光が面へ届くか
+/// @details 面の地平線の下にある点は面を照らさないので、地平線の上の点が出るまで選び直す
+/// @param random 光る面の上の点を選ぶ [0,1) の乱数 2 つ
+bool IsLightVisible(RaytracingAccelerationStructure scene, RTSceneTables tables, ShadowReceiver receiver,
+    LocalLight light, float2 random)
+{
+    for (uint i = 0u; i < kLightPointTries; ++i)
+    {
+        const float3 target = SampleLightPoint(light, receiver.position, frac(random + float(i) * float2(0.7548777f, 0.5698403f)));
+        if (dot(target - receiver.position, receiver.offsetNormal) > 0.0f)
+        {
+            return IsPointVisible(scene, tables, receiver, target);
+        }
+    }
+    return true;
 }
 
 #endif // MANY_LIGHTS_SHADOW_RAY_HLSLI

@@ -240,6 +240,7 @@ namespace CoreEngine::InspectorLayout
         case AssetType::Scatter:  return "◇";
         case AssetType::VisualEffect: return "▽";
         case AssetType::Decal:    return "◪";
+        case AssetType::LightProfile: return "☼";
         case AssetType::Json:
         case AssetType::Csv:      return "▤";
         default:                  return "▫";

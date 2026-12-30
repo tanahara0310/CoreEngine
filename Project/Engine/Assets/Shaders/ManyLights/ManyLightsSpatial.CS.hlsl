@@ -30,7 +30,7 @@ static const float kLuminanceTolerance = 3.0f;
 /// @brief ざらつきから、ならす半径の割合（0～1）を求める
 float RadiusScale(float noise, float luminance, float frames)
 {
-    const float relative = noise / max(luminance, 1.0e-6f);
+    const float relative = noise / max(luminance, 0.003f * gMinLightWeight);
     const float amount = saturate((relative - kNoiseRange.x) / (kNoiseRange.y - kNoiseRange.x));
     return amount * lerp(1.0f, 0.6f, saturate(frames / kSettledFrames));
 }
@@ -78,7 +78,7 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
     const float planePosition = planeRay * viewDepth;
     // つやは、粗さの小さい面ほど法線の違いに厳しくする
     const float specularNormalPower = lerp(256.0f, 32.0f, saturate(roughness * 2.0f));
-    const float2 luminanceScale = 1.0f / (kLuminanceTolerance * noise + 0.01f * luminance + 1.0e-6f);
+    const float2 luminanceScale = 1.0f / (kLuminanceTolerance * noise + 0.01f * luminance + 0.003f * gMinLightWeight);
     const float2 distanceScale = 2.0f / max(radii * radii, 0.25f);
 
     const float angle = ManyLightsNoise(pixel, kManyLightsShadeSequence).y * TWO_PI;

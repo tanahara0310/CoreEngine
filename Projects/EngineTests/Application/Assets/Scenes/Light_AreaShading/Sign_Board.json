@@ -1,0 +1,79 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    -1.5707963267948966,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.24,
+                    1.0,
+                    0.12
+                ],
+                "translate": [
+                    -3.2,
+                    0.95,
+                    2.97
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "model": {
+                    "guid": "0d1f8569-e88c-4526-a1ab-d433360de878",
+                    "path": "Engine/Assets/Models/Primitives/Plane/plane.obj"
+                },
+                "texture": {
+                    "guid": "ebb74aa2-714e-5cad-87d8-46954f07c050",
+                    "path": "Application/Assets/Textures/Light_Sign.png"
+                },
+                "rayTracing": false
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "alphaCutoff": 0.5,
+                "color": [
+                    1,
+                    1,
+                    1,
+                    1.0
+                ],
+                "dithering": true,
+                "ditheringScale": 1.0,
+                "emissive": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "lighting": false,
+                "metallic": 0.0,
+                "normalMap": false,
+                "occlusionStrength": 1.0,
+                "rayReflection": false,
+                "receivesDecals": true,
+                "roughness": 0.7,
+                "translucency": 0.0,
+                "twoSided": false,
+                "vertexAnimSpeed": 1.0,
+                "vertexAnimStrength": 1.0,
+                "vertexAnimation": 0
+            },
+            "type": "Material"
+        }
+    ],
+    "id": "0f57178594738b34",
+    "name": "Sign_Board",
+    "order": 13
+}

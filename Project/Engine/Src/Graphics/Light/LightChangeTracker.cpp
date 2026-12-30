@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/Light/LightPhotometry.h"
 #include "Math/MathCore.h"
 
 namespace CoreEngine
@@ -43,17 +44,17 @@ namespace CoreEngine
             entry.type = LightType::Directional;
             entry.enabled = light->enabled;
             entry.direction = light->direction;
-            entry.radiance = light->color * light->intensity;
+            entry.radiance = LightPhotometry::TintedColor(*light) * light->intensity;
             current_.push_back(entry);
         }
-        lights.ForEachLocalLight([this](LightHandle handle, const Light& light) {
+        lights.ForEachLocalLight([this, &lights](LightHandle handle, const Light& light) {
             Entry entry;
             entry.type = light.type;
             entry.handle = handle;
             entry.enabled = light.enabled;
             entry.position = light.position;
             entry.direction = light.direction;
-            entry.radiance = light.color * light.intensity;
+            entry.radiance = LightPhotometry::TintedColor(light) * lights.GetStandardIntensity(light);
             entry.range = light.range;
             current_.push_back(entry);
         });

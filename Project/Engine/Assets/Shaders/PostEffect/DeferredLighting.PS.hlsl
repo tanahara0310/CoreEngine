@@ -32,6 +32,7 @@ StructuredBuffer<DirectionalLightData> gDirectionalLights : register(t4);
 StructuredBuffer<LocalLight> gLocalLights : register(t5);  // 点光源・スポット・エリアの表
 StructuredBuffer<uint> gLightGridList : register(t6);      // 画面用の格子に入っているライトの、表の行の番号
 StructuredBuffer<uint> gLightGridCells : register(t7);     // 画面用の格子の升ごとの、届くライトの印
+StructuredBuffer<uint> gLightProfiles : register(t8);      // 配光の表
 
 // ============================================================
 // カメラ
@@ -502,7 +503,7 @@ PixelShaderOutput main(PixelShaderInput input)
             const uint lightIndex = gLightGridList[lightListIndex];
             const LocalLight light = gLocalLights[lightIndex];
             LocalLightSample arrived;
-            if (!SampleLocalLight(light, worldPos, kLocalLightMinDistance, arrived))
+            if (!SampleLocalLight(light, gLightProfiles, worldPos, kLocalLightMinDistance, arrived))
                 continue;
             float3 contribution = CalculatePBRLighting(
                 N, V, arrived.direction, light.color, arrived.attenuation, albedo, metallic, roughness, ao);

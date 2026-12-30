@@ -106,7 +106,7 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
             }
             const LocalLight light = gLocalLights[gLightGridList[sample.listIndex]];
             LocalLightSample arrived;
-            if (SampleLocalLight(light, surface.position, kLocalLightMinDistance, arrived))
+            if (ArriveLocalLight(surface, light, arrived))
             {
                 const LightRadiance radiance = ShadeLocalLight(surface, light, arrived);
                 total.diffuse += radiance.diffuse * sample.weight;

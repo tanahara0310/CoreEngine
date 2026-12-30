@@ -36,6 +36,7 @@ RTLocalLightTables GetLocalLightTables()
     tables.cellsIndex = gLightGridCellsIndex;
     tables.lightCount = gLightGridLightCount;
     tables.gridCenter = gLightGridCenter;
+    tables.profilesIndex = gLightProfilesIndex;
     return tables;
 }
 

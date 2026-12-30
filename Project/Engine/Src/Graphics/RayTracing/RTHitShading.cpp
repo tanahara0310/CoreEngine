@@ -127,8 +127,9 @@ namespace CoreEngine
         input.gridListIndex = descriptors->GetSRVHeapIndex(grid.list);
         input.gridCellsIndex = descriptors->GetSRVHeapIndex(grid.cells);
         input.gridCenter = lights->GetGrid().GetWorldCenter();
+        input.profilesIndex = descriptors->GetSRVHeapIndex(lights->GetEmissions().GetProfilesSRVHandle());
         const bool isReadable = input.lightsIndex != UINT32_MAX && input.gridListIndex != UINT32_MAX
-            && input.gridCellsIndex != UINT32_MAX;
+            && input.gridCellsIndex != UINT32_MAX && input.profilesIndex != UINT32_MAX;
         input.gridLightCount = isReadable ? grid.lightCount : 0u;
         return input;
     }

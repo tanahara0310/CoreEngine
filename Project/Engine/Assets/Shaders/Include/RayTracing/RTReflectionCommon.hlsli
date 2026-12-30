@@ -49,7 +49,7 @@ cbuffer RTReflectionConstants : register(b0)
     uint gLightGridCellsIndex;
     uint gLightGridLightCount;
     float3 gLightGridCenter;
-    float gPad7_;
+    uint gLightProfilesIndex;  // 配光の表
 };
 
 // 「当たった距離」の書き方：0 以上 = 距離 [m] / -1 = 撃っていない / -1.5 = 2x2 の代表のレイを使う /

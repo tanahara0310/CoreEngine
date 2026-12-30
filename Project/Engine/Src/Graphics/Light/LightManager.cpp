@@ -1,6 +1,9 @@
 #include "pch.h"
 #include "LightManager.h"
 
+#include "Graphics/Light/LightPhotometry.h"
+#include "Graphics/RHI/Descriptor/DescriptorAllocator.h"
+#include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Math/MathCore.h"
 #include "Utility/Logger/Logger.h"
@@ -28,7 +31,8 @@ namespace CoreEngine
         }
 
         /// @brief 点光源・スポット・エリアの値を、GPU の表の 1 行にする（光らないライトは使わない行にする）
-        LocalLightData MakeLocalLightData(const Light& light)
+        LocalLightData MakeLocalLightData(
+            const Light& light, const LightEmissionLibrary& emissions, const DescriptorAllocator& descriptors)
         {
             LocalLightData gpu{};
             if (!light.enabled || light.intensity <= 0.0f || light.range <= 0.0f) {
@@ -39,21 +43,37 @@ namespace CoreEngine
             gpu.flags = static_cast<uint32_t>(light.type) | (light.castShadows ? LocalLightData::kCastsShadowFlag : 0u);
             gpu.sourceRadius = (std::max)(light.sourceRadius, 0.0f);
             gpu.volumetricScattering = (std::max)(light.volumetricScatteringIntensity, 0.0f);
-            if (light.type != LightType::Point) {
-                gpu.direction = LengthSquared(light.direction) > 1.0e-12f
-                    ? CoreEngine::Normalize(light.direction) : Vector3{ 0.0f, -1.0f, 0.0f };
-            }
+            gpu.direction = LengthSquared(light.direction) > 1.0e-12f
+                ? CoreEngine::Normalize(light.direction) : Vector3{ 0.0f, -1.0f, 0.0f };
+            Vector3 up;
+            LightManager::ComputeLightBasis(light, gpu.right, up);
             if (light.type == LightType::Spot) {
                 LightManager::ComputeSpotConeCosines(light, gpu.cosOuter, gpu.cosInner);
             }
-            if (light.type == LightType::Area) {
-                Vector3 up;
-                LightManager::ComputeAreaLightBasis(gpu.direction, gpu.right, up);
-                gpu.halfWidth = 0.5f * light.areaWidth;
-                gpu.halfHeight = 0.5f * light.areaHeight;
-                gpu.color = light.color * LightUnits::NitToShader(light.intensity, light.areaWidth * light.areaHeight);
-            } else {
-                gpu.color = light.color * LightUnits::CandelaToShader(light.intensity);
+
+            const Vector3 color = LightPhotometry::TintedColor(light);
+            const LightProfile* const profile =
+                light.type == LightType::Area ? nullptr : emissions.GetProfile(light.profileId);
+            const float intensity = LightPhotometry::StandardIntensity(light, profile);
+            if (light.type != LightType::Area) {
+                gpu.halfWidth = 0.5f * (std::max)(light.sourceLength, 0.0f);
+                gpu.color = color * LightUnits::CandelaToShader(intensity);
+                if (profile) {
+                    gpu.flags |= LocalLightData::kHasProfileFlag;
+                    gpu.emissionIndex = light.profileId - 1;
+                }
+                return gpu;
+            }
+            gpu.halfWidth = 0.5f * light.areaWidth;
+            gpu.halfHeight = 0.5f * light.areaHeight;
+            gpu.color = color * LightUnits::NitToShader(intensity, light.areaWidth * light.areaHeight);
+            if (const LightEmissionLibrary::Picture* const picture = emissions.GetPicture(light.pictureId)) {
+                const auto share = [](float average) { return 1.0f / (std::max)(average, 1.0e-3f); };
+                const Vector3& average = picture->average;
+                gpu.flags |= LocalLightData::kHasTextureFlag;
+                gpu.emissionIndex = descriptors.GetSRVHeapIndex(picture->texture);
+                gpu.color = { gpu.color.x * average.x, gpu.color.y * average.y, gpu.color.z * average.z };
+                gpu.textureScale = { share(average.x), share(average.y), share(average.z) };
             }
             return gpu;
         }
@@ -61,7 +81,9 @@ namespace CoreEngine
 
     void LightManager::Initialize(GraphicsCore& graphics, ShaderProgramCache* shaderPrograms)
     {
+        descriptors_ = graphics.GetDescriptorAllocator();
         bufferManager_.Initialize(graphics, MAX_DIRECTIONAL_LIGHTS, MAX_TOTAL_LIGHTS);
+        emissions_.Initialize(graphics);
         grid_.Initialize(graphics, shaderPrograms);
         bufferManager_.SetGridConstants(grid_.GetScreenConstants());
 
@@ -345,7 +367,7 @@ namespace CoreEngine
 
     Vector3 LightManager::GetEffectiveLightColorRGB(const Light& light) const
     {
-        Vector3 color = light.color;
+        Vector3 color = LightPhotometry::TintedColor(light);
         if (&light == GetAtmosphereSunLight())
         {
             color.x *= atmosphereSunTransmittance_.x;
@@ -363,15 +385,29 @@ namespace CoreEngine
 
     // ==================== GPU 転送 ====================
 
-    void LightManager::ComputeAreaLightBasis(const Vector3& normal, Vector3& outRight, Vector3& outUp)
+    void LightManager::ComputeLightBasis(const Light& light, Vector3& outRight, Vector3& outUp)
     {
-        Vector3 n = CoreEngine::Normalize(normal);
+        const Vector3 n = LengthSquared(light.direction) > 1.0e-12f
+            ? CoreEngine::Normalize(light.direction) : Vector3{ 0.0f, -1.0f, 0.0f };
+        // 決めてある右の向きを、光の向きに垂直に直して使う
+        const Vector3 side = light.right - n * CoreEngine::Dot(light.right, n);
+        if (LengthSquared(side) > 1.0e-6f) {
+            outRight = CoreEngine::Normalize(side);
+            outUp = CoreEngine::Cross(n, outRight);
+            return;
+        }
         Vector3 ref = { 0.0f, 1.0f, 0.0f };
         if (std::abs(CoreEngine::Dot(n, ref)) > 0.99f) {
             ref = { 1.0f, 0.0f, 0.0f };
         }
         outRight = CoreEngine::Normalize(CoreEngine::Cross(ref, n));
         outUp = CoreEngine::Cross(n, outRight);
+    }
+
+    float LightManager::GetStandardIntensity(const Light& light) const
+    {
+        const bool usesProfile = light.type == LightType::Point || light.type == LightType::Spot;
+        return LightPhotometry::StandardIntensity(light, usesProfile ? emissions_.GetProfile(light.profileId) : nullptr);
     }
 
     void LightManager::ComputeSpotConeCosines(const Light& light, float& outCosOuter, float& outCosInner)
@@ -405,7 +441,7 @@ namespace CoreEngine
             const Slot& slot = slots_[i];
             const bool isLocal = slot.alive && slot.light.type != LightType::Directional;
             bufferManager_.SetLocalLight(
-                static_cast<uint32_t>(i), isLocal ? MakeLocalLightData(slot.light) : LocalLightData{});
+                static_cast<uint32_t>(i), isLocal ? MakeLocalLightData(slot.light, emissions_, *descriptors_) : LocalLightData{});
         }
 
         // 格子は PrepareView で作り直すまで使わない
@@ -417,6 +453,7 @@ namespace CoreEngine
         ID3D12GraphicsCommandList* cmdList, const ViewInfo& view, uint32_t width, uint32_t height)
     {
         bufferManager_.UploadLocalLights(cmdList);
+        emissions_.Upload(cmdList);
         grid_.Build(cmdList, view, width, height, bufferManager_.GetLocalLights().first(slots_.size()));
         bufferManager_.SetGridConstants(grid_.GetScreenConstants());
     }
@@ -429,7 +466,8 @@ namespace CoreEngine
         RootSlot directionalLights,
         RootSlot localLights,
         RootSlot gridList,
-        RootSlot gridCells)
+        RootSlot gridCells,
+        RootSlot lightProfiles)
     {
         // 未解決スロット（そのシェーダーが参照しない物）は ShaderBinder 側で no-op になる。
         // ハンドルが 0 のとき（初期化前）は差せないので、ここで弾く
@@ -445,6 +483,7 @@ namespace CoreEngine
         bind(localLights, bufferManager_.GetLocalLightsSRVHandle());
         bind(gridList, grid_.GetScreen().list);
         bind(gridCells, grid_.GetScreen().cells);
+        bind(lightProfiles, emissions_.GetProfilesSRVHandle());
     }
 
     D3D12_GPU_VIRTUAL_ADDRESS LightManager::GetLightCountsGPUAddress() const

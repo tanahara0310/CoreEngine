@@ -400,6 +400,7 @@ namespace CoreEngine
         frameConstants_ = 0;
         lightCounts_ = 0;
         localLightTableSrv_ = {};
+        lightProfilesSrv_ = {};
         mediaConstants_ = 0;
         farMediaConstants_ = 0;
         if (!pipelineReady_ || !graphicsCore_ || !input.view || !input.view->isValid || !input.fog
@@ -485,9 +486,10 @@ namespace CoreEngine
         if (input.lightManager && VolumetricFogCVars::LocalLights.Get()) {
             localLights_ = input.lightManager->GetGrid().GetScreen();
             localLightTableSrv_ = input.lightManager->GetLocalLightsSRVHandle();
+            lightProfilesSrv_ = input.lightManager->GetEmissions().GetProfilesSRVHandle();
             lightCounts_ = input.lightManager->GetLightCountsGPUAddress();
         }
-        if (localLightTableSrv_.ptr == 0 || lightCounts_ == 0) {
+        if (localLightTableSrv_.ptr == 0 || lightProfilesSrv_.ptr == 0 || lightCounts_ == 0) {
             localLights_.lightCount = 0;
         }
         constants.localLightsEnabled = localLights_.lightCount > 0 ? 1u : 0u;
@@ -552,6 +554,7 @@ namespace CoreEngine
                 binder.Set(lightScatteringBindings_[B::gLocalLights], localLightTableSrv_);
                 binder.Set(lightScatteringBindings_[B::gLightGridList], localLights_.list);
                 binder.Set(lightScatteringBindings_[B::gLightGridCells], localLights_.cells);
+                binder.Set(lightScatteringBindings_[B::gLightProfiles], lightProfilesSrv_);
             }
             binder.Set(lightScatteringBindings_[B::gVBuffer], vBuffer_.srv.gpuHandle);
             binder.Set(lightScatteringBindings_[B::gEmissive], emissive_.srv.gpuHandle);
@@ -614,6 +617,7 @@ namespace CoreEngine
         frameConstants_ = 0;
         lightCounts_ = 0;
         localLightTableSrv_ = {};
+        lightProfilesSrv_ = {};
         mediaConstants_ = 0;
         farMediaConstants_ = 0;
         skyIrradianceSrv_ = {};

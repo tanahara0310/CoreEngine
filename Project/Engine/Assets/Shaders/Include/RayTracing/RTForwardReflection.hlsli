@@ -22,7 +22,8 @@ struct RTForwardReflectionConstants
     uint lightGridListIndex;
     uint lightGridCellsIndex;
     uint lightGridLightCount;
-    uint2 pad;
+    uint lightProfilesIndex; // 配光の表
+    uint pad;
 };
 ConstantBuffer<RTForwardReflectionConstants> gForwardReflection : register(b3, space7);
 
@@ -61,6 +62,7 @@ float4 TraceForwardReflection(float3 position, float3 N, float3 V, float roughne
     lights.cellsIndex = gForwardReflection.lightGridCellsIndex;
     lights.lightCount = gForwardReflection.lightGridLightCount;
     lights.gridCenter = gForwardReflection.lightGridCenter;
+    lights.profilesIndex = gForwardReflection.lightProfilesIndex;
 
     RaytracingAccelerationStructure scene = ResourceDescriptorHeap[gForwardReflection.sceneIndex];
     const float alpha = roughness * roughness;

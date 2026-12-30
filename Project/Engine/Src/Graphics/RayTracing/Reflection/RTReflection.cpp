@@ -121,7 +121,7 @@ namespace CoreEngine
             uint32_t lightGridCellsIndex; // offset 360
             uint32_t lightGridLightCount; // offset 364
             Vector3 lightGridCenter;      // offset 368
-            float pad7;                   // offset 380
+            uint32_t lightProfilesIndex;  // offset 380
         };
         static_assert(sizeof(RTReflectionConstants) == 384, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
 
@@ -145,7 +145,7 @@ namespace CoreEngine
             CB_FIELD(RTReflectionConstants, prevRayStepY), CB_FIELD(RTReflectionConstants, pad6),
             CB_FIELD(RTReflectionConstants, localLightsIndex), CB_FIELD(RTReflectionConstants, lightGridListIndex),
             CB_FIELD(RTReflectionConstants, lightGridCellsIndex), CB_FIELD(RTReflectionConstants, lightGridLightCount),
-            CB_FIELD(RTReflectionConstants, lightGridCenter), CB_FIELD(RTReflectionConstants, pad7),
+            CB_FIELD(RTReflectionConstants, lightGridCenter), CB_FIELD(RTReflectionConstants, lightProfilesIndex),
         };
         CB_VERIFY_LAYOUT(RTReflectionConstants, kRTReflectionConstantsFields);
         CB_BIND_HLSL(RTReflectionConstants, kRTReflectionConstantsFields, "RTReflectionConstants");
@@ -162,7 +162,8 @@ namespace CoreEngine
             uint32_t lightGridListIndex;
             uint32_t lightGridCellsIndex;
             uint32_t lightGridLightCount;
-            uint32_t pad[2];
+            uint32_t lightProfilesIndex;
+            uint32_t pad;
         };
         constexpr Cb::Field kRTForwardReflectionConstantsFields[] = {
             CB_FIELD(RTForwardReflectionConstants, backgroundColor), CB_FIELD(RTForwardReflectionConstants, intensity),
@@ -170,7 +171,8 @@ namespace CoreEngine
             CB_FIELD(RTForwardReflectionConstants, sceneIndex), CB_FIELD(RTForwardReflectionConstants, localLightsIndex),
             CB_FIELD(RTForwardReflectionConstants, lightGridCenter), CB_FIELD(RTForwardReflectionConstants, lightGridListIndex),
             CB_FIELD(RTForwardReflectionConstants, lightGridCellsIndex),
-            CB_FIELD(RTForwardReflectionConstants, lightGridLightCount), CB_FIELD(RTForwardReflectionConstants, pad),
+            CB_FIELD(RTForwardReflectionConstants, lightGridLightCount),
+            CB_FIELD(RTForwardReflectionConstants, lightProfilesIndex), CB_FIELD(RTForwardReflectionConstants, pad),
         };
         CB_VERIFY_LAYOUT(RTForwardReflectionConstants, kRTForwardReflectionConstantsFields);
         CB_BIND_HLSL(RTForwardReflectionConstants, kRTForwardReflectionConstantsFields, "gForwardReflection");
@@ -551,6 +553,7 @@ namespace CoreEngine
             constants.lightGridCellsIndex = input.localLights.gridCellsIndex;
             constants.lightGridLightCount = input.localLights.gridLightCount;
             constants.lightGridCenter = input.localLights.gridCenter;
+            constants.lightProfilesIndex = input.localLights.profilesIndex;
         }
 
         // 前のフレームで重ねていなければ、前の結果は使わない
@@ -643,6 +646,7 @@ namespace CoreEngine
             constants.lightGridCellsIndex = input.localLights.gridCellsIndex;
             constants.lightGridLightCount = input.localLights.gridLightCount;
             constants.lightGridCenter = input.localLights.gridCenter;
+            constants.lightProfilesIndex = input.localLights.profilesIndex;
         }
         forwardBinding_.constants = dxCommon_->GetUploadRing().AllocateConstants(constants);
         forwardBinding_.hitShading = UploadRTHitShadingConstants(*dxCommon_, input.hitShading);

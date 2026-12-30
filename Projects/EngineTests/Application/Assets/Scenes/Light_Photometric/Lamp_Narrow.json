@@ -1,0 +1,65 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ],
+                "innerConeAngleDeg": 30.0,
+                "outerConeAngleDeg": 45.0,
+                "areaWidth": 1.0,
+                "areaHeight": 1.0,
+                "range": 12.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.03,
+                "type": 1,
+                "alignToRotation": true,
+                "profile": {
+                    "guid": "d22874cb-1afb-5857-9d5f-12fa03b9f924",
+                    "path": "Application/Assets/LightProfiles/Light_Narrow.ies"
+                },
+                "intensityUnit": 1,
+                "intensity": 800.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    1.5707963267948966,
+                    -1.5707963267948966,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -6.2,
+                    3.5,
+                    2.6
+                ]
+            }
+        }
+    ],
+    "name": "Lamp_Narrow",
+    "order": 5,
+    "id": "b1bcf9288dec7d81"
+}

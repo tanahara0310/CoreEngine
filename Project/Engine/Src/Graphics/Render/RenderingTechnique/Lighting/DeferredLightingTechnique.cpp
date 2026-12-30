@@ -212,7 +212,8 @@ namespace CoreEngine
                 bindings_[DeferredLightingBind::gDirectionalLights],
                 bindings_[DeferredLightingBind::gLocalLights],
                 bindings_[DeferredLightingBind::gLightGridList],
-                bindings_[DeferredLightingBind::gLightGridCells]
+                bindings_[DeferredLightingBind::gLightGridCells],
+                bindings_[DeferredLightingBind::gLightProfiles]
             );
         }
 

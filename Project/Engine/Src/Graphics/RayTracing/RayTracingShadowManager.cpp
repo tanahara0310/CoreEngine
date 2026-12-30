@@ -497,7 +497,7 @@ namespace CoreEngine
                 shape.cosOuterCone = std::cos(outerDeg * MathCore::Constants::kDegToRad);
             }
             if (type == LightType::Area) {
-                LightManager::ComputeAreaLightBasis(light.direction, shape.areaRight, shape.areaUp);
+                LightManager::ComputeLightBasis(light, shape.areaRight, shape.areaUp);
                 shape.areaHalfWidth = light.areaWidth * 0.5f;
                 shape.areaHalfHeight = light.areaHeight * 0.5f;
             }

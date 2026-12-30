@@ -17,6 +17,7 @@
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Shader/CBufferLayout.h"
 #include "Graphics/Shader/CBufferReflectionCheck.h"
+#include "Graphics/Texture/TextureManager.h"
 #include "Graphics/Upscaling/Upscaling.h"
 #include "Math/IntegerMath.h"
 #include "Utility/CVar/CVar.h"
@@ -71,8 +72,16 @@ namespace CoreEngine
         CVar<int> cvReference{
             "r.ManyLights.Reference", 0,
             "正しい絵と比べるための表示。カメラとライトを止めて使う。0 = 使わない / "
-            "1 = 届く全部のライトへ影のレイを撃って重ねる（お手本） / 2 = ふつうに選んだ結果を重ねる（1 と同じ絵になれば正しい）",
-            CVarRange{ 0.0f, 2.0f } };
+            "1 = 届く全部のライトへ影のレイを撃って重ねる（お手本） / 2 = ふつうに選んだ結果を重ねる（1 と同じ絵になれば正しい） / "
+            "3 = 光る面の上の点を 1 つずつ選び、その点だけの光で照らして重ねる（光る面の形の式の確かめ。1 と同じ絵になれば正しい）",
+            CVarRange{ 0.0f, 3.0f } };
+
+        /// @brief 露出を掛けた後の明るさがこれより弱い光は、くじで選ばない
+        constexpr float kMinDisplayedLight = 3.0e-4f;
+
+        /// @brief 発光面の照明に使う表（Project/Tools/AreaLightTables で作る）
+        constexpr const char* kAreaLightMatrixPath = "Engine/Assets/Textures/Lighting/AreaLightMatrix.dds";
+        constexpr const char* kAreaLightAmplitudePath = "Engine/Assets/Textures/Lighting/AreaLightAmplitude.dds";
 
         // ManyLightsCommon.hlsli と同じ値
         constexpr uint32_t kTileSize = 8;
@@ -114,13 +123,14 @@ namespace CoreEngine
             Vector3 prevRayOrigin;          // offset 192
             float spatialRadius;            // offset 204
             Vector3 prevRayStepX;           // offset 208
-            float pad0;                     // offset 220
+            uint32_t areaLightMatrixIndex;  // offset 220
             Vector3 prevRayStepY;           // offset 224
-            float pad4;                     // offset 236
+            uint32_t areaLightAmplitudeIndex; // offset 236
             Vector3 prevViewPosition;       // offset 240
-            float pad2;                     // offset 252
+            uint32_t referencePoints;       // offset 252
             Vector2 jitterDelta;            // offset 256
-            float pad3[2];                  // offset 264
+            float minLightWeight;           // offset 264
+            float pad3;                     // offset 268
         };
         constexpr Cb::Field kManyLightsConstantsFields[] = {
             CB_FIELD(ManyLightsConstants, invViewProj), CB_FIELD(ManyLightsConstants, viewPosition),
@@ -136,10 +146,10 @@ namespace CoreEngine
             CB_FIELD(ManyLightsConstants, lightHistoryValid), CB_FIELD(ManyLightsConstants, rayStepY),
             CB_FIELD(ManyLightsConstants, cameraMove), CB_FIELD(ManyLightsConstants, prevRayOrigin),
             CB_FIELD(ManyLightsConstants, spatialRadius), CB_FIELD(ManyLightsConstants, prevRayStepX),
-            CB_FIELD(ManyLightsConstants, pad0), CB_FIELD(ManyLightsConstants, prevRayStepY),
-            CB_FIELD(ManyLightsConstants, pad4), CB_FIELD(ManyLightsConstants, prevViewPosition),
-            CB_FIELD(ManyLightsConstants, pad2), CB_FIELD(ManyLightsConstants, jitterDelta),
-            CB_FIELD(ManyLightsConstants, pad3),
+            CB_FIELD(ManyLightsConstants, areaLightMatrixIndex), CB_FIELD(ManyLightsConstants, prevRayStepY),
+            CB_FIELD(ManyLightsConstants, areaLightAmplitudeIndex), CB_FIELD(ManyLightsConstants, prevViewPosition),
+            CB_FIELD(ManyLightsConstants, referencePoints), CB_FIELD(ManyLightsConstants, jitterDelta),
+            CB_FIELD(ManyLightsConstants, minLightWeight), CB_FIELD(ManyLightsConstants, pad3),
         };
         CB_VERIFY_LAYOUT(ManyLightsConstants, kManyLightsConstantsFields);
         CB_BIND_HLSL(ManyLightsConstants, kManyLightsConstantsFields, "ManyLightsConstants");
@@ -165,7 +175,8 @@ namespace CoreEngine
         namespace SurfaceBind {
             enum Slot : size_t {
                 ManyLightsConstants, gLightCounts, gWetSurface, gSceneDepth, gNormalRoughness, gAlbedoAO,
-                gEmissiveMetallic, gGBufferMotion, gSwashWetness, gLocalLights, gLightGridList, gLightGridCells, Count
+                gEmissiveMetallic, gGBufferMotion, gSwashWetness, gLocalLights, gLightGridList, gLightGridCells,
+                gLightProfiles, Count
             };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "ManyLightsConstants", ShaderBindingType::CBV, BindingUsage::Required },
@@ -180,6 +191,7 @@ namespace CoreEngine
                 { "gLocalLights",        ShaderBindingType::SRV, BindingUsage::Required },
                 { "gLightGridList",      ShaderBindingType::SRV, BindingUsage::Required },
                 { "gLightGridCells",     ShaderBindingType::SRV, BindingUsage::Optional }, // 照らす段は格子を引かない
+                { "gLightProfiles",      ShaderBindingType::SRV, BindingUsage::Required },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
         }
@@ -418,6 +430,8 @@ namespace CoreEngine
                 return false;
             }
         }
+        areaLightMatrixSRV_ = TextureManager::GetInstance().Load(kAreaLightMatrixPath, TextureColorSpace::Linear).gpuHandle;
+        areaLightAmplitudeSRV_ = TextureManager::GetInstance().Load(kAreaLightAmplitudePath, TextureColorSpace::Linear).gpuHandle;
         dispatchSignature_ = CreateDispatchSignature(dxCommon_->GetDevice());
         initialized_ = dispatchSignature_ != nullptr;
         return initialized_;
@@ -558,7 +572,7 @@ namespace CoreEngine
         settings_.denoise = cvDenoise.Get();
         settings_.maxHistoryFrames = std::max(cvMaxHistoryFrames.Get(), 1);
         settings_.spatialRadius = cvSpatialRadius.Get();
-        settings_.reference = static_cast<ManyLightsReference>(std::clamp(cvReference.Get(), 0, 2));
+        settings_.reference = static_cast<ManyLightsReference>(std::clamp(cvReference.Get(), 0, 3));
     }
 
     uint32_t ManyLights::UpdateAccumulation(const ManyLightsInput& input)
@@ -654,7 +668,11 @@ namespace CoreEngine
         constants.shadowBias = settings_.shadowBias;
         constants.maxRayDistance = settings_.maxDistance;
         constants.projectionZW = { input.projection.m[2][2], input.projection.m[3][2] };
+        constants.minLightWeight = kMinDisplayedLight / input.exposureScale;
         constants.accumulatedFrames = UpdateAccumulation(input);
+        constants.referencePoints = settings_.reference == ManyLightsReference::AllLightPoints ? 1u : 0u;
+        constants.areaLightMatrixIndex = descriptorAllocator_->GetSRVHeapIndex(areaLightMatrixSRV_);
+        constants.areaLightAmplitudeIndex = descriptorAllocator_->GetSRVHeapIndex(areaLightAmplitudeSRV_);
         constants.historyValid = historyValid ? 1u : 0u;
         constants.lightHistoryValid = lightHistoryValid ? 1u : 0u;
         constants.maxHistoryFrames = static_cast<float>(settings_.maxHistoryFrames);
@@ -678,7 +696,7 @@ namespace CoreEngine
 
         dispatchedThisFrame_ = true;
         dispatchInfo_.status = RayTracingDispatchStatus::Dispatched;
-        if (settings_.reference == ManyLightsReference::AllLights) {
+        if (UsesAllLights(settings_.reference)) {
             return true;
         }
 
@@ -757,6 +775,7 @@ namespace CoreEngine
         binder.Set(table[SurfaceBind::gLocalLights], input_.localLightsSRV);
         binder.Set(table[SurfaceBind::gLightGridList], input_.lightGridListSRV);
         binder.Set(table[SurfaceBind::gLightGridCells], input_.lightGridCellsSRV);
+        binder.Set(table[SurfaceBind::gLightProfiles], input_.lightProfilesSRV);
     }
 
     void ManyLights::Classify(ID3D12GraphicsCommandList* cmdList)
@@ -834,7 +853,7 @@ namespace CoreEngine
 
     void ManyLights::Trace(ID3D12GraphicsCommandList* cmdList)
     {
-        if (!cmdList || !dispatchedThisFrame_ || settings_.reference == ManyLightsReference::AllLights) {
+        if (!cmdList || !dispatchedThisFrame_ || UsesAllLights(settings_.reference)) {
             return;
         }
         passes_[kPassTrace].Bind(cmdList);
@@ -887,7 +906,7 @@ namespace CoreEngine
         if (!cmdList || !dispatchedThisFrame_) {
             return;
         }
-        if (settings_.reference == ManyLightsReference::AllLights) {
+        if (UsesAllLights(settings_.reference)) {
             ShadeReference(cmdList);
         } else {
             BindSurfacePass(cmdList, kPassShade);

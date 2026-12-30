@@ -3,6 +3,9 @@
 
 #include "Camera/View/ViewInfo.h"
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/PostEffect/Effect/PostEffectManager.h"
+#include "Graphics/PostEffect/Effect/PostEffectNames.h"
+#include "Graphics/PostEffect/Effect/ToneMapping/ToneMapping.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/RayTracing/Debug/RTDebugCollect.h"
@@ -16,6 +19,8 @@
 #include "Graphics/Render/GBuffer/GBufferManager.h"
 #include "Graphics/Render/RenderGraph.h"
 #include "Graphics/Render/RenderingTechnique/Lighting/DeferredLightingTechnique.h"
+
+#include <cmath>
 
 namespace CoreEngine
 {
@@ -122,6 +127,7 @@ namespace CoreEngine
         input.localLightsSRV = context.lightManager->GetLocalLightsSRVHandle();
         input.lightGridListSRV = grid.GetScreen().list;
         input.lightGridCellsSRV = grid.GetScreen().cells;
+        input.lightProfilesSRV = context.lightManager->GetEmissions().GetProfilesSRVHandle();
         input.lightCounts = grid.GetScreenConstants();
         const DeferredLightingTechnique::WetSurfaceBinding wetSurface =
             DeferredLightingTechnique::ResolveWetSurface(context.waterSurfaceState, context.waterShoreMeshDisplacement);
@@ -135,6 +141,12 @@ namespace CoreEngine
         input.projection = view.projection;
         input.viewPosition = view.position;
         input.jitterNdc = view.jitterNdc;
+        if (context.postEffectManager) {
+            if (const auto* toneMapping =
+                    context.postEffectManager->GetEffect<ToneMapping>(PostEffectNames::ToneMapping)) {
+                input.exposureScale = std::exp2(toneMapping->GetFrameExposureEV());
+            }
+        }
         input.width = static_cast<uint32_t>(context.dxCommon->GetRenderWidth());
         input.height = static_cast<uint32_t>(context.dxCommon->GetRenderHeight());
         FindRTEffect<ManyLights>(context)->Select(context.cmdList, input);

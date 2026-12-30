@@ -7,6 +7,7 @@
 #include "GameObject/Component/Core/ComponentService.h"
 #include "GameObject/Component/Transform/TransformComponent.h"
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/Light/LightPhotometry.h"
 
 REFLECT_REGISTER(CoreEngine::LightComponent)
 COMPONENT_REGISTER(CoreEngine::LightComponent)
@@ -128,10 +129,19 @@ namespace CoreEngine
             light_.type = live->type;
         }
 
+        ResolveEmission(*manager);
+
+        GameObject* const owner = GetOwner();
+        light_.right = {};
+        if (alignToRotation_ && owner && !light_.isAtmosphereSun && !light_.isAtmosphereMoon) {
+            Vector3 up;
+            owner->GetWorldAxes(light_.right, up, light_.direction);
+        }
+
         // 位置・有効・名前はオブジェクト側が持つ
         Light values = light_;
         values.enabled = IsActiveAndEnabled();
-        if (GameObject* const owner = GetOwner()) {
+        if (owner) {
             values.position = owner->GetWorldPosition();
             if (owner->GetName() != ownerName_) {
                 ownerName_ = owner->GetName();
@@ -139,6 +149,72 @@ namespace CoreEngine
             }
         }
         manager->UpdateLight(handle_, std::move(values));
+    }
+
+    void LightComponent::ResolveEmission(LightManager& manager)
+    {
+        if (const Reflection::AssetRefValue profile = profile_.GetValue(); !(profile == resolvedProfile_)) {
+            resolvedProfile_ = profile;
+            light_.profileId = manager.GetEmissions().FindOrLoadProfile(profile_.GetPath());
+        }
+        if (const Reflection::AssetRefValue picture = picture_.GetValue(); !(picture == resolvedPicture_)) {
+            resolvedPicture_ = picture;
+            light_.pictureId = manager.GetEmissions().FindOrLoadPicture(picture_.GetPath());
+        }
+    }
+
+    void LightComponent::SetIntensityUnit(LightIntensityUnit unit)
+    {
+        light_.intensityUnit = unit;
+    }
+
+    void LightComponent::SetIntensity(float intensity)
+    {
+        light_.intensity = intensity;
+        previousUnit_ = light_.intensityUnit;
+    }
+
+    void LightComponent::OnPropertyChanged(const Reflection::PropertyDescriptor& property)
+    {
+        if (property.name != "intensityUnit" || previousUnit_ == light_.intensityUnit) {
+            return;
+        }
+        const LightManager* const manager = ResolveManager();
+        const LightProfile* const profile =
+            manager && light_.type != LightType::Area ? manager->GetEmissions().GetProfile(light_.profileId) : nullptr;
+        light_.intensity *= LightPhotometry::ToStandardUnit(light_, previousUnit_, profile)
+            / LightPhotometry::ToStandardUnit(light_, light_.intensityUnit, profile);
+        previousUnit_ = light_.intensityUnit;
+    }
+
+    bool LightComponent::IsLocal(const void* instance)
+    {
+        return static_cast<const LightComponent*>(instance)->light_.type != LightType::Directional;
+    }
+
+    bool LightComponent::IsPointOrSpot(const void* instance)
+    {
+        return IsLocal(instance) && !IsArea(instance);
+    }
+
+    bool LightComponent::IsSpot(const void* instance)
+    {
+        return static_cast<const LightComponent*>(instance)->light_.type == LightType::Spot;
+    }
+
+    bool LightComponent::IsArea(const void* instance)
+    {
+        return static_cast<const LightComponent*>(instance)->light_.type == LightType::Area;
+    }
+
+    bool LightComponent::UsesTemperature(const void* instance)
+    {
+        return static_cast<const LightComponent*>(instance)->light_.useTemperature;
+    }
+
+    bool LightComponent::UsesOwnDirection(const void* instance)
+    {
+        return !static_cast<const LightComponent*>(instance)->alignToRotation_;
     }
 
     Vector4 LightComponent::GetColor() const

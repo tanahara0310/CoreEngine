@@ -3,6 +3,7 @@
 
 #include "Camera/View/ViewInfo.h"
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/Light/LightPhotometry.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/Rain/RainCVars.h"
@@ -59,7 +60,7 @@ namespace CoreEngine
                     || distance > light.range + RainGpu::kDropLightReach) {
                     return;
                 }
-                candidates.push_back({ light.intensity / (std::max)(distance * distance, 1.0f), &light, light.type });
+                candidates.push_back({ manager.GetStandardIntensity(light) / (std::max)(distance * distance, 1.0f), &light, light.type });
             });
             const size_t count = (std::min)(candidates.size(), std::size(lights));
             std::ranges::partial_sort(
@@ -69,7 +70,7 @@ namespace CoreEngine
                 RainGpu::DropLight& gpu = lights[i];
                 gpu.position = light.position;
                 gpu.range = light.range;
-                gpu.color = light.color * LightUnits::CandelaToShader(light.intensity);
+                gpu.color = LightPhotometry::TintedColor(light) * LightUnits::CandelaToShader(manager.GetStandardIntensity(light));
                 if (candidates[i].type == LightType::Spot) {
                     gpu.direction = Normalize(light.direction);
                     LightManager::ComputeSpotConeCosines(light, gpu.cosOuter, gpu.cosInner);

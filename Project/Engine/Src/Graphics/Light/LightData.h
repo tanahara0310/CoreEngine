@@ -36,37 +36,42 @@ namespace CoreEngine
     struct LocalLightData {
         Vector3 position;           ///< 光源の中心 [m]
         float range;                ///< 届く距離 [m]（0 = 使わない行）
-        Vector3 color;              ///< 色 × 強さ（シェーダー単位。シェーダーで逆二乗を掛けると照度）
+        Vector3 color;              ///< 色 × 正面の強さ（シェーダー単位。シェーダーで逆二乗を掛けると照度。貼る絵の平均の色も掛けてある）
         uint32_t flags;             ///< 下 2 ビット = LightType、ほかは k*Flag の印
-        Vector3 direction;          ///< スポットの向き・エリアの発光面の法線（正規化済み）
+        Vector3 direction;          ///< スポットの向き・配光の真下・エリアの発光面の法線（正規化済み）
         float cosOuter;             ///< スポットの外角の cos
-        Vector3 right;              ///< エリアの発光面の右の向き（正規化済み）
+        Vector3 right;              ///< エリアの発光面の右・管の軸・配光の水平角 0 度の向き（正規化済み）
         float cosInner;             ///< スポットの内角の cos
-        float halfWidth;            ///< エリアの発光面の幅の半分 [m]
+        float halfWidth;            ///< エリアの発光面の幅の半分・点光源とスポットの光る管の長さの半分 [m]
         float halfHeight;           ///< エリアの発光面の高さの半分 [m]
-        float sourceRadius;         ///< 点光源・スポットの光る球の半径 [m]
+        float sourceRadius;         ///< 点光源・スポットの光る球・管の半径 [m]
         float volumetricScattering; ///< 霧を照らす強さの倍率
+        Vector3 textureScale;       ///< 貼る絵の値に掛けて、color に対する割合にする値
+        uint32_t emissionIndex;     ///< 配光の表の番号か、貼る絵のヒープ内の番号
 
         static constexpr uint32_t kTypeMask = 3u;         ///< flags のうち LightType が入っている所
         static constexpr uint32_t kCastsShadowFlag = 4u;  ///< 影を落とす
         static constexpr uint32_t kMovedFlag = 8u;        ///< 前のフレームから、位置・向き・形のどれかが変わった
+        static constexpr uint32_t kHasProfileFlag = 16u;  ///< 向きごとの強さを配光の表から引く
+        static constexpr uint32_t kHasTextureFlag = 32u;  ///< 発光面に絵を貼る
 
         LightType GetType() const { return static_cast<LightType>(flags & kTypeMask); }
-        /// @brief 光の出どころを囲む球の半径（エリアは発光面の対角の半分、ほかは 0）
+        /// @brief 光の出どころを囲む球の半径（エリアは発光面の対角の半分、光る管は長さの半分、ほかは 0）
         float GetExtentRadius() const;
         bool operator==(const LocalLightData& other) const;
         /// @brief 光と影の当たり方が同じか（色・強さ・印は比べない）
         bool HasSameShape(const LocalLightData& other) const;
     };
-    static_assert(sizeof(LocalLightData) == 80,
-        "LocalLightData は HLSL 側 LightStructures.hlsli の 80 バイトストライドと一致させること");
+    static_assert(sizeof(LocalLightData) == 96,
+        "LocalLightData は HLSL 側 LightStructures.hlsli の 96 バイトストライドと一致させること");
 
     static constexpr Cb::Field kLocalLightDataFields[] = {
         CB_FIELD(LocalLightData, position), CB_FIELD(LocalLightData, range), CB_FIELD(LocalLightData, color),
         CB_FIELD(LocalLightData, flags), CB_FIELD(LocalLightData, direction), CB_FIELD(LocalLightData, cosOuter),
         CB_FIELD(LocalLightData, right), CB_FIELD(LocalLightData, cosInner), CB_FIELD(LocalLightData, halfWidth),
         CB_FIELD(LocalLightData, halfHeight), CB_FIELD(LocalLightData, sourceRadius),
-        CB_FIELD(LocalLightData, volumetricScattering),
+        CB_FIELD(LocalLightData, volumetricScattering), CB_FIELD(LocalLightData, textureScale),
+        CB_FIELD(LocalLightData, emissionIndex),
     };
     CB_VERIFY_STRIDE(LocalLightData, kLocalLightDataFields);
 

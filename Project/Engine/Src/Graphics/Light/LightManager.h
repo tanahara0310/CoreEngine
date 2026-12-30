@@ -9,11 +9,13 @@
 #include "Light.h"
 #include "LightData.h"
 #include "LightBufferManager.h"
+#include "LightEmissionLibrary.h"
 #include "LightGrid.h"
 #include "Graphics/RootSignature/RootSlot.h"
 
 namespace CoreEngine
 {
+    class DescriptorAllocator;
     class GraphicsCore;
     class ShaderBinder;
     class ShaderProgramCache;
@@ -156,9 +158,16 @@ namespace CoreEngine
         /// @brief 全てのライトをクリア（シーン切り替え時に使用）
         void ClearAllLights();
 
-        /// @brief エリアライトの法線から発光面の正規直交基底を導出する
-        /// @details GPU 転送と可視化で同じ基底を使うための共通ヘルパー
-        static void ComputeAreaLightBasis(const Vector3& normal, Vector3& outRight, Vector3& outUp);
+        /// @brief ライトの向きに垂直な 2 本の軸（発光面の右と上）を求める
+        /// @details GPU 転送と可視化で同じ軸を使うための共通ヘルパー。Light::right が 0 なら向きから決める
+        static void ComputeLightBasis(const Light& light, Vector3& outRight, Vector3& outUp);
+
+        /// @brief 種類の標準の単位（平行光源 = lx、点光源とスポット = cd、エリア = nt）で表した強さ
+        float GetStandardIntensity(const Light& light) const;
+
+        /// @brief ライトが使う配光と、発光面に貼る絵
+        LightEmissionLibrary& GetEmissions() { return emissions_; }
+        const LightEmissionLibrary& GetEmissions() const { return emissions_; }
 
         /// @brief スポットの外角と内角の cos を求める（内角が外角より大きい値は外角へ寄せる）
         /// @details GPU 転送とボリュメトリックフォグで同じ角度を使うための共通ヘルパー
@@ -175,7 +184,8 @@ namespace CoreEngine
             RootSlot directionalLights,
             RootSlot localLights,
             RootSlot gridList,
-            RootSlot gridCells
+            RootSlot gridCells,
+            RootSlot lightProfiles
         );
 
         /// @brief ライトカウントバッファのGPU仮想アドレスを取得
@@ -228,6 +238,8 @@ namespace CoreEngine
         Vector3 atmosphereMoonTransmittance_ = { 1.0f, 1.0f, 1.0f };
 
         LightBufferManager bufferManager_;
+        LightEmissionLibrary emissions_;
         LightGrid grid_;
+        const DescriptorAllocator* descriptors_ = nullptr;
     };
 }

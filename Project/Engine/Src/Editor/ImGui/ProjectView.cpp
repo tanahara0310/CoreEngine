@@ -93,6 +93,7 @@ namespace CoreEngine
             case ProjectView::Kind::Animator: return { "◎", "アニメーター設定", Theme::kWarm };
             case ProjectView::Kind::VisualEffect: return { "▽", "エフェクト", Theme::kWarm };
             case ProjectView::Kind::Decal:    return { "◪", "デカール",   Theme::kAccentHover };
+            case ProjectView::Kind::LightProfile: return { "☼", "配光", Theme::kWarm };
             case ProjectView::Kind::Data:     return { "▤", "データ",     Theme::kTextMute };
             default: break;
             }
@@ -157,6 +158,9 @@ namespace CoreEngine
             }
             if (ext == ".decal") {
                 return ProjectView::Kind::Decal;
+            }
+            if (ext == ".ies") {
+                return ProjectView::Kind::LightProfile;
             }
             if (ext == ".json" || ext == ".csv") {
                 return ProjectView::Kind::Data;
@@ -811,6 +815,7 @@ namespace CoreEngine
         case Kind::Animator: payloadType = Editor::AnimatorEditor::kControllerPayload; payloadLabel = "アニメーター設定"; break;
         case Kind::VisualEffect: payloadType = Editor::VfxEditor::kEffectPayload; payloadLabel = "エフェクト"; break;
         case Kind::Decal:   payloadType = Editor::DecalAssetInspector::kPayload; payloadLabel = "デカール"; break;
+        case Kind::LightProfile: payloadType = "LIGHT_PROFILE_FILE"; payloadLabel = "配光"; break;
         case Kind::ShaderGraph:
             if (Editor::ShaderGraph::IsSubGraphFile(entry.path)) {
                 payloadType = Editor::ShaderGraph::ShaderGraphEditor::kSubGraphPayload;

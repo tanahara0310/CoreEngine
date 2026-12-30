@@ -22,27 +22,39 @@ static const uint kLocalLightTypeMask = 3u;
 static const uint kLocalLightCastsShadow = 4u;
 /// @brief LocalLight::flags: 前のフレームから、位置・向き・形のどれかが変わった
 static const uint kLocalLightMoved = 8u;
+/// @brief LocalLight::flags: 向きごとの強さを配光の表から引く（emissionIndex = 表の番号）
+static const uint kLocalLightHasProfile = 16u;
+/// @brief LocalLight::flags: 発光面に絵を貼る（emissionIndex = 絵のヒープ内の番号）
+static const uint kLocalLightHasTexture = 32u;
 
 /// @brief 点光源・スポット・エリアのライト 1 灯（C++ 側 LocalLightData と一致させる）
 struct LocalLight
 {
     float3 position;            // 光源の中心 [m]
     float range;                // 届く距離 [m]（0 = 使わない行）
-    float3 color;               // 色 × 強さ（シェーダー単位。逆二乗を掛けると照度）
+    float3 color;               // 色 × 正面の強さ（シェーダー単位。逆二乗を掛けると照度。貼る絵の平均の色も掛けてある）
     uint flags;                 // kLocalLightTypeMask の種類と、kLocalLight* の印
-    float3 direction;           // スポットの向き・エリアの発光面の法線（正規化済み）
+    float3 direction;           // スポットの向き・配光の真下・エリアの発光面の法線（正規化済み）
     float cosOuter;             // スポットの外角の cos
-    float3 right;               // エリアの発光面の右の向き（正規化済み）
+    float3 right;               // エリアの発光面の右・管の軸・配光の水平角 0 度の向き（正規化済み）
     float cosInner;             // スポットの内角の cos
-    float2 halfSize;            // エリアの発光面の幅と高さの半分 [m]
-    float sourceRadius;         // 点光源・スポットの光る球の半径 [m]
+    float2 halfSize;            // エリアの発光面の幅と高さの半分 [m]。点光源・スポットの x は光る管の長さの半分（0 = 球）
+    float sourceRadius;         // 点光源・スポットの光る球・管の半径 [m]
     float volumetricScattering; // 霧を照らす強さの倍率
+    float3 textureScale;        // 貼る絵の値に掛けて、color に対する割合にする値
+    uint emissionIndex;         // 配光の表の番号か、貼る絵のヒープ内の番号
 };
 
 /// @brief ライトの種類（kLightType*）
 uint LocalLightType(LocalLight light)
 {
     return light.flags & kLocalLightTypeMask;
+}
+
+/// @brief 光る管か（点光源・スポットの、長さのある物）
+bool IsTubeLight(LocalLight light)
+{
+    return LocalLightType(light) != kLightTypeArea && light.halfSize.x > 0.0f;
 }
 
 /// @brief ライトの数と、画面用のライトの格子の引き方（C++ 側 LightCounts と一致させる）

@@ -214,7 +214,7 @@ BlendResult Blend(float4 current, Neighborhood around, float4 previous, float pr
     // 色は今フレームのまわりの範囲に、明るさは短い平均のまわりの範囲に収める
     const float3 history = RGBToYCoCg(previous.rgb);
     const float3 colorExtent = around.deviation * kColorClampScale.x + abs(around.mean.x) * kColorClampScale.y;
-    const float extent = around.fastDeviation * kClampScale.x + abs(around.fastMean) * kClampScale.y + 1.0e-5f;
+    const float extent = around.fastDeviation * kClampScale.x + abs(around.fastMean) * kClampScale.y + 0.03f * gMinLightWeight;
     float3 clipped;
     clipped.x = clamp(history.x, around.fastMean - extent, around.fastMean + extent);
     clipped.yz = clamp(history.yz, around.mean.yz - colorExtent.yz, around.mean.yz + colorExtent.yz);

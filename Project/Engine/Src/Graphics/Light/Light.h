@@ -19,6 +19,15 @@ namespace CoreEngine
         Area,
     };
 
+    /// @brief 強さ（Light::intensity）の単位（平行光源はいつも lx）
+    enum class LightIntensityUnit : uint8_t {
+        Standard,     ///< 種類の標準（点光源・スポット = cd / エリア = nt）
+        Lumen,        ///< 光束 [lm]
+        Candela,      ///< 正面の光度 [cd]
+        Nit,          ///< 発光面の輝度 [nt = cd/m2]
+        ProfileScale, ///< 配光のファイルに書かれた光度への倍率
+    };
+
     /// @brief ライトの物理単位系と較正定数
     /// @details オーサリングは測光量（lx / cd / nt）で行い、GPU 転送時に従来の
     ///          シェーダー単位へ変換する。シェーダー単位はレンダラ内部専用で、
@@ -59,7 +68,7 @@ namespace CoreEngine
     }
 
     /// @brief 全ライト共通のオーサリング表現
-    /// @details intensity の単位はライト種で異なる:
+    /// @details intensity の単位は intensityUnit で決まる。標準の単位はライト種で異なる:
     ///          Directional = 照度 [lx] / Point・Spot = 光度 [cd] / Area = 輝度 [nt]
     struct Light {
         std::string name;                  ///< エディタ表示・FindLightByName 用
@@ -67,10 +76,14 @@ namespace CoreEngine
         bool enabled = true;
 
         Vector3 color = { 1.0f, 1.0f, 1.0f };      ///< リニア RGB（明るさは intensity に分離）
-        float intensity = 0.0f;                    ///< 物理強度（単位は type 依存。上記参照）
+        float intensity = 0.0f;                    ///< 物理強度（単位は intensityUnit と type 依存。上記参照）
+        LightIntensityUnit intensityUnit = LightIntensityUnit::Standard;
+        bool useTemperature = false;               ///< 色に、色温度の光の色を掛ける
+        float temperature = 6500.0f;               ///< 色温度 [K]
 
         Vector3 position = { 0.0f, 0.0f, 0.0f };   ///< Point / Spot / Area（Directional では未使用）
-        Vector3 direction = { 0.0f, -1.0f, 0.0f }; ///< Directional / Spot / Area（Area では発光面の法線）
+        Vector3 direction = { 0.0f, -1.0f, 0.0f }; ///< 光の向き（Area では発光面の法線、配光を使うなら灯具の真下）
+        Vector3 right = { 0.0f, 0.0f, 0.0f };      ///< 発光面の右・光る管の軸・配光の水平角 0 度の向き（0 なら向きから決める）
 
         float range = 10.0f;               ///< 光の到達距離 [m]（Point / Spot / Area）
         float innerConeAngleDeg = 30.0f;   ///< スポット減衰開始角（半頂角）[deg]
@@ -78,7 +91,10 @@ namespace CoreEngine
         float areaWidth = 2.0f;            ///< エリア発光面の幅 [m]
         float areaHeight = 2.0f;           ///< エリア発光面の高さ [m]
         bool castShadows = true;           ///< レイトレーシングの影を落とす
-        float sourceRadius = 0.05f;        ///< 点光源・スポットの光る球の半径 [m]（大きいほど影の縁がぼける。0 でくっきり）
+        float sourceRadius = 0.05f;        ///< 点光源・スポットの光る球・管の半径 [m]（大きいほど影の縁がぼける。0 でくっきり）
+        float sourceLength = 0.0f;         ///< 点光源・スポットの光る管の長さ [m]（0 = 球）
+        uint32_t profileId = 0;            ///< 点光源・スポットの配光（LightEmissionLibrary の番号。0 = 使わない）
+        uint32_t pictureId = 0;            ///< エリアの発光面に貼る絵（LightEmissionLibrary の番号。0 = 使わない）
         float volumetricScatteringIntensity = 1.0f; ///< ボリュメトリックフォグを照らす強さ（0 で霧を照らさない）
         bool castVolumetricShadow = true;  ///< ボリュメトリックフォグに物の影を落とす（平行光源だけ。castShadows も要る）
 

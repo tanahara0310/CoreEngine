@@ -56,6 +56,7 @@ namespace CoreEngine
         uint32_t gridCellsIndex = UINT32_MAX; ///< 格子の升ごとの、届くライトの印
         uint32_t gridLightCount = 0;          ///< 格子に入っているライトの数（0 = 照らさない）
         Vector3 gridCenter{};                 ///< 格子の中心
+        uint32_t profilesIndex = UINT32_MAX;  ///< 配光の表
     };
 
     /// @brief このフレームの点光源・スポット・エリアの表と格子を集める（LightGridPass の後に呼ぶ）

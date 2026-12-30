@@ -24,7 +24,7 @@ namespace CoreEngine
         ShaderBinder binder(cmdList_, ShaderBinder::Pipeline::Graphics);
         lightManager_->SetLightsToCommandList(
             binder, bindings_[ParticleBind::gLightCounts], bindings_[ParticleBind::gDirectionalLights],
-            RootSlot{}, RootSlot{}, RootSlot{});
+            RootSlot{}, RootSlot{}, RootSlot{}, RootSlot{});
     }
 
     void ModelParticleRenderer::Draw(CpuEmitter* particle) {

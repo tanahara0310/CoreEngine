@@ -261,7 +261,8 @@ namespace CoreEngine
                 table[ModelBind::gDirectionalLights],
                 table[ModelBind::gLocalLights],
                 table[ModelBind::gLightGridList],
-                table[ModelBind::gLightGridCells]);
+                table[ModelBind::gLightGridCells],
+                table[ModelBind::gLightProfiles]);
         }
         if (rtShadowMaskHandle_.ptr != 0) {
             binder.Set(table[ModelBind::gRTShadowMask], rtShadowMaskHandle_);

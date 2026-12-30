@@ -30,6 +30,7 @@ StructuredBuffer<DirectionalLightData> gDirectionalLights : register(t1);
 StructuredBuffer<LocalLight> gLocalLights : register(t2);  // 点光源・スポット・エリアの表
 StructuredBuffer<uint> gLightGridList : register(t3);      // 画面用の格子に入っているライトの、表の行の番号
 StructuredBuffer<uint> gLightGridCells : register(t4);     // 画面用の格子の升ごとの、届くライトの印
+StructuredBuffer<uint> gLightProfiles : register(t5);      // 配光の表
 
 // ===== RT Shadow Mask =====
 // DXRレイトレ影のスクリーン空間マスク（メインライト分・GameView解像度）。
@@ -109,7 +110,7 @@ void CalculateLocalLights(
     {
         const LocalLight light = gLocalLights[gLightGridList[listIndex]];
         LocalLightSample arrived;
-        if (SampleLocalLight(light, input.worldPosition, kLocalLightMinDistance, arrived))
+        if (SampleLocalLight(light, gLightProfiles, input.worldPosition, kLocalLightMinDistance, arrived))
         {
             totalDiffuse += CalculatePBRLighting(
                 N, V, arrived.direction, light.color, arrived.attenuation, albedo, metallic, roughness, ao);

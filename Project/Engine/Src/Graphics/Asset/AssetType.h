@@ -28,7 +28,8 @@ namespace CoreEngine
         TerrainMaterial,
         Scatter,
         VisualEffect,
-        Decal
+        Decal,
+        LightProfile
     };
 
     // AssetType と保存に使う名前の表（Unknown は載せない）
@@ -55,6 +56,7 @@ namespace CoreEngine
             { AssetType::Scatter,         "Scatter" },
             { AssetType::VisualEffect,    "VisualEffect" },
             { AssetType::Decal,           "Decal" },
+            { AssetType::LightProfile,    "LightProfile" },
         };
         return kNames;
     }

@@ -20,6 +20,7 @@ namespace CoreEngine::DeferredLightingBind
         gLocalLights,
         gLightGridList,
         gLightGridCells,
+        gLightProfiles,
         gRTShadowMask0,
         gRTShadowMask1,
         gRTShadowMask2,
@@ -65,6 +66,7 @@ namespace CoreEngine::DeferredLightingBind
         { "gLocalLights",         ShaderBindingType::SRV, BindingUsage::Required    },
         { "gLightGridList",       ShaderBindingType::SRV, BindingUsage::Required    },
         { "gLightGridCells",      ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gLightProfiles",       ShaderBindingType::SRV, BindingUsage::Required    },
 
         // RT シャドウマスク（無いフレームは 1×1 の白を差す）
         { "gRTShadowMask0",       ShaderBindingType::SRV, BindingUsage::Required    },

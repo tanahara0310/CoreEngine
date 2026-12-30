@@ -21,6 +21,7 @@ namespace CoreEngine
         LocalLightData compared = other;
         compared.color = color;
         compared.volumetricScattering = volumetricScattering;
+        compared.textureScale = textureScale;
         compared.flags = (other.flags & ~kMovedFlag) | (flags & kMovedFlag);
         return *this == compared;
     }

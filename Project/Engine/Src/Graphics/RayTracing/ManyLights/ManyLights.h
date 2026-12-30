@@ -30,7 +30,14 @@ namespace CoreEngine
         Off = 0,     ///< ふつうに照らす
         AllLights,   ///< 届く全部のライトへ影のレイを撃ち、止まっている間重ねる
         Accumulated, ///< くじで選んだ結果を、止まっている間重ねる
+        AllLightPoints, ///< 届く全部のライトの、光る面の上の点を 1 つずつ選んで照らし、止まっている間重ねる
     };
+
+    /// @brief くじを引かず、届く全部のライトで照らすお手本か
+    constexpr bool UsesAllLights(ManyLightsReference reference)
+    {
+        return reference == ManyLightsReference::AllLights || reference == ManyLightsReference::AllLightPoints;
+    }
 
     /// @brief 大量のライトの照明の調整値（実体は CVar "r.ManyLights.*"）
     struct ManyLightsSettings {
@@ -55,6 +62,7 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE localLightsSRV{};      ///< 点光源・スポット・エリアの表
         D3D12_GPU_DESCRIPTOR_HANDLE lightGridListSRV{};    ///< 画面用の格子に入っているライトの、表の行の番号
         D3D12_GPU_DESCRIPTOR_HANDLE lightGridCellsSRV{};   ///< 画面用の格子の升ごとの、届くライトの印
+        D3D12_GPU_DESCRIPTOR_HANDLE lightProfilesSRV{};    ///< 配光の表
         LightCounts lightCounts{};                         ///< 画面用の格子の引き方
         D3D12_GPU_VIRTUAL_ADDRESS wetSurfaceConstants = 0; ///< DeferredLightingTechnique::WetSurfaceConstants
         D3D12_GPU_DESCRIPTOR_HANDLE swashWetnessSRV{};     ///< 浜を上がった膜の濡れ跡（0 = 読まない）
@@ -64,6 +72,7 @@ namespace CoreEngine
         Matrix4x4 projection{};
         Vector3 viewPosition{};
         Vector2 jitterNdc{};
+        float exposureScale = 1.0f;                        ///< 今フレームの露出の倍率
         uint32_t width = 0;
         uint32_t height = 0;
     };
@@ -201,6 +210,8 @@ namespace CoreEngine
 
         std::array<ComputePass, kPassCount> passes_;
         Microsoft::WRL::ComPtr<ID3D12CommandSignature> dispatchSignature_;
+        D3D12_GPU_DESCRIPTOR_HANDLE areaLightMatrixSRV_{};    ///< 発光面の照明に使う表
+        D3D12_GPU_DESCRIPTOR_HANDLE areaLightAmplitudeSRV_{};
         bool initialized_ = false;
 
         RayTracingOutputViewSet textures_;

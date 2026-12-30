@@ -42,13 +42,14 @@ cbuffer ManyLightsConstants : register(b0)
     float3 gPrevRayOrigin;       // 前のフレームの視線（gRayOrigin と同じ形）
     float gSpatialRadius;        // まわりの画素とならす半径の上限 [画素]
     float3 gPrevRayStepX;
-    float gPad0_;
+    uint gAreaLightMatrixIndex;    // 発光面の照明に使う表（番号はヒープ内のインデックス）
     float3 gPrevRayStepY;
-    float gPad4_;
+    uint gAreaLightAmplitudeIndex;
     float3 gPrevViewPosition;    // 前のフレームのカメラの位置
-    float gPad2_;
+    uint gReferencePoints;       // 1 = お手本を、光る面の上の 1 点ずつで照らして重ねる
     float2 gJitterDelta;         // 今と前のフレームのジッタの差（NDC）
-    float2 gPad3_;
+    float gMinLightWeight;       // これより弱い光は、今の露出では見えないので選ばない
+    float gPad3_;
 };
 
 /// @brief 升の 1 辺 [くじの画素]

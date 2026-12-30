@@ -21,8 +21,6 @@ RWStructuredBuffer<uint> gCounts : register(u2);  // [1] = 影のレイの数
 RWTexture2D<float4> gDiffuseRest : register(u3);  // rgb = くじの当たり外れを打ち消す分（拡散）/ a = 光のうち、動いたライトの割合
 RWTexture2D<float4> gSpecularRest : register(u4); // 同じく、つや
 
-/// @brief これより暗いライトは選ばない
-static const float kMinLightWeight = 1.0e-4f;
 /// @brief 光が届かなかったライトのくじへ回す本数の割合の上限
 static const float kHiddenShare = 0.2f;
 /// @brief つやの打ち消しを効かせる粗さ（左以下 = 効かせない・右以上 = 全部）
@@ -135,7 +133,7 @@ LightRadiance LotteryRest(LitSurface surface, LightRadiance total, uint tickets[
     {
         LocalLightSample arrived;
         const LocalLight light = gLocalLights[gLightGridList[tickets[k] & kTicketListMask]];
-        if (weights[k] > 0.0f && SampleLocalLight(light, surface.position, kLocalLightMinDistance, arrived))
+        if (weights[k] > 0.0f && ArriveLocalLight(surface, light, arrived))
         {
             const LightRadiance radiance = ShadeLocalLight(surface, light, arrived);
             total.diffuse -= radiance.diffuse * weights[k];
@@ -205,18 +203,18 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
             const uint lightRow = gLightGridList[listIndex];
             const LocalLight light = gLocalLights[lightRow];
             LocalLightSample arrived;
-            if (!SampleLocalLight(light, surface.position, kLocalLightMinDistance, arrived))
+            if (!ArriveLocalLight(surface, light, arrived))
             {
                 continue;
             }
             const LightRadiance radiance = ShadeLocalLight(surface, light, arrived);
             const float weight = LightRadianceWeight(surface, radiance);
-            if (!(weight > kMinLightWeight))
+            if (!(weight > gMinLightWeight))
             {
                 continue;
             }
             const bool castsShadow = (light.flags & kLocalLightCastsShadow) != 0u;
-            const bool hasSize = LocalLightType(light) == kLightTypeArea || light.sourceRadius > 0.0f;
+            const bool hasSize = arrived.quadShare > 0.0f || light.sourceRadius > 0.0f;
             const uint ticket = listIndex | (castsShadow ? kTicketCastsShadow : 0u) | (hasSize ? kTicketHasSize : 0u);
             if (castsShadow && !WasVisible(lightRow))
             {
@@ -260,10 +258,10 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
     {
         tickets[k] = takesAll ? firstTickets[k] : lottery.ticket[k];
         weights[k] = takesAll ? (k < lightCount ? singleScale : 0.0f)
-            : singleScale * lotteryScale / max(lottery.weight[k], kMinLightWeight);
+            : singleScale * lotteryScale / max(lottery.weight[k], gMinLightWeight);
         tickets[k + 4u] = takesAll ? firstTicketsMore[k] : lotteryMore.ticket[k];
         weights[k + 4u] = takesAll ? (k + 4u < lightCount ? singleScale : 0.0f)
-            : singleScale * lotteryScale / max(lotteryMore.weight[k], kMinLightWeight);
+            : singleScale * lotteryScale / max(lotteryMore.weight[k], gMinLightWeight);
         shares[k] = 1u;
         shares[k + 4u] = 1u;
     }
@@ -304,7 +302,7 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID, ui
                 EncodeManyLights(surface, rest, diffuseRest, specularRest);
             }
         }
-        gDiffuseRest[samplePixel] = float4(diffuseRest.rgb, movedWeight / max(weightSum, kMinLightWeight));
+        gDiffuseRest[samplePixel] = float4(diffuseRest.rgb, movedWeight / max(weightSum, gMinLightWeight));
         gSpecularRest[samplePixel] = specularRest;
     }
 

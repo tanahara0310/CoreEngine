@@ -12,6 +12,7 @@
 #include "GameObject/GameObjectManager.h"
 #include "GameObject/Component/Light/LightComponent.h"
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/Light/LightPhotometry.h"
 #include "Math/MathCore.h"
 #include "Utility/CVar/CVar.h"
 
@@ -206,7 +207,7 @@ namespace CoreEngine::Editor
             const Vector3 normal = Direction(light.direction);
             Vector3 right{};
             Vector3 up{};
-            LightManager::ComputeAreaLightBasis(normal, right, up);
+            LightManager::ComputeLightBasis(light, right, up);
             const Vector3 halfRight = right * (light.areaWidth * 0.5f);
             const Vector3 halfUp = up * (light.areaHeight * 0.5f);
             const Vector3 corners[4] = {
@@ -243,8 +244,26 @@ namespace CoreEngine::Editor
             }
         }
 
+        /// @brief 光る管：軸に沿った 2 本の線と、両端の円
+        void DrawTube(const Vector3& position, const Light& light, const Stroke& stroke)
+        {
+            Vector3 right{};
+            Vector3 up{};
+            LightManager::ComputeLightBasis(light, right, up);
+            const Vector3 half = right * (light.sourceLength * 0.5f);
+            const float radius = (std::max)(light.sourceRadius, 0.005f);
+            for (const Vector3& side : { up, up * -1.0f }) {
+                SceneOverlay::Line(position - half + side * radius, position + half + side * radius, stroke.strong, stroke.thickness);
+            }
+            SceneOverlay::WireDisc(position - half, right, radius, stroke.strong, stroke.thickness);
+            SceneOverlay::WireDisc(position + half, right, radius, stroke.strong, stroke.thickness);
+        }
+
         void DrawShape(const Vector3& position, const Light& light, const Vector3& cameraPosition, const Stroke& stroke)
         {
+            if (light.sourceLength > 0.0f && (light.type == LightType::Point || light.type == LightType::Spot)) {
+                DrawTube(position, light, stroke);
+            }
             switch (light.type) {
             case LightType::Directional:
                 DrawDirectionalArrows(position, light, cameraPosition, stroke);
@@ -264,7 +283,7 @@ namespace CoreEngine::Editor
         /// @brief 範囲の線（暗い縁を敷いてから色の線を描く。物に隠れた所は薄く）
         void DrawRange(const Vector3& position, const Light& light, bool enabled, const Vector3& cameraPosition)
         {
-            const Vector3 tint = enabled ? IconTint(light.color) : kDisabledTint;
+            const Vector3 tint = enabled ? IconTint(LightPhotometry::TintedColor(light)) : kDisabledTint;
             const Stroke outline{ kOutline, kOutlineFaint, 0, kLineThickness + kOutlineWidth };
             const Stroke line{ ToColor(tint, 0.95f), ToColor(tint, 0.45f), ToColor(tint, 0.12f), kLineThickness };
             SceneOverlay::BeginOccluded(kHiddenAlpha);
@@ -369,7 +388,7 @@ namespace CoreEngine::Editor
 
         for (const IconEntry& entry : entries) {
             const float size = entry.selected ? kSelectedIconSize : kIconSize;
-            const Vector3 tint = entry.enabled ? IconTint(entry.light->color) : kDisabledTint;
+            const Vector3 tint = entry.enabled ? IconTint(LightPhotometry::TintedColor(*entry.light)) : kDisabledTint;
             const ImU32 color = ToColor(tint, entry.enabled ? 1.0f : 0.6f);
 
             if (entry.selected) {

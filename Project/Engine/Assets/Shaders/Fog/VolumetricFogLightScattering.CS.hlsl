@@ -24,6 +24,7 @@ Texture3D<float3> gEmissive : register(t5);
 StructuredBuffer<LocalLight> gLocalLights : register(t6);
 StructuredBuffer<uint> gLightGridList : register(t7);
 StructuredBuffer<uint> gLightGridCells : register(t8);
+StructuredBuffer<uint> gLightProfiles : register(t9);
 SamplerState gLinearClamp : register(s0);
 RWTexture3D<float4> gLightScattering : register(u0);
 RWTexture2D<float4> gFarLight : register(u1);
@@ -59,7 +60,7 @@ float3 LocalLightSource(VolumetricFogParameters p, float3 worldPos, float3 viewD
         const LocalLight light = gLocalLights[gLightGridList[listIndex]];
         LocalLightSample arrived;
         if (light.volumetricScattering > 0.0f
-            && SampleLocalLight(light, worldPos, max(minDistance, kLocalLightMinDistance), arrived))
+            && SampleLocalLight(light, gLightProfiles, worldPos, max(minDistance, kLocalLightMinDistance), arrived))
         {
             source += light.color * (light.volumetricScattering * arrived.attenuation
                 * VolumetricFogPhaseHG(p.phaseG, dot(viewDir, arrived.direction)));

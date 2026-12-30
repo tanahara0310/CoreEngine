@@ -1225,6 +1225,15 @@
     <ClCompile Include="Engine\Src\Graphics\Light\LightGrid.cpp">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Light\LightEmissionLibrary.cpp">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Light\LightProfile.cpp">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Light\LightPhotometry.cpp">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Light\LightManager.cpp">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClCompile>
@@ -4033,6 +4042,15 @@
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Light\LightGrid.h">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Light\LightEmissionLibrary.h">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Light\LightProfile.h">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Light\LightPhotometry.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Light\LightData.h">

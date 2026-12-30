@@ -47,6 +47,7 @@ namespace CoreEngine::VolumetricFogLightScatteringBind
         gLocalLights,
         gLightGridList,
         gLightGridCells,
+        gLightProfiles,
         gLightScattering,
         gFarLight,
         Count
@@ -68,6 +69,7 @@ namespace CoreEngine::VolumetricFogLightScatteringBind
         { "gLocalLights",     ShaderBindingType::SRV, BindingUsage::Conditional }, // t6
         { "gLightGridList",   ShaderBindingType::SRV, BindingUsage::Conditional }, // t7
         { "gLightGridCells",  ShaderBindingType::SRV, BindingUsage::Conditional }, // t8
+        { "gLightProfiles",   ShaderBindingType::SRV, BindingUsage::Conditional }, // t9
         { "gLightScattering", ShaderBindingType::UAV, BindingUsage::Required }, // u0
         { "gFarLight",        ShaderBindingType::UAV, BindingUsage::Required }, // u1
     };

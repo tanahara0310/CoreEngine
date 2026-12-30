@@ -15,6 +15,7 @@ namespace CoreEngine::ModelBind
         gLocalLights,
         gLightGridList,
         gLightGridCells,
+        gLightProfiles,
         gRTShadowMask,
         gFog,
         gTransformationMatrix,
@@ -61,6 +62,7 @@ namespace CoreEngine::ModelBind
         { "gLocalLights",          kSRV, kReq  },
         { "gLightGridList",        kSRV, kReq  },
         { "gLightGridCells",       kSRV, kReq  },
+        { "gLightProfiles",        kSRV, kReq  },
         { "gRTShadowMask",         kSRV, kCond },  // レイトレ OFF のフレームは差さない
         { "gFog",                  kCBV, kReq  },  // 用途別バリアントを毎ドロー差す
         { "gTransformationMatrix", kCBV, kOpt  },  // スキニング版のみ
@@ -100,6 +102,7 @@ namespace CoreEngine::ModelBind
         { "gLocalLights",          kSRV, kOpt  },
         { "gLightGridList",        kSRV, kOpt  },
         { "gLightGridCells",       kSRV, kOpt  },
+        { "gLightProfiles",        kSRV, kOpt  },
         { "gRTShadowMask",         kSRV, kOpt  },
         { "gFog",                  kCBV, kOpt  },  // G-Buffer には無い（全画面パスが掛ける）
         { "gTransformationMatrix", kCBV, kOpt  },
@@ -138,6 +141,7 @@ namespace CoreEngine::ModelBind
         { "gLocalLights",          kSRV, kReq  },
         { "gLightGridList",        kSRV, kReq  },
         { "gLightGridCells",       kSRV, kReq  },
+        { "gLightProfiles",        kSRV, kReq  },
         { "gRTShadowMask",         kSRV, kCond },
         { "gFog",                  kCBV, kReq  },  // 用途別バリアントを毎ドロー差す
         { "gTransformationMatrix", kCBV, kReq  },
@@ -176,6 +180,7 @@ namespace CoreEngine::ModelBind
         { "gLocalLights",          kSRV, kOpt  },
         { "gLightGridList",        kSRV, kOpt  },
         { "gLightGridCells",       kSRV, kOpt  },
+        { "gLightProfiles",        kSRV, kOpt  },
         { "gRTShadowMask",         kSRV, kOpt  },
         { "gFog",                  kCBV, kOpt  },  // G-Buffer には無い（全画面パスが掛ける）
         { "gTransformationMatrix", kCBV, kReq  },
@@ -214,6 +219,7 @@ namespace CoreEngine::ModelBind
         { "gLocalLights",          kSRV, kOpt },
         { "gLightGridList",        kSRV, kOpt },
         { "gLightGridCells",       kSRV, kOpt },
+        { "gLightProfiles",        kSRV, kOpt },
         { "gRTShadowMask",         kSRV, kOpt },
         { "gFog",                  kCBV, kOpt },
         { "gTransformationMatrix", kCBV, kOpt },

@@ -391,6 +391,7 @@ namespace CoreEngine
         D3D12_GPU_VIRTUAL_ADDRESS frameConstants_ = 0;
         LightGrid::Set localLights_{};                      ///< 格子を照らす点光源・スポット・エリアの、画面用の格子
         D3D12_GPU_DESCRIPTOR_HANDLE localLightTableSrv_{};  ///< 点光源・スポット・エリアの表
+        D3D12_GPU_DESCRIPTOR_HANDLE lightProfilesSrv_{};    ///< 配光の表
         D3D12_GPU_VIRTUAL_ADDRESS lightCounts_ = 0;         ///< 画面用の格子の引き方
         D3D12_GPU_VIRTUAL_ADDRESS mediaConstants_ = 0;
         D3D12_GPU_DESCRIPTOR_HANDLE noiseSrv_{};
