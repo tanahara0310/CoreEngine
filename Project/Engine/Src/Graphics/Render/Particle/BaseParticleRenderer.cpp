@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "BaseParticleRenderer.h"
 #include "Particle/Emitter/CpuEmitter.h"
+#include "Graphics/Light/LightManager.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
 #include "Graphics/Shader/ShaderReflectionData.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
@@ -8,6 +9,7 @@
 #include "Graphics/Render/Particle/ParticleBindings.h"
 #include "Graphics/Render/RenderTarget/SceneColorRead.h"
 #include "Graphics/Render/RenderTarget/SceneDepth.h"
+#include "Graphics/Render/RenderingTechnique/Lighting/DeferredLightingTechnique.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Particle/Core/ParticleDrawSettings.h"
@@ -144,9 +146,11 @@ namespace CoreEngine
                 currentBlendMode_ == BlendMode::kBlendModeNone ? sceneColor_->GetFallbackSRV()
                                                                 : sceneColor_->AcquireTransparentReadSRV());
         }
+        // ライトの表と空の光は、どの粒にも差す（読むのは光を受ける粒だけ）
+        const bool lightReadable = BindLights(binder, bindings) && drawSettings.receiveLight;
         if (uploadRing_ && bindings[ParticleBind::gParticleDraw].IsValid()) {
-            binder.Set(bindings[ParticleBind::gParticleDraw],
-                uploadRing_->AllocateConstants(ParticleDrawParams::From(drawSettings, depthReadable, ribbon)));
+            binder.Set(bindings[ParticleBind::gParticleDraw], uploadRing_->AllocateConstants(
+                ParticleDrawParams::From(drawSettings, depthReadable, lightReadable, ribbon)));
         }
 
         // インスタンシングリソースを設定
@@ -157,6 +161,26 @@ namespace CoreEngine
 
         BindFogResources(binder, bindings);
         binder.ValidateBeforeDraw(bindings);
+    }
+
+    bool BaseParticleRenderer::BindLights(ShaderBinder& binder, const BindingTable& bindings) {
+        if (!lightManager_ || !uploadRing_ || !bindings[ParticleBind::gLightCounts].IsValid()) {
+            return false;
+        }
+        // 空の光は、定数が有効と言うフレームだけシェーダが読む（空が無ければ、無効の定数を差す）
+        if (bindings[ParticleBind::gSkyAmbient].IsValid()) {
+            binder.Set(bindings[ParticleBind::gSkyAmbient], skyAmbientCBV_ != 0 ? skyAmbientCBV_
+                : uploadRing_->AllocateConstants(DeferredLightingTechnique::SkyAmbientParams{}));
+            if (skyIrradianceSHHandle_.ptr != 0) {
+                binder.Set(bindings[ParticleBind::gSkyIrradianceSH], skyIrradianceSHHandle_);
+            }
+        }
+        lightManager_->SetLightsToCommandList(
+            binder, bindings[ParticleBind::gLightCounts], bindings[ParticleBind::gDirectionalLights],
+            bindings[ParticleBind::gLocalLights], bindings[ParticleBind::gLightGridList],
+            bindings[ParticleBind::gLightGridCells], bindings[ParticleBind::gLightProfiles],
+            bindings[ParticleBind::gLightShadowVolume]);
+        return true;
     }
 
     void BaseParticleRenderer::BindFogResources(ShaderBinder& binder) {

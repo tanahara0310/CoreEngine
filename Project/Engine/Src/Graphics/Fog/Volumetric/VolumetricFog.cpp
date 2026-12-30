@@ -109,16 +109,6 @@ namespace CoreEngine
             }
             return result;
         }
-
-        /// @brief TAA のジッタを外した View*Projection
-        Matrix4x4 UnjitteredViewProjection(const ViewInfo& view)
-        {
-            Matrix4x4 projection = view.projection;
-            const int row = (std::fabs(projection.m[2][3]) > 0.5f) ? 2 : 3;
-            projection.m[row][0] -= view.jitterNdc.x;
-            projection.m[row][1] -= view.jitterNdc.y;
-            return view.viewMatrix * projection;
-        }
     }
 
     bool VolumetricFog::Initialize(GraphicsCore* graphicsCore)
@@ -401,9 +391,10 @@ namespace CoreEngine
         lightCounts_ = 0;
         localLightTableSrv_ = {};
         lightProfilesSrv_ = {};
+        lightShadowVolumeSrv_ = {};
         mediaConstants_ = 0;
         farMediaConstants_ = 0;
-        if (!pipelineReady_ || !graphicsCore_ || !input.view || !input.view->isValid || !input.fog
+        if (!pipelineReady_ || !graphicsCore_ || !input.lightManager || !input.view || !input.view->isValid || !input.fog
             || input.screenWidth == 0 || input.screenHeight == 0) {
             return false;
         }
@@ -420,7 +411,7 @@ namespace CoreEngine
         const FogSettings& fog = *input.fog;
         const Vector4& albedo = VolumetricFogCVars::Albedo.Get();
         const float ambientScale = VolumetricFogCVars::AmbientScale.Get();
-        const Matrix4x4 viewProj = UnjitteredViewProjection(view);
+        const Matrix4x4 viewProj = view.viewMatrix * view.UnjitteredProjection();
 
         lightScattering_.Swap();
         ++frameIndex_;
@@ -482,14 +473,12 @@ namespace CoreEngine
         prevSunDepthLight_ = sunDepthLight;
 
         // 点光源・スポット・エリアは、画面の合成と同じ表と格子を読む
-        localLights_ = {};
-        if (input.lightManager && VolumetricFogCVars::LocalLights.Get()) {
-            localLights_ = input.lightManager->GetGrid().GetScreen();
-            localLightTableSrv_ = input.lightManager->GetLocalLightsSRVHandle();
-            lightProfilesSrv_ = input.lightManager->GetEmissions().GetProfilesSRVHandle();
-            lightCounts_ = input.lightManager->GetLightCountsGPUAddress();
-        }
-        if (localLightTableSrv_.ptr == 0 || lightProfilesSrv_.ptr == 0 || lightCounts_ == 0) {
+        localLights_ = input.lightManager->GetGrid().GetScreen();
+        localLightTableSrv_ = input.lightManager->GetLocalLightsSRVHandle();
+        lightProfilesSrv_ = input.lightManager->GetEmissions().GetProfilesSRVHandle();
+        lightCounts_ = input.lightManager->GetLightCountsGPUAddress();
+        lightShadowVolumeSrv_ = input.lightManager->GetShadowVolumeSRVHandle();
+        if (!VolumetricFogCVars::LocalLights.Get()) {
             localLights_.lightCount = 0;
         }
         constants.localLightsEnabled = localLights_.lightCount > 0 ? 1u : 0u;
@@ -549,12 +538,14 @@ namespace CoreEngine
         {
             ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
             binder.Set(lightScatteringBindings_[B::gVolumetricFog], frameConstants_);
-            if (localLights_.lightCount > 0) {
-                binder.Set(lightScatteringBindings_[B::gLightCounts], lightCounts_);
-                binder.Set(lightScatteringBindings_[B::gLocalLights], localLightTableSrv_);
-                binder.Set(lightScatteringBindings_[B::gLightGridList], localLights_.list);
-                binder.Set(lightScatteringBindings_[B::gLightGridCells], localLights_.cells);
-                binder.Set(lightScatteringBindings_[B::gLightProfiles], lightProfilesSrv_);
+            // 点光源・スポット・エリアが無いフレームも、空の格子を差す
+            binder.Set(lightScatteringBindings_[B::gLightCounts], lightCounts_);
+            binder.Set(lightScatteringBindings_[B::gLocalLights], localLightTableSrv_);
+            binder.Set(lightScatteringBindings_[B::gLightGridList], localLights_.list);
+            binder.Set(lightScatteringBindings_[B::gLightGridCells], localLights_.cells);
+            binder.Set(lightScatteringBindings_[B::gLightProfiles], lightProfilesSrv_);
+            if (lightShadowVolumeSrv_.ptr != 0) {
+                binder.Set(lightScatteringBindings_[B::gLightShadowVolume], lightShadowVolumeSrv_);
             }
             binder.Set(lightScatteringBindings_[B::gVBuffer], vBuffer_.srv.gpuHandle);
             binder.Set(lightScatteringBindings_[B::gEmissive], emissive_.srv.gpuHandle);
@@ -618,6 +609,7 @@ namespace CoreEngine
         lightCounts_ = 0;
         localLightTableSrv_ = {};
         lightProfilesSrv_ = {};
+        lightShadowVolumeSrv_ = {};
         mediaConstants_ = 0;
         farMediaConstants_ = 0;
         skyIrradianceSrv_ = {};

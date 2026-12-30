@@ -59,6 +59,7 @@ namespace CoreEngine
                 { "blend", flipbook.blendFrames },
             } },
             { "softness", value.softness },
+            { "receiveLight", value.receiveLight },
             { "sort", value.sortByDistance },
             { "stretch", value.velocityStretch },
             { "custom1", value.custom1 },
@@ -87,6 +88,7 @@ namespace CoreEngine
             flipbook.blendFrames = JsonManager::SafeGet(*found, "blend", flipbook.blendFrames);
         }
         value.softness = (std::max)(JsonManager::SafeGet(in, "softness", value.softness), 0.0f);
+        value.receiveLight = JsonManager::SafeGet(in, "receiveLight", value.receiveLight);
         value.sortByDistance = JsonManager::SafeGet(in, "sort", value.sortByDistance);
         value.velocityStretch = (std::max)(JsonManager::SafeGet(in, "stretch", value.velocityStretch), 0.0f);
         if (const auto found = in.find("custom1"); found != in.end()) {
@@ -97,7 +99,8 @@ namespace CoreEngine
         }
     }
 
-    ParticleDrawParams ParticleDrawParams::From(const ParticleDrawSettings& settings, bool depthReadable, bool ribbon)
+    ParticleDrawParams ParticleDrawParams::From(
+        const ParticleDrawSettings& settings, bool depthReadable, bool lightReadable, bool ribbon)
     {
         const ParticleFlipbook flipbook = ribbon ? ParticleFlipbook{} : settings.flipbook;
         ParticleDrawParams params;
@@ -109,6 +112,7 @@ namespace CoreEngine
             && flipbook.mode != ParticleFlipbookMode::RandomFrame) ? 1u : 0u;
         params.flipbookFramesPerSecond = flipbook.framesPerSecond;
         params.softness = depthReadable ? settings.softness : 0.0f;
+        params.receiveLight = (settings.receiveLight && lightReadable) ? 1u : 0u;
         params.time = Time::TimeSinceStartup();
         params.unscaledTime = Time::UnscaledTimeSinceStartup();
         params.deltaTime = Time::DeltaTime();

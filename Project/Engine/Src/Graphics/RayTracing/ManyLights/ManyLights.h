@@ -95,6 +95,9 @@ namespace CoreEngine
         /// @brief CVar r.ManyLights.Enabled の値
         static bool IsEnabledByCVar();
 
+        /// @brief 影のレイの長さの上限 [m]（CVar r.ManyLights.MaxDistance の値）
+        static float GetMaxRayDistance();
+
         /// @brief ライトの届く升を仕分けて、くじの画素ごとに照らすライトを選ぶ
         /// @return このフレームに照らすなら true（後の 3 段を続けて呼ぶ）
         bool Select(ID3D12GraphicsCommandList* cmdList, const ManyLightsInput& input);

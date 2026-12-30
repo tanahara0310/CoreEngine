@@ -24,6 +24,7 @@ VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_Instan
     output.quadTexcoord = input.texcoord;
     output.life = gParticle[instanceId].Life;
     output.custom = gParticle[instanceId].Custom.xy;
+    output.light = float32_t3(1.0f, 1.0f, 1.0f); // モデルの粒は、ピクセルシェーダが法線で照らす
     
     return output;
 }

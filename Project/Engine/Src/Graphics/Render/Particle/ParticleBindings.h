@@ -21,6 +21,13 @@ namespace CoreEngine::ParticleBind
         gVolumetricFogFarMedia,
         gLightCounts,
         gDirectionalLights,
+        gLocalLights,
+        gLightGridList,
+        gLightGridCells,
+        gLightProfiles,
+        gLightShadowVolume,
+        gSkyAmbient,
+        gSkyIrradianceSH,
         gParticleDraw,
         gSceneDepthTexture,
         gSceneDepthParams,
@@ -37,9 +44,16 @@ namespace CoreEngine::ParticleBind
         { "gVolumetricFogIntegrated", ShaderBindingType::SRV, BindingUsage::Conditional }, // t0, space6
         { "gVolumetricFogFarLight",   ShaderBindingType::SRV, BindingUsage::Conditional }, // t1, space6
         { "gVolumetricFogFarMedia",   ShaderBindingType::CBV, BindingUsage::Conditional }, // b0, space6
-        // ModelParticle.PS.hlsl だけが持つ。ライトマネージャーがあるときに ModelParticleRenderer が差す
+        // ライトと影の格子と空の光。モデルの粒と、「光を受ける」板の粒が読む
         { "gLightCounts",       ShaderBindingType::CBV, BindingUsage::Optional },
         { "gDirectionalLights", ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLocalLights",       ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLightGridList",     ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLightGridCells",    ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLightProfiles",     ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLightShadowVolume", ShaderBindingType::SRV, BindingUsage::Optional }, // t0, space8
+        { "gSkyAmbient",        ShaderBindingType::CBV, BindingUsage::Optional },
+        { "gSkyIrradianceSH",   ShaderBindingType::SRV, BindingUsage::Optional },
         // Particle.VS/PS.hlsl だけが持つ。描画ごとの値（連番の絵・柔らかさ）と、柔らかさが読む深度
         { "gParticleDraw",      ShaderBindingType::CBV, BindingUsage::Optional },
         { "gSceneDepthTexture", ShaderBindingType::SRV, BindingUsage::Optional }, // t0, space4
@@ -60,6 +74,13 @@ namespace CoreEngine::ParticleBind
         { "gVolumetricFogFarMedia",   ShaderBindingType::CBV, BindingUsage::Conditional },
         { "gLightCounts",       ShaderBindingType::CBV, BindingUsage::Optional },
         { "gDirectionalLights", ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLocalLights",       ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLightGridList",     ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLightGridCells",    ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLightProfiles",     ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gLightShadowVolume", ShaderBindingType::SRV, BindingUsage::Optional },
+        { "gSkyAmbient",        ShaderBindingType::CBV, BindingUsage::Optional },
+        { "gSkyIrradianceSH",   ShaderBindingType::SRV, BindingUsage::Optional },
         { "gParticleDraw",      ShaderBindingType::CBV, BindingUsage::Optional },
         { "gSceneDepthTexture", ShaderBindingType::SRV, BindingUsage::Optional },
         { "gSceneDepthParams",  ShaderBindingType::CBV, BindingUsage::Optional },

@@ -28,6 +28,7 @@ namespace CoreEngine
         int sortingLayer = 0;
         int orderInLayer = 0;
         int sortKey = 0;
+        bool receivesLight = false; ///< 板ポリの粒が、シーンのライトを受けるか
         float viewDepth = 0.0f;  ///< 半透明キューの並べ替えに使う、カメラの前方への距離
         std::optional<int> renderOrderOverride;
         size_t registrationOrder = 0;

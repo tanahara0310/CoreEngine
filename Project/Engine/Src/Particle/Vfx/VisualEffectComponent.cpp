@@ -168,6 +168,7 @@ namespace CoreEngine
         const EmitterBase& emitter = *slots_[index].emitter;
         item.passType = emitter.GetRenderPassType();
         item.blendMode = emitter.GetBlendMode();
+        item.receivesLight = emitter.GetDrawSettings().receiveLight;
         item.sortPosition = emitter.GetEmitterPosition();
         // 板ポリの粒は CPU と GPU を同じ優先度にして、エフェクトの中でも奥行きで並べる
         if (item.passType == RenderPassType::Particle || item.passType == RenderPassType::GpuParticle) {

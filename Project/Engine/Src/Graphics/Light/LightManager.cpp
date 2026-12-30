@@ -447,6 +447,7 @@ namespace CoreEngine
         // 格子は PrepareView で作り直すまで使わない
         grid_.Clear();
         bufferManager_.SetGridConstants(grid_.GetScreenConstants());
+        shadowVolumeSRV_ = {};
     }
 
     void LightManager::PrepareView(
@@ -456,6 +457,13 @@ namespace CoreEngine
         emissions_.Upload(cmdList);
         grid_.Build(cmdList, view, width, height, bufferManager_.GetLocalLights().first(slots_.size()));
         bufferManager_.SetGridConstants(grid_.GetScreenConstants());
+        shadowVolumeSRV_ = {};
+    }
+
+    void LightManager::SetShadowVolume(D3D12_GPU_DESCRIPTOR_HANDLE srv, const LightCounts& constants)
+    {
+        shadowVolumeSRV_ = srv;
+        bufferManager_.SetGridConstants(constants);
     }
 
     // ==================== GPU バインディング ====================
@@ -467,7 +475,8 @@ namespace CoreEngine
         RootSlot localLights,
         RootSlot gridList,
         RootSlot gridCells,
-        RootSlot lightProfiles)
+        RootSlot lightProfiles,
+        RootSlot shadowVolume)
     {
         // 未解決スロット（そのシェーダーが参照しない物）は ShaderBinder 側で no-op になる。
         // ハンドルが 0 のとき（初期化前）は差せないので、ここで弾く
@@ -484,6 +493,7 @@ namespace CoreEngine
         bind(gridList, grid_.GetScreen().list);
         bind(gridCells, grid_.GetScreen().cells);
         bind(lightProfiles, emissions_.GetProfilesSRVHandle());
+        bind(shadowVolume, shadowVolumeSRV_);
     }
 
     D3D12_GPU_VIRTUAL_ADDRESS LightManager::GetLightCountsGPUAddress() const

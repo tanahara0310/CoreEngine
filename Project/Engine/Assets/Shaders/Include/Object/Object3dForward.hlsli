@@ -4,6 +4,7 @@
 #include "../Lighting/LightStructures.hlsli"
 #include "../Lighting/LocalLightSample.hlsli"
 #include "../Lighting/LightGrid.hlsli"
+#include "../Lighting/LightShadowVolume.hlsli"
 #include "../Lighting/ShadowLightFloor.hlsli"
 #include "../PBR/PBR.hlsli"
 #include "FogForward.hlsli"
@@ -31,6 +32,8 @@ StructuredBuffer<LocalLight> gLocalLights : register(t2);  // 点光源・スポ
 StructuredBuffer<uint> gLightGridList : register(t3);      // 画面用の格子に入っているライトの、表の行の番号
 StructuredBuffer<uint> gLightGridCells : register(t4);     // 画面用の格子の升ごとの、届くライトの印
 StructuredBuffer<uint> gLightProfiles : register(t5);      // 配光の表
+Texture3D<float4> gLightShadowVolume : register(t0, space8); // 点光源・スポット・エリアの影の格子
+SamplerState gLightShadowVolumeSampler : register(s0, space8);
 
 // ===== RT Shadow Mask =====
 // DXRレイトレ影のスクリーン空間マスク（メインライト分・GameView解像度）。
@@ -95,7 +98,7 @@ void CalculateDirectionalLights(
     }
 }
 
-/// @brief 点光源・スポット・エリアのライティングを計算（画面用の格子の升に届くライトだけ）
+/// @brief 点光源・スポット・エリアのライティングを計算（画面用の格子の升に届くライトだけ。影は影の格子から読む）
 void CalculateLocalLights(
     VertexShaderOutput input,
     float3 albedo, float metallic, float roughness, float ao, float3 toEye,
@@ -103,6 +106,7 @@ void CalculateLocalLights(
 {
     const float3 N = normalize(input.normal);
     const float3 V = normalize(toEye);
+    float3 lit = float3(0.0f, 0.0f, 0.0f);
     LightGridCursor cursor = BeginScreenLightGrid(gLightGridCells, gLightCounts, input.worldPosition);
     uint listIndex;
     [loop]
@@ -112,10 +116,12 @@ void CalculateLocalLights(
         LocalLightSample arrived;
         if (SampleLocalLight(light, gLightProfiles, input.worldPosition, kLocalLightMinDistance, arrived))
         {
-            totalDiffuse += CalculatePBRLighting(
+            lit += CalculatePBRLighting(
                 N, V, arrived.direction, light.color, arrived.attenuation, albedo, metallic, roughness, ao);
         }
     }
+    totalDiffuse += lit * ReadLightShadowRatio(
+        gLightShadowVolume, gLightShadowVolumeSampler, gLightCounts, input.worldPosition, N);
 }
 
 /// @brief 全ライトの PBR ライティングを計算

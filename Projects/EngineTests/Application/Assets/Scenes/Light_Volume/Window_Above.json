@@ -1,0 +1,59 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    0.55,
+                    0.75,
+                    1.0,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ],
+                "innerConeAngleDeg": 30.0,
+                "outerConeAngleDeg": 45.0,
+                "areaWidth": 1.6,
+                "areaHeight": 0.06,
+                "range": 11.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.0,
+                "type": 3,
+                "intensity": 2400000.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    4.9,
+                    2.4
+                ]
+            }
+        }
+    ],
+    "name": "Window_Above",
+    "order": 18,
+    "id": "e84e8e4343669ceb"
+}

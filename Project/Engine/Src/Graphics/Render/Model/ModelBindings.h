@@ -16,6 +16,7 @@ namespace CoreEngine::ModelBind
         gLightGridList,
         gLightGridCells,
         gLightProfiles,
+        gLightShadowVolume,
         gRTShadowMask,
         gFog,
         gTransformationMatrix,
@@ -63,6 +64,7 @@ namespace CoreEngine::ModelBind
         { "gLightGridList",        kSRV, kReq  },
         { "gLightGridCells",       kSRV, kReq  },
         { "gLightProfiles",        kSRV, kReq  },
+        { "gLightShadowVolume",    kSRV, kCond },  // 影の格子を作ったフレームだけ読む
         { "gRTShadowMask",         kSRV, kCond },  // レイトレ OFF のフレームは差さない
         { "gFog",                  kCBV, kReq  },  // 用途別バリアントを毎ドロー差す
         { "gTransformationMatrix", kCBV, kOpt  },  // スキニング版のみ
@@ -103,6 +105,7 @@ namespace CoreEngine::ModelBind
         { "gLightGridList",        kSRV, kOpt  },
         { "gLightGridCells",       kSRV, kOpt  },
         { "gLightProfiles",        kSRV, kOpt  },
+        { "gLightShadowVolume",    kSRV, kOpt  },
         { "gRTShadowMask",         kSRV, kOpt  },
         { "gFog",                  kCBV, kOpt  },  // G-Buffer には無い（全画面パスが掛ける）
         { "gTransformationMatrix", kCBV, kOpt  },
@@ -142,6 +145,7 @@ namespace CoreEngine::ModelBind
         { "gLightGridList",        kSRV, kReq  },
         { "gLightGridCells",       kSRV, kReq  },
         { "gLightProfiles",        kSRV, kReq  },
+        { "gLightShadowVolume",    kSRV, kCond },  // 影の格子を作ったフレームだけ読む
         { "gRTShadowMask",         kSRV, kCond },
         { "gFog",                  kCBV, kReq  },  // 用途別バリアントを毎ドロー差す
         { "gTransformationMatrix", kCBV, kReq  },
@@ -181,6 +185,7 @@ namespace CoreEngine::ModelBind
         { "gLightGridList",        kSRV, kOpt  },
         { "gLightGridCells",       kSRV, kOpt  },
         { "gLightProfiles",        kSRV, kOpt  },
+        { "gLightShadowVolume",    kSRV, kOpt  },
         { "gRTShadowMask",         kSRV, kOpt  },
         { "gFog",                  kCBV, kOpt  },  // G-Buffer には無い（全画面パスが掛ける）
         { "gTransformationMatrix", kCBV, kReq  },
@@ -220,6 +225,7 @@ namespace CoreEngine::ModelBind
         { "gLightGridList",        kSRV, kOpt },
         { "gLightGridCells",       kSRV, kOpt },
         { "gLightProfiles",        kSRV, kOpt },
+        { "gLightShadowVolume",    kSRV, kOpt  },
         { "gRTShadowMask",         kSRV, kOpt },
         { "gFog",                  kCBV, kOpt },
         { "gTransformationMatrix", kCBV, kOpt },

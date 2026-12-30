@@ -13,6 +13,7 @@
 #include "Camera/View/ViewInfo.h"
 #include "Graphics/Texture/TextureManager.h"
 #include "Graphics/Render/Model/BaseModelRenderer.h"
+#include "Graphics/Render/Particle/BaseParticleRenderer.h"
 #include "Graphics/RayTracing/RayTracingShadowManager.h"
 #include "Graphics/RayTracing/Effect/RTEffectSet.h"
 #include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
@@ -201,6 +202,11 @@ namespace CoreEngine
                     renderer->SetRTShadowMask(mainLightMask);
                     renderer->SetSkyAmbient(skyAmbientCBV, sky.irradianceSH, sky.specularMap);
                     renderer->SetDDGI(ddgiVolumeCBV, ddgi.irradiance, ddgi.distance, ddgi.probeData);
+                }
+            }
+            for (auto passType : { RenderPassType::Particle, RenderPassType::GpuParticle }) {
+                if (auto* renderer = context.renderManager->GetRendererAs<BaseParticleRenderer>(passType)) {
+                    renderer->SetSkyAmbient(skyAmbientCBV, sky.irradianceSH);
                 }
             }
         }

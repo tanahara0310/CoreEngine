@@ -223,9 +223,11 @@ namespace CoreEngine
         // FORCED_ON = 「デバッグレイヤの有無に関わらず必ず記録する」
         settings->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
         settings->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+        // PIX マーカーの名前も記録して、落ちた命令がどのパスの物かを分かるようにする
+        settings->SetBreadcrumbContextEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
 
         Logger::GetInstance().Infof(LogCategory::Graphics, LogSubCategory::Device,
-            "DRED: 有効化しました（Auto-Breadcrumbs / PageFault）。"
+            "DRED: 有効化しました（Auto-Breadcrumbs / マーカー名 / PageFault）。"
             "GPU クラッシュ時に落ちた命令とリソース名がログへ出ます");
         return true;
     }

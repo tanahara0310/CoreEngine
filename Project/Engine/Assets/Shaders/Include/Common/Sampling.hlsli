@@ -197,4 +197,16 @@ uint HilbertIndex64(uint2 pixel)
     return index;
 }
 
+/// @brief 乱数の列を 1 フレームごとに進める数
+static const uint kNoiseFrameStride = 288u;
+
+/// @brief 画素ごと・フレームごとに散らした [0,1) の乱数 2 つ（となりの画素とも、前後のフレームとも違う値になる）
+/// @param sequence 使い道ごとの、列の番号の印
+float2 SpatioTemporalNoise(uint2 pixel, uint frameIndex, uint sequence)
+{
+    const uint2 fixedPoint = R2SequenceFixed(
+        HilbertIndex64(pixel) + kNoiseFrameStride * (frameIndex & 63u) + (sequence & 0xffffu));
+    return float2(UintToUnitFloat(fixedPoint.x), UintToUnitFloat(fixedPoint.y));
+}
+
 #endif // SAMPLING_HLSLI

@@ -76,6 +76,9 @@ namespace CoreEngine
     /// @brief このフレームに描く水面があるか
     bool HasWaterSurfaceItems() const { return !waterDrawQueue_.empty(); }
 
+    /// @brief ライトで照らす物を、不透明の後に重ねて描くか（半透明のモデル・水面・モデルの粒・光を受ける板ポリの粒）
+    bool HasLitForwardItems() const;
+
     /// @brief ライン RenderItem キューのみ描画する
     /// @details 水面と半透明を描いた後に呼ぶ。
     void DrawLineQueuePass(ID3D12GraphicsCommandList* cmdList, RenderViewType viewType = RenderViewType::GameView);

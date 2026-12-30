@@ -213,7 +213,8 @@ namespace CoreEngine
                 bindings_[DeferredLightingBind::gLocalLights],
                 bindings_[DeferredLightingBind::gLightGridList],
                 bindings_[DeferredLightingBind::gLightGridCells],
-                bindings_[DeferredLightingBind::gLightProfiles]
+                bindings_[DeferredLightingBind::gLightProfiles],
+                RootSlot{} // 影の格子は、不透明な面では読まない
             );
         }
 

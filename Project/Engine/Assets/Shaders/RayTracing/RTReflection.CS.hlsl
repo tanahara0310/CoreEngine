@@ -22,8 +22,6 @@ RWTexture2D<float2> gReflectionDirection : register(u1);
 static const float kDepthQuantum = 1.0f / 16777216.0f;
 /// @brief レイの始点を面から離す距離の下限 [m]
 static const float kMinOriginBias = 0.002f;
-/// @brief 乱数の列を 1 フレームごとに進める数
-static const uint kNoiseFrameStride = 288u;
 /// @brief 影のレイの乱数と重ならないようにする、列の番号の印
 static const uint kWhiteNoiseSequence = 0x5bd1e995u;
 

@@ -60,8 +60,6 @@ static const uint kManyLightsRaysPerGroup = 64u;
 static const uint kManyLightsGroupsPerRow = 1024u;
 /// @brief くじの画素 1 つが選べるライトの数の上限
 static const uint kManyLightsMaxSamples = 8u;
-/// @brief 乱数の列を 1 フレームごとに進める数
-static const uint kManyLightsNoiseFrameStride = 288u;
 
 // 乱数の使い道ごとの、列の番号の印
 static const uint kManyLightsSelectSequence = 0x9e3779b9u;
@@ -152,10 +150,12 @@ uint FirstSampleOffset(uint2 samplePixel)
 /// @param sequence 使い道ごとの印（kManyLights*Sequence）
 float2 ManyLightsNoise(uint2 pixel, uint sequence)
 {
-    const uint2 fixedPoint = gWhiteNoise != 0
-        ? WhiteNoiseFixed(pixel, gFrameIndex ^ sequence)
-        : R2SequenceFixed(HilbertIndex64(pixel) + kManyLightsNoiseFrameStride * (gFrameIndex & 63u) + (sequence & 0xffffu));
-    return float2(UintToUnitFloat(fixedPoint.x), UintToUnitFloat(fixedPoint.y));
+    if (gWhiteNoise != 0)
+    {
+        const uint2 fixedPoint = WhiteNoiseFixed(pixel, gFrameIndex ^ sequence);
+        return float2(UintToUnitFloat(fixedPoint.x), UintToUnitFloat(fixedPoint.y));
+    }
+    return SpatioTemporalNoise(pixel, gFrameIndex, sequence);
 }
 
 /// @brief 升の一覧（[0] = 数）から、8x8 画素のグループのスレッドが受け持つ画面の画素を求める

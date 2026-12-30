@@ -51,6 +51,7 @@ namespace CoreEngine::Editor::ShaderGraph
             "IsOutsideScreen", "PostEffectUV", "LoadScreen", "SampleScreen",
             "gGraph", "OUT", "Surface", "SurfaceVertex", "gNormalMap", "gMetallicRoughnessMap", "gEmissiveMap", "gAOMap",
             "gCamera", "gLightCounts", "gDirectionalLights", "gLocalLights", "gLightGridList", "gLightGridCells", "gLightProfiles",
+            "gLightShadowVolume", "gLightShadowVolumeSampler",
             "gRTShadowMask", "gFog", "gVertexAnim", "gInstanceData", "gTransformationMatrix", "gSurfacePreview",
             "gPrevSkinnedPositions", "LoadPrevSkinnedPosition",
             "gSourceVertices", "gIndices", "gOutputVertices", "gDeform",

@@ -57,7 +57,7 @@ bool IsTubeLight(LocalLight light)
     return LocalLightType(light) != kLightTypeArea && light.halfSize.x > 0.0f;
 }
 
-/// @brief ライトの数と、画面用のライトの格子の引き方（C++ 側 LightCounts と一致させる）
+/// @brief ライトの数と、画面用のライトの格子・影の格子の引き方（C++ 側 LightCounts と一致させる）
 struct LightCounts
 {
     uint directionalLightCount;
@@ -71,6 +71,11 @@ struct LightCounts
     float padding2;
     float4 gridViewZ;      // dot(float4(ワールドの位置, 1), gridViewZ) = カメラからの奥行き [m]
     float4x4 gridViewProj; // 格子を作ったときの View * Projection
+    uint3 shadowVolumeSize;       // 影の格子の升の数（横・縦・奥行き。奥行きが 0 = 影の格子を読まない）
+    float shadowVolumeLogScale;   // log2(1 + 奥行き × shadowVolumeDepthScale) に掛けて、奥行きの升の並びの中の割合にする値
+    float2 shadowVolumeUvScale;   // 画面の UV に掛けて、影の格子の UV にする値
+    float shadowVolumeDepthScale; // 手前ほど薄い升にする度合い ÷ 影の格子が届く奥行き [m]
+    float padding3;
 };
 
 /// @brief 空の環境光の有効状態と強さ（C++ 側 DeferredLightingTechnique::SkyAmbientParams と一致させる）

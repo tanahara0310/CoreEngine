@@ -7,11 +7,8 @@
 
 namespace CoreEngine
 {
-// 前方宣言
-class LightManager;
-
 /// @brief モデルパーティクル専用レンダラー
-/// @details 板ポリパーティクルと違い形状由来の法線を持つので、ディレクショナルライトで
+/// @details 板ポリパーティクルと違い形状由来の法線を持つので、シーンのライトで
 ///          陰影を付けて立体感を出す。そのために板ポリとは別のピクセルシェーダーを使う。
 class ModelParticleRenderer : public BaseParticleRenderer {
 public:
@@ -26,15 +23,11 @@ public:
     /// @param particle CPU の放出元
     void Draw(CpuEmitter* particle) override;
 
-    /// @brief ライトマネージャーを設定
-    /// @param lightManager ライトマネージャー（未設定ならアンリットのまま描画される）
-    void SetLightManager(LightManager* lightManager) { lightManager_ = lightManager; }
-
 protected:
     /// @brief パイプラインステートオブジェクトの作成（モデル用）
     void CreatePSO() override;
 
-    /// @brief パス開始時にディレクショナルライトを差す
+    /// @brief パス開始時にライトを差す
     void OnBeginPass() override;
 
     const wchar_t* GetVertexShaderPath() const override {
@@ -45,8 +38,5 @@ protected:
     const wchar_t* GetPixelShaderPath() const override {
         return L"Engine/Assets/Shaders/Particle/ModelParticle.PS.hlsl";
     }
-
-private:
-    LightManager* lightManager_ = nullptr;
 };
 }

@@ -1,4 +1,5 @@
 #include "Particle.hlsli"
+#include "ParticleLighting.hlsli"
 
 StructuredBuffer<ParticleForGPU> gParticle : register(t0);
 ConstantBuffer<ParticleDrawParams> gParticleDraw : register(b1);
@@ -9,6 +10,15 @@ struct VertexShaderInput
     float32_t2 texcoord : TEXCOORD0;
     float32_t3 normal : NORMAL0;
 };
+
+/// @brief 板の角より中心に寄せて光を求める割合（角は壁や床の中に入りやすい）
+static const float32_t kLightPointInset = 0.5f;
+
+/// @brief 粒の色に掛ける、届いた光の明るさ
+float32_t3 ParticleLight(float32_t3 worldPosition)
+{
+    return gParticleDraw.receiveLight != 0u ? CalculateParticleLight(worldPosition) : float32_t3(1.0f, 1.0f, 1.0f);
+}
 
 /// @brief リボンの区間 instanceId の頂点（板の U で区間の両端の点、V で帯の縁を選ぶ）
 VertexShaderOutput RibbonVertex(VertexShaderInput input, uint32_t instanceId)
@@ -30,6 +40,7 @@ VertexShaderOutput RibbonVertex(VertexShaderInput input, uint32_t instanceId)
     output.quadTexcoord = uv;
     output.life = ribbonPoint.Life;
     output.custom = ribbonPoint.Custom.xy;
+    output.light = ParticleLight(world);
     return output;
 }
 
@@ -51,5 +62,6 @@ VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_Instan
     output.quadTexcoord = input.texcoord;
     output.life = particle.Life;
     output.custom = particle.Custom.xy;
+    output.light = ParticleLight(lerp(output.worldPosition, particle.World[3].xyz, kLightPointInset));
     return output;
 }

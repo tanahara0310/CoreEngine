@@ -58,10 +58,11 @@ namespace CoreEngine
                 }
             }
 
-            // モデルパーティクルは形状由来の法線を持つのでライティングする
-            // （板ポリパーティクルは常にカメラを向くため対象外）
-            if (auto* r = renderManager->GetRendererAs<ModelParticleRenderer>(RenderPassType::ModelParticle)) {
-                r->SetLightManager(lightManagerPtr);
+            // モデルの粒はいつも、板ポリの粒は「光を受ける」放出元だけ照らす
+            for (auto passType : { RenderPassType::Particle, RenderPassType::ModelParticle, RenderPassType::GpuParticle }) {
+                if (auto* r = renderManager->GetRendererAs<BaseParticleRenderer>(passType)) {
+                    r->SetLightManager(lightManagerPtr);
+                }
             }
         }
     }

@@ -185,7 +185,8 @@ namespace CoreEngine
             RootSlot localLights,
             RootSlot gridList,
             RootSlot gridCells,
-            RootSlot lightProfiles
+            RootSlot lightProfiles,
+            RootSlot shadowVolume
         );
 
         /// @brief ライトカウントバッファのGPU仮想アドレスを取得
@@ -196,6 +197,13 @@ namespace CoreEngine
 
         /// @brief 点光源・スポット・エリアの表の SRV の GPU ハンドルを取得
         D3D12_GPU_DESCRIPTOR_HANDLE GetLocalLightsSRVHandle() const;
+
+        /// @brief 霧・半透明の物・粒が読む影の格子を、この後のパスへ渡す（次の PrepareView で消える）
+        /// @param constants 影の格子の引き方を書き足した、GetGrid().GetScreenConstants() の写し
+        void SetShadowVolume(D3D12_GPU_DESCRIPTOR_HANDLE srv, const LightCounts& constants);
+
+        /// @brief 影の格子（渡されていなければ 0。そのときの定数は、影の格子を読まない値になっている）
+        D3D12_GPU_DESCRIPTOR_HANDLE GetShadowVolumeSRVHandle() const { return shadowVolumeSRV_; }
 
         /// @brief このフレームのライトの格子（PrepareView の後に読む）
         const LightGrid& GetGrid() const { return grid_; }
@@ -240,6 +248,7 @@ namespace CoreEngine
         LightBufferManager bufferManager_;
         LightEmissionLibrary emissions_;
         LightGrid grid_;
+        D3D12_GPU_DESCRIPTOR_HANDLE shadowVolumeSRV_{};
         const DescriptorAllocator* descriptors_ = nullptr;
     };
 }

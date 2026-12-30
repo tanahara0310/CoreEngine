@@ -1,0 +1,59 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    4.499999999999998,
+                    1.5,
+                    2.4
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VisualEffect",
+            "parameters": {
+                "effect": {
+                    "guid": "15655cb2-a381-5264-98c3-1414c8e90ce2",
+                    "path": "Application/Assets/Effects/Vfx_LightRibbon.vfx"
+                },
+                "playOnAwake": true,
+                "playRate": 1.0,
+                "colorScale": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "intensity": 1.0,
+                "countScale": 1.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "VfxMoverProbe",
+            "parameters": {
+                "radius": 0.8,
+                "speed": 2.5,
+                "vertical": true
+            }
+        }
+    ],
+    "name": "Ribbon",
+    "order": 16,
+    "id": "f2d70a6234cabce0"
+}

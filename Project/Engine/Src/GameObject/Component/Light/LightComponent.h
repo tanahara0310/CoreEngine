@@ -73,11 +73,11 @@ namespace CoreEngine
             REFLECT_PROPERTY(light_.sourceLength, "光る管の長さ", p.range = Range(0.0f, 100.0f, 0.01f), p.visibleWhen = &IsPointOrSpot,
                 p.tooltip = "蛍光灯のような、まっすぐな光る管の長さ [m]。0 で球")
             REFLECT_PROPERTY(light_.volumetricScatteringIntensity, "霧を照らす強さ", p.range = Range(0.0f, 10.0f, 0.01f),
-                p.tooltip = "ボリュメトリックフォグを照らす強さ。1 で面と同じ明るさ・0 で霧を照らさない。"
-                    "点光源・スポット・エリアは霧に影を落とさない")
+                p.tooltip = "ボリュメトリックフォグを照らす強さ。1 で面と同じ明るさ・0 で霧を照らさない")
             REFLECT_PROPERTY(light_.castVolumetricShadow, "霧に影を落とす",
-                p.tooltip = "ボリュメトリックフォグに物の影の筋を落とす（平行光源だけ・「影を落とす」も要る・DXR 1.1 に対応した GPU だけ）。"
-                    "落とすのは条件を満たす平行光源のうちいちばん明るい 1 灯")
+                p.tooltip = "平行光源が、ボリュメトリックフォグに物の影の筋を落とす（「影を落とす」も要る・DXR 1.1 に対応した GPU だけ）。"
+                    "落とすのは条件を満たす平行光源のうちいちばん明るい 1 灯。"
+                    "点光源・スポット・エリアは、「影を落とす」だけで霧にも影が付く")
             REFLECT_PROPERTY(light_.isAtmosphereSun, "大気の太陽")
             REFLECT_PROPERTY(light_.isAtmosphereMoon, "大気の月")
             REFLECT_PROPERTY(light_.skyScale, "空の明るさ", p.range = Range(0.0f, 4.0f, 0.01f),

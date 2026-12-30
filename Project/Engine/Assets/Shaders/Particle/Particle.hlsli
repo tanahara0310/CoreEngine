@@ -10,6 +10,7 @@ struct VertexShaderOutput
     float32_t2 quadTexcoord : TEXCOORD3;  // 板ポリの UV（0〜1・連番の絵を当てる前）
     float32_t4 life : TEXCOORD4;          // x: 寿命の割合・y: 年齢（秒）・z: 粒の乱数・w: 予備
     float32_t2 custom : TEXCOORD5;        // 材質へ渡す 2 つの値（寿命で変わる）
+    float32_t3 light : TEXCOORD6;         // 粒の色に掛ける、届いた光の明るさ（光を受けない粒は 1）
 };
 
 // 粒 1 つの描画データ（C++ の ParticleForGPU と GpuParticle.hlsli の GpuParticleInstance と一致させる）
@@ -35,7 +36,8 @@ struct ParticleDrawParams
     float32_t unscaledTime;  // 時間の倍率を掛けない時間（秒）
     float32_t deltaTime;     // 前のフレームからの時間（秒）
     uint32_t ribbon;         // 1 ならリボン：インスタンスは帯の区間で、gParticle は帯の点（RibbonPoint の形）
-    float32_t2 padding;
+    uint32_t receiveLight;   // 1 ならシーンのライトと空の光で照らす
+    float32_t padding;
 };
 
 // リボンの点の描画データ（ParticleForGPU に詰める。C++ の ParticleRenderDataBuilder::BuildRibbonData と一致させる）

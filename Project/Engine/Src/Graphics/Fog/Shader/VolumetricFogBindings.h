@@ -48,6 +48,7 @@ namespace CoreEngine::VolumetricFogLightScatteringBind
         gLightGridList,
         gLightGridCells,
         gLightProfiles,
+        gLightShadowVolume,
         gLightScattering,
         gFarLight,
         Count
@@ -55,8 +56,7 @@ namespace CoreEngine::VolumetricFogLightScatteringBind
 
     inline constexpr ShaderBindingDecl kDecls[] = {
         { "gVolumetricFog",   ShaderBindingType::CBV, BindingUsage::Required }, // b0
-        // 点光源・スポット・エリアが無いフレームでは差さない（そのときシェーダーは読まない）
-        { "gLightCounts",     ShaderBindingType::CBV, BindingUsage::Conditional }, // b1
+        { "gLightCounts",     ShaderBindingType::CBV, BindingUsage::Required }, // b1
         { "gVBuffer",         ShaderBindingType::SRV, BindingUsage::Required }, // t0
         // 大気が無いシーンでは差さない（そのときシェーダーは読まない）
         { "gSkyIrradianceSH", ShaderBindingType::SRV, BindingUsage::Conditional }, // t1
@@ -66,10 +66,12 @@ namespace CoreEngine::VolumetricFogLightScatteringBind
         // 太陽から見た深さの画像を作らないフレームでは差さない（そのときシェーダーは読まない）
         { "gSunDepth",        ShaderBindingType::SRV, BindingUsage::Conditional }, // t4
         { "gEmissive",        ShaderBindingType::SRV, BindingUsage::Required }, // t5
-        { "gLocalLights",     ShaderBindingType::SRV, BindingUsage::Conditional }, // t6
-        { "gLightGridList",   ShaderBindingType::SRV, BindingUsage::Conditional }, // t7
-        { "gLightGridCells",  ShaderBindingType::SRV, BindingUsage::Conditional }, // t8
-        { "gLightProfiles",   ShaderBindingType::SRV, BindingUsage::Conditional }, // t9
+        { "gLocalLights",     ShaderBindingType::SRV, BindingUsage::Required }, // t6
+        { "gLightGridList",   ShaderBindingType::SRV, BindingUsage::Required }, // t7
+        { "gLightGridCells",  ShaderBindingType::SRV, BindingUsage::Required }, // t8
+        { "gLightProfiles",   ShaderBindingType::SRV, BindingUsage::Required }, // t9
+        // 影の格子を作らないフレームでは差さない（そのときシェーダーは読まない）
+        { "gLightShadowVolume", ShaderBindingType::SRV, BindingUsage::Conditional }, // t10
         { "gLightScattering", ShaderBindingType::UAV, BindingUsage::Required }, // u0
         { "gFarLight",        ShaderBindingType::UAV, BindingUsage::Required }, // u1
     };

@@ -75,7 +75,7 @@ namespace CoreEngine
     };
     CB_VERIFY_STRIDE(LocalLightData, kLocalLightDataFields);
 
-    /// @brief ライトの数と、画面用のライトの格子の引き方（HLSL 側 LightStructures.hlsli の LightCounts と 1:1）
+    /// @brief ライトの数と、画面用のライトの格子・影の格子の引き方（HLSL 側 LightStructures.hlsli の LightCounts と 1:1）
     struct LightCounts {
         uint32_t directionalLightCount;
         uint32_t gridLightCount; ///< 画面用の格子に入っているライトの数（0 = 格子を読まない）
@@ -88,6 +88,11 @@ namespace CoreEngine
         float padding2;
         Vector4 gridViewZ;       ///< ワールドの位置からカメラからの奥行きを求める値
         Matrix4x4 gridViewProj;  ///< 格子を作ったときの View * Projection
+        uint32_t shadowVolumeSize[3];  ///< 影の格子の升の数（横・縦・奥行き。奥行きが 0 = 影の格子を読まない）
+        float shadowVolumeLogScale;    ///< log2(1 + 奥行き × shadowVolumeDepthScale) に掛けて、奥行きの升の並びの中の割合にする値
+        Vector2 shadowVolumeUvScale;   ///< 画面の UV に掛けて、影の格子の UV にする値
+        float shadowVolumeDepthScale;  ///< 手前ほど薄い升にする度合い ÷ 影の格子が届く奥行き [m]
+        float padding3;
     };
 
     static constexpr Cb::Field kLightCountsFields[] = {
@@ -95,7 +100,9 @@ namespace CoreEngine
         CB_FIELD(LightCounts, gridDebugView), CB_FIELD(LightCounts, padding), CB_FIELD(LightCounts, gridSize),
         CB_FIELD(LightCounts, gridSliceScale), CB_FIELD(LightCounts, gridTileScale),
         CB_FIELD(LightCounts, gridSliceBias), CB_FIELD(LightCounts, padding2), CB_FIELD(LightCounts, gridViewZ),
-        CB_FIELD(LightCounts, gridViewProj),
+        CB_FIELD(LightCounts, gridViewProj), CB_FIELD(LightCounts, shadowVolumeSize),
+        CB_FIELD(LightCounts, shadowVolumeLogScale), CB_FIELD(LightCounts, shadowVolumeUvScale),
+        CB_FIELD(LightCounts, shadowVolumeDepthScale), CB_FIELD(LightCounts, padding3),
     };
     CB_VERIFY_LAYOUT(LightCounts, kLightCountsFields);
     CB_BIND_HLSL(LightCounts, kLightCountsFields, "gLightCounts");

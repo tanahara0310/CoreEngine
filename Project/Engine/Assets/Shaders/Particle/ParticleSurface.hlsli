@@ -168,6 +168,7 @@ VertexShaderOutput ParticlePreviewVertexMain(ParticlePreviewVertexInput input)
     output.quadTexcoord = input.texcoord;
     output.life = float4(lifeRatio, lifeRatio * kParticlePreviewLifetime, 0.5f, 0.0f);
     output.custom = float2(lifeRatio, lifeRatio);
+    output.light = float3(1.0f, 1.0f, 1.0f);
     return output;
 }
 

@@ -395,6 +395,11 @@ namespace CoreEngine
         return cvEnabled.Get();
     }
 
+    float ManyLights::GetMaxRayDistance()
+    {
+        return cvMaxDistance.Get();
+    }
+
     bool ManyLights::Initialize(const RTEffectInitContext& init)
     {
         dxCommon_ = init.dxCommon;

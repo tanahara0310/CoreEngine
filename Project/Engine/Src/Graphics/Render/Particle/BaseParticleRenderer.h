@@ -15,6 +15,7 @@ namespace CoreEngine {
     class EmitterBase;
     class Camera;
     class GraphicsCore;
+    class LightManager;
     class SceneColorRead;
     class SceneDepth;
     class ShaderReflectionData;
@@ -61,6 +62,16 @@ public:
         fogVolumetric_ = volumetric;
     }
 
+    /// @brief 粒を照らすライトの管理を受け取る（未設定なら、粒は光を受けない）
+    void SetLightManager(LightManager* lightManager) { lightManager_ = lightManager; }
+
+    /// @brief 今フレームの空の光の定数と SH を受け取る（gSkyAmbient・gSkyIrradianceSH）
+    void SetSkyAmbient(D3D12_GPU_VIRTUAL_ADDRESS params, D3D12_GPU_DESCRIPTOR_HANDLE irradianceSH)
+    {
+        skyAmbientCBV_ = params;
+        skyIrradianceSHHandle_ = irradianceSH;
+    }
+
     /// @brief 描画ごとの値を置く所と材質のパイプラインを作る所、柔らかい粒と材質が読む深度と画面の色を受け取る
     void SetFrameServices(GraphicsCore* graphics, SceneDepth* sceneDepth, SceneColorRead* sceneColor);
 
@@ -75,6 +86,11 @@ protected:
     D3D12_GPU_VIRTUAL_ADDRESS fogDisabledCBV_ = 0;
     FogVolumetricResources fogVolumetric_{};
 
+    /// @brief 粒を照らすライトと空の光
+    LightManager* lightManager_ = nullptr;
+    D3D12_GPU_VIRTUAL_ADDRESS skyAmbientCBV_ = 0;
+    D3D12_GPU_DESCRIPTOR_HANDLE skyIrradianceSHHandle_{};
+
     /// @brief BeginPass で受け取ったブレンドモード
     BlendMode currentBlendMode_ = BlendMode::kBlendModeNone;
 
@@ -83,6 +99,10 @@ protected:
     UploadRing* uploadRing_ = nullptr;
     SceneDepth* sceneDepth_ = nullptr;
     SceneColorRead* sceneColor_ = nullptr;
+
+    /// @brief ライトの表・格子・影の格子を、bindings の結線へ差す
+    /// @return 差せたら true（ライトの管理が無い・シェーダが読まないなら false）
+    bool BindLights(ShaderBinder& binder, const BindingTable& bindings);
 
     /// @brief フォグ定数とボリュメトリックの格子を差す（BeginPass の後に呼ぶ）
     void BindFogResources(ShaderBinder& binder);
@@ -125,7 +145,7 @@ protected:
     /// @brief インスタンシングとテクスチャとフォグと描画ごとの値を差す（描画の直前に呼ぶ）
     /// @param instancingSrv インスタンシングバッファの SRV
     /// @param textureHandle テクスチャハンドル
-    /// @param drawSettings 放出元の描き方（連番の絵・柔らかさ）
+    /// @param drawSettings 放出元の描き方（連番の絵・柔らかさ・光を受けるか）
     /// @param material 差している材質のパイプライン（エンジンの粒のパイプラインなら nullptr）
     /// @param ribbon インスタンシングバッファがリボンの点か
     void BindDrawResources(D3D12_GPU_DESCRIPTOR_HANDLE instancingSrv, D3D12_GPU_DESCRIPTOR_HANDLE textureHandle,

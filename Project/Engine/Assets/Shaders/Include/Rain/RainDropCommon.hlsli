@@ -6,6 +6,7 @@
 // 1 つずつの記録は持たず、番号と時刻から位置を計算する。
 // ============================================================
 
+#include "../Lighting/LightShadowVolume.hlsli"
 #include "../PBR/PBR.hlsli"
 #include "RainMapCommon.hlsli"
 #include "RainMapView.hlsli"
@@ -47,11 +48,16 @@ cbuffer RainDropConstants : register(b0)
 ConstantBuffer<RainMapView> gRainMapView : register(b1);
 Texture2D<float> gRainMap : register(t0);
 StructuredBuffer<float4> gSkyIrradianceSH : register(t1);
+ConstantBuffer<LightCounts> gLightCounts : register(b2);
+Texture3D<float4> gLightShadowVolume : register(t2); // 点光源・スポット・エリアの影の格子
+SamplerState gLightShadowVolumeSampler : register(s0);
 
 /// @brief 空の光のうち、目へ届く割合
 static const float kSkyScatter = 0.45f;
 /// @brief ライトの光のうち、目へ届く割合（横や後ろへ・光が進む先へ）
 static const float2 kLightScatter = float2(0.06f, 0.5f);
+/// @brief ライトの影を読むときの、光を受ける向きの偏り（視線の先から来る光ほど重く見る）
+static const float kLightShadowAxis = 0.8f;
 
 /// @brief 描かない頂点の位置（画面の外）
 static const float4 kCulledPosition = float4(2.0f, 2.0f, 2.0f, 1.0f);
@@ -91,6 +97,7 @@ float3 LightRain(float3 position)
         light += EvaluateSkyIrradianceSH9(gSkyIrradianceSH, float3(0.0f, 1.0f, 0.0f)) * (gSkyLightScale * kSkyScatter);
     }
     const float3 toCamera = normalize(gCameraPosition - position);
+    float3 localLight = float3(0.0f, 0.0f, 0.0f);
     for (uint i = 0; i < gLightCount; ++i)
     {
         const RainLight source = gLights[i];
@@ -108,9 +115,10 @@ float3 LightRain(float3 position)
         // 水の粒は、光が進む先へ強く散らす（ライトの方を見ると明るい）
         const float forward = saturate(dot(direction, toCamera));
         const float scatter = lerp(kLightScatter.x, kLightScatter.y, forward * forward * forward);
-        light += source.color * (window * window * cone * scatter / max(dist * dist, 0.25f));
+        localLight += source.color * (window * window * cone * scatter / max(dist * dist, 0.25f));
     }
-    return light;
+    return light + localLight * ReadLightShadowRatio(
+        gLightShadowVolume, gLightShadowVolumeSampler, gLightCounts, position, toCamera * -kLightShadowAxis);
 }
 
 #endif // RAIN_DROP_COMMON_HLSLI

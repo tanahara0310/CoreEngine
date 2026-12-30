@@ -1,7 +1,7 @@
 /// @file VolumetricFogLightScattering.CS.hlsl
 /// @brief 格子 1 つずつに、視線の向きへ散乱する光を書く
 /// @details 光の源は平行光源（位相関数・雲の影・太陽から見た深さの画像による物の影つき）・
-///          点光源・スポット・エリア（位相関数つき・影なし）と空の平均の輝度。
+///          点光源・スポット・エリア（位相関数・影の格子から読んだ影つき）と空の平均の輝度。
 ///          局所の霧の発光を足す。点は格子の中で毎フレームずらし、前フレームの格子へ写した位置の光と混ぜる。
 ///          局所の霧かノイズがあるフレームは、濃さもずらした点で求めているので消散係数も混ぜる。
 ///          出力: rgb = 散乱係数 × 光の源 + 発光、a = 消散係数 [1/m]。
@@ -11,6 +11,7 @@
 #include "VolumetricFogCommon.hlsli"
 #include "DepthReconstruction.hlsli"
 #include "../Include/Lighting/LightGrid.hlsli"
+#include "../Include/Lighting/LightShadowVolume.hlsli"
 #include "../Include/Lighting/LocalLightSample.hlsli"
 
 ConstantBuffer<VolumetricFogParameters> gVolumetricFog : register(b0);
@@ -25,6 +26,7 @@ StructuredBuffer<LocalLight> gLocalLights : register(t6);
 StructuredBuffer<uint> gLightGridList : register(t7);
 StructuredBuffer<uint> gLightGridCells : register(t8);
 StructuredBuffer<uint> gLightProfiles : register(t9);
+Texture3D<float4> gLightShadowVolume : register(t10);
 SamplerState gLinearClamp : register(s0);
 RWTexture3D<float4> gLightScattering : register(u0);
 RWTexture2D<float4> gFarLight : register(u1);
@@ -66,7 +68,9 @@ float3 LocalLightSource(VolumetricFogParameters p, float3 worldPos, float3 viewD
                 * VolumetricFogPhaseHG(p.phaseG, dot(viewDir, arrived.direction)));
         }
     }
-    return source;
+    // 位相関数の向きの偏りを、光を受ける向きの偏りに直して影を読む
+    const float3 axis = viewDir * clamp(3.0f * p.phaseG, -1.0f, 1.0f);
+    return source * ReadLightShadowRatio(gLightShadowVolume, gLinearClamp, gLightCounts, worldPos, axis);
 }
 
 /// @brief 格子の中心を前フレームの格子へ写し、そこに溜まっていた光と消散係数を引く

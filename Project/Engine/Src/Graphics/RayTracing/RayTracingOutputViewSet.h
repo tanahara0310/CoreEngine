@@ -24,6 +24,8 @@ namespace CoreEngine
         /// @brief テクスチャ 1 枚の作成オプション
         struct TextureOptions {
             DXGI_FORMAT format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+            /// @brief 奥行きの枚数（2 以上なら 3D の画像）
+            UINT depth = 1;
             /// @brief UAV を作るか。false ならリソースに ALLOW_UNORDERED_ACCESS も付けない
             ///        （テンポラル履歴のように「コピー先＋SRV」だけで足りるテクスチャ用）
             bool allowUAV = true;
@@ -72,6 +74,7 @@ namespace CoreEngine
             DescriptorHandle srvHandle{};
             UINT width = 0;
             UINT height = 0;
+            UINT depth = 1;
             DXGI_FORMAT format = DXGI_FORMAT_UNKNOWN;
         };
 
