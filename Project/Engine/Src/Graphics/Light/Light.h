@@ -93,6 +93,7 @@ namespace CoreEngine
         bool castShadows = true;           ///< レイトレーシングの影を落とす
         float sourceRadius = 0.05f;        ///< 点光源・スポットの光る球・管の半径 [m]（大きいほど影の縁がぼける。0 でくっきり）
         float sourceLength = 0.0f;         ///< 点光源・スポットの光る管の長さ [m]（0 = 球）
+        float shadowStart = 0.0f;          ///< 光源からこれより近い物は影を落とさない [m]（点光源・スポット・エリア）
         uint32_t profileId = 0;            ///< 点光源・スポットの配光（LightEmissionLibrary の番号。0 = 使わない）
         uint32_t pictureId = 0;            ///< エリアの発光面に貼る絵（LightEmissionLibrary の番号。0 = 使わない）
         float volumetricScatteringIntensity = 1.0f; ///< ボリュメトリックフォグを照らす強さ（0 で霧を照らさない）

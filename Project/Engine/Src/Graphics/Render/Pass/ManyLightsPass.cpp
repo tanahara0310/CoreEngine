@@ -44,6 +44,26 @@ namespace CoreEngine
 
     RT_DEBUG_CHANNEL_REGISTER(
         .effect = "大量のライト",
+        .stage = "トレース",
+        .name = "届いた割合",
+        .description = "選んだライトのうち、影のレイが何にも当たらずに光が届いた割合（明るさで重みを付ける）。"
+            "0 に近い所は、選んだライトがどれも物に隠れている",
+        .components = { "割合", nullptr, nullptr, nullptr },
+        .rangeMin = 0.0f,
+        .rangeMax = 1.0f,
+        .viewMode = RTDebugViewMode::Mono,
+        .resolve = [](const RenderContext& context, uint32_t, RTDebugSource& out) {
+            ManyLights* const lights = FindRTEffect<ManyLights>(context);
+            if (!lights || !lights->IsDispatchedThisFrame()) {
+                return false;
+            }
+            out.resource = &lights->GetVisibleShare();
+            out.srv = lights->GetVisibleShareSRV();
+            return true;
+        })
+
+    RT_DEBUG_CHANNEL_REGISTER(
+        .effect = "大量のライト",
         .stage = "ならす",
         .name = "拡散",
         .description = "点光源・スポット・エリアが影つきで照らした明るさ（面の色を掛ける前）。ならす前の絵は r.ManyLights.Denoise を切って見る",

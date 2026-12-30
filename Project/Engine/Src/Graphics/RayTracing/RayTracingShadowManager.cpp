@@ -16,8 +16,7 @@
 #include "Utility/Logger/Logger.h"
 #include "Utility/CVar/CVar.h"
 #include "Utility/CVar/CVarMemberBinding.h"
-#include "Camera/View/ViewInfo.h"
-#include "Graphics/Light/LightManager.h"
+#include "Graphics/Light/Light.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 
 #include <d3d12.h>
@@ -133,11 +132,6 @@ namespace CoreEngine
             "大きいほど深度が近い結果しか採用しない（輪郭はシャープだがエイリアスが出る）",
             CVarRange{ 0.5f, 40.0f } };
 
-        CVar<int> cvMaxLocalLights{
-            "r.RTShadow.MaxLocalLights", 4,
-            "同時に影を落とす点光源・スポット・エリアの数。影を落とす設定で画面に届くライトから、"
-            "カメラに近い順に選ぶ。0 で局所ライトの影を撃たない",
-            CVarRange{ 0.0f, 4.0f } };
         // 残像・ゴーストの切り分け用の切り替え（保存しない）
         CVar<bool> cvHistoryEnabled{
             "r.RTShadow.HistoryEnabled", true,
@@ -223,24 +217,8 @@ namespace CoreEngine
         uint32_t hitSubMeshTableIndex;  // offset 164 材質のサブメッシュ表
         uint32_t pad4;               // offset 168
         uint32_t pad5;               // offset 172 → row11 終了(176)
-        int      lightType;          // offset 176 0 = 平行光源 / 1 = 点光源 / 2 = スポット / 3 = エリア（LightType の並び）
-        float    lightPositionX;     // offset 180 点光源・スポット・エリアの位置
-        float    lightPositionY;     // offset 184
-        float    lightPositionZ;     // offset 188 → row12 終了(192)
-        float    lightRange;         // offset 192 届く距離 [m]
-        float    spotCosOuterCone;   // offset 196 スポットの外角の余弦
-        float    areaHalfWidth;      // offset 200 エリアの発光面の半分の幅
-        float    areaHalfHeight;     // offset 204 → row13 終了(208)
-        float    areaRightX;         // offset 208 エリアの発光面の右向き
-        float    areaRightY;         // offset 212
-        float    areaRightZ;         // offset 216
-        float    pad6;               // offset 220 → row14 終了(224)
-        float    areaUpX;            // offset 224 エリアの発光面の上向き
-        float    areaUpY;            // offset 228
-        float    areaUpZ;            // offset 232
-        float    pad7;               // offset 236 → row15 終了(240)
     };
-    static_assert(sizeof(ShadowRayConstants) == 240, "ShadowRayConstants size mismatch with HLSL cbuffer");
+    static_assert(sizeof(ShadowRayConstants) == 176, "ShadowRayConstants size mismatch with HLSL cbuffer");
 
     static constexpr Cb::Field kShadowRayConstantsFields[] = {
         CB_FIELD(ShadowRayConstants, lightDir), CB_FIELD(ShadowRayConstants, shadowBias),
@@ -257,14 +235,6 @@ namespace CoreEngine
         CB_FIELD(ShadowRayConstants, waterEnabled), CB_FIELD(ShadowRayConstants, offsetAlongFace),
         CB_FIELD(ShadowRayConstants, hitInstanceTableIndex), CB_FIELD(ShadowRayConstants, hitSubMeshTableIndex),
         CB_FIELD(ShadowRayConstants, pad4), CB_FIELD(ShadowRayConstants, pad5),
-        CB_FIELD(ShadowRayConstants, lightType), CB_FIELD(ShadowRayConstants, lightPositionX),
-        CB_FIELD(ShadowRayConstants, lightPositionY), CB_FIELD(ShadowRayConstants, lightPositionZ),
-        CB_FIELD(ShadowRayConstants, lightRange), CB_FIELD(ShadowRayConstants, spotCosOuterCone),
-        CB_FIELD(ShadowRayConstants, areaHalfWidth), CB_FIELD(ShadowRayConstants, areaHalfHeight),
-        CB_FIELD(ShadowRayConstants, areaRightX), CB_FIELD(ShadowRayConstants, areaRightY),
-        CB_FIELD(ShadowRayConstants, areaRightZ), CB_FIELD(ShadowRayConstants, pad6),
-        CB_FIELD(ShadowRayConstants, areaUpX), CB_FIELD(ShadowRayConstants, areaUpY),
-        CB_FIELD(ShadowRayConstants, areaUpZ), CB_FIELD(ShadowRayConstants, pad7),
     };
     CB_VERIFY_LAYOUT(ShadowRayConstants, kShadowRayConstantsFields);
     CB_BIND_HLSL(ShadowRayConstants, kShadowRayConstantsFields, "ShadowRayConstants");
@@ -275,20 +245,6 @@ namespace CoreEngine
         ///          細い遮蔽物が原理的に落ちる。4 フレームで全サブピクセルを踏み、
         ///          テンポラル蓄積で平均させる。
         constexpr UINT kTraceOffsetTable[4][2] = { {0, 0}, {1, 1}, {1, 0}, {0, 1} };
-
-#ifdef CORE_EDITOR
-        /// @brief 画素デバッガの表に出すライトの種類
-        const char* LightTypeLabel(LightType type)
-        {
-            switch (type) {
-            case LightType::Directional: return "平行光源";
-            case LightType::Point:       return "点光源";
-            case LightType::Spot:        return "スポットライト";
-            case LightType::Area:        return "エリアライト";
-            }
-            return "?";
-        }
-#endif
     }
 
     // =========================================================================
@@ -469,126 +425,6 @@ namespace CoreEngine
         }
     }
 
-    namespace
-    {
-        /// @brief 球が視錐台の完全に外側にあるか
-        bool IsSphereOutsideFrustum(const Frustum& frustum, const Vector3& center, float radius)
-        {
-            for (const auto& plane : frustum.planes) {
-                if (plane.DistanceTo(center) < -radius) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        /// @brief 局所ライトの影の形を作る（向きと発光面の基底は LightManager::UpdateAll と同じ求め方）
-        RTShadowLightShape MakeLocalShadowShape(LightType type, LightHandle handle, const Light& light)
-        {
-            RTShadowLightShape shape{};
-            shape.type = type;
-            shape.position = light.position;
-            const float lengthSq = Dot(light.direction, light.direction);
-            shape.direction = (lengthSq > 1.0e-12f) ? Normalize(light.direction) : Vector3{ 0.0f, -1.0f, 0.0f };
-            shape.range = light.range;
-            shape.sourceRadius = (std::max)(light.sourceRadius, 0.0f);
-            if (type == LightType::Spot) {
-                const float outerDeg = (std::max)(light.outerConeAngleDeg, 0.1f);
-                shape.cosOuterCone = std::cos(outerDeg * MathCore::Constants::kDegToRad);
-            }
-            if (type == LightType::Area) {
-                LightManager::ComputeLightBasis(light, shape.areaRight, shape.areaUp);
-                shape.areaHalfWidth = light.areaWidth * 0.5f;
-                shape.areaHalfHeight = light.areaHeight * 0.5f;
-            }
-            // 種類・世代・スロットの番号で見分ける（同じスロットを別のライトが使い直しても履歴を引き継がない）
-            shape.key = (1ull << 63)
-                | (static_cast<uint64_t>(type) << 40)
-                | (static_cast<uint64_t>(handle.generation) << 16)
-                | static_cast<uint64_t>(handle.index);
-            return shape;
-        }
-    }
-
-    void RayTracingShadowManager::SelectLocalShadowLights(const LightManager& lights, const ViewInfo& view, bool usesSlots)
-    {
-        struct Candidate {
-            LightType type;
-            LightHandle handle;
-            const Light* light;
-            float score;
-        };
-        std::vector<Candidate> candidates;
-        const uint32_t maxLocal = view.isValid && usesSlots
-            ? static_cast<uint32_t>(std::clamp(cvMaxLocalLights.Get(), 0, static_cast<int>(kMaxLocalLights)))
-            : 0u;
-        if (maxLocal > 0) {
-            lights.ForEachLocalLight([&](LightHandle handle, const Light& light) {
-                if (!light.enabled || !light.castShadows || light.intensity <= 0.0f || light.range <= 0.0f) {
-                    return;
-                }
-                // 光が届く範囲を囲む球（エリアは発光面の端から届く距離ぶん広げる）
-                float reach = light.range;
-                if (light.type == LightType::Area) {
-                    reach += 0.5f * std::sqrt(light.areaWidth * light.areaWidth + light.areaHeight * light.areaHeight);
-                }
-                if (IsSphereOutsideFrustum(view.frustum, light.position, reach)) {
-                    return;
-                }
-                // カメラから球の表面までの距離を届く距離で割った値が小さいほど先に選ぶ（中にいれば 0）
-                const float distance = Length(light.position - view.position);
-                candidates.push_back({ light.type, handle, &light, (std::max)(distance - reach, 0.0f) / reach });
-            });
-            std::stable_sort(candidates.begin(), candidates.end(),
-                [](const Candidate& a, const Candidate& b) { return a.score < b.score; });
-            if (candidates.size() > maxLocal) {
-                candidates.resize(maxLocal);
-            }
-        }
-
-        // 前のフレームと同じライトは同じ枠に残し、残りのライトを空いた枠へ順に入れる
-        LocalShadowSlot next[kMaxLocalLights]{};
-        bool taken[kMaxLocalLights] = {};
-        std::vector<bool> placed(candidates.size(), false);
-        const auto assign = [&](uint32_t local, const Candidate& candidate) {
-            LocalShadowSlot& slot = next[local];
-            slot.active = true;
-            slot.type = candidate.type;
-            slot.handle = candidate.handle;
-            slot.shaderKey = candidate.handle.index;
-            slot.shape = MakeLocalShadowShape(candidate.type, candidate.handle, *candidate.light);
-            taken[local] = true;
-        };
-        for (size_t c = 0; c < candidates.size(); ++c) {
-            for (uint32_t local = 0; local < kMaxLocalLights; ++local) {
-                const LocalShadowSlot& previous = localSlots_[local];
-                if (!taken[local] && previous.active
-                    && previous.handle == candidates[c].handle && previous.type == candidates[c].type) {
-                    assign(local, candidates[c]);
-                    placed[c] = true;
-                    break;
-                }
-            }
-        }
-        for (size_t c = 0; c < candidates.size(); ++c) {
-            if (placed[c]) {
-                continue;
-            }
-            for (uint32_t local = 0; local < kMaxLocalLights; ++local) {
-                if (!taken[local]) {
-                    assign(local, candidates[c]);
-                    break;
-                }
-            }
-        }
-        std::copy(std::begin(next), std::end(next), std::begin(localSlots_));
-    }
-
-    const RayTracingShadowManager::LocalShadowSlot& RayTracingShadowManager::GetLocalShadowSlot(uint32_t localIndex) const
-    {
-        return localSlots_[(std::min)(localIndex, kMaxLocalLights - 1)];
-    }
-
     // =========================================================================
     // Dispatch（毎フレーム呼び出し）
     //   RayGen はトレース解像度で Raw スロットへ書き出す。
@@ -597,7 +433,7 @@ namespace CoreEngine
         ID3D12GraphicsCommandList* cmdList,
         D3D12_GPU_DESCRIPTOR_HANDLE sceneDepthSRV,
         D3D12_GPU_DESCRIPTOR_HANDLE normalRoughnessSRV,
-        const RTShadowLightShape& light,
+        const Light& light,
         const Matrix4x4& invViewProj,
         UINT width, UINT height,
         ViewID viewId,
@@ -618,9 +454,7 @@ namespace CoreEngine
 
         // 診断情報を毎回リセットしてから埋める（失敗経路でも状態が UI に出るようにする）
         const int numSamples = std::clamp(settings_.softShadowSamples, 1, 16);
-        // 平行光源は太陽の高さで射程を伸ばし、局所ライトはライトまでの距離で止める
-        const bool isDirectional = (light.type == LightType::Directional);
-        const float effectiveRayDistance = isDirectional ? ResolveEffectiveRayDistance(light.direction) : light.range;
+        const float effectiveRayDistance = ResolveEffectiveRayDistance(light.direction);
         view.dispatchInfo = {};
         view.dispatchInfo.passName = "RTShadow";
         view.dispatchInfo.viewIndex = vi;
@@ -632,12 +466,7 @@ namespace CoreEngine
         view.dispatchInfo.AddExtra("samples/px", static_cast<float>(numSamples));
         view.dispatchInfo.AddExtra("penumbraSpp", static_cast<float>(GetEffectivePenumbraSamples()));
         view.dispatchInfo.AddExtra("atrousPasses", static_cast<float>(GetEffectiveAtrousPassCount()));
-        view.dispatchInfo.AddExtra("lightType", static_cast<float>(light.type));
-        if (isDirectional) {
-            view.dispatchInfo.AddExtra("lightRadius", settings_.lightRadius);
-        } else {
-            view.dispatchInfo.AddExtra("sourceRadius[m]", light.sourceRadius);
-        }
+        view.dispatchInfo.AddExtra("lightRadius", settings_.lightRadius);
         view.dispatchInfo.AddExtra("rayDist(実効)", effectiveRayDistance);
 
         if (!WaitForPipeline()) {
@@ -664,7 +493,8 @@ namespace CoreEngine
 
         // 入力・履歴・マスクをそろえる（別のライトがこの枠へ来たとき・前のフレームに撃っていないときは履歴を捨てる）
         const uint32_t channel = GetDenoiseChannel(viewId, shadowSlot);
-        if (!denoiser_.Prepare(channel, width, height, traceScale, light.key)) {
+        const uint64_t lightKey = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&light));
+        if (!denoiser_.Prepare(channel, width, height, traceScale, lightKey)) {
             view.dispatchInfo.status = RayTracingDispatchStatus::OutputAllocationFailed;
             return;
         }
@@ -691,8 +521,7 @@ namespace CoreEngine
         constants.lightDir[2] = light.direction.z;
         constants.shadowBias = settings_.shadowBias;
         constants.maxRayDistance = effectiveRayDistance;
-        // 平行光源は角半径 [rad]、点光源・スポットは光る球の半径 [m]
-        constants.lightRadius = isDirectional ? settings_.lightRadius : (std::max)(light.sourceRadius, 0.0f);
+        constants.lightRadius = settings_.lightRadius;
         constants.softShadowSamples = numSamples;
         constants.frameIndex = RTDebug::NoiseFrame(view.frameCount++);
         constants.screenWidth = static_cast<float>(width);
@@ -718,20 +547,6 @@ namespace CoreEngine
         // 表がそろわないフレームはアルファを調べず、どの物も不透明として当てる
         constants.hitInstanceTableIndex = hitTables.IsValid() ? hitTables.instanceTable : kRTHitNoTexture;
         constants.hitSubMeshTableIndex = hitTables.IsValid() ? hitTables.subMeshTable : kRTHitNoTexture;
-        constants.lightType = static_cast<int>(light.type);
-        constants.lightPositionX = light.position.x;
-        constants.lightPositionY = light.position.y;
-        constants.lightPositionZ = light.position.z;
-        constants.lightRange = light.range;
-        constants.spotCosOuterCone = light.cosOuterCone;
-        constants.areaHalfWidth = light.areaHalfWidth;
-        constants.areaHalfHeight = light.areaHalfHeight;
-        constants.areaRightX = light.areaRight.x;
-        constants.areaRightY = light.areaRight.y;
-        constants.areaRightZ = light.areaRight.z;
-        constants.areaUpX = light.areaUp.x;
-        constants.areaUpY = light.areaUp.y;
-        constants.areaUpZ = light.areaUp.z;
 
         // CommandList4 を取得
         Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> cmdList4;
@@ -759,7 +574,7 @@ namespace CoreEngine
         std::string recordLabel;
 #ifdef CORE_EDITOR
         if (RTDebug::IsRecordingRays()) {
-            recordLabel = std::format("影（{}・枠 {}）", LightTypeLabel(light.type), shadowSlot);
+            recordLabel = std::format("影（平行光源・枠 {}）", shadowSlot);
         }
 #endif
         const auto dispatchDesc = SetDispatchPipeline(cmdList4.Get(), traceWidth, traceHeight, recordLabel);

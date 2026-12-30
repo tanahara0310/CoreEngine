@@ -486,6 +486,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Collision\BroadPhase\UniformGridBroadPhase.cpp" />
     <ClCompile Include="Engine\Src\Collision\Debug\ColliderDebugRenderer.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ColliderInspector.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Inspector\EmissiveLightBuilder.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ClothBodyInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ClothInspector.cpp" />
@@ -1937,6 +1938,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Collision\BroadPhase\UniformGridBroadPhase.h" />
     <ClInclude Include="Engine\Src\Collision\Debug\ColliderDebugRenderer.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ColliderInspector.h" />
+    <ClInclude Include="Engine\Src\Editor\Inspector\EmissiveLightBuilder.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ClothBodyInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ClothInspector.h" />

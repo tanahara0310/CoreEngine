@@ -117,7 +117,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
             bool visible = (light.flags & kLocalLightCastsShadow) == 0u;
             if (!visible)
             {
-                visible = gReferencePoints != 0u ? IsPointVisible(gScene, tables, receiver, target)
+                visible = gReferencePoints != 0u ? IsPointVisible(gScene, tables, receiver, target, LocalLightShadowStart(light))
                     : IsLightVisible(gScene, tables, receiver, light, random);
             }
             if (visible)

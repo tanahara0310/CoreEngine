@@ -1145,7 +1145,7 @@ namespace CoreEngine::Editor
                     document.MarkChanged("光の強さの曲線を変える");
                 }
             }
-            UI::Hint("長さの間だけ点光源を灯す（影は落とさない）。点光源が 16 個あるときは灯さない。");
+            UI::Hint("長さの間だけ点光源を灯す（影は落とさない）");
             break;
         }
 

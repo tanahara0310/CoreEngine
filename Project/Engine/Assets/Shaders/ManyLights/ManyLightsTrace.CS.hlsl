@@ -26,6 +26,7 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
     uint2 samplePixel;
     uint sampleIndex;
     UnpackShadowRay(gRays[1u + index], samplePixel, sampleIndex);
+    RTRecordBeginPixel(samplePixel, gSampleScale);
     const uint slot = LightSampleOffset(samplePixel) + sampleIndex;
     const LightSample sample = UnpackLightSample(gSamples[slot]);
     const uint2 pixel = SampleToScreenPixel(samplePixel, sample.pixelOffset);

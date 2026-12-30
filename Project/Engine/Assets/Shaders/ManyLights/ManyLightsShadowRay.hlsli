@@ -43,7 +43,9 @@ ShadowReceiver LoadShadowReceiver(Texture2D<float> depthTexture, uint2 pixel, fl
 }
 
 /// @brief 面から、ライトの上の点までの間に、光をさえぎる物が無いか
-bool IsPointVisible(RaytracingAccelerationStructure scene, RTSceneTables tables, ShadowReceiver receiver, float3 target)
+/// @param shadowStart 点の手前でレイを止める距離 [m]
+bool IsPointVisible(RaytracingAccelerationStructure scene, RTSceneTables tables, ShadowReceiver receiver, float3 target,
+    float shadowStart)
 {
     // かすめる向きほど、始点を面から離す
     const float3 direction = normalize(target - receiver.position);
@@ -56,7 +58,7 @@ bool IsPointVisible(RaytracingAccelerationStructure scene, RTSceneTables tables,
     const float targetDistance = length(toTarget);
     ray.Direction = toTarget / max(targetDistance, 1.0e-4f);
     ray.TMin = 0.001f;
-    ray.TMax = max(min(targetDistance - 0.01f, gMaxRayDistance), ray.TMin);
+    ray.TMax = max(min(targetDistance - shadowStart, gMaxRayDistance), ray.TMin);
     return !TraceRTOcclusion(scene, tables, ray, kRTInstanceMaskShadowCaster, receiver.pixelFootprint, 0.0f);
 }
 
@@ -74,7 +76,7 @@ bool IsLightVisible(RaytracingAccelerationStructure scene, RTSceneTables tables,
         const float3 target = SampleLightPoint(light, receiver.position, frac(random + float(i) * float2(0.7548777f, 0.5698403f)));
         if (dot(target - receiver.position, receiver.offsetNormal) > 0.0f)
         {
-            return IsPointVisible(scene, tables, receiver, target);
+            return IsPointVisible(scene, tables, receiver, target, LocalLightShadowStart(light));
         }
     }
     return true;

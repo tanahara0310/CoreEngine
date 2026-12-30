@@ -37,7 +37,7 @@ namespace CoreEngine
         Vector3 position;           ///< 光源の中心 [m]
         float range;                ///< 届く距離 [m]（0 = 使わない行）
         Vector3 color;              ///< 色 × 正面の強さ（シェーダー単位。シェーダーで逆二乗を掛けると照度。貼る絵の平均の色も掛けてある）
-        uint32_t flags;             ///< 下 2 ビット = LightType、ほかは k*Flag の印
+        uint32_t flags;             ///< 下 2 ビット = LightType、上 16 ビット = 影を始める距離 [mm]、ほかは k*Flag の印
         Vector3 direction;          ///< スポットの向き・配光の真下・エリアの発光面の法線（正規化済み）
         float cosOuter;             ///< スポットの外角の cos
         Vector3 right;              ///< エリアの発光面の右・管の軸・配光の水平角 0 度の向き（正規化済み）
@@ -54,6 +54,8 @@ namespace CoreEngine
         static constexpr uint32_t kMovedFlag = 8u;        ///< 前のフレームから、位置・向き・形のどれかが変わった
         static constexpr uint32_t kHasProfileFlag = 16u;  ///< 向きごとの強さを配光の表から引く
         static constexpr uint32_t kHasTextureFlag = 32u;  ///< 発光面に絵を貼る
+        static constexpr uint32_t kShadowStartShift = 16u; ///< 影を始める距離 [mm] が入っている所の、下からのビット数
+        static constexpr uint32_t kMaxShadowStart = 0xFFFFu; ///< 影を始める距離の上限 [mm]
 
         LightType GetType() const { return static_cast<LightType>(flags & kTypeMask); }
         /// @brief 光の出どころを囲む球の半径（エリアは発光面の対角の半分、光る管は長さの半分、ほかは 0）

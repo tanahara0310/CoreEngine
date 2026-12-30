@@ -6,6 +6,7 @@
 #include "Editor/Command/EditorCommand.h"
 #include "Editor/Command/EditorCommandStack.h"
 #include "Editor/Scene/EditorSceneAccess.h"
+#include "GameObject/Component/Light/LightComponent.h"
 #include "GameObject/Component/Environment/FogVolumeComponent.h"
 #include "GameObject/Component/Environment/RainPuddleVolumeComponent.h"
 #include "GameObject/Component/Render/SpriteRendererComponent.h"
@@ -1057,6 +1058,21 @@ namespace CoreEngine::ObjectEditing
             LogCreated("布のオブジェクト", *object);
         }
         return object;
+    }
+
+    GameObject* CreateLight(const Context& context, GameObject& parent, const std::string& baseName,
+                            const Matrix4x4& world, const std::function<void(LightComponent&)>& setup)
+    {
+        // トランスフォームを先頭に付ける
+        return CreateObject(context, MakeUniqueName(*context.manager, baseName), [&](GameObject& created) {
+            if (TransformComponent* const transform = created.AddComponent<TransformComponent>()) {
+                transform->SetParent(parent.GetComponent<TransformComponent>());
+                SetWorldMatrix(*transform, world);
+            }
+            if (LightComponent* const light = created.AddComponent<LightComponent>()) {
+                setup(*light);
+            }
+        });
     }
 
     GameObject* CreateDecal(const Context& context, const std::string& baseName, const std::string& decalPath,

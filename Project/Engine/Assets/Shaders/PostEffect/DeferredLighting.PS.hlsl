@@ -63,34 +63,6 @@ Texture2D<float> gRTShadowMask1 : register(t13);
 Texture2D<float> gRTShadowMask2 : register(t14);
 Texture2D<float> gRTShadowMask3 : register(t15);
 
-// 点光源・スポット・エリアの RT シャドウマスク（影を落とす 4 灯まで。撃っていない枠は 1x1 の白）
-Texture2D<float> gRTLocalShadowMask0 : register(t22);
-Texture2D<float> gRTLocalShadowMask1 : register(t23);
-Texture2D<float> gRTLocalShadowMask2 : register(t24);
-Texture2D<float> gRTLocalShadowMask3 : register(t25);
-
-// 局所ライトの影の枠に割り当てたライト（C++ 側 DeferredLightingTechnique::RTLocalShadowSlots と一致させること）
-// 値はライトの表の行の番号。0xFFFFFFFF の枠は使わない
-struct RTLocalShadowSlots
-{
-    uint key0;
-    uint key1;
-    uint key2;
-    uint key3;
-};
-ConstantBuffer<RTLocalShadowSlots> gRTLocalShadow : register(b10);
-
-/// @brief 局所ライトの影（影の枠が無いライトは 1 = 影なし）
-/// @param lightIndex ライトの表の行の番号
-float LoadRTLocalShadow(uint lightIndex, int3 loadCoord)
-{
-    if (gRTLocalShadow.key0 == lightIndex) return gRTLocalShadowMask0.Load(loadCoord).r;
-    if (gRTLocalShadow.key1 == lightIndex) return gRTLocalShadowMask1.Load(loadCoord).r;
-    if (gRTLocalShadow.key2 == lightIndex) return gRTLocalShadowMask2.Load(loadCoord).r;
-    if (gRTLocalShadow.key3 == lightIndex) return gRTLocalShadowMask3.Load(loadCoord).r;
-    return 1.0f;
-}
-
 // ============================================================
 // SSAO テクスチャ（スクリーンスペース AO）
 // ============================================================
@@ -512,7 +484,7 @@ PixelShaderOutput main(PixelShaderInput input)
                 contribution += CalculateThinTranslucency(
                     N, V, arrived.direction, light.color, arrived.attenuation, albedo, translucency);
             }
-            Lo += contribution * LoadRTLocalShadow(lightIndex, loadCoord);
+            Lo += contribution;
         }
     }
 

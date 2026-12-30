@@ -26,6 +26,8 @@ static const uint kLocalLightMoved = 8u;
 static const uint kLocalLightHasProfile = 16u;
 /// @brief LocalLight::flags: 発光面に絵を貼る（emissionIndex = 絵のヒープ内の番号）
 static const uint kLocalLightHasTexture = 32u;
+/// @brief LocalLight::flags: 影を始める距離 [mm] が入っている所の、下からのビット数
+static const uint kLocalLightShadowStartShift = 16u;
 
 /// @brief 点光源・スポット・エリアのライト 1 灯（C++ 側 LocalLightData と一致させる）
 struct LocalLight
@@ -33,7 +35,7 @@ struct LocalLight
     float3 position;            // 光源の中心 [m]
     float range;                // 届く距離 [m]（0 = 使わない行）
     float3 color;               // 色 × 正面の強さ（シェーダー単位。逆二乗を掛けると照度。貼る絵の平均の色も掛けてある）
-    uint flags;                 // kLocalLightTypeMask の種類と、kLocalLight* の印
+    uint flags;                 // kLocalLightTypeMask の種類と、kLocalLight* の印と、影を始める距離
     float3 direction;           // スポットの向き・配光の真下・エリアの発光面の法線（正規化済み）
     float cosOuter;             // スポットの外角の cos
     float3 right;               // エリアの発光面の右・管の軸・配光の水平角 0 度の向き（正規化済み）
@@ -49,6 +51,12 @@ struct LocalLight
 uint LocalLightType(LocalLight light)
 {
     return light.flags & kLocalLightTypeMask;
+}
+
+/// @brief 影のレイを光源の手前で止める距離 [m]（光源からこれより近い物は影を落とさない）
+float LocalLightShadowStart(LocalLight light)
+{
+    return max(float(light.flags >> kLocalLightShadowStartShift) * 0.001f, 0.01f);
 }
 
 /// @brief 光る管か（点光源・スポットの、長さのある物）

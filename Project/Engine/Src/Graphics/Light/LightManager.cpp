@@ -41,6 +41,9 @@ namespace CoreEngine
             gpu.position = light.position;
             gpu.range = light.range;
             gpu.flags = static_cast<uint32_t>(light.type) | (light.castShadows ? LocalLightData::kCastsShadowFlag : 0u);
+            const float shadowStart = (std::max)(light.shadowStart, 0.0f) * 1000.0f;
+            gpu.flags |= static_cast<uint32_t>((std::min)(shadowStart, static_cast<float>(LocalLightData::kMaxShadowStart)))
+                << LocalLightData::kShadowStartShift;
             gpu.sourceRadius = (std::max)(light.sourceRadius, 0.0f);
             gpu.volumetricScattering = (std::max)(light.volumetricScatteringIntensity, 0.0f);
             gpu.direction = LengthSquared(light.direction) > 1.0e-12f

@@ -1,0 +1,60 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    1.0,
+                    0.8,
+                    0.55,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ],
+                "innerConeAngleDeg": 30.0,
+                "outerConeAngleDeg": 45.0,
+                "areaWidth": 1.0,
+                "areaHeight": 1.0,
+                "range": 9.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.16,
+                "type": 1,
+                "intensity": 26000.0,
+                "shadowStart": 0.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -2.4,
+                    2.3,
+                    0.6
+                ]
+            }
+        }
+    ],
+    "name": "Lamp_Left",
+    "order": 7,
+    "id": "26db57f055d62526"
+}

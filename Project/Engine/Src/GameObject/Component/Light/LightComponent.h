@@ -68,6 +68,9 @@ namespace CoreEngine
                 p.tooltip = "発光面に貼る絵。看板や画面の色が、床や壁に映る")
             REFLECT_PROPERTY(light_.castShadows, "影を落とす",
                 p.tooltip = "レイトレーシングの影を落とす（DXR 1.1 に対応した GPU だけ）")
+            REFLECT_PROPERTY(light_.shadowStart, "影を始める距離", p.range = Range(0.0f, 10.0f, 0.01f), p.visibleWhen = &IsLocal,
+                p.tooltip = "光源からこれより近い物は、影を落とさない [m]。"
+                    "灯具や光る物の中に置いたライトが、その物に隠れて外へ届かないときに上げる")
             REFLECT_PROPERTY(light_.sourceRadius, "光源の大きさ", p.range = Range(0.0f, 5.0f, 0.01f), p.visibleWhen = &IsPointOrSpot,
                 p.tooltip = "点光源とスポットの光る球・管の半径 [m]。大きいほど影の縁とつやがぼける。0 でくっきり")
             REFLECT_PROPERTY(light_.sourceLength, "光る管の長さ", p.range = Range(0.0f, 100.0f, 0.01f), p.visibleWhen = &IsPointOrSpot,
@@ -125,6 +128,10 @@ namespace CoreEngine
         /// @brief 配光（.ies）
         Reflection::AssetRefValue GetProfileAsset() const { return profile_.GetValue(); }
         void SetProfileAsset(const Reflection::AssetRefValue& value) { profile_.SetValue(value); }
+
+        /// @brief 光の向きを、オブジェクトの回転に合わせるか
+        bool GetAlignToRotation() const { return alignToRotation_; }
+        void SetAlignToRotation(bool align) { alignToRotation_ = align; }
 
         /// @brief 発光面に貼る絵
         Reflection::AssetRefValue GetPictureAsset() const { return picture_.GetValue(); }

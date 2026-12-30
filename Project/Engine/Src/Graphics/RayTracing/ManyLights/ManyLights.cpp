@@ -17,6 +17,7 @@
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Shader/CBufferLayout.h"
 #include "Graphics/Shader/CBufferReflectionCheck.h"
+#include "Graphics/Shader/ShaderProgram.h"
 #include "Graphics/Texture/TextureManager.h"
 #include "Graphics/Upscaling/Upscaling.h"
 #include "Math/IntegerMath.h"
@@ -30,7 +31,7 @@ namespace CoreEngine
         CVar<bool> cvEnabled{
             "r.ManyLights.Enabled", true,
             "点光源・スポット・エリアライトの全部に影を付ける。画素ごとに効いているライトを選んで影を調べるので、"
-            "数が増えても重さがほとんど変わらない。切ると、影は近い 4 個だけになる" };
+            "数が増えても重さが増えにくい。切ると、点光源・スポット・エリアの影が無くなる" };
 
         CVar<bool> cvHalfResolution{
             "r.ManyLights.HalfResolution", true,
@@ -75,6 +76,17 @@ namespace CoreEngine
             "1 = 届く全部のライトへ影のレイを撃って重ねる（お手本） / 2 = ふつうに選んだ結果を重ねる（1 と同じ絵になれば正しい） / "
             "3 = 光る面の上の点を 1 つずつ選び、その点だけの光で照らして重ねる（光る面の形の式の確かめ。1 と同じ絵になれば正しい）",
             CVarRange{ 0.0f, 3.0f } };
+
+        /// @brief どの段のシェーダにも使うルートシグネチャの設定
+        /// @details 物の材質の表とテクスチャをヒープ内の番号で引く（Include/RayTracing/RTSceneTables.hlsli）
+        RootSignatureConfig MakePassRootConfig()
+        {
+            RootSignatureConfig config;
+            config.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED);
+            config.ConfigureSampler("gLinearWrap", SamplerConfig::Linear());
+            config.ConfigureSampler("gSampler", SamplerConfig::LinearClamp());
+            return config;
+        }
 
         /// @brief 露出を掛けた後の明るさがこれより弱い光は、くじで選ばない
         constexpr float kMinDisplayedLight = 3.0e-4f;
@@ -424,11 +436,7 @@ namespace CoreEngine
         };
         static_assert(std::size(kPasses) == kPassCount, "シェーダの一覧とスロットの数が違う");
 
-        // 物の材質の表とテクスチャをヒープ内の番号で引く（Include/RayTracing/RTSceneTables.hlsli）
-        RootSignatureConfig config;
-        config.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED);
-        config.ConfigureSampler("gLinearWrap", SamplerConfig::Linear());
-        config.ConfigureSampler("gSampler", SamplerConfig::LinearClamp());
+        RootSignatureConfig config = MakePassRootConfig();
         for (const PassDesc& pass : kPasses) {
             if (!passes_[pass.slot].Create(dxCommon_->GetDevice(), *init.shaderProgramCache, pass.path, pass.label,
                     config, pass.decls, pass.count)) {
@@ -438,6 +446,9 @@ namespace CoreEngine
         areaLightMatrixSRV_ = TextureManager::GetInstance().Load(kAreaLightMatrixPath, TextureColorSpace::Linear).gpuHandle;
         areaLightAmplitudeSRV_ = TextureManager::GetInstance().Load(kAreaLightAmplitudePath, TextureColorSpace::Linear).gpuHandle;
         dispatchSignature_ = CreateDispatchSignature(dxCommon_->GetDevice());
+#ifdef CORE_EDITOR
+        shaderProgramCache_ = init.shaderProgramCache;
+#endif
         initialized_ = dispatchSignature_ != nullptr;
         return initialized_;
     }
@@ -856,15 +867,41 @@ namespace CoreEngine
             argumentOffset * sizeof(uint32_t), nullptr, 0);
     }
 
+#ifdef CORE_EDITOR
+    ComputePass* ManyLights::FindRecordTracePass()
+    {
+        // 作れなかったら次から試さない
+        if (!triedRecordTrace_ && shaderProgramCache_) {
+            triedRecordTrace_ = true;
+            const std::wstring path =
+                RTDebug::WriteRayRecordShader(shaderProgramCache_->GetCompiler(), L"ManyLightsTrace.CS.hlsl");
+            RootSignatureConfig config = MakePassRootConfig();
+            hasRecordTrace_ = !path.empty() && recordTrace_.Create(dxCommon_->GetDevice(), *shaderProgramCache_,
+                path.c_str(), "ManyLightsTrace.Record", config, TraceBind::kDecls, TraceBind::Count);
+        }
+        return hasRecordTrace_ ? &recordTrace_ : nullptr;
+    }
+#endif
+
     void ManyLights::Trace(ID3D12GraphicsCommandList* cmdList)
     {
         if (!cmdList || !dispatchedThisFrame_ || UsesAllLights(settings_.reference)) {
             return;
         }
-        passes_[kPassTrace].Bind(cmdList);
+        ComputePass* pass = &passes_[kPassTrace];
+#ifdef CORE_EDITOR
+        // 画素デバッガが記録するフレームは記録版で撃つ
+        if (RTDebug::IsRecordingRays()) {
+            if (ComputePass* const recordPass = FindRecordTracePass()) {
+                RTDebug::BeginRayRecordDispatch(cmdList, "大量のライトの影", "ManyLightsTrace.CS.hlsl");
+                pass = recordPass;
+            }
+        }
+#endif
+        pass->Bind(cmdList);
         {
             ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
-            const BindingTable& table = passes_[kPassTrace].bindings;
+            const BindingTable& table = pass->bindings;
             binder.Set(table[TraceBind::ManyLightsConstants], constantsAddress_);
             binder.Set(table[TraceBind::gScene], asMgr_->GetTLASSRVHandle());
             binder.Set(table[TraceBind::gSceneDepth], input_.sceneDepthSRV);

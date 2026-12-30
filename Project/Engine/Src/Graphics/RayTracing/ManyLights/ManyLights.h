@@ -118,6 +118,10 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE GetDiffuseSRV() const { return textures_.GetSRVHandle(kSlotDiffuse); }
         GpuResource& GetDiffuse() { return textures_.Resource(kSlotDiffuse); }
 
+        /// @brief 選んだライトのうち光が届いた割合の SRV と実体（くじの画素の大きさ）
+        D3D12_GPU_DESCRIPTOR_HANDLE GetVisibleShareSRV() const { return textures_.GetSRVHandle(Current(kSlotVisibleShare)); }
+        GpuResource& GetVisibleShare() { return textures_.Resource(Current(kSlotVisibleShare)); }
+
         /// @brief つやの絵の SRV と実体
         D3D12_GPU_DESCRIPTOR_HANDLE GetSpecularSRV() const { return textures_.GetSRVHandle(kSlotSpecular); }
         GpuResource& GetSpecular() { return textures_.Resource(kSlotSpecular); }
@@ -212,6 +216,15 @@ namespace CoreEngine
         AccelerationStructureManager* asMgr_ = nullptr;
 
         std::array<ComputePass, kPassCount> passes_;
+#ifdef CORE_EDITOR
+        /// @brief 画素デバッガの記録版の影のレイのパス（最初に使うときに作る。作れなければ nullptr）
+        ComputePass* FindRecordTracePass();
+
+        ShaderProgramCache* shaderProgramCache_ = nullptr;
+        ComputePass recordTrace_;
+        bool triedRecordTrace_ = false;
+        bool hasRecordTrace_ = false;
+#endif
         Microsoft::WRL::ComPtr<ID3D12CommandSignature> dispatchSignature_;
         D3D12_GPU_DESCRIPTOR_HANDLE areaLightMatrixSRV_{};    ///< 発光面の照明に使う表
         D3D12_GPU_DESCRIPTOR_HANDLE areaLightAmplitudeSRV_{};

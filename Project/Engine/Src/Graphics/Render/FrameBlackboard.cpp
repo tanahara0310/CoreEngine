@@ -49,7 +49,6 @@ namespace CoreEngine
     {
         static const char* const kNames[kRTShadowMaskCount] = {
             RTShadowMask, "RTShadowMask1", "RTShadowMask2", "RTShadowMask3",
-            "RTShadowMaskLocal0", "RTShadowMaskLocal1", "RTShadowMaskLocal2", "RTShadowMaskLocal3",
         };
         return shadowSlot < kRTShadowMaskCount ? kNames[shadowSlot] : nullptr;
     }

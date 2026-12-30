@@ -541,13 +541,8 @@ namespace CoreEngine
             }
         }
 
-        // 影を落とす局所ライトをこのフレームの枠へ割り当ててから、影の枠ごとのマスクを登録する
+        // 影の枠ごとのマスクを登録する
         if (RayTracingShadowManager* rtShadow = FindRTEffect<RayTracingShadowManager>(context)) {
-            if (context.lightManager && context.frameViews) {
-                // 大量のライトの照明が全部のライトの影を受け持つフレームは、枠を使わない
-                rtShadow->SelectLocalShadowLights(
-                    *context.lightManager, context.frameViews->GameView(), !IsManyLightsActive(context));
-            }
             for (uint32_t slot = 0; slot < RayTracingShadowManager::kMaxShadowSlots; ++slot) {
                 context.frameBlackboard->SetResource(
                     FrameBlackboard::RTShadowMaskOf(slot),

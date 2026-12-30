@@ -86,7 +86,7 @@ bool IsLightVisible(float3 position, LocalLight light, float2 random, float pixe
     ray.Origin = position;
     ray.Direction = toTarget / max(targetDistance, 1.0e-4f);
     ray.TMin = 0.001f;
-    ray.TMax = max(min(targetDistance - 0.01f, gMaxRayDistance), ray.TMin);
+    ray.TMax = max(min(targetDistance - LocalLightShadowStart(light), gMaxRayDistance), ray.TMin);
     const RTSceneTables tables = MakeRTSceneTables(gHitInstanceTableIndex, gHitSubMeshTableIndex);
     return !TraceRTOcclusion(gScene, tables, ray, kRTInstanceMaskShadowCaster, pixelFootprint, 0.0f);
 }

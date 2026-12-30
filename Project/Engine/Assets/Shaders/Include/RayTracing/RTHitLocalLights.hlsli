@@ -51,6 +51,7 @@ struct RTLocalLightCandidate
     float3 irradiance; // 面に届く明るさ
     float weight;      // 面に届く明るさの輝度（選ぶ確率の元。0 = 無し）
     bool castsShadow;
+    float shadowStart; // 影のレイを光源の手前で止める距離 [m]
 };
 
 /// @brief ライトを 1 灯ずつ見ながら選んだ結果
@@ -117,7 +118,7 @@ bool IsLocalLightVisible(RaytracingAccelerationStructure scene, RTHitSurface sur
     const float targetDistance = length(toTarget);
     ray.Direction = toTarget / max(targetDistance, 1.0e-4f);
     ray.TMin = 0.001f;
-    ray.TMax = max(targetDistance - 0.01f, ray.TMin);
+    ray.TMax = max(targetDistance - light.shadowStart, ray.TMin);
     return !TraceRTOcclusion(scene, GetHitShadingTables(), ray, kRTInstanceMaskShadowCaster, coneWidth, 0.0f);
 }
 
@@ -160,6 +161,7 @@ float3 ShadeHitLocalLights(RaytracingAccelerationStructure scene, RTHitSurface s
         candidate.irradiance = light.color * (arrived.attenuation * saturate(dot(surface.normal, arrived.direction)));
         candidate.weight = Luminance(candidate.irradiance);
         candidate.castsShadow = (light.flags & kLocalLightCastsShadow) != 0u;
+        candidate.shadowStart = LocalLightShadowStart(light);
         if (candidate.weight > 0.0f)
         {
             AddLocalLight(pick, candidate, rays.brightestFirst);

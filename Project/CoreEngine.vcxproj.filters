@@ -832,6 +832,9 @@
     <ClCompile Include="Engine\Src\Editor\Inspector\ColliderInspector.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Editor\Inspector\EmissiveLightBuilder.cpp">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.cpp">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClCompile>
@@ -3535,6 +3538,9 @@
       <Filter>Engine\Src\Collision\Debug</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Inspector\ColliderInspector.h">
+      <Filter>Engine\Src\Editor\Inspector</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Editor\Inspector\EmissiveLightBuilder.h">
       <Filter>Engine\Src\Editor\Inspector</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.h">

@@ -4,7 +4,6 @@
 #include <dxcapi.h>
 #include <wrl.h>
 #include <cstdint>
-#include "Graphics/Light/Light.h"
 #include "Graphics/Water/WaterPhysics.h"
 #include "Math/Vector/Vector3.h"
 #include "Math/Matrix/Matrix4x4.h"
@@ -22,8 +21,7 @@ namespace CoreEngine
     class GraphicsCore;
     class DescriptorAllocator;
     class AccelerationStructureManager;
-    class LightManager;
-    struct ViewInfo;
+    struct Light;
 
     /// @brief DXR レイトレーシングシャドウを管理するクラス
     /// @details State Object / Shader Table / UAV テクスチャの作成と DispatchRays を担当
@@ -136,23 +134,9 @@ namespace CoreEngine
         float regionHalfExtentXZ[2] = { 0.0f, 0.0f }; ///< 水域の半径（XZ）
     };
 
-    /// @brief 影を落とすライトの形（RTShadow.hlsl の ShadowRayConstants に詰める）
-    struct RTShadowLightShape {
-        LightType type = LightType::Directional;
-        Vector3 direction = { 0.0f, -1.0f, 0.0f }; ///< 平行光源・スポットは光の進む向き、エリアは発光面の法線
-        Vector3 position = { 0.0f, 0.0f, 0.0f };   ///< 点光源・スポット・エリアの位置
-        float range = 0.0f;                        ///< 点光源・スポット・エリアの届く距離 [m]
-        float sourceRadius = 0.0f;                 ///< 点光源・スポットの光る球の半径 [m]
-        float cosOuterCone = -1.0f;                ///< スポットの外角の余弦
-        Vector3 areaRight = { 1.0f, 0.0f, 0.0f };  ///< エリアの発光面の右向き
-        Vector3 areaUp = { 0.0f, 0.0f, 1.0f };     ///< エリアの発光面の上向き
-        float areaHalfWidth = 0.0f;                ///< エリアの発光面の半分の幅 [m]
-        float areaHalfHeight = 0.0f;               ///< エリアの発光面の半分の高さ [m]
-        uint64_t key = 0;                          ///< ライトを見分ける値（枠の前のフレームの値と違えば履歴を捨てる）
-    };
-
     /// @brief DXR レイトレーシングシャドウ
-    /// @details 影の枠ごとに RayGen が光の届いた割合を撃ち、RTDenoiser のチャンネル（枠 1 つに 1 つ）がデノイズする。
+    /// @details 太陽・月などの平行光源の影。点光源・スポット・エリアの影は ManyLights が受け持つ。
+    ///          影の枠ごとに RayGen が光の届いた割合を撃ち、RTDenoiser のチャンネル（枠 1 つに 1 つ）がデノイズする。
     class RayTracingShadowManager : public RayTracingPassBase, public RTEffect {
     public:
         /// @brief ビュー識別子
@@ -162,22 +146,8 @@ namespace CoreEngine
         };
 
         static constexpr uint32_t kViewCount = static_cast<uint32_t>(ViewID::Count);
-        static constexpr uint32_t kMaxDirectionalLights = 4; ///< LightManager::MAX_DIRECTIONAL_LIGHTS と合わせる
-        static constexpr uint32_t kMaxLocalLights = 4;       ///< 同時に影を落とす点光源・スポット・エリアの数の上限
-        static constexpr uint32_t kLocalSlotBegin = kMaxDirectionalLights; ///< 局所ライトの最初の影の枠
-        /// @brief 影の枠の数（0〜3 は平行光源の正準順、4〜7 は局所ライト）
-        static constexpr uint32_t kMaxShadowSlots = kMaxDirectionalLights + kMaxLocalLights;
-        /// @brief 局所ライトの枠にライトが無いときの LocalShadowSlot::shaderKey
-        static constexpr uint32_t kNoLocalShadowKey = 0xFFFFFFFFu;
-
-        /// @brief 局所ライトの影の枠 1 つに割り当てたライト
-        struct LocalShadowSlot {
-            bool active = false;
-            LightType type = LightType::Point;
-            LightHandle handle{};
-            uint32_t shaderKey = kNoLocalShadowKey; ///< DeferredLighting がライトと枠を突き合わせる値（ライトの表の行の番号）
-            RTShadowLightShape shape{};
-        };
+        /// @brief 影の枠の数（平行光源の正準順。LightManager::MAX_DIRECTIONAL_LIGHTS と合わせる）
+        static constexpr uint32_t kMaxShadowSlots = 4;
 
         /// @brief 初期化（State Object / Shader Table / UAV テクスチャの構築）
         /// @return 成功した場合 true
@@ -186,18 +156,9 @@ namespace CoreEngine
         /// @brief 別スレッドで作っているパイプラインの完成を待つ
         bool WaitForPipelines() override { return WaitForPipeline(); }
 
-        /// @brief 影を落とす点光源・スポット・エリアを選び、局所ライトの枠へ割り当てる（フレームの頭で 1 回呼ぶ）
-        /// @details 影を落とす設定で、届く範囲が視錐台に入っているライトから、カメラに近い順に
-        ///          r.RTShadow.MaxLocalLights 灯まで選ぶ。前のフレームと同じライトは同じ枠に残す。
-        /// @param usesSlots false なら枠を全部空ける（局所ライトの影をほかの効果が受け持つフレーム）
-        void SelectLocalShadowLights(const LightManager& lights, const ViewInfo& view, bool usesSlots);
-
-        /// @brief 局所ライトの枠（0〜kMaxLocalLights-1）に割り当てたライト
-        const LocalShadowSlot& GetLocalShadowSlot(uint32_t localIndex) const;
-
         /// @brief シャドウレイをディスパッチする（3 ステージの最初。ここで解像度が確定する）
         /// @param sceneDepthSRV ワールド座標を復元する深度
-        /// @param light 影を落とすライトの形
+        /// @param light 影を落とす平行光源（枠の前のフレームのライトと違えば履歴を捨てる）
         /// @param invViewProj 深度復元用 View*Projection の逆行列
         /// @param width,height フル解像度。ハーフ解像度時のトレース解像度はここから導出する
         /// @param shadowSlot 影の枠（0〜kMaxShadowSlots-1）
@@ -205,7 +166,7 @@ namespace CoreEngine
         void Dispatch(ID3D12GraphicsCommandList* cmdList,
             D3D12_GPU_DESCRIPTOR_HANDLE sceneDepthSRV,
             D3D12_GPU_DESCRIPTOR_HANDLE normalRoughnessSRV,
-            const RTShadowLightShape& light,
+            const Light& light,
             const Matrix4x4& invViewProj,
             UINT width, UINT height,
             ViewID viewId = ViewID::GameView,
@@ -299,7 +260,6 @@ namespace CoreEngine
             RayTracingDispatchInfo dispatchInfo{}; ///< デバッグ表示用（Dispatch のたびに更新）
         };
         ShadowView views_[kViewCount][kMaxShadowSlots]{};
-        LocalShadowSlot localSlots_[kMaxLocalLights]{}; ///< 局所ライトの枠に割り当てたライト
 
         /// @brief 光の届いた割合をデノイズする部品（影の枠 1 つに 1 チャンネル）
         RTDenoiser denoiser_;
