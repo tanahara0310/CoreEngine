@@ -21,6 +21,8 @@ namespace CoreEngine::Editor
         std::vector<std::string> excludedScenes; ///< 書き出さないシーン（今あって起動シーンでないものだけ）
         bool canIncludeDlss = false;       ///< Release の Binaries に DLSS の DLL があるか
         bool includeDlss = false;          ///< DLSS の DLL を入れるか（入れなければ、ゲームは FSR で動く）
+        bool canIncludeRayReconstruction = false; ///< Release の Binaries に、影と映り込みを任せるための DLL があるか
+        bool includeRayReconstruction = false; ///< その DLL を入れるか（DLSS を入れるときだけ）
         std::string error;                 ///< 書き出せない訳（書き出せるなら空）
     };
 
@@ -82,6 +84,10 @@ namespace CoreEngine::Editor
         /// @brief DLSS の DLL を入れるかを決めて、プロジェクト設定へ保存する
         /// @return 保存できたら true
         bool SetIncludeDlss(ExportPlan& plan, bool isIncluded);
+
+        /// @brief 影と映り込みのざらつき取りを DLSS に任せるための DLL を入れるかを決めて、プロジェクト設定へ保存する
+        /// @return 保存できたら true
+        bool SetIncludeRayReconstruction(ExportPlan& plan, bool isIncluded);
 
         /// @brief 書き出す（別のスレッドで呼んでよい）
         /// @details 書き出す先の Engine/Assets・Application/Assets・Application/Config・Engine/Cooked・

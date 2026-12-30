@@ -1,6 +1,9 @@
 #include "pch.h"
 #include "UpscalePass.h"
 
+#include "Camera/View/ViewInfo.h"
+#include "Graphics/RayTracing/Effect/RTEffectSet.h"
+#include "Graphics/RayTracing/Reflection/RTReflection.h"
 #include "Graphics/Render/RenderGraph.h"
 #include "Graphics/Render/RenderTarget/OffscreenRenderTarget.h"
 #include "Graphics/Render/RenderTarget/RenderTargetManager.h"
@@ -43,6 +46,28 @@ namespace CoreEngine
         batch.Transition(destination->Resource(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
     }
 
+    void UpscalePass::SetGuideInput(const RenderContext& context, RayReconstructionGuides::Input& guides)
+    {
+        const FrameBlackboard& blackboard = *context.frameBlackboard;
+        const bool hasGBuffer = context.frameViews
+            && blackboard.TryGetSrvHandle(FrameBlackboard::SceneDepth, guides.depth)
+            && blackboard.TryGetSrvHandle(FrameBlackboard::GBufferAlbedoAO, guides.albedo)
+            && blackboard.TryGetSrvHandle(FrameBlackboard::GBufferNormalRoughness, guides.normalRoughness)
+            && blackboard.TryGetSrvHandle(FrameBlackboard::GBufferEmissiveMetallic, guides.emissiveMetallic);
+        guides.view = hasGBuffer ? &context.frameViews->Get(context.viewSettings.viewType) : nullptr;
+
+        RTReflection* const reflection = FindRTEffect<RTReflection>(context);
+        if (!reflection || !reflection->IsDispatchedThisFrame()) {
+            return;
+        }
+        {
+            BarrierBatch batch(context.cmdList);
+            batch.Transition(reflection->GetTrace(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
+        guides.reflectionTrace = reflection->GetTraceSRV();
+        guides.normalRoughness = reflection->GetSurfaceSRV();
+    }
+
     bool UpscalePass::WantsPreviousColor()
     {
         return static_cast<UpscaleDebugView>(UpscaleCVars::DebugView.Get()) == UpscaleDebugView::Reprojection;
@@ -58,6 +83,11 @@ namespace CoreEngine
             builder.Read(FrameBlackboard::UpscaleMotion, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
             builder.Read(FrameBlackboard::SceneDepth,
                 D3D12_RESOURCE_STATE_DEPTH_READ | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
+        if (Upscaling::IsRayReconstructionActive()) {
+            builder.Read(FrameBlackboard::GBufferAlbedoAO, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            builder.Read(FrameBlackboard::GBufferNormalRoughness, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            builder.Read(FrameBlackboard::GBufferEmissiveMetallic, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         }
         builder.Read(FrameBlackboard::UpscalePreviousColor, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         builder.Write(FrameBlackboard::UpscaleOutput, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
@@ -90,6 +120,9 @@ namespace CoreEngine
             context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::SceneDepth, input.depth);
         }
         context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::UpscalePreviousColor, input.previousColor);
+        if (Upscaling::IsRayReconstructionActive()) {
+            SetGuideInput(context, input.guides);
+        }
         context.upscaler->Execute(context.cmdList, input);
         KeepColorForNextFrame(context);
     }

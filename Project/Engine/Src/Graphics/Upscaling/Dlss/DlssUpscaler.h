@@ -7,6 +7,8 @@
 #include <filesystem>
 #include <memory>
 
+struct NVSDK_NGX_Parameter;
+
 namespace CoreEngine
 {
     class GraphicsCore;
@@ -46,6 +48,9 @@ namespace CoreEngine
         /// @return 使えるなら true（使えない理由はログに書く）
         bool Initialize(GraphicsCore* graphics);
         bool IsAvailable() const;
+
+        /// @brief NGX と値をやり取りする入れ物（読み込めていないとき・SDK の無いビルドでは nullptr）
+        NVSDK_NGX_Parameter* GetParameters() const;
 
         /// @brief 絵を画面の大きさへ直す
         /// @details 命令の記録の状態（ルートシグネチャ・PSO・ディスクリプタヒープ）が変わる。ヒープだけは戻す

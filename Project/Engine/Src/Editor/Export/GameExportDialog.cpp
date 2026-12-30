@@ -184,6 +184,23 @@ namespace CoreEngine::Editor
               "ゲームのクレジットにも NVIDIA DLSS を使っていることを書いてください。"
             : "Release の Binaries に DLSS の DLL が無いので入れられません。超解像は FSR で動きます。");
         ImGui::PopTextWrapPos();
+
+        if (!plan_.includeDlss) {
+            return;
+        }
+        ImGui::Indent();
+        ImGui::BeginDisabled(!plan_.canIncludeRayReconstruction);
+        bool includesRayReconstruction = plan_.includeRayReconstruction;
+        if (ImGui::Checkbox("影と映り込みを DLSS に任せる DLL も入れる", &includesRayReconstruction)) {
+            settingsSaveFailed_ = !GameExporter::SetIncludeRayReconstruction(plan_, includesRayReconstruction);
+        }
+        ImGui::EndDisabled();
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(Theme::kTextMute, "%s", plan_.canIncludeRayReconstruction
+            ? "入れると約 46MB 増えます。入れないときは、影と映り込みのざらつきはエンジンの処理で取ります。"
+            : "Release の Binaries に DLL（nvngx_dlssd.dll）が無いので入れられません。");
+        ImGui::PopTextWrapPos();
+        ImGui::Unindent();
     }
 
     void GameExportDialog::DrawScenes()

@@ -24,44 +24,8 @@ static const float kDepthQuantum = 1.0f / 16777216.0f;
 static const float kMinOriginBias = 0.002f;
 /// @brief 乱数の列を 1 フレームごとに進める数
 static const uint kNoiseFrameStride = 288u;
-
-/// @brief 画素から axis の向きへ 1 画素進んだときの、面の上の移動量
-/// @details 前後の画素のうち、深度の近い方で測る（物の縁をまたがない）
-float3 SurfaceStep(uint2 pixel, int2 axis, float ndcDepth, float3 worldPos)
-{
-    const int2 center = int2(pixel);
-    const int2 forward = min(center + axis, int2(gWidth, gHeight) - 1);
-    const int2 backward = max(center - axis, int2(0, 0));
-    const float forwardDepth = gSceneDepth.Load(int3(forward, 0));
-    const float backwardDepth = gSceneDepth.Load(int3(backward, 0));
-    const bool hasForward = any(forward != center);
-    const bool hasBackward = any(backward != center);
-    if (hasForward && (!hasBackward || abs(forwardDepth - ndcDepth) <= abs(backwardDepth - ndcDepth)))
-    {
-        return PixelWorldPosition(uint2(forward), forwardDepth) - worldPos;
-    }
-    return worldPos - PixelWorldPosition(uint2(backward), backwardDepth);
-}
-
-/// @brief 画素に写っている三角形の面の向き（カメラの側を向く）を深度から求める
-/// @param normal    G バッファの法線
-/// @param toViewer  面からカメラへの向き
-/// @param tolerance 法線との差がこの角度 [rad] より小さければ、法線をそのまま返す（深度の細かさで決まる誤差）
-float3 ReconstructFaceNormal(
-    uint2 pixel, float ndcDepth, float3 worldPos, float3 normal, float3 toViewer, float tolerance)
-{
-    const float3 stepX = SurfaceStep(pixel, int2(1, 0), ndcDepth, worldPos);
-    const float3 stepY = SurfaceStep(pixel, int2(0, 1), ndcDepth, worldPos);
-    float3 faceNormal = cross(stepX, stepY);
-    const float length2 = dot(faceNormal, faceNormal);
-    if (length2 <= 1.0e-20f)
-    {
-        return normal;
-    }
-    faceNormal *= rsqrt(length2);
-    faceNormal = (dot(faceNormal, toViewer) < 0.0f) ? -faceNormal : faceNormal;
-    return (dot(faceNormal, normal) > cos(min(tolerance, 1.5f))) ? normal : faceNormal;
-}
+/// @brief 影のレイの乱数と重ならないようにする、列の番号の印
+static const uint kWhiteNoiseSequence = 0x5bd1e995u;
 
 /// @brief この定数のライトの配列
 RTLocalLightTables GetLocalLightTables()
@@ -87,8 +51,10 @@ float3 SampleReflectionDirection(uint2 pixel, float3 N, float3 V, float alpha)
     const float3 localView = normalize(float3(dot(V, tangent), dot(V, bitangent), max(dot(V, N), 1.0e-3f)));
 
     // 画面の近くの画素どうしと、前後のフレームどうしで、違う向きを選ぶ
-    const uint index = HilbertIndex64(pixel) + kNoiseFrameStride * (gFrameIndex & 63u);
-    const float2 xi = float2(R2SequenceFixed(index)) * (1.0f / 4294967296.0f);
+    const uint2 fixedPoint = gWhiteNoise != 0
+        ? WhiteNoiseFixed(pixel, gFrameIndex ^ kWhiteNoiseSequence)
+        : R2SequenceFixed(HilbertIndex64(pixel) + kNoiseFrameStride * (gFrameIndex & 63u));
+    const float2 xi = float2(fixedPoint) * (1.0f / 4294967296.0f);
     const float3 local = SampleGGXBoundedVNDF(localView, alpha, xi);
     return normalize(tangent * local.x + bitangent * local.y + N * local.z);
 }
@@ -123,7 +89,8 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
 
     // 面の下へ潜る向きは、面に沿う所まで起こす
     const float normalTolerance = 0.002f + 2.0f * depthError / max(pixelFootprint, 1.0e-6f);
-    const float3 faceNormal = ReconstructFaceNormal(pixel, ndcDepth, worldPos, N, V, normalTolerance);
+    const float3 faceNormal = ReconstructFaceNormal(gSceneDepth, int2(pixel), ndcDepth, worldPos, N, V,
+        normalTolerance, float2(gWidth, gHeight), gInvViewProj);
     const float alpha = roughness * roughness;
     const float3 direction = LiftAboveFace(SampleReflectionDirection(pixel, N, V, alpha), faceNormal);
 
@@ -138,6 +105,7 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
     const uint seed = PcgHash(pixel.x * 73856093u ^ pixel.y * 19349663u ^ gFrameIndex * 83492791u);
     const RTReflectionRayResult result = TraceReflectionRay(gScene, GetLocalLightTables(), ray, roughness,
         pixelFootprint, coneSpread, gBackgroundColor.rgb, true, seed);
-    gReflectionTrace[pixel] = float4(result.radiance, EncodeHitDistance(result.hitDistance, result.movingHit));
+    gReflectionTrace[pixel] = float4(
+        result.radiance / ReflectionKeepRate(roughness), EncodeHitDistance(result.hitDistance, result.movingHit));
     gReflectionDirection[pixel] = OctahedralEncode(ray.Direction);
 }

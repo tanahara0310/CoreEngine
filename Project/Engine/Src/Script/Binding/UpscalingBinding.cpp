@@ -25,6 +25,8 @@ namespace CoreEngine::Script
         UpscaleQuality GetQuality() { return static_cast<UpscaleQuality>(UpscaleCVars::Quality.Get()); }
         void SetSharpness(float sharpness) { Write(UpscaleCVars::Sharpness, sharpness); }
         float GetSharpness() { return UpscaleCVars::Sharpness.Get(); }
+        void SetRayReconstruction(bool isEnabled) { Write(UpscaleCVars::RayReconstruction, isEnabled); }
+        bool GetRayReconstruction() { return UpscaleCVars::RayReconstruction.Get(); }
     }
 
     bool RegisterUpscalingBinding(asIScriptEngine* engine)
@@ -55,6 +57,10 @@ namespace CoreEngine::Script
         r.Function("UpscaleQuality GetQuality()", asFUNCTION(GetQuality));
         r.Function("void SetSharpness(float sharpness)", asFUNCTION(SetSharpness));
         r.Function("float GetSharpness()", asFUNCTION(GetSharpness));
+        r.Function("void SetRayReconstruction(bool isEnabled)", asFUNCTION(SetRayReconstruction));
+        r.Function("bool GetRayReconstruction()", asFUNCTION(GetRayReconstruction));
+        r.Function("bool IsRayReconstructionAvailable()", asFUNCTION(Upscaling::IsRayReconstructionAvailable));
+        r.Function("bool IsRayReconstructionActive()", asFUNCTION(Upscaling::IsRayReconstructionActive));
         r.Function("void ResetHistory()", asFUNCTION(Upscaling::ResetHistory));
         r.Namespace("");
         return r.Succeeded();

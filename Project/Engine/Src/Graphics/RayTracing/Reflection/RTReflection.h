@@ -117,6 +117,9 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE GetTraceSRV() const { return textures_.GetSRVHandle(kSlotTrace); }
         GpuResource& GetTrace() { return textures_.Resource(kSlotTrace); }
 
+        /// @brief 映り込みに使った、面の法線と粗さの SRV（濡れた所は粗さを下げた画像。今フレームに撃ったときだけ有効）
+        D3D12_GPU_DESCRIPTOR_HANDLE GetSurfaceSRV() const { return surfaceSRV_; }
+
         /// @brief 借りて混ぜた後の明るさと当たった距離の SRV と実体
         D3D12_GPU_DESCRIPTOR_HANDLE GetResolvedSRV() const { return textures_.GetSRVHandle(kSlotResolved); }
         GpuResource& GetResolved() { return textures_.Resource(kSlotResolved); }

@@ -28,6 +28,23 @@ namespace CoreEngine
         constexpr const char* kDefaultTransitionKey = "defaultTransition";
         constexpr const char* kExportExcludedScenesKey = "exportExcludedScenes";
         constexpr const char* kExportDlssKey = "exportDlss";
+        constexpr const char* kExportRayReconstructionKey = "exportRayReconstruction";
+
+        /// @brief 書いてあって true なら true
+        bool ReadFlag(const nlohmann::json& root, const char* key)
+        {
+            return root.contains(key) && root[key].is_boolean() && root[key].get<bool>();
+        }
+
+        /// @brief true のときだけ書く（false なら項目を消す）
+        void WriteFlag(nlohmann::json& root, const char* key, bool value)
+        {
+            if (value) {
+                root[key] = true;
+            } else {
+                root.erase(key);
+            }
+        }
 
         /// @brief ポストエフェクト 1 つの項目（欄があるときだけ読む）
         constexpr auto kPostEffectFields = [](auto& effect, auto&& field) {
@@ -175,6 +192,7 @@ namespace CoreEngine
         defaultTransition_ = ProjectTransitionSettings{};
         exportExcludedScenes_.clear();
         exportDlss_ = false;
+        exportRayReconstruction_ = false;
 
         // ここはログの初期化より前に走りうるので、無くても壊れていても黙って既定へ倒す
         const nlohmann::json root = JsonManager::ParseFile(ProjectPaths::Resolve(kSettingsPath));
@@ -187,7 +205,8 @@ namespace CoreEngine
         postEffects_ = ReadPostEffects(root);
         defaultTransition_ = ReadDefaultTransition(root);
         ReadItem(root, kExportExcludedScenesKey, exportExcludedScenes_);
-        exportDlss_ = root.contains(kExportDlssKey) && root[kExportDlssKey].is_boolean() && root[kExportDlssKey].get<bool>();
+        exportDlss_ = ReadFlag(root, kExportDlssKey);
+        exportRayReconstruction_ = ReadFlag(root, kExportRayReconstructionKey);
     }
 
     bool ProjectSettings::SetInitialSceneName(std::string sceneName)
@@ -271,6 +290,15 @@ namespace CoreEngine
         return Save();
     }
 
+    bool ProjectSettings::SetExportRayReconstruction(bool isIncluded)
+    {
+        if (exportRayReconstruction_ == isIncluded) {
+            return true;
+        }
+        exportRayReconstruction_ = isIncluded;
+        return Save();
+    }
+
     bool ProjectSettings::AddPostEffect(const ProjectPostEffectSettings& effect)
     {
         const std::filesystem::path path = ProjectPaths::Resolve(kSettingsPath);
@@ -299,11 +327,8 @@ namespace CoreEngine
         root[kInitialSceneKey] = initialSceneName_;
         VisitOptionalFields(*this, [&root](const char* key, const auto& value) { WriteItem(root, key, value); });
         WriteItem(root, kExportExcludedScenesKey, exportExcludedScenes_);
-        if (exportDlss_) {
-            root[kExportDlssKey] = true;
-        } else {
-            root.erase(kExportDlssKey);
-        }
+        WriteFlag(root, kExportDlssKey, exportDlss_);
+        WriteFlag(root, kExportRayReconstructionKey, exportRayReconstruction_);
         return WriteSettingsFile(path, root);
     }
 }

@@ -8,6 +8,7 @@
 #include "Editor/Export/ShaderCooker.h"
 #include "Editor/Export/TextureCooker.h"
 #include "Editor/Export/ThirdPartyNotices.h"
+#include "Graphics/Upscaling/Dlss/DlssRayReconstruction.h"
 #include "Graphics/Upscaling/Dlss/DlssUpscaler.h"
 #include "Editor/ShaderGraph/ShaderGraphAsset.h"
 #include "EngineSystem/EngineVersion.h"
@@ -291,6 +292,28 @@ namespace CoreEngine::Editor
             };
             return JsonManager::GetInstance().SaveJson(ToUtf8(destination / CookedPath::kManifestFileName), manifest);
         }
+
+        /// @brief プロジェクト設定から、入れる DLSS の DLL を決める
+        void DecideDlssFiles(ExportPlan& plan)
+        {
+            const ProjectSettings& settings = ProjectSettings::Get();
+            plan.includeDlss = plan.canIncludeDlss && settings.GetExportDlss();
+            plan.includeRayReconstruction =
+                plan.includeDlss && plan.canIncludeRayReconstruction && settings.GetExportRayReconstruction();
+        }
+
+        /// @brief 書き出しに入れない DLL の名前
+        std::vector<std::filesystem::path> ExcludedDlls(const ExportPlan& plan)
+        {
+            std::vector<std::filesystem::path> dlls;
+            if (!plan.includeDlss) {
+                dlls.emplace_back(DlssUpscaler::kDllName);
+            }
+            if (!plan.includeRayReconstruction) {
+                dlls.emplace_back(DlssRayReconstruction::kDllName);
+            }
+            return dlls;
+        }
     }
 
     ExportPlan GameExporter::Plan()
@@ -321,7 +344,9 @@ namespace CoreEngine::Editor
         }
         plan.releaseBuiltAt = FormatWriteTime(plan.releaseExe);
         plan.canIncludeDlss = std::filesystem::is_regular_file(releaseBinaries / DlssUpscaler::kDllName, ec);
-        plan.includeDlss = plan.canIncludeDlss && ProjectSettings::Get().GetExportDlss();
+        plan.canIncludeRayReconstruction = plan.canIncludeDlss
+            && std::filesystem::is_regular_file(releaseBinaries / DlssRayReconstruction::kDllName, ec);
+        DecideDlssFiles(plan);
         return plan;
     }
 
@@ -339,8 +364,16 @@ namespace CoreEngine::Editor
 
     bool GameExporter::SetIncludeDlss(ExportPlan& plan, bool isIncluded)
     {
-        plan.includeDlss = plan.canIncludeDlss && isIncluded;
-        return ProjectSettings::Get().SetExportDlss(isIncluded);
+        const bool isSaved = ProjectSettings::Get().SetExportDlss(isIncluded);
+        DecideDlssFiles(plan);
+        return isSaved;
+    }
+
+    bool GameExporter::SetIncludeRayReconstruction(ExportPlan& plan, bool isIncluded)
+    {
+        const bool isSaved = ProjectSettings::Get().SetExportRayReconstruction(isIncluded);
+        DecideDlssFiles(plan);
+        return isSaved;
     }
 
     ExportResult GameExporter::Export(const ExportPlan& plan, ExportProgress& progress)
@@ -406,9 +439,9 @@ namespace CoreEngine::Editor
         items.push_back({ plan.releaseExe, destination / plan.releaseExe.filename() });
         const std::filesystem::path releaseBinaries = plan.releaseExe.parent_path() / ProjectPaths::kBinariesFolder;
         const std::filesystem::path binaries = destination / ProjectPaths::kBinariesFolder;
+        const std::vector<std::filesystem::path> excludedDlls = ExcludedDlls(plan);
         for (const auto& entry : std::filesystem::directory_iterator(releaseBinaries, ec)) {
-            const bool isSkipped = !plan.includeDlss && entry.path().filename() == DlssUpscaler::kDllName;
-            if (entry.is_regular_file(ec) && !isSkipped) {
+            if (entry.is_regular_file(ec) && std::ranges::find(excludedDlls, entry.path().filename()) == excludedDlls.end()) {
                 items.push_back({ entry.path(), binaries / entry.path().filename() });
             }
         }
@@ -494,11 +527,11 @@ namespace CoreEngine::Editor
                 return result;
             }
         }
-        // 前の書き出しで入れた DLSS は、入れない書き出しでは消す
-        if (!plan.includeDlss) {
-            std::filesystem::remove(binaries / DlssUpscaler::kDllName, ec);
+        // 前の書き出しで入れた DLSS の DLL は、入れない書き出しでは消す
+        for (const std::filesystem::path& dll : excludedDlls) {
+            std::filesystem::remove(binaries / dll, ec);
             if (ec) {
-                result.error = ToUtf8(binaries / DlssUpscaler::kDllName) + " を消せませんでした" + kLockedHint;
+                result.error = ToUtf8(binaries / dll) + " を消せませんでした" + kLockedHint;
                 return result;
             }
         }

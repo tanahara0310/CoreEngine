@@ -3,8 +3,10 @@
 #include "Graphics/Pipeline/ComputePass.h"
 #include "Graphics/RHI/Descriptor/DescriptorHandle.h"
 #include "Graphics/RHI/Resource/GpuResource.h"
+#include "Graphics/Upscaling/Dlss/DlssRayReconstruction.h"
 #include "Graphics/Upscaling/Dlss/DlssUpscaler.h"
 #include "Graphics/Upscaling/Fsr/FsrUpscaler.h"
+#include "Graphics/Upscaling/RayReconstructionGuides.h"
 #include "Math/MathCore.h"
 
 #include <cstdint>
@@ -47,6 +49,7 @@ namespace CoreEngine
             ID3D12Resource* outputResource = nullptr; ///< output の実物（DLSS へ渡す）
             uint32_t outputWidth = 0;
             uint32_t outputHeight = 0;
+            RayReconstructionGuides::Input guides{}; ///< 手がかりの元の絵（ざらつき取りを DLSS に任せる間だけ使う）
         };
 
         /// @brief シェーダを作る
@@ -56,6 +59,13 @@ namespace CoreEngine
 
         /// @brief DLSS を読み込み、この PC で使えるかを返す
         bool PrepareDlss();
+
+        /// @brief DLSS の Ray Reconstruction を読み込み、この PC で使えるかを返す（PrepareDlss の後に呼ぶ）
+        bool LoadRayReconstruction();
+
+        /// @brief 今の描く大きさに合わせて Ray Reconstruction を用意する（フレームの命令を積み始める前に呼ぶ）
+        /// @return このフレームで使えるなら true
+        bool PrepareRayReconstruction();
 
         /// @brief 使わない方式の作業用の記憶を手放す
         void ReleaseUnused();
@@ -87,12 +97,19 @@ namespace CoreEngine
         /// @return 書けたら true
         bool ExecuteDlss(ID3D12GraphicsCommandList* cmdList, const Input& input);
 
+        /// @brief 手がかりを書き、DLSS の Ray Reconstruction で書く
+        /// @return 書けたら true
+        bool ExecuteRayReconstruction(ID3D12GraphicsCommandList* cmdList, const Input& input);
+
         /// @brief FSR で書く
         /// @return 書けたら true
         bool ExecuteFsr(ID3D12GraphicsCommandList* cmdList, const Input& input);
 
         /// @brief 今フレームの描く位置のずらし [描く大きさの画素]
         Vector2 GetJitterPixels() const;
+
+        /// @brief 確かめの表示を、このフレームで見せられるか
+        static bool CanDrawDebugView(const Input& input);
 
         /// @brief 確かめの表示を書く
         void DrawDebugView(ID3D12GraphicsCommandList* cmdList, const Input& input);
@@ -103,6 +120,8 @@ namespace CoreEngine
         ComputePass motionPass_;  ///< 画素ごとの動きの計算
         ComputePass debugPass_;   ///< 確かめの表示
         DlssUpscaler dlss_;
+        DlssRayReconstruction rayReconstruction_; ///< dlss_ が持つ NGX を使うので、dlss_ より先に壊れる並びに置く
+        RayReconstructionGuides guides_;
         FsrUpscaler fsr_;
         GpuResource exposure_; ///< 露出の倍率を書いた 1 画素の絵
         DescriptorHandle exposureSrv_;

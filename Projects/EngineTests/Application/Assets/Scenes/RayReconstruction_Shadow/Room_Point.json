@@ -1,0 +1,58 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    7.9,
+                    2.2,
+                    1.6
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "areaHeight": 1.0,
+                "areaWidth": 1.0,
+                "castShadows": true,
+                "color": [
+                    0.7,
+                    0.85,
+                    1.0,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ],
+                "innerConeAngleDeg": 30.0,
+                "intensity": 60000.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "outerConeAngleDeg": 45.0,
+                "range": 6.0,
+                "sourceRadius": 0.15,
+                "type": 1
+            },
+            "type": "Light"
+        }
+    ],
+    "id": "629ec812767bf5ca",
+    "name": "Room_Point",
+    "order": 57
+}

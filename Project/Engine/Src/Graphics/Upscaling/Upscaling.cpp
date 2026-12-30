@@ -16,11 +16,15 @@ namespace CoreEngine
 
         constexpr float kJitterSamplesPerPixel = 8.0f; ///< 画面の 1 画素あたりの、ずらす位置の数
         constexpr float kTemporalLodOffset = -1.0f;    ///< 前の絵を重ねる分だけ、さらに細かい絵を読む
+        constexpr uint32_t kMinRayReconstructionJitterSamples = 32; ///< Ray Reconstruction が要る、ずらす位置の数の下限
 
         bool sResetRequested = false;
 
         std::function<bool()> sDlssProbe;    ///< DLSS が使えるかを確かめる関数
         std::optional<bool> sIsDlssAvailable; ///< DLSS が使えるか（空 = まだ確かめていない）
+        std::function<bool()> sRayReconstructionProbe;     ///< Ray Reconstruction が使えるかを確かめる関数
+        std::optional<bool> sIsRayReconstructionAvailable; ///< Ray Reconstruction が使えるか（空 = まだ確かめていない）
+        bool sIsRayReconstructionActive = false;           ///< このフレームで使うか
 
         float GetUpscaleRatio()
         {
@@ -43,9 +47,12 @@ namespace CoreEngine
         CVar<float> MipBias{ "r.Upscale.MipBias", 0.0f,
             "超解像を使う間、模様の細かさに足す値。細かい模様がちらつくときは + にする",
             CVarRange{ -2.0f, 2.0f } };
+        CVar<bool> RayReconstruction{ "r.Upscale.RayReconstruction", false,
+            "レイトレの影と映り込みのざらつき取りを DLSS（Ray Reconstruction）に任せる。方式が DLSS で動いているときだけ効く" };
         CVar<int> DebugView{ "r.Upscale.DebugView", static_cast<int>(UpscaleDebugView::None),
-            "確かめの表示（0 = なし・1 = 物の動き・2 = 前の絵を動きの分だけずらして、今の絵との差を見せる）",
-            CVarRange{ 0.0f, 2.0f } };
+            "確かめの表示（0 = なし・1 = 物の動き・2 = 前の絵を動きの分だけずらして、今の絵との差を見せる・3 = 広げる前の絵・"
+            "4〜8 = ざらつき取りを DLSS に任せている間に渡す、面の色・映り込みの強さ・法線・粗さ・映り込みの距離）",
+            CVarRange{ 0.0f, 8.0f } };
     }
 
     UpscaleMethod Upscaling::GetActiveMethod()
@@ -85,6 +92,45 @@ namespace CoreEngine
         sIsDlssAvailable = false;
     }
 
+    bool Upscaling::IsRayReconstructionAvailable()
+    {
+        if (!IsAvailable(UpscaleMethod::DLSS)) {
+            return false;
+        }
+        if (!sIsRayReconstructionAvailable && sRayReconstructionProbe) {
+            sIsRayReconstructionAvailable = sRayReconstructionProbe();
+        }
+        return sIsRayReconstructionAvailable.value_or(false);
+    }
+
+    void Upscaling::SetRayReconstructionProbe(std::function<bool()> probe)
+    {
+        sRayReconstructionProbe = std::move(probe);
+        sIsRayReconstructionAvailable.reset();
+        sIsRayReconstructionActive = false;
+    }
+
+    void Upscaling::DisableRayReconstruction()
+    {
+        sIsRayReconstructionAvailable = false;
+    }
+
+    bool Upscaling::WantsRayReconstruction()
+    {
+        return UpscaleCVars::RayReconstruction.Get() && GetActiveMethod() == UpscaleMethod::DLSS
+            && IsRayReconstructionAvailable();
+    }
+
+    bool Upscaling::IsRayReconstructionActive()
+    {
+        return sIsRayReconstructionActive;
+    }
+
+    void Upscaling::SetRayReconstructionActive(bool isActive)
+    {
+        sIsRayReconstructionActive = isActive;
+    }
+
     bool Upscaling::IsTemporal()
     {
         const UpscaleMethod method = GetActiveMethod();
@@ -99,7 +145,8 @@ namespace CoreEngine
     uint32_t Upscaling::GetJitterSampleCount()
     {
         const float ratio = GetUpscaleRatio();
-        return static_cast<uint32_t>(std::ceil(kJitterSamplesPerPixel * ratio * ratio));
+        const auto count = static_cast<uint32_t>(std::ceil(kJitterSamplesPerPixel * ratio * ratio));
+        return IsRayReconstructionActive() ? (std::max)(count, kMinRayReconstructionJitterSamples) : count;
     }
 
     float Upscaling::GetTextureLodBias()

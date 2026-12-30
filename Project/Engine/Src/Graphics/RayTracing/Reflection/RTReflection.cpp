@@ -17,6 +17,7 @@
 #include "Graphics/Shader/CBufferLayout.h"
 #include "Graphics/Shader/CBufferReflectionCheck.h"
 #include "Graphics/Shader/ShaderProgram.h"
+#include "Graphics/Upscaling/Upscaling.h"
 #include "Math/IntegerMath.h"
 #include "Utility/CVar/CVar.h"
 #include "Utility/Logger/Logger.h"
@@ -60,12 +61,16 @@ namespace CoreEngine
 
         CVar<float> cvHalfRateRoughness{
             "r.RTReflection.HalfRateRoughness", 0.3f,
-            "この粗さ以上の面では、縦横 2 画素に 1 本だけレイを撃ち、足りない分をまわりから借りる（1 = 全部の画素で撃つ）",
+            "この粗さ以上の面では、縦横 2 画素に 1 本だけレイを撃ち、足りない分をまわりから借りる（1 = 全部の画素で撃つ）。"
+            "ざらつき取りを DLSS に任せている間は、画素ごとに半分の確率で撃つ",
             CVarRange{ 0.0f, 1.0f } };
 
         CVar<bool> cvLocalLights{
             "r.RTReflection.LocalLights", true,
             "映った物を点光源・スポット・エリアライトで照らす。切ると、映った物には太陽と空の光だけが当たる" };
+
+        /// @brief ざらつき取りを DLSS に任せるとき、粗い面の画素がレイを撃つ確率
+        constexpr float kThinKeepRate = 0.5f;
 
         // RTReflectionCommon.hlsli と同じ値
         constexpr uint32_t kTileSize = 8;             ///< 升の 1 辺 [画素]
@@ -102,11 +107,11 @@ namespace CoreEngine
             Vector3 rayStepX;        // offset 256
             uint32_t tileCountX;     // offset 268
             Vector3 rayStepY;        // offset 272
-            float pad2;              // offset 284
+            uint32_t whiteNoise;     // offset 284
             Vector3 prevViewPosition; // offset 288
-            float pad3;              // offset 300
+            float thinRoughness;     // offset 300
             Vector3 prevRayOrigin;   // offset 304
-            float pad4;              // offset 316
+            float thinKeepRate;      // offset 316
             Vector3 prevRayStepX;    // offset 320
             float pad5;              // offset 332
             Vector3 prevRayStepY;    // offset 336
@@ -135,9 +140,9 @@ namespace CoreEngine
             CB_FIELD(RTReflectionConstants, jitterDelta), CB_FIELD(RTReflectionConstants, projectionZW),
             CB_FIELD(RTReflectionConstants, rayOrigin), CB_FIELD(RTReflectionConstants, halfRateRoughness),
             CB_FIELD(RTReflectionConstants, rayStepX), CB_FIELD(RTReflectionConstants, tileCountX),
-            CB_FIELD(RTReflectionConstants, rayStepY), CB_FIELD(RTReflectionConstants, pad2),
-            CB_FIELD(RTReflectionConstants, prevViewPosition), CB_FIELD(RTReflectionConstants, pad3),
-            CB_FIELD(RTReflectionConstants, prevRayOrigin), CB_FIELD(RTReflectionConstants, pad4),
+            CB_FIELD(RTReflectionConstants, rayStepY), CB_FIELD(RTReflectionConstants, whiteNoise),
+            CB_FIELD(RTReflectionConstants, prevViewPosition), CB_FIELD(RTReflectionConstants, thinRoughness),
+            CB_FIELD(RTReflectionConstants, prevRayOrigin), CB_FIELD(RTReflectionConstants, thinKeepRate),
             CB_FIELD(RTReflectionConstants, prevRayStepX), CB_FIELD(RTReflectionConstants, pad5),
             CB_FIELD(RTReflectionConstants, prevRayStepY), CB_FIELD(RTReflectionConstants, pad6),
             CB_FIELD(RTReflectionConstants, pointLightsIndex), CB_FIELD(RTReflectionConstants, spotLightsIndex),
@@ -476,7 +481,7 @@ namespace CoreEngine
         settings_.maxRoughness = cvMaxRoughness.Get();
         settings_.roughnessFade = cvRoughnessFade.Get();
         settings_.maxDistance = cvMaxDistance.Get();
-        settings_.denoise = cvDenoise.Get();
+        settings_.denoise = cvDenoise.Get() && !Upscaling::IsRayReconstructionActive();
         settings_.maxHistoryFrames = cvMaxHistoryFrames.Get();
         settings_.halfRateRoughness = cvHalfRateRoughness.Get();
         settings_.localLights = cvLocalLights.Get();
@@ -540,8 +545,11 @@ namespace CoreEngine
         constants.frameIndex = RTDebug::NoiseFrame(frameCount_++);
         constants.pixelsPerTangent = 0.5f * static_cast<float>(input.height) * input.projection.m[1][1];
         constants.denoise = settings_.denoise ? 1u : 0u;
+        constants.whiteNoise = Upscaling::IsRayReconstructionActive() ? 1u : 0u;
         // ならさないときは、まわりから借りられないので全部の画素で撃つ
         constants.halfRateRoughness = settings_.denoise ? settings_.halfRateRoughness : 2.0f;
+        constants.thinRoughness = Upscaling::IsRayReconstructionActive() ? settings_.halfRateRoughness : 2.0f;
+        constants.thinKeepRate = kThinKeepRate;
         constants.tileCountX = DivRoundUp(input.width, kTileSize);
 
         if (settings_.localLights) {

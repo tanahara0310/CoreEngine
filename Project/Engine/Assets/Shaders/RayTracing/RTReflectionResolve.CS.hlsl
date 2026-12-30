@@ -6,7 +6,6 @@
 // ============================================================
 
 #include "../Include/Common/Octahedral.hlsli"
-#include "../Include/Common/ColorSpace.hlsli"
 #include "../Include/Common/Sampling.hlsli"
 #include "../Include/PBR/PBR.hlsli"
 #include "../Include/RayTracing/RTReflectionCommon.hlsli"
@@ -26,8 +25,6 @@ static const float kSearchScale = 1.0f;
 static const float kMaxSearchRadius = 32.0f;
 /// @brief 借りたレイ 1 本の重みの上限（自分のレイの重みが 1 ほど）
 static const float kMaxNeighborWeight = 4.0f;
-/// @brief いちばん明るいレイ 1 本を抑える上限（残りのレイの平均の明るさに対する倍率）
-static const float kOutlierLimit = 3.0f;
 /// @brief 同じ面とみなす、面の高さの差（カメラからの距離に対する割合）
 static const float kPlaneTolerance = 0.005f;
 
@@ -140,9 +137,6 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
     const float3 centerDirection = OctahedralDecode(gReflectionDirection.Load(int3(centerRayPixel, 0)));
     float weightSum = max(SmithG1(saturate(dot(N, centerDirection)), alpha2), 1.0e-3f);
     float3 radianceSum = center.rgb * weightSum;
-    float3 brightestRadiance = radianceSum;
-    float brightestWeight = weightSum;
-    float brightestLuminance = Luminance(center.rgb);
     float nearSum = NearHitWeight(centerDistance, viewDistance) * weightSum;
     float movingSum = IsMovingHit(center.a) ? weightSum : 0.0f;
 
@@ -194,27 +188,9 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
             kMaxNeighborWeight);
 
         radianceSum += trace.rgb * weight;
-        const float luminance = Luminance(trace.rgb);
-        if (luminance > brightestLuminance)
-        {
-            brightestRadiance = trace.rgb * weight;
-            brightestWeight = weight;
-            brightestLuminance = luminance;
-        }
         nearSum += NearHitWeight(traceDistance, viewDistance) * weight;
         movingSum += IsMovingHit(trace.a) ? weight : 0.0f;
         weightSum += weight;
-    }
-
-    // いちばん明るいレイが飛び抜けていたら、残りのレイの平均に合わせて抑える
-    const float othersWeight = weightSum - brightestWeight;
-    if (othersWeight > 0.2f * brightestWeight)
-    {
-        const float limit = kOutlierLimit * Luminance(max(radianceSum - brightestRadiance, 0.0f)) / othersWeight;
-        if (brightestLuminance > limit)
-        {
-            radianceSum -= brightestRadiance * (1.0f - limit / brightestLuminance);
-        }
     }
 
     const float nearness = max(sqrt(sqrt(0.5f * (nearSum / weightSum + averageHit.nearHitWeight))), 1.0e-4f);

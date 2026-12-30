@@ -1312,11 +1312,17 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\UpscalePass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\Dlss\DlssRayReconstruction.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling\Dlss</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.cpp">
       <Filter>Engine\Src\Graphics\Upscaling\Dlss</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.cpp">
       <Filter>Engine\Src\Graphics\Upscaling\Fsr</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Upscaling\RayReconstructionGuides.cpp">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Upscaling\Upscaler.cpp">
       <Filter>Engine\Src\Graphics\Upscaling</Filter>
@@ -4221,11 +4227,20 @@
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\UpscalePass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Dlss\DlssRayReconstruction.h">
+      <Filter>Engine\Src\Graphics\Upscaling\Dlss</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Dlss\DlssUpscaler.h">
+      <Filter>Engine\Src\Graphics\Upscaling\Dlss</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\Dlss\NgxCommon.h">
       <Filter>Engine\Src\Graphics\Upscaling\Dlss</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Fsr\FsrUpscaler.h">
       <Filter>Engine\Src\Graphics\Upscaling\Fsr</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Upscaling\RayReconstructionGuides.h">
+      <Filter>Engine\Src\Graphics\Upscaling</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Upscaling\Upscaler.h">
       <Filter>Engine\Src\Graphics\Upscaling</Filter>

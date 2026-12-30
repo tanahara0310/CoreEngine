@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "RayTracingShadowManager.h"
 #include "Graphics/RayTracing/RTShadowBindings.h"
+#include "Graphics/Upscaling/Upscaling.h"
 #include "Graphics/RayTracing/Debug/RTDebugRegistry.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/RootSignature/RootSignatureConfig.h"
@@ -208,7 +209,7 @@ namespace CoreEngine
         int      traceScale;         // offset 48  1 = フル / 2 = ハーフ
         int      penumbraSamples;    // offset 52  影の縁で使うレイ本数（適応サンプリング）
         int      historyValid;       // offset 56  履歴テクスチャが有効なら 1
-        int      pad2;               // offset 60  → row4 終了(64)
+        int      whiteNoise;         // offset 60  1 = 画素とフレームで関わりの無い乱数で撃つ → row4 終了(64)
         Matrix4x4 invViewProj;       // offset 64  深度復元用 → 128
         float    waterHeight;        // offset 128 平らな水面の高さ
         float    waterRefractiveIndex; // offset 132
@@ -217,7 +218,7 @@ namespace CoreEngine
         float    waterRegionHalfExtentX; // offset 144
         float    waterRegionHalfExtentZ; // offset 148
         int      waterEnabled;       // offset 152 1 なら水中の受光点を屈折した経路で調べる
-        int      pad3;               // offset 156 → row10 終了(160)
+        int      offsetAlongFace;    // offset 156 1 = レイの始点を面の向きへずらす → row10 終了(160)
         uint32_t hitInstanceTableIndex; // offset 160 材質のインスタンス表（kRTHitNoTexture = アルファを調べない）
         uint32_t hitSubMeshTableIndex;  // offset 164 材質のサブメッシュ表
         uint32_t pad4;               // offset 168
@@ -248,12 +249,12 @@ namespace CoreEngine
         CB_FIELD(ShadowRayConstants, screenWidth), CB_FIELD(ShadowRayConstants, screenHeight),
         CB_FIELD(ShadowRayConstants, traceOffsetX), CB_FIELD(ShadowRayConstants, traceOffsetY),
         CB_FIELD(ShadowRayConstants, traceScale), CB_FIELD(ShadowRayConstants, penumbraSamples),
-        CB_FIELD(ShadowRayConstants, historyValid), CB_FIELD(ShadowRayConstants, pad2),
+        CB_FIELD(ShadowRayConstants, historyValid), CB_FIELD(ShadowRayConstants, whiteNoise),
         CB_FIELD(ShadowRayConstants, invViewProj),
         CB_FIELD(ShadowRayConstants, waterHeight), CB_FIELD(ShadowRayConstants, waterRefractiveIndex),
         CB_FIELD(ShadowRayConstants, waterRegionCenterX), CB_FIELD(ShadowRayConstants, waterRegionCenterZ),
         CB_FIELD(ShadowRayConstants, waterRegionHalfExtentX), CB_FIELD(ShadowRayConstants, waterRegionHalfExtentZ),
-        CB_FIELD(ShadowRayConstants, waterEnabled), CB_FIELD(ShadowRayConstants, pad3),
+        CB_FIELD(ShadowRayConstants, waterEnabled), CB_FIELD(ShadowRayConstants, offsetAlongFace),
         CB_FIELD(ShadowRayConstants, hitInstanceTableIndex), CB_FIELD(ShadowRayConstants, hitSubMeshTableIndex),
         CB_FIELD(ShadowRayConstants, pad4), CB_FIELD(ShadowRayConstants, pad5),
         CB_FIELD(ShadowRayConstants, lightType), CB_FIELD(ShadowRayConstants, lightPositionX),
@@ -355,9 +356,10 @@ namespace CoreEngine
     // =========================================================================
     bool RayTracingShadowManager::IsTraceKeptFull() const
     {
-        // 画面より小さく描く間に影の計算まで半分にすると、細い物の影が消える
+        // 画面より小さく描く間に影の計算まで半分にすると、細い物の影が消える。
+        // ざらつき取りを DLSS に任せる間は、どの画素も自分のレイの結果を持つ
         const bool isUpscaled = dxCommon_ && dxCommon_->GetRenderWidth() < dxCommon_->GetClientWidth();
-        return settings_.halfResolutionTrace && isUpscaled;
+        return settings_.halfResolutionTrace && (isUpscaled || Upscaling::IsRayReconstructionActive());
     }
 
     UINT RayTracingShadowManager::GetTraceScale() const
@@ -702,7 +704,11 @@ namespace CoreEngine
         constants.traceScale = static_cast<int>(traceScale);
         constants.penumbraSamples = GetEffectivePenumbraSamples();
         // 初回フレームや履歴無効化中は適応サンプリングの判定材料が無いので基本本数で撃つ
-        constants.historyValid = (denoiser_.IsHistoryValid(channel) && !settings_.disableHistory) ? 1 : 0;
+        const bool usesRayReconstruction = Upscaling::IsRayReconstructionActive();
+        constants.historyValid =
+            (denoiser_.IsHistoryValid(channel) && !settings_.disableHistory && !usesRayReconstruction) ? 1 : 0;
+        constants.whiteNoise = usesRayReconstruction ? 1 : 0;
+        constants.offsetAlongFace = usesRayReconstruction ? 1 : 0;
         constants.invViewProj = invViewProj;
         constants.waterHeight = waterSurface.height;
         constants.waterRefractiveIndex = waterSurface.refractiveIndex;
@@ -792,6 +798,9 @@ namespace CoreEngine
         shadowSlot = (std::min)(shadowSlot, kMaxShadowSlots - 1);
         if (!views_[static_cast<uint32_t>(viewId)][shadowSlot].dispatchedThisFrame) return;
 
+        // ざらつき取りを DLSS に任せる間は、撃ったままの値を渡す
+        if (Upscaling::IsRayReconstructionActive()) return;
+
         denoiser_.Accumulate(cmdList, GetDenoiseChannel(viewId, shadowSlot), guides, MakeDenoiseSettings());
     }
 
@@ -806,6 +815,11 @@ namespace CoreEngine
         shadowSlot = (std::min)(shadowSlot, kMaxShadowSlots - 1);
         if (!views_[static_cast<uint32_t>(viewId)][shadowSlot].dispatchedThisFrame) return;
 
-        denoiser_.Filter(cmdList, GetDenoiseChannel(viewId, shadowSlot), guides, MakeDenoiseSettings());
+        const uint32_t channel = GetDenoiseChannel(viewId, shadowSlot);
+        if (Upscaling::IsRayReconstructionActive()) {
+            denoiser_.PassThrough(cmdList, channel, guides, MakeDenoiseSettings());
+            return;
+        }
+        denoiser_.Filter(cmdList, channel, guides, MakeDenoiseSettings());
     }
 }
