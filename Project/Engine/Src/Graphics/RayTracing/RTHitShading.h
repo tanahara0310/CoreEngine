@@ -12,6 +12,16 @@ namespace CoreEngine
     class GraphicsCore;
     struct RenderContext;
 
+    /// @brief レイが当たった点を照らす点光源・スポット・エリアの表と、まわり用の格子（番号はシェーダー可視ヒープ内のインデックス）
+    struct RTLocalLightInput {
+        uint32_t lightsIndex = UINT32_MAX;    ///< ライトの表
+        uint32_t gridListIndex = UINT32_MAX;  ///< 格子に入っているライトの、表の行の番号
+        uint32_t gridCellsIndex = UINT32_MAX; ///< 格子の升ごとの、届くライトの印
+        uint32_t gridLightCount = 0;          ///< 格子に入っているライトの数（0 = 照らさない）
+        Vector3 gridCenter{};                 ///< 格子の中心
+        uint32_t profilesIndex = UINT32_MAX;  ///< 配光の表
+    };
+
     /// @brief レイが当たった点を照らすための入力（番号はすべてシェーダー可視ヒープ内のインデックス）
     /// @details HLSL 側 Include/RayTracing/RTHitShading.hlsli の RTHitShadingConstants に詰める。
     ///          照らし方は DeferredLighting と同じ（ライト・空の光・雲の影・濡れ跡）。
@@ -46,21 +56,9 @@ namespace CoreEngine
         float rainWetness = 0.0f;                     ///< 雨の濡れ具合（0 なら濡らさない）
         float rainWetRoughness = 1.0f;                ///< 濡れきった面の粗さの上限
         float rainWetAlbedoScale = 1.0f;              ///< いちばんしみ込む面が濡れきったときの色の倍率
-    };
 
-    /// @brief レイが当たった点を照らす点光源・スポット・エリアの表と、まわり用の格子（番号はシェーダー可視ヒープ内のインデックス）
-    /// @details HLSL 側 Include/RayTracing/RTHitLocalLights.hlsli の RTLocalLightTables に渡す
-    struct RTLocalLightInput {
-        uint32_t lightsIndex = UINT32_MAX;    ///< ライトの表
-        uint32_t gridListIndex = UINT32_MAX;  ///< 格子に入っているライトの、表の行の番号
-        uint32_t gridCellsIndex = UINT32_MAX; ///< 格子の升ごとの、届くライトの印
-        uint32_t gridLightCount = 0;          ///< 格子に入っているライトの数（0 = 照らさない）
-        Vector3 gridCenter{};                 ///< 格子の中心
-        uint32_t profilesIndex = UINT32_MAX;  ///< 配光の表
+        RTLocalLightInput localLights{};              ///< 点光源・スポット・エリアの表と格子（灯の数が 0 なら照らさない）
     };
-
-    /// @brief このフレームの点光源・スポット・エリアの表と格子を集める（LightGridPass の後に呼ぶ）
-    RTLocalLightInput BuildRTLocalLightInput(const RenderContext& context);
 
     /// @brief このフレームの、レイが当たった点を照らすための入力を集める（材質の表が無いフレームは enabled = false）
     RTHitShadingInput BuildRTHitShadingInput(const RenderContext& context);

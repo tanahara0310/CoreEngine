@@ -57,6 +57,12 @@ namespace CoreEngine
             float rainWetness;
             float rainWetRoughness;
             float rainWetAlbedoScale;
+            uint32_t localLightsIndex;
+            uint32_t lightGridListIndex;
+            uint32_t lightGridCellsIndex;
+            uint32_t lightGridLightCount;
+            Vector3 lightGridCenter;
+            uint32_t lightProfilesIndex;
             DDGIVolumeGpu ddgiVolume;
         };
         /// @brief 入れ物の中の値を、RTHitShadingConstants の中の位置で並べる
@@ -96,6 +102,12 @@ namespace CoreEngine
             CB_FIELD(RTHitShadingConstants, rainWetness),
             CB_FIELD(RTHitShadingConstants, rainWetRoughness),
             CB_FIELD(RTHitShadingConstants, rainWetAlbedoScale),
+            CB_FIELD(RTHitShadingConstants, localLightsIndex),
+            CB_FIELD(RTHitShadingConstants, lightGridListIndex),
+            CB_FIELD(RTHitShadingConstants, lightGridCellsIndex),
+            CB_FIELD(RTHitShadingConstants, lightGridLightCount),
+            CB_FIELD(RTHitShadingConstants, lightGridCenter),
+            CB_FIELD(RTHitShadingConstants, lightProfilesIndex),
             RT_HIT_DDGI_FIELD(cascadeOriginSpacing),
             RT_HIT_DDGI_FIELD(cascadeScroll),
             RT_HIT_DDGI_FIELD(probeCountX),
@@ -112,26 +124,27 @@ namespace CoreEngine
 #undef RT_HIT_DDGI_FIELD
         CB_VERIFY_LAYOUT(RTHitShadingConstants, kRTHitShadingConstantsFields);
         CB_BIND_HLSL(RTHitShadingConstants, kRTHitShadingConstantsFields, "RTHitShadingConstants");
-    }
 
-    RTLocalLightInput BuildRTLocalLightInput(const RenderContext& context)
-    {
-        RTLocalLightInput input{};
-        const DescriptorAllocator* descriptors = context.dxCommon ? context.dxCommon->GetDescriptorAllocator() : nullptr;
-        const LightManager* lights = context.lightManager;
-        if (!descriptors || !lights) {
+        /// @brief このフレームの点光源・スポット・エリアの表と、まわり用の格子を集める（LightGridPass の後に呼ぶ）
+        RTLocalLightInput BuildRTLocalLightInput(const RenderContext& context)
+        {
+            RTLocalLightInput input{};
+            const DescriptorAllocator* descriptors = context.dxCommon ? context.dxCommon->GetDescriptorAllocator() : nullptr;
+            const LightManager* lights = context.lightManager;
+            if (!descriptors || !lights) {
+                return input;
+            }
+            const LightGrid::Set& grid = lights->GetGrid().GetWorld();
+            input.lightsIndex = descriptors->GetSRVHeapIndex(lights->GetLocalLightsSRVHandle());
+            input.gridListIndex = descriptors->GetSRVHeapIndex(grid.list);
+            input.gridCellsIndex = descriptors->GetSRVHeapIndex(grid.cells);
+            input.gridCenter = lights->GetGrid().GetWorldCenter();
+            input.profilesIndex = descriptors->GetSRVHeapIndex(lights->GetEmissions().GetProfilesSRVHandle());
+            const bool isReadable = input.lightsIndex != UINT32_MAX && input.gridListIndex != UINT32_MAX
+                && input.gridCellsIndex != UINT32_MAX && input.profilesIndex != UINT32_MAX;
+            input.gridLightCount = isReadable ? grid.lightCount : 0u;
             return input;
         }
-        const LightGrid::Set& grid = lights->GetGrid().GetWorld();
-        input.lightsIndex = descriptors->GetSRVHeapIndex(lights->GetLocalLightsSRVHandle());
-        input.gridListIndex = descriptors->GetSRVHeapIndex(grid.list);
-        input.gridCellsIndex = descriptors->GetSRVHeapIndex(grid.cells);
-        input.gridCenter = lights->GetGrid().GetWorldCenter();
-        input.profilesIndex = descriptors->GetSRVHeapIndex(lights->GetEmissions().GetProfilesSRVHandle());
-        const bool isReadable = input.lightsIndex != UINT32_MAX && input.gridListIndex != UINT32_MAX
-            && input.gridCellsIndex != UINT32_MAX && input.profilesIndex != UINT32_MAX;
-        input.gridLightCount = isReadable ? grid.lightCount : 0u;
-        return input;
     }
 
     RTHitShadingInput BuildRTHitShadingInput(const RenderContext& context)
@@ -156,6 +169,8 @@ namespace CoreEngine
                     LightManager::GetMaxLightCount(LightType::Directional));
             }
         }
+
+        input.localLights = BuildRTLocalLightInput(context);
 
         // 空の光（DeferredLighting と同じ有効条件）
         if (auto* atmosphere = context.atmosphereManager) {
@@ -274,6 +289,12 @@ namespace CoreEngine
         constants.rainWetness = input.rainWetness;
         constants.rainWetRoughness = input.rainWetRoughness;
         constants.rainWetAlbedoScale = input.rainWetAlbedoScale;
+        constants.localLightsIndex = input.localLights.lightsIndex;
+        constants.lightGridListIndex = input.localLights.gridListIndex;
+        constants.lightGridCellsIndex = input.localLights.gridCellsIndex;
+        constants.lightGridLightCount = input.localLights.gridLightCount;
+        constants.lightGridCenter = input.localLights.gridCenter;
+        constants.lightProfilesIndex = input.localLights.profilesIndex;
         return dx.GetUploadRing().AllocateConstants(constants);
     }
 }

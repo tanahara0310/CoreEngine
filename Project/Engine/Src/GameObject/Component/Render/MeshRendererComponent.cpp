@@ -53,12 +53,13 @@ REFLECT_DEFINE_BEGIN(CoreEngine::MeshRendererComponent, "メッシュ描画")
     REFLECT_ACCESSOR("drawOnScreen", "画面に描く", GetDrawOnScreen, SetDrawOnScreen,
         p.tooltip = "オフにすると画面には描かず、影・水面の反射と屈折・メッシュの当たり判定にだけ使う")
     REFLECT_ACCESSOR("rayTracing", "レイトレーシング", IsRayTracingEnabled, SetRayTracingEnabled,
-        p.tooltip = "オフにすると、影・水面の反射と屈折・海底の高さのどれにも出ない")
+        p.tooltip = "オフにすると、影・映り込み・水面の反射と屈折・照り返し・海底の高さのどれにも出ない")
     REFLECT_ENUM_ACCESSOR("castShadows", "影を落とす", GetCastShadows, SetCastShadows, ::CoreEngine::kRTCastShadowNames,
         p.tooltip = "自動は、ブレンドがなしなら落とし、それ以外なら落とさない")
     REFLECT_ENUM_ACCESSOR("visibleInReflections", "反射・屈折に映る", GetVisibleInReflections, SetVisibleInReflections,
         ::CoreEngine::kRTReflectedNames,
-        p.tooltip = "水面の反射と屈折に映るか。自動は、ブレンドがなしなら映り、それ以外なら映らない")
+        p.tooltip = "映り込み・水面の反射と屈折・照り返しに出るか。自動は、ブレンドがなしなら出て、それ以外なら出ない。"
+                    "光る板と同じ所にライトを置くときは「映らない」にすると、板とライトの光が二重に足されない")
     REFLECT_METHOD("SetMaterialFloat", "マテリアルの値を上書き（数）", SetMaterialFloat)
     REFLECT_METHOD("SetMaterialInt", "マテリアルの値を上書き（整数）", SetMaterialInt)
     REFLECT_METHOD("SetMaterialVector", "マテリアルの値を上書き（ベクトル）", SetMaterialVector)

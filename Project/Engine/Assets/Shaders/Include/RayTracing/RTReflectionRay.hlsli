@@ -94,9 +94,9 @@ float MainLightVisibility(
 /// @param coneStart       始点でのレイの広がりの幅 [m]
 /// @param coneSpread      1m 進むごとに増える広がりの幅 [m]
 /// @param backgroundColor 空が無いときに、当たらなかったレイが返す色（リニア）
-/// @param pickRestLights  明るいライトのほかから、くじで 1 灯を選んで照らすか
+/// @param pickRestLights  明るいライトのほかから、くじで 1 灯を選んで影のレイを撃つか
 /// @param seed            乱数の種
-RTReflectionRayResult TraceReflectionRay(RaytracingAccelerationStructure scene, RTLocalLightTables lights, RayDesc ray,
+RTReflectionRayResult TraceReflectionRay(RaytracingAccelerationStructure scene, RayDesc ray,
     float roughness, float coneStart, float coneSpread, float3 backgroundColor, bool pickRestLights, uint seed)
 {
     const RTTraceHit hit = TraceRTClosestHit(
@@ -110,13 +110,17 @@ RTReflectionRayResult TraceReflectionRay(RaytracingAccelerationStructure scene, 
     if (hit.hit)
     {
         const float coneWidth = coneStart + coneSpread * hit.hitT;
-        RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
+        RTHitSurface surface = WetHitSurface(FetchHitSurface(hit.primitive, ray.Direction, coneWidth), 0.0f);
         // 映った物のライトのてかりを、映す面の粗さに合わせて広げる
         surface.roughness = max(surface.roughness, min(roughness * kHighlightWidening, 1.0f));
         result.radiance = ShadeHitSurface(surface, -ray.Direction,
             MainLightVisibility(scene, surface, hit.hitT, coneWidth, ray.TMax), AboveWaterLighting());
-        result.radiance += ShadeHitLocalLights(scene, lights, surface, -ray.Direction, hit.hitT, coneWidth,
-            roughness < kMirrorRoughness || !pickRestLights, pickRestLights, seed);
+        RTLocalLightRays lightRays;
+        lightRays.brightestFirst = roughness < kMirrorRoughness || !pickRestLights;
+        lightRays.pickRest = pickRestLights;
+        lightRays.footprint = 0.0f;
+        lightRays.seed = seed;
+        result.radiance += ShadeHitLocalLights(scene, surface, -ray.Direction, hit.hitT, coneWidth, lightRays);
         // レイの長さの終わりに近い当たりは空の色へ溶かす
         environmentWeight = smoothstep(ray.TMax * kDistanceFadeStart, ray.TMax, hit.hitT);
         result.hitDistance = hit.hitT;

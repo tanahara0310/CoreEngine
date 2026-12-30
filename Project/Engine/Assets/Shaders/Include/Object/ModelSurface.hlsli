@@ -330,7 +330,7 @@ GBufferOutput SurfaceGBuffer(VertexShaderOutput input, float movingObject)
 
 /// @brief 前方描画の環境光（空の環境光があれば DeferredLighting と同じ式、無ければ半球ランバート）
 /// @details 材質の値は GBuffer に書くときと同じ範囲に収めて使う。
-///          DDGI の点があれば、空の光の拡散を点の値と混ぜ、空の映り込みを拡散が暗くなった割合で暗くする
+///          DDGI の点があれば、環境光の拡散を点の値と混ぜ、空の映り込みを拡散が暗くなった割合で暗くする
 float3 SurfaceForwardAmbient(VertexShaderOutput input, SurfaceOutput OUT, float3 toEye)
 {
     float3 albedo = saturate(OUT.baseColor);
@@ -359,7 +359,14 @@ float3 SurfaceForwardAmbient(VertexShaderOutput input, SurfaceOutput OUT, float3
         return EvaluateSkyAmbientWithIrradiance(irradiance, 1.0f, gSkySpecularMap, gClampSampler,
             specularScale, specularEnabled, OUT.normalWS, toEye, albedo, metallic, roughness, ao, F0);
     }
-    return CalculateFallbackAmbient(input, albedo, metallic, ao);
+    float3 ambient = CalculateFallbackAmbient(input, albedo, metallic, ao);
+    if (gDDGIVolume.cascadeCount != 0)
+    {
+        const float4 ddgi = DDGISampleIrradiance(gDDGIVolume, gDDGIIrradiance, gDDGIDistance, gDDGIProbeData,
+            gClampSampler, input.worldPosition, OUT.normalWS, toEye);
+        ambient = lerp(ambient, albedo * (1.0f - metallic) * ddgi.rgb * gDDGIVolume.intensity * ao, ddgi.a);
+    }
+    return ambient;
 }
 
 #ifdef SURFACE_RAY_REFLECTION

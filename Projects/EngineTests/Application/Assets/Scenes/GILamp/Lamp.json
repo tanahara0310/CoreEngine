@@ -1,0 +1,74 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    1.0,
+                    0.82,
+                    0.6,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ],
+                "innerConeAngleDeg": 30.0,
+                "outerConeAngleDeg": 45.0,
+                "areaWidth": 1.0,
+                "areaHeight": 1.0,
+                "range": 14.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.09,
+                "type": 1,
+                "intensity": 26000.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -2.4,
+                    2.95,
+                    0.9
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "LampProbe",
+            "parameters": {
+                "blinkSeconds": 0.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "SlideCameraProbe",
+            "parameters": {
+                "slideRange": 1.6,
+                "slideSpeed": 0.0
+            }
+        }
+    ],
+    "name": "Lamp",
+    "order": 19,
+    "id": "7559245e40e43841"
+}

@@ -56,6 +56,7 @@ namespace CoreEngine
         float normalBias = 0.1f;             ///< 読む位置を法線へずらす量（点の間隔に対する割合）
         float viewBias = 0.2f;               ///< 読む位置を視点へずらす量（点の間隔に対する割合）
         float intensity = 1.0f;              ///< 照り返しの強さ
+        bool localLights = true;             ///< 点光源・スポット・エリアの光も照り返しに入れる
         bool visibilityRays = true;          ///< 壁の向こうか言い切れない点だけ、読む位置から点へレイを撃って見えるかを決める
         bool halfResolution = true;          ///< 画面の画素ごとに読む照り返しを、縦横半分の解像度で読む
         float backfaceRatio = 0.25f;         ///< 裏に当たったレイがこの割合を超えた点は物に埋まっているとみなす

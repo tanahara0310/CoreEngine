@@ -116,14 +116,8 @@ namespace CoreEngine
             float pad5;              // offset 332
             Vector3 prevRayStepY;    // offset 336
             float pad6;              // offset 348
-            uint32_t localLightsIndex;    // offset 352
-            uint32_t lightGridListIndex;  // offset 356
-            uint32_t lightGridCellsIndex; // offset 360
-            uint32_t lightGridLightCount; // offset 364
-            Vector3 lightGridCenter;      // offset 368
-            uint32_t lightProfilesIndex;  // offset 380
         };
-        static_assert(sizeof(RTReflectionConstants) == 384, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
+        static_assert(sizeof(RTReflectionConstants) == 352, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
 
         constexpr Cb::Field kRTReflectionConstantsFields[] = {
             CB_FIELD(RTReflectionConstants, invViewProj), CB_FIELD(RTReflectionConstants, viewPosition),
@@ -143,9 +137,6 @@ namespace CoreEngine
             CB_FIELD(RTReflectionConstants, prevRayOrigin), CB_FIELD(RTReflectionConstants, thinKeepRate),
             CB_FIELD(RTReflectionConstants, prevRayStepX), CB_FIELD(RTReflectionConstants, pad5),
             CB_FIELD(RTReflectionConstants, prevRayStepY), CB_FIELD(RTReflectionConstants, pad6),
-            CB_FIELD(RTReflectionConstants, localLightsIndex), CB_FIELD(RTReflectionConstants, lightGridListIndex),
-            CB_FIELD(RTReflectionConstants, lightGridCellsIndex), CB_FIELD(RTReflectionConstants, lightGridLightCount),
-            CB_FIELD(RTReflectionConstants, lightGridCenter), CB_FIELD(RTReflectionConstants, lightProfilesIndex),
         };
         CB_VERIFY_LAYOUT(RTReflectionConstants, kRTReflectionConstantsFields);
         CB_BIND_HLSL(RTReflectionConstants, kRTReflectionConstantsFields, "RTReflectionConstants");
@@ -157,22 +148,12 @@ namespace CoreEngine
             float maxRayDistance;
             float pixelAngle;
             uint32_t sceneIndex;
-            uint32_t localLightsIndex;
-            Vector3 lightGridCenter;
-            uint32_t lightGridListIndex;
-            uint32_t lightGridCellsIndex;
-            uint32_t lightGridLightCount;
-            uint32_t lightProfilesIndex;
             uint32_t pad;
         };
         constexpr Cb::Field kRTForwardReflectionConstantsFields[] = {
             CB_FIELD(RTForwardReflectionConstants, backgroundColor), CB_FIELD(RTForwardReflectionConstants, intensity),
             CB_FIELD(RTForwardReflectionConstants, maxRayDistance), CB_FIELD(RTForwardReflectionConstants, pixelAngle),
-            CB_FIELD(RTForwardReflectionConstants, sceneIndex), CB_FIELD(RTForwardReflectionConstants, localLightsIndex),
-            CB_FIELD(RTForwardReflectionConstants, lightGridCenter), CB_FIELD(RTForwardReflectionConstants, lightGridListIndex),
-            CB_FIELD(RTForwardReflectionConstants, lightGridCellsIndex),
-            CB_FIELD(RTForwardReflectionConstants, lightGridLightCount),
-            CB_FIELD(RTForwardReflectionConstants, lightProfilesIndex), CB_FIELD(RTForwardReflectionConstants, pad),
+            CB_FIELD(RTForwardReflectionConstants, sceneIndex), CB_FIELD(RTForwardReflectionConstants, pad),
         };
         CB_VERIFY_LAYOUT(RTForwardReflectionConstants, kRTForwardReflectionConstantsFields);
         CB_BIND_HLSL(RTForwardReflectionConstants, kRTForwardReflectionConstantsFields, "gForwardReflection");
@@ -547,15 +528,6 @@ namespace CoreEngine
         constants.thinKeepRate = kThinKeepRate;
         constants.tileCountX = DivRoundUp(input.width, kTileSize);
 
-        if (settings_.localLights) {
-            constants.localLightsIndex = input.localLights.lightsIndex;
-            constants.lightGridListIndex = input.localLights.gridListIndex;
-            constants.lightGridCellsIndex = input.localLights.gridCellsIndex;
-            constants.lightGridLightCount = input.localLights.gridLightCount;
-            constants.lightGridCenter = input.localLights.gridCenter;
-            constants.lightProfilesIndex = input.localLights.profilesIndex;
-        }
-
         // 前のフレームで重ねていなければ、前の結果は使わない
         const bool historyValid = hasHistory_ && lastHistoryFrame_ + 1 == dxCommon_->Frame().FrameNumber();
         const ViewRays rays =
@@ -640,16 +612,12 @@ namespace CoreEngine
         constants.maxRayDistance = settings_.maxDistance;
         constants.pixelAngle = 1.0f / (std::max)(pixelsPerTangent, 1.0f);
         constants.sceneIndex = descriptorAllocator_->GetSRVHeapIndex(asMgr_->GetTLASSRVHandle());
-        if (settings_.localLights) {
-            constants.localLightsIndex = input.localLights.lightsIndex;
-            constants.lightGridListIndex = input.localLights.gridListIndex;
-            constants.lightGridCellsIndex = input.localLights.gridCellsIndex;
-            constants.lightGridLightCount = input.localLights.gridLightCount;
-            constants.lightGridCenter = input.localLights.gridCenter;
-            constants.lightProfilesIndex = input.localLights.profilesIndex;
-        }
         forwardBinding_.constants = dxCommon_->GetUploadRing().AllocateConstants(constants);
-        forwardBinding_.hitShading = UploadRTHitShadingConstants(*dxCommon_, input.hitShading);
+        RTHitShadingInput hitShading = input.hitShading;
+        if (!settings_.localLights) {
+            hitShading.localLights.gridLightCount = 0;
+        }
+        forwardBinding_.hitShading = UploadRTHitShadingConstants(*dxCommon_, hitShading);
     }
 
     void RTReflection::ApplyWetness(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input)

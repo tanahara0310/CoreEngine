@@ -1,0 +1,66 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": false,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    0.55,
+                    0.8,
+                    1.0,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    1.0,
+                    0.0
+                ],
+                "innerConeAngleDeg": 25.0,
+                "outerConeAngleDeg": 40.0,
+                "areaWidth": 1.0,
+                "areaHeight": 1.0,
+                "range": 8.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.03,
+                "type": 2,
+                "intensity": 26000.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    3.6,
+                    0.5,
+                    2.6
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "LampProbe",
+            "parameters": {
+                "blinkSeconds": 0.0
+            }
+        }
+    ],
+    "name": "Lamp_Up",
+    "order": 20,
+    "id": "93aac3b11a12d6d3"
+}

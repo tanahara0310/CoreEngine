@@ -517,7 +517,7 @@ PixelShaderOutput main(PixelShaderInput input)
     }
 
     // アンビエント
-    // 大気が有効なら空アンビエント、無効ならハーフランバートアンビエント
+    // 大気が有効なら空アンビエント、無効ならハーフランバートアンビエント（どちらも DDGI の点の値と混ぜる）
     float3 ambient = float3(0.0f, 0.0f, 0.0f);
     float3 diffuseIrradiance = float3(0.0f, 0.0f, 0.0f);
     float3 ddgiCascadeWeights = float3(0.0f, 0.0f, 0.0f);
@@ -587,6 +587,20 @@ PixelShaderOutput main(PixelShaderInput input)
                 ambientShadow = ApplyShadowLightFloor(ambientShadow);
 
                 ambient += CalculateHalfLambertAmbient(N, L, hL.color.rgb, hL.intensity, albedo, metallic, ao) * ambientShadow;
+            }
+            // DDGI の入れ物の中では、代わりの環境光を点の値に置き換える
+            if (gDDGILighting.enabled != 0)
+            {
+                const float4 ddgi = SampleTraceResolutionImage(gDDGIScreen, uint2(loadCoord.xy), worldPos, N);
+                if (gDDGILighting.debugView == 2)
+                {
+                    ddgiCascadeWeights = ddgi.rgb;
+                }
+                else
+                {
+                    diffuseIrradiance = ddgi.rgb * gDDGILighting.intensity * ddgi.a;
+                    ambient = ambient * (1.0f - ddgi.a) + albedo * (1.0f - metallic) * diffuseIrradiance * ao;
+                }
             }
             ambient += EnvironmentSpecular(reflection.rgb * materialAO, F0, roughness, saturate(dot(N, V))) * reflection.a;
         }

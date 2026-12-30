@@ -25,19 +25,6 @@ static const float kMinOriginBias = 0.002f;
 /// @brief 影のレイの乱数と重ならないようにする、列の番号の印
 static const uint kWhiteNoiseSequence = 0x5bd1e995u;
 
-/// @brief この定数のライトの表と格子
-RTLocalLightTables GetLocalLightTables()
-{
-    RTLocalLightTables tables;
-    tables.lightsIndex = gLocalLightsIndex;
-    tables.listIndex = gLightGridListIndex;
-    tables.cellsIndex = gLightGridCellsIndex;
-    tables.lightCount = gLightGridLightCount;
-    tables.gridCenter = gLightGridCenter;
-    tables.profilesIndex = gLightProfilesIndex;
-    return tables;
-}
-
 /// @brief 面の粗さに合わせて散らした反射の向き
 float3 SampleReflectionDirection(uint2 pixel, float3 N, float3 V, float alpha)
 {
@@ -99,7 +86,7 @@ void main(uint3 groupId : SV_GroupID, uint groupIndex : SV_GroupIndex)
     // 1 画素の視線の広がりと、粗さによる広がりのうちレイ 1 本の受け持ちを、映った先の画像の細かさの選択に使う
     const float coneSpread = pixelFootprint / viewDistance + 2.0f * alpha * kRayLobeShare;
     const uint seed = PcgHash(pixel.x * 73856093u ^ pixel.y * 19349663u ^ gFrameIndex * 83492791u);
-    const RTReflectionRayResult result = TraceReflectionRay(gScene, GetLocalLightTables(), ray, roughness,
+    const RTReflectionRayResult result = TraceReflectionRay(gScene, ray, roughness,
         pixelFootprint, coneSpread, gBackgroundColor.rgb, true, seed);
     gReflectionTrace[pixel] = float4(
         result.radiance / ReflectionKeepRate(roughness), EncodeHitDistance(result.hitDistance, result.movingHit));

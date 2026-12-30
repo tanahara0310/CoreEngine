@@ -6,6 +6,7 @@
 // ============================================================
 
 #include "RTWaterTrace.hlsli"
+#include "../../Include/RayTracing/RTHitLocalLights.hlsli"
 #include "../../Include/Common/DepthReconstruction.hlsli"
 // 出力アルファのエンコード規約（読み手の Water.PS.hlsl と共有）
 #include "../Common/WaterRefractionEncoding.hlsli"
@@ -175,14 +176,18 @@ RTHitUnderwaterLighting BuildRefractionHitLighting(
 float3 ShadeRefractionHit(RayDesc ray, RTTraceHit hit, float coneWidthAtOrigin, float coneSpread)
 {
     const float coneWidth = coneWidthAtOrigin + coneSpread * hit.hitT;
-    const RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
+    RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
     const float footprintMeters = ProjectFootprintOntoSurface(coneWidth, ray.Direction, surface.normal);
     float mainLightVisibility;
     const RTHitUnderwaterLighting lighting =
         BuildRefractionHitLighting(surface, footprintMeters, mainLightVisibility);
     // 見る向きは画面に写る点と同じくカメラからの直線（屈折レイの向きではない）
     const float3 toCamera = normalize(gCameraPosition - surface.position);
-    return ShadeHitSurface(surface, toCamera, mainLightVisibility, lighting);
+    surface = WetHitSurface(surface, lighting.factor);
+    // 点光源・スポット・エリアの光は、補助ライトと同じく水の透過率で弱める
+    return ShadeHitSurface(surface, toCamera, mainLightVisibility, lighting)
+        + ShadeHitLocalLights(gScene, surface, toCamera, hit.hitT, coneWidth, BrightestLocalLightRays())
+        * lighting.ambientTransmittance;
 }
 
 float3 EncodeSignedVector(float3 vectorValue)
