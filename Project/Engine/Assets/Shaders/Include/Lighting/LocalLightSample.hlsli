@@ -2,117 +2,81 @@
 #define LOCAL_LIGHT_SAMPLE_HLSLI
 
 // ============================================================
-// 点光源・スポット・エリアライトが、面の 1 点に届ける光の向きと弱まり方
-// （DeferredLighting.PS.hlsl と、レイの当たった点の照明が使う）
+// 点光源・スポット・エリアのライトが、空間の 1 点に届ける光の向きと弱まり方
+// （画面の合成・半透明の物・霧・レイの当たった点の照明が、同じ式を使う）
 // ============================================================
 
 #include "LightStructures.hlsli"
 
-/// @brief 面の 1 点に届くライトの光
+/// @brief 逆二乗に使う距離の下限 [m]
+static const float kLocalLightMinDistance = 0.1f;
+
+/// @brief 1 点に届くライトの光
 struct LocalLightSample
 {
-    float3 direction;   // 面からライトへの向き
+    float3 direction;   // 点からライトへの向き
     float distance;     // ライトまでの距離 [m]
-    float attenuation;  // 強さに掛ける弱まり方（逆二乗則 × 届く距離の端の窓 × ライトの形）
+    float attenuation;  // LocalLight::color に掛ける弱まり方（逆二乗則 × 届く距離の端の窓 × ライトの形）
 };
 
-/// @brief 点光源の光を求める
-/// @return 光が届くか
-bool SamplePointLight(PointLightData light, float3 position, out LocalLightSample result)
+/// @brief エリアの発光面の上で、点にいちばん近い点を求める
+/// @param outShape 発光面を面の向きへ伸ばした筒の外へ出た分の弱まり方
+float3 ClosestPointOnAreaLight(LocalLight light, float3 position, out float outShape)
 {
-    result = (LocalLightSample)0;
-    float3 tv = light.position - position;
-    float d = length(tv);
-    if (!light.enabled || d >= light.radius)
+    const float3 up = cross(light.direction, light.right);
+    const float3 offset = position + light.direction * dot(light.position - position, light.direction) - light.position;
+    const float2 local = float2(dot(offset, light.right), dot(offset, up));
+    const float2 clamped = clamp(local, -light.halfSize, light.halfSize);
+    const float outside = length(max(abs(local) - light.halfSize, 0.0f));
+    outShape = 1.0f;
+    if (outside > 0.001f)
     {
-        return false;
+        outShape = 1.0f - saturate(outside / max(max(light.halfSize.x, light.halfSize.y), 1.0e-4f));
+        outShape = outShape * outShape * outShape;
     }
-    // 物理ベース: 純粋な逆二乗則（intensity は光度 [cd] 由来。最小距離 10cm でクランプ）
-    float attenuation = 1.0f / max(d * d, 0.01f);
-    float distRatio = d / light.radius;
-    float rangeFactor = saturate(1.0f - distRatio * distRatio * distRatio * distRatio);
-    attenuation *= rangeFactor * rangeFactor;
-    result.direction = normalize(tv);
-    result.distance = d;
-    result.attenuation = attenuation;
-    return true;
+    return light.position + light.right * clamped.x + up * clamped.y;
 }
 
-/// @brief スポットライトの光を求める
+/// @brief 点光源・スポット・エリアの光を求める（エリアは発光面のいちばん近い点から届くとみなす）
+/// @param minDistance 逆二乗に使う距離の下限 [m]（kLocalLightMinDistance 以上）
 /// @return 光が届くか
-bool SampleSpotLight(SpotLightData light, float3 position, out LocalLightSample result)
+bool SampleLocalLight(LocalLight light, float3 position, float minDistance, out LocalLightSample result)
 {
     result = (LocalLightSample)0;
-    float3 tv = light.position - position;
-    float d = length(tv);
-    if (!light.enabled || d >= light.distance)
+    const uint type = LocalLightType(light);
+    float shape = 1.0f;
+    float3 target = light.position;
+    if (type == kLightTypeArea)
+    {
+        target = ClosestPointOnAreaLight(light, position, shape);
+    }
+
+    const float3 toLight = target - position;
+    const float distance = length(toLight);
+    if (distance >= light.range)
     {
         return false;
     }
-    float3 L = normalize(tv);
-    // 物理ベース: 純粋な逆二乗則（ポイントライトと同一式）
-    float attenuation = 1.0f / max(d * d, 0.01f);
-    float distRatio = d / light.distance;
-    float rangeFactor = saturate(1.0f - distRatio * distRatio * distRatio * distRatio);
-    attenuation *= rangeFactor * rangeFactor;
-    float cosTheta = dot(-L, normalize(light.direction));
-    if (cosTheta < light.cosAngle)
+    const float3 direction = toLight / max(distance, 0.001f);
+    if (type == kLightTypeSpot)
     {
-        return false;
+        const float cosTheta = dot(-direction, light.direction);
+        if (cosTheta < light.cosOuter)
+        {
+            return false;
+        }
+        shape = saturate((cosTheta - light.cosOuter) / max(light.cosInner - light.cosOuter, 1.0e-4f));
     }
-    float spotFactor = saturate((cosTheta - light.cosAngle) / (light.cosFalloffStart - light.cosAngle));
-    attenuation *= spotFactor;
-    result.direction = L;
-    result.distance = d;
-    result.attenuation = attenuation;
-    return true;
-}
-
-/// @brief エリアライトの光を求める（発光面のいちばん近い点から届くとみなす）
-/// @return 光が届くか
-bool SampleAreaLight(AreaLightData light, float3 position, out LocalLightSample result)
-{
-    result = (LocalLightSample)0;
-    float3 toLight = light.position - position;
-    float distToPlane = dot(toLight, light.normal);
-    float3 projectedPoint = position + light.normal * distToPlane;
-    float3 offset = projectedPoint - light.position;
-    float u = dot(offset, light.right);
-    float v = dot(offset, light.up);
-    float halfW = light.width * 0.5f;
-    float halfH = light.height * 0.5f;
-    float clampedU = clamp(u, -halfW, halfW);
-    float clampedV = clamp(v, -halfH, halfH);
-    float3 closestPoint = light.position + light.right * clampedU + light.up * clampedV;
-
-    float3 toClosest = closestPoint - position;
-    float dist = length(toClosest);
-    if (!light.enabled || dist >= light.range)
+    else if (type == kLightTypeArea)
     {
-        return false;
-    }
-    float3 L = toClosest / max(dist, 0.001f);
-
-    // 物理ベース: 純粋な逆二乗則 + 範囲窓関数（intensity は 輝度[nt]×面積 由来）
-    float distRatio = dist / light.range;
-    float rangeFactor = saturate(1.0f - distRatio * distRatio * distRatio * distRatio);
-    float distAttenuation = rangeFactor * rangeFactor / max(dist * dist, 0.01f);
-
-    float shapeFactor = 1.0f;
-    float outsideU = max(0.0f, abs(u) - halfW);
-    float outsideV = max(0.0f, abs(v) - halfH);
-    float outsideDist = sqrt(outsideU * outsideU + outsideV * outsideV);
-    if (outsideDist > 0.001f)
-    {
-        float falloffRange = max(halfW, halfH);
-        shapeFactor = 1.0f - saturate(outsideDist / falloffRange);
-        shapeFactor = shapeFactor * shapeFactor * shapeFactor;
+        shape *= max(dot(light.direction, -direction), 0.0f);
     }
 
-    float facingFactor = max(0.0f, dot(light.normal, -L));
-    result.direction = L;
-    result.distance = dist;
-    result.attenuation = distAttenuation * shapeFactor * facingFactor;
+    const float ratio = distance / light.range;
+    const float window = saturate(1.0f - ratio * ratio * ratio * ratio);
+    result.direction = direction;
+    result.distance = distance;
+    result.attenuation = window * window * shape / max(distance * distance, minDistance * minDistance);
     return true;
 }
 

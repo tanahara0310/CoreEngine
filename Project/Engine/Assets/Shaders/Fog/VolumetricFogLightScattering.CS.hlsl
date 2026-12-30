@@ -10,15 +10,20 @@
 
 #include "VolumetricFogCommon.hlsli"
 #include "DepthReconstruction.hlsli"
+#include "../Include/Lighting/LightGrid.hlsli"
+#include "../Include/Lighting/LocalLightSample.hlsli"
 
 ConstantBuffer<VolumetricFogParameters> gVolumetricFog : register(b0);
-ConstantBuffer<VolumetricFogLocalLights> gVolumetricFogLocalLights : register(b1);
+ConstantBuffer<LightCounts> gLightCounts : register(b1);
 Texture3D<float4> gVBuffer : register(t0);
 StructuredBuffer<float4> gSkyIrradianceSH : register(t1);
 Texture2D<float> gCloudShadowMap : register(t2);
 Texture3D<float4> gLightScatteringHistory : register(t3);
 Texture2D<float> gSunDepth : register(t4);
 Texture3D<float3> gEmissive : register(t5);
+StructuredBuffer<LocalLight> gLocalLights : register(t6);
+StructuredBuffer<uint> gLightGridList : register(t7);
+StructuredBuffer<uint> gLightGridCells : register(t8);
 SamplerState gLinearClamp : register(s0);
 RWTexture3D<float4> gLightScattering : register(u0);
 RWTexture2D<float4> gFarLight : register(u1);
@@ -46,13 +51,19 @@ float CellRadius(VolumetricFogParameters p, uint3 cell)
 float3 LocalLightSource(VolumetricFogParameters p, float3 worldPos, float3 viewDir, float minDistance)
 {
     float3 source = float3(0.0f, 0.0f, 0.0f);
+    LightGridCursor cursor = BeginScreenLightGrid(gLightGridCells, gLightCounts, worldPos);
+    uint listIndex;
     [loop]
-    for (uint i = 0; i < gVolumetricFogLocalLights.count; ++i)
+    while (NextGridLight(gLightGridCells, cursor, listIndex))
     {
-        float3 toLight;
-        const float3 irradiance = VolumetricFogLocalLightIrradiance(
-            gVolumetricFogLocalLights.lights[i], worldPos, minDistance, toLight);
-        source += irradiance * VolumetricFogPhaseHG(p.phaseG, dot(viewDir, toLight));
+        const LocalLight light = gLocalLights[gLightGridList[listIndex]];
+        LocalLightSample arrived;
+        if (light.volumetricScattering > 0.0f
+            && SampleLocalLight(light, worldPos, max(minDistance, kLocalLightMinDistance), arrived))
+        {
+            source += light.color * (light.volumetricScattering * arrived.attenuation
+                * VolumetricFogPhaseHG(p.phaseG, dot(viewDir, arrived.direction)));
+        }
     }
     return source;
 }
@@ -126,7 +137,7 @@ void main(uint3 cell : SV_DispatchThreadID)
         const float sunDepthShadow = VolumetricFogSunDepthShadow(p, gSunDepth, gLinearClamp, worldPos);
         float3 source = VolumetricFogSource(
             p, viewDir, ambient, worldPos, gCloudShadowMap, gLinearClamp, sunDepthShadow);
-        if (gVolumetricFogLocalLights.count > 0)
+        if (p.localLightsEnabled != 0)
         {
             source += LocalLightSource(p, worldPos, viewDir, CellRadius(p, cell));
         }

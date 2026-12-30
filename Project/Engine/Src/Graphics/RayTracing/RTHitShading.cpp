@@ -122,27 +122,14 @@ namespace CoreEngine
         if (!descriptors || !lights) {
             return input;
         }
-        const auto readArray = [&](LightType type, D3D12_GPU_DESCRIPTOR_HANDLE srv, uint32_t& outIndex, uint32_t& outCount) {
-            outIndex = descriptors->GetSRVHeapIndex(srv);
-            outCount = (outIndex != UINT32_MAX)
-                ? (std::min)(lights->GetLightCount(type), LightManager::GetMaxLightCount(type)) : 0u;
-        };
-        readArray(LightType::Point, lights->GetPointLightsSRVHandle(), input.pointLightsIndex, input.pointLightCount);
-        readArray(LightType::Spot, lights->GetSpotLightsSRVHandle(), input.spotLightsIndex, input.spotLightCount);
-        readArray(LightType::Area, lights->GetAreaLightsSRVHandle(), input.areaLightsIndex, input.areaLightCount);
-
-        static_assert(LightManager::MAX_POINT_LIGHTS <= 16 && LightManager::MAX_SPOT_LIGHTS <= 16
-            && LightManager::MAX_AREA_LIGHTS <= 32, "影を落とすライトの印のビット数が足りない");
-        lights->ForEachLocalLight([&](LightType type, uint32_t gpuIndex, LightHandle, const Light& light) {
-            if (!light.castShadows) {
-                return;
-            }
-            if (type == LightType::Area) {
-                input.areaShadowMask |= 1u << gpuIndex;
-            } else {
-                input.pointSpotShadowMask |= 1u << (gpuIndex + (type == LightType::Spot ? 16u : 0u));
-            }
-        });
+        const LightGrid::Set& grid = lights->GetGrid().GetWorld();
+        input.lightsIndex = descriptors->GetSRVHeapIndex(lights->GetLocalLightsSRVHandle());
+        input.gridListIndex = descriptors->GetSRVHeapIndex(grid.list);
+        input.gridCellsIndex = descriptors->GetSRVHeapIndex(grid.cells);
+        input.gridCenter = lights->GetGrid().GetWorldCenter();
+        const bool isReadable = input.lightsIndex != UINT32_MAX && input.gridListIndex != UINT32_MAX
+            && input.gridCellsIndex != UINT32_MAX;
+        input.gridLightCount = isReadable ? grid.lightCount : 0u;
         return input;
     }
 

@@ -50,7 +50,7 @@ namespace CoreEngine::Editor::ShaderGraph
             "id", "GraphInput", "GraphProperties", "SpriteUV", "SampleSprite", "SpriteColor", "SpriteDefaultColor",
             "IsOutsideScreen", "PostEffectUV", "LoadScreen", "SampleScreen",
             "gGraph", "OUT", "Surface", "SurfaceVertex", "gNormalMap", "gMetallicRoughnessMap", "gEmissiveMap", "gAOMap",
-            "gCamera", "gLightCounts", "gDirectionalLights", "gPointLights", "gSpotLights", "gAreaLights",
+            "gCamera", "gLightCounts", "gDirectionalLights", "gLocalLights", "gLightGridList", "gLightGridCells",
             "gRTShadowMask", "gFog", "gVertexAnim", "gInstanceData", "gTransformationMatrix", "gSurfacePreview",
             "gPrevSkinnedPositions", "LoadPrevSkinnedPosition",
             "gSourceVertices", "gIndices", "gOutputVertices", "gDeform",

@@ -562,6 +562,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\DecalPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\LightGridPass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainMapPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -1208,6 +1211,12 @@
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Light\LightChangeTracker.cpp">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Light\LightData.cpp">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Light\LightGrid.cpp">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Light\LightManager.cpp">
@@ -4014,6 +4023,9 @@
     <ClInclude Include="Engine\Src\Graphics\Light\LightChangeTracker.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Light\LightGrid.h">
+      <Filter>Engine\Src\Graphics\Light</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Light\LightData.h">
       <Filter>Engine\Src\Graphics\Light</Filter>
     </ClInclude>
@@ -4189,6 +4201,9 @@
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\DecalPass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\LightGridPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainMapPass.h">

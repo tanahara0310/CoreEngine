@@ -52,7 +52,7 @@ namespace CoreEngine
                 shadowSweeps_.push_back(Normalize(light->direction) * kShadowLength);
             }
         }
-        lights->ForEachLocalLight([this](LightType, uint32_t, LightHandle, const Light& light) {
+        lights->ForEachLocalLight([this](LightHandle, const Light& light) {
             const Vector3 half{ light.range, light.range, light.range };
             if (CastsShadow(light)
                 && !view_->frustum.IsOutside(BoundingBox(light.position - half, light.position + half))) {

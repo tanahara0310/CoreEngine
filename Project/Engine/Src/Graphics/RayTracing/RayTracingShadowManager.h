@@ -174,9 +174,8 @@ namespace CoreEngine
         struct LocalShadowSlot {
             bool active = false;
             LightType type = LightType::Point;
-            uint32_t gpuIndex = 0;                  ///< 種類ごとの GPU のライトの配列の番号
             LightHandle handle{};
-            uint32_t shaderKey = kNoLocalShadowKey; ///< DeferredLighting がライトと枠を突き合わせる値（種類 << 16 | gpuIndex）
+            uint32_t shaderKey = kNoLocalShadowKey; ///< DeferredLighting がライトと枠を突き合わせる値（ライトの表の行の番号）
             RTShadowLightShape shape{};
         };
 

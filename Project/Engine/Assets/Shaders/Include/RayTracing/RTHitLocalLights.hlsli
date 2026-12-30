@@ -9,22 +9,20 @@
 
 #include "../Common/ColorSpace.hlsli"
 #include "../Common/Sampling.hlsli"
+#include "../Lighting/LightGrid.hlsli"
 #include "../Lighting/LocalLightSample.hlsli"
 #include "../PBR/PBR.hlsli"
 #include "RTHitShading.hlsli"
 #include "RTTrace.hlsli"
 
-/// @brief ライトの配列（番号はヒープ内のインデックス）
+/// @brief ライトの表と、まわり用の格子（番号はヒープ内のインデックス）
 struct RTLocalLightTables
 {
-    uint pointLightsIndex;
-    uint spotLightsIndex;
-    uint areaLightsIndex;
-    uint pointLightCount;
-    uint spotLightCount;
-    uint areaLightCount;
-    uint pointSpotShadowMask; // 影を落とすライトの印（下 16 ビット = 点光源 / 上 16 ビット = スポット）
-    uint areaShadowMask;      // 影を落とすエリアライトの印
+    uint lightsIndex;  // ライトの表
+    uint listIndex;    // 格子に入っているライトの、表の行の番号
+    uint cellsIndex;   // 格子の升ごとの、届くライトの印
+    uint lightCount;   // 格子に入っているライトの数（0 = 照らさない）
+    float3 gridCenter; // 格子の中心
 };
 
 /// @brief 面に届くライト 1 灯
@@ -32,8 +30,8 @@ struct RTLocalLightCandidate
 {
     float3 direction;  // 面からライトへの向き
     float distance;    // ライトまでの距離 [m]
-    float3 color;
-    float intensity;   // 弱まり方を掛けた強さ
+    float3 color;      // 色 × 強さ
+    float intensity;   // 色に掛ける弱まり方
     float weight;      // 面に届く明るさ（選ぶ確率の元。0 = 無し）
     bool castsShadow;
 };
@@ -52,16 +50,15 @@ struct RTLocalLightPick
 };
 
 /// @brief 選ぶ候補に 1 灯を足す
-void AddLocalLight(
-    inout RTLocalLightPick pick, LocalLightSample light, float3 color, float intensity, bool castsShadow, float3 normal)
+void AddLocalLight(inout RTLocalLightPick pick, LocalLight light, LocalLightSample arrived, float3 normal)
 {
     RTLocalLightCandidate candidate;
-    candidate.direction = light.direction;
-    candidate.distance = light.distance;
-    candidate.color = color;
-    candidate.intensity = intensity * light.attenuation;
-    candidate.weight = Luminance(color) * candidate.intensity * saturate(dot(normal, light.direction));
-    candidate.castsShadow = castsShadow;
+    candidate.direction = arrived.direction;
+    candidate.distance = arrived.distance;
+    candidate.color = light.color;
+    candidate.intensity = arrived.attenuation;
+    candidate.weight = Luminance(light.color) * candidate.intensity * saturate(dot(normal, arrived.direction));
+    candidate.castsShadow = (light.flags & kLocalLightCastsShadow) != 0u;
     if (candidate.weight <= 0.0f)
     {
         return;
@@ -134,35 +131,22 @@ float3 ShadeHitLocalLights(RaytracingAccelerationStructure scene, RTLocalLightTa
     pick.keepBrightest = keepBrightest;
     pick.seed = seed;
 
-    LocalLightSample light;
-    for (uint p = 0; p < tables.pointLightCount; ++p)
+    if (tables.lightCount > 0u)
     {
-        StructuredBuffer<PointLightData> pointLights = ResourceDescriptorHeap[tables.pointLightsIndex];
-        const PointLightData data = pointLights[p];
-        if (SamplePointLight(data, surface.position, light))
+        StructuredBuffer<LocalLight> lights = ResourceDescriptorHeap[tables.lightsIndex];
+        StructuredBuffer<uint> list = ResourceDescriptorHeap[tables.listIndex];
+        StructuredBuffer<uint> cells = ResourceDescriptorHeap[tables.cellsIndex];
+        LightGridCursor cursor = BeginLightGridCell(cells, WorldLightGridCell(tables.gridCenter, surface.position));
+        uint listIndex;
+        [loop]
+        while (NextGridLight(cells, cursor, listIndex))
         {
-            AddLocalLight(pick, light, data.color.rgb, data.intensity,
-                (tables.pointSpotShadowMask >> p) & 1u, surface.normal);
-        }
-    }
-    for (uint s = 0; s < tables.spotLightCount; ++s)
-    {
-        StructuredBuffer<SpotLightData> spotLights = ResourceDescriptorHeap[tables.spotLightsIndex];
-        const SpotLightData data = spotLights[s];
-        if (SampleSpotLight(data, surface.position, light))
-        {
-            AddLocalLight(pick, light, data.color.rgb, data.intensity,
-                (tables.pointSpotShadowMask >> (16u + s)) & 1u, surface.normal);
-        }
-    }
-    for (uint a = 0; a < tables.areaLightCount; ++a)
-    {
-        StructuredBuffer<AreaLightData> areaLights = ResourceDescriptorHeap[tables.areaLightsIndex];
-        const AreaLightData data = areaLights[a];
-        if (SampleAreaLight(data, surface.position, light))
-        {
-            AddLocalLight(pick, light, data.color.rgb, data.intensity,
-                (tables.areaShadowMask >> a) & 1u, surface.normal);
+            const LocalLight light = lights[list[listIndex]];
+            LocalLightSample arrived;
+            if (SampleLocalLight(light, surface.position, kLocalLightMinDistance, arrived))
+            {
+                AddLocalLight(pick, light, arrived, surface.normal);
+            }
         }
     }
 

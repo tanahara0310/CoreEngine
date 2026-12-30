@@ -9,6 +9,7 @@
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/Light/LightManager.h"
 #include "Graphics/RHI/Resource/ResourceFactory.h"
+#include "Graphics/Shader/ShaderProgram.h"
 #include "Graphics/Render/RenderManager.h"
 #include "Graphics/Render/Model/BaseModelRenderer.h"
 #include "Graphics/Render/Particle/ModelParticleRenderer.h"
@@ -46,7 +47,8 @@ namespace CoreEngine
 
         // デフォルトライトは作成しない（各シーンで個別に作成する）
         LightManager* lightManagerPtr =
-            engine.CreateAndRegisterComponent<LightManager>(EngineSystem::FactoryKey{}, *dxCommon);
+            engine.CreateAndRegisterComponent<LightManager>(
+                EngineSystem::FactoryKey{}, *dxCommon, engine.GetService<ShaderProgramCache>());
 
         // Model / SkinnedModel の両レンダラーに LightManager を一括設定
         if (auto* renderManager = engine.GetService<RenderManager>()) {

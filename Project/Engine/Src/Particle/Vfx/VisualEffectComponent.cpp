@@ -514,8 +514,8 @@ namespace CoreEngine
             if (!lightManager_) {
                 lightManager_ = FindService<LightManager>(*this);
             }
-            // 点光源の数が上限なら灯さない
-            if (!lightManager_ || lightManager_->GetLightCount(LightType::Point) >= LightManager::MAX_POINT_LIGHTS) {
+            // ライトの数が上限なら灯さない
+            if (!lightManager_ || !lightManager_->HasRoomFor(LightType::Point)) {
                 break;
             }
             const LightHandle handle = lightManager_->CreateLight(LightType::Point, "エフェクトの光");

@@ -46,9 +46,9 @@ namespace CoreEngine
             entry.radiance = light->color * light->intensity;
             current_.push_back(entry);
         }
-        lights.ForEachLocalLight([this](LightType type, uint32_t, LightHandle handle, const Light& light) {
+        lights.ForEachLocalLight([this](LightHandle handle, const Light& light) {
             Entry entry;
-            entry.type = type;
+            entry.type = light.type;
             entry.handle = handle;
             entry.enabled = light.enabled;
             entry.position = light.position;

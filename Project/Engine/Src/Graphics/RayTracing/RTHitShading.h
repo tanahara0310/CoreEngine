@@ -48,20 +48,17 @@ namespace CoreEngine
         float rainWetAlbedoScale = 1.0f;              ///< いちばんしみ込む面が濡れきったときの色の倍率
     };
 
-    /// @brief レイが当たった点を照らす点光源・スポット・エリアライトの配列（番号はシェーダー可視ヒープ内のインデックス）
+    /// @brief レイが当たった点を照らす点光源・スポット・エリアの表と、まわり用の格子（番号はシェーダー可視ヒープ内のインデックス）
     /// @details HLSL 側 Include/RayTracing/RTHitLocalLights.hlsli の RTLocalLightTables に渡す
     struct RTLocalLightInput {
-        uint32_t pointLightsIndex = UINT32_MAX;
-        uint32_t spotLightsIndex = UINT32_MAX;
-        uint32_t areaLightsIndex = UINT32_MAX;
-        uint32_t pointLightCount = 0;
-        uint32_t spotLightCount = 0;
-        uint32_t areaLightCount = 0;
-        uint32_t pointSpotShadowMask = 0; ///< 影を落とすライトの印（下 16 ビット = 点光源 / 上 16 ビット = スポット）
-        uint32_t areaShadowMask = 0;      ///< 影を落とすエリアライトの印
+        uint32_t lightsIndex = UINT32_MAX;    ///< ライトの表
+        uint32_t gridListIndex = UINT32_MAX;  ///< 格子に入っているライトの、表の行の番号
+        uint32_t gridCellsIndex = UINT32_MAX; ///< 格子の升ごとの、届くライトの印
+        uint32_t gridLightCount = 0;          ///< 格子に入っているライトの数（0 = 照らさない）
+        Vector3 gridCenter{};                 ///< 格子の中心
     };
 
-    /// @brief このフレームの点光源・スポット・エリアライトの配列を集める
+    /// @brief このフレームの点光源・スポット・エリアの表と格子を集める（LightGridPass の後に呼ぶ）
     RTLocalLightInput BuildRTLocalLightInput(const RenderContext& context);
 
     /// @brief このフレームの、レイが当たった点を照らすための入力を集める（材質の表が無いフレームは enabled = false）

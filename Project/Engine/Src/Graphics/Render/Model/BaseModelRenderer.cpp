@@ -259,9 +259,9 @@ namespace CoreEngine
                 binder,
                 table[ModelBind::gLightCounts],
                 table[ModelBind::gDirectionalLights],
-                table[ModelBind::gPointLights],
-                table[ModelBind::gSpotLights],
-                table[ModelBind::gAreaLights]);
+                table[ModelBind::gLocalLights],
+                table[ModelBind::gLightGridList],
+                table[ModelBind::gLightGridCells]);
         }
         if (rtShadowMaskHandle_.ptr != 0) {
             binder.Set(table[ModelBind::gRTShadowMask], rtShadowMaskHandle_);

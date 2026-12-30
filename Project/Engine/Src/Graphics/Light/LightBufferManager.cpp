@@ -1,94 +1,71 @@
 #include "pch.h"
 #include "LightBufferManager.h"
-#include "Graphics/RootSignature/ShaderBinder.h"
 
+#include "Graphics/RHI/Barrier/BarrierBatch.h"
 #include "Graphics/RHI/GraphicsCore.h"
-#include "Utility/Logger/Logger.h"
-#include <span>
+#include "Graphics/RHI/Resource/UploadRing.h"
+
+#include <algorithm>
 
 namespace CoreEngine
 {
-    template <typename T>
-    void LightBufferManager::LightArray<T>::Initialize(GraphicsCore& graphics, uint32_t capacity)
+    void LightBufferManager::Initialize(GraphicsCore& graphics, uint32_t maxDirectionalLights, uint32_t localLightRows)
     {
-        buffer_.Initialize(graphics, capacity, bufferName_);
-    }
-
-    template <typename T>
-    uint32_t LightBufferManager::LightArray<T>::Set(const std::vector<T>& lights)
-    {
-        // 確保した数を超えた分は写さない。警告は超えている間に 1 回だけ出す
-        if (lights.size() > buffer_.Capacity()) {
-            if (!overflowLogged_) {
-                Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::Graphics,
-                    "{} のライトが {} 個あり、バッファに入る {} 個を超えた分は描かない",
-                    typeName_, lights.size(), buffer_.Capacity());
-                overflowLogged_ = true;
-            }
-        } else {
-            overflowLogged_ = false;
-        }
-
-        return buffer_.Set(std::span<const T>(lights));
-    }
-
-    template <typename T>
-    void LightBufferManager::LightArray<T>::Bind(ShaderBinder& binder, RootSlot slot) const
-    {
-        // ハンドルが 0 のとき（初期化前）は差せないので、ここで弾く
-        if (const D3D12_GPU_DESCRIPTOR_HANDLE handle = buffer_.Srv(); handle.ptr != 0) {
-            binder.Set(slot, handle);
-        }
-    }
-
-    // 種類ごとの配列と個数の置き場を作る。最大数は起動時に決め打ちで、以後変えない
-    void LightBufferManager::Initialize(
-        GraphicsCore& graphics,
-        uint32_t maxDirectionalLights,
-        uint32_t maxPointLights,
-        uint32_t maxSpotLights,
-        uint32_t maxAreaLights
-    )
-    {
-        directionalLights_.Initialize(graphics, maxDirectionalLights);
-        pointLights_.Initialize(graphics, maxPointLights);
-        spotLights_.Initialize(graphics, maxSpotLights);
-        areaLights_.Initialize(graphics, maxAreaLights);
+        graphics_ = &graphics;
+        directionalLights_.Initialize(graphics, maxDirectionalLights, "DirectionalLights");
         lightCounts_.Initialize(graphics.GetUploadRing());
+        localLights_.assign(localLightRows, LocalLightData{});
+        localLightBuffer_.Create(graphics, sizeof(LocalLightData), localLightRows, "LocalLights");
+        dirtyFirst_ = 0;
+        dirtyLast_ = localLightRows;
     }
 
-    void LightBufferManager::UpdateBuffers(
-        const std::vector<DirectionalLightData>& directionalLights,
-        const std::vector<PointLightData>& pointLights,
-        const std::vector<SpotLightData>& spotLights,
-        const std::vector<AreaLightData>& areaLights
-    )
+    void LightBufferManager::SetDirectionalLights(std::span<const DirectionalLightData> lights)
     {
-        // 種別ごとに StructuredBuffer を持つ。シェーダーへ渡す数は写した数
-        LightCounts counts{};
-        counts.directionalLightCount = directionalLights_.Set(directionalLights);
-        counts.pointLightCount = pointLights_.Set(pointLights);
-        counts.spotLightCount = spotLights_.Set(spotLights);
-        counts.areaLightCount = areaLights_.Set(areaLights);
-        lightCounts_.Set(counts);
+        LightCounts constants = lightCounts_.Get();
+        constants.directionalLightCount = directionalLights_.Set(lights);
+        lightCounts_.Set(constants);
     }
 
-    void LightBufferManager::SetToCommandList(
-        ShaderBinder& binder,
-        RootSlot lightCounts,
-        RootSlot directionalLights,
-        RootSlot pointLights,
-        RootSlot spotLights,
-        RootSlot areaLights)
+    void LightBufferManager::SetLocalLight(uint32_t row, const LocalLightData& light)
     {
-        // 未解決スロット（そのシェーダーが参照しない種別）は ShaderBinder 側で no-op になる。
-        // アドレスが 0 のとき（初期化前）は差せないので、ここで弾く。
-        if (const D3D12_GPU_VIRTUAL_ADDRESS address = lightCounts_.Address(); address != 0) {
-            binder.Set(lightCounts, address);
+        if (row >= localLights_.size() || localLights_[row] == light) {
+            return;
         }
-        directionalLights_.Bind(binder, directionalLights);
-        pointLights_.Bind(binder, pointLights);
-        spotLights_.Bind(binder, spotLights);
-        areaLights_.Bind(binder, areaLights);
+        localLights_[row] = light;
+        const bool hasDirty = dirtyFirst_ < dirtyLast_;
+        dirtyFirst_ = hasDirty ? (std::min)(dirtyFirst_, row) : row;
+        dirtyLast_ = hasDirty ? (std::max)(dirtyLast_, row + 1) : row + 1;
+    }
+
+    void LightBufferManager::SetGridConstants(LightCounts constants)
+    {
+        constants.directionalLightCount = lightCounts_.Get().directionalLightCount;
+        lightCounts_.Set(constants);
+    }
+
+    void LightBufferManager::UploadLocalLights(ID3D12GraphicsCommandList* cmdList)
+    {
+        if (!graphics_ || !cmdList || !localLightBuffer_.resource || dirtyFirst_ >= dirtyLast_) {
+            return;
+        }
+        const std::span<const LocalLightData> rows =
+            std::span<const LocalLightData>(localLights_).subspan(dirtyFirst_, dirtyLast_ - dirtyFirst_);
+        const UploadAllocation upload = graphics_->GetUploadRing().AllocateArray<LocalLightData>(rows);
+        if (!upload.IsValid()) {
+            return;
+        }
+        Barrier::Transition(cmdList, localLightBuffer_.resource, D3D12_RESOURCE_STATE_COPY_DEST);
+        cmdList->CopyBufferRegion(localLightBuffer_.resource.Get(), dirtyFirst_ * sizeof(LocalLightData),
+            upload.resource, upload.resourceOffset, rows.size_bytes());
+        Barrier::Transition(cmdList, localLightBuffer_.resource,
+            D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        dirtyFirst_ = 0;
+        dirtyLast_ = 0;
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE LightBufferManager::GetLocalLightsSRVHandle() const
+    {
+        return localLightBuffer_.resource ? localLightBuffer_.srv.Gpu() : D3D12_GPU_DESCRIPTOR_HANDLE{};
     }
 }

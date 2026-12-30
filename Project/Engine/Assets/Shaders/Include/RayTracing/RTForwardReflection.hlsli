@@ -17,15 +17,12 @@ struct RTForwardReflectionConstants
     float maxRayDistance;   // レイの長さ [m]
     float pixelAngle;       // 1 画素の視線の広がり（1m 先での幅 [m]）
     uint sceneIndex;        // TLAS（番号はヒープ内のインデックス。以下同じ）
-    uint pointLightsIndex;
-    uint spotLightsIndex;
-    uint areaLightsIndex;
-    uint pointLightCount;
-    uint spotLightCount;
-    uint areaLightCount;
-    uint pointSpotShadowMask;
-    uint areaShadowMask;
-    uint pad;
+    uint localLightsIndex;
+    float3 lightGridCenter; // まわり用のライトの格子の中心
+    uint lightGridListIndex;
+    uint lightGridCellsIndex;
+    uint lightGridLightCount;
+    uint2 pad;
 };
 ConstantBuffer<RTForwardReflectionConstants> gForwardReflection : register(b3, space7);
 
@@ -59,14 +56,11 @@ float4 TraceForwardReflection(float3 position, float3 N, float3 V, float roughne
     ray.TMax = gForwardReflection.maxRayDistance;
 
     RTLocalLightTables lights;
-    lights.pointLightsIndex = gForwardReflection.pointLightsIndex;
-    lights.spotLightsIndex = gForwardReflection.spotLightsIndex;
-    lights.areaLightsIndex = gForwardReflection.areaLightsIndex;
-    lights.pointLightCount = gForwardReflection.pointLightCount;
-    lights.spotLightCount = gForwardReflection.spotLightCount;
-    lights.areaLightCount = gForwardReflection.areaLightCount;
-    lights.pointSpotShadowMask = gForwardReflection.pointSpotShadowMask;
-    lights.areaShadowMask = gForwardReflection.areaShadowMask;
+    lights.lightsIndex = gForwardReflection.localLightsIndex;
+    lights.listIndex = gForwardReflection.lightGridListIndex;
+    lights.cellsIndex = gForwardReflection.lightGridCellsIndex;
+    lights.lightCount = gForwardReflection.lightGridLightCount;
+    lights.gridCenter = gForwardReflection.lightGridCenter;
 
     RaytracingAccelerationStructure scene = ResourceDescriptorHeap[gForwardReflection.sceneIndex];
     const float alpha = roughness * roughness;

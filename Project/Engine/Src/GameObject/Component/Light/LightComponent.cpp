@@ -83,11 +83,23 @@ namespace CoreEngine
         }
 
         // 生成時に種類ごとの既定が入るが、直後の同期でこちらの値へ上書きする
-        handle_ = manager->CreateLight(light_.type, ownerName_);
-        if (manager->GetLight(handle_)) {
-            instances_.push_back(this);
+        isAwake_ = true;
+        if (CreateInstance(*manager)) {
             SyncWithManager();
         }
+    }
+
+    bool LightComponent::CreateInstance(LightManager& manager)
+    {
+        const LightHandle handle = manager.CreateLight(light_.type, ownerName_);
+        if (!manager.GetLight(handle)) {
+            return false;
+        }
+        if (!handle_.IsValid()) {
+            instances_.push_back(this);
+        }
+        handle_ = handle;
+        return true;
     }
 
     void LightComponent::OnEnable()
@@ -103,10 +115,13 @@ namespace CoreEngine
     void LightComponent::SyncWithManager()
     {
         LightManager* const manager = ResolveManager();
-        const Light* const live = manager ? manager->GetLight(handle_) : nullptr;
-        if (!live) {
+        if (!manager || !isAwake_) {
             return;
         }
+        if (!manager->GetLight(handle_) && (!manager->HasRoomFor(light_.type) || !CreateInstance(*manager))) {
+            return;
+        }
+        const Light* const live = manager->GetLight(handle_);
 
         // 種類は LightManager を通して変える。断られたら実体の種類へ戻す
         if (light_.type != live->type && !manager->ChangeType(handle_, light_.type)) {

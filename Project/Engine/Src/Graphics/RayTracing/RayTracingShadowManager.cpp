@@ -514,7 +514,6 @@ namespace CoreEngine
     {
         struct Candidate {
             LightType type;
-            uint32_t gpuIndex;
             LightHandle handle;
             const Light* light;
             float score;
@@ -524,13 +523,13 @@ namespace CoreEngine
             ? static_cast<uint32_t>(std::clamp(cvMaxLocalLights.Get(), 0, static_cast<int>(kMaxLocalLights)))
             : 0u;
         if (maxLocal > 0) {
-            lights.ForEachLocalLight([&](LightType type, uint32_t gpuIndex, LightHandle handle, const Light& light) {
+            lights.ForEachLocalLight([&](LightHandle handle, const Light& light) {
                 if (!light.enabled || !light.castShadows || light.intensity <= 0.0f || light.range <= 0.0f) {
                     return;
                 }
                 // 光が届く範囲を囲む球（エリアは発光面の端から届く距離ぶん広げる）
                 float reach = light.range;
-                if (type == LightType::Area) {
+                if (light.type == LightType::Area) {
                     reach += 0.5f * std::sqrt(light.areaWidth * light.areaWidth + light.areaHeight * light.areaHeight);
                 }
                 if (IsSphereOutsideFrustum(view.frustum, light.position, reach)) {
@@ -538,7 +537,7 @@ namespace CoreEngine
                 }
                 // カメラから球の表面までの距離を届く距離で割った値が小さいほど先に選ぶ（中にいれば 0）
                 const float distance = Length(light.position - view.position);
-                candidates.push_back({ type, gpuIndex, handle, &light, (std::max)(distance - reach, 0.0f) / reach });
+                candidates.push_back({ light.type, handle, &light, (std::max)(distance - reach, 0.0f) / reach });
             });
             std::stable_sort(candidates.begin(), candidates.end(),
                 [](const Candidate& a, const Candidate& b) { return a.score < b.score; });
@@ -555,9 +554,8 @@ namespace CoreEngine
             LocalShadowSlot& slot = next[local];
             slot.active = true;
             slot.type = candidate.type;
-            slot.gpuIndex = candidate.gpuIndex;
             slot.handle = candidate.handle;
-            slot.shaderKey = (static_cast<uint32_t>(candidate.type) << 16) | candidate.gpuIndex;
+            slot.shaderKey = candidate.handle.index;
             slot.shape = MakeLocalShadowShape(candidate.type, candidate.handle, *candidate.light);
             taken[local] = true;
         };

@@ -11,55 +11,52 @@ struct DirectionalLightData
     float3 padding;      // パディング
 };
 
-/// @brief ポイントライトの構造体
-struct PointLightData
+/// @brief ライトの種類（C++ 側 LightType と一致）
+static const uint kLightTypePoint = 1u;
+static const uint kLightTypeSpot = 2u;
+static const uint kLightTypeArea = 3u;
+
+/// @brief LocalLight::flags のうち、種類が入っている所
+static const uint kLocalLightTypeMask = 3u;
+/// @brief LocalLight::flags: 影を落とす
+static const uint kLocalLightCastsShadow = 4u;
+
+/// @brief 点光源・スポット・エリアのライト 1 灯（C++ 側 LocalLightData と一致させる）
+struct LocalLight
 {
-    float4 color;        // 光源の色
-    float3 position;     // 光源の位置
-    float intensity;     // 光源の強度
-    float radius;        // ライトの届く最大距離
-    float decay;         // 光の減衰率
-    bool enabled;        // 有効フラグ
-    float padding;       // パディング
+    float3 position;            // 光源の中心 [m]
+    float range;                // 届く距離 [m]（0 = 使わない行）
+    float3 color;               // 色 × 強さ（シェーダー単位。逆二乗を掛けると照度）
+    uint flags;                 // kLocalLightTypeMask の種類と、kLocalLight* の印
+    float3 direction;           // スポットの向き・エリアの発光面の法線（正規化済み）
+    float cosOuter;             // スポットの外角の cos
+    float3 right;               // エリアの発光面の右の向き（正規化済み）
+    float cosInner;             // スポットの内角の cos
+    float2 halfSize;            // エリアの発光面の幅と高さの半分 [m]
+    float sourceRadius;         // 点光源・スポットの光る球の半径 [m]
+    float volumetricScattering; // 霧を照らす強さの倍率
 };
 
-/// @brief スポットライトの構造体
-struct SpotLightData
+/// @brief ライトの種類（kLightType*）
+uint LocalLightType(LocalLight light)
 {
-    float4 color;            // 光源の色
-    float3 position;         // 光源の位置
-    float intensity;         // 光源の強度
-    float3 direction;        // 光源の向き
-    float distance;          // スポットライトの届く距離
-    float decay;             // 光の減衰率
-    float cosAngle;          // スポットライトの角度
-    float cosFalloffStart;   // スポットライトの角度の開始位置
-    bool enabled;            // 有効フラグ
-};
+    return light.flags & kLocalLightTypeMask;
+}
 
-/// @brief エリアライトの構造体
-struct AreaLightData
-{
-    float4 color;        // 光源の色
-    float3 position;     // 光源の中心位置
-    float intensity;     // 光源の強度
-    float3 normal;       // 光源の向き（法線）
-    float width;         // 矩形の幅
-    float3 right;        // 矩形の右方向ベクトル
-    float height;        // 矩形の高さ
-    float3 up;           // 矩形の上方向ベクトル
-    float range;         // ライトの届く最大距離
-    bool enabled;        // 有効フラグ
-    float3 padding;      // パディング
-};
-
-/// @brief ライトカウント用の構造体
+/// @brief ライトの数と、画面用のライトの格子の引き方（C++ 側 LightCounts と一致させる）
 struct LightCounts
 {
     uint directionalLightCount;
-    uint pointLightCount;
-    uint spotLightCount;
-    uint areaLightCount;
+    uint gridLightCount;   // 画面用の格子に入っているライトの数（0 = 格子を読まない）
+    uint gridDebugView;    // 1 = 画素の升に入っているライトの数を色で出す
+    uint padding;
+    uint3 gridSize;        // 升の数（横・縦・奥行き）
+    float gridSliceScale;  // log2(奥行き) に掛けて段の番号にする値
+    float2 gridTileScale;  // 画面の UV に掛けて升の番号にする値
+    float gridSliceBias;   // 段の番号に足す値
+    float padding2;
+    float4 gridViewZ;      // dot(float4(ワールドの位置, 1), gridViewZ) = カメラからの奥行き [m]
+    float4x4 gridViewProj; // 格子を作ったときの View * Projection
 };
 
 /// @brief 空の環境光の有効状態と強さ（C++ 側 DeferredLightingTechnique::SkyAmbientParams と一致させる）

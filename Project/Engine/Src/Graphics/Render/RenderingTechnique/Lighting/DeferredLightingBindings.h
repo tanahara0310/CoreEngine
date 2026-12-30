@@ -17,9 +17,9 @@ namespace CoreEngine::DeferredLightingBind
         gDeferredView,
         gLightCounts,
         gDirectionalLights,
-        gPointLights,
-        gSpotLights,
-        gAreaLights,
+        gLocalLights,
+        gLightGridList,
+        gLightGridCells,
         gRTShadowMask0,
         gRTShadowMask1,
         gRTShadowMask2,
@@ -60,9 +60,9 @@ namespace CoreEngine::DeferredLightingBind
         // ライト（LightManager が差す。ビュー種別に関わらず毎フレーム）
         { "gLightCounts",         ShaderBindingType::CBV, BindingUsage::Required    },
         { "gDirectionalLights",   ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gPointLights",         ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gSpotLights",          ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gAreaLights",          ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gLocalLights",         ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gLightGridList",       ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gLightGridCells",      ShaderBindingType::SRV, BindingUsage::Required    },
 
         // RT シャドウマスク（無いフレームは 1×1 の白を差す）
         { "gRTShadowMask0",       ShaderBindingType::SRV, BindingUsage::Required    },

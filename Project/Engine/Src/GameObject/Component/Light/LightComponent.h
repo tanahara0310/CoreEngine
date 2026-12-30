@@ -78,6 +78,7 @@ namespace CoreEngine
         void OnDisable() override;
 
         /// @brief 値を実体へ写す
+        /// @details 最大数に達していて実体を作れなかったライトは、空きができたときにここで作る
         /// @note `LightingFeature` が FrameStart に有効な全灯ぶん呼ぶ（停止中も回るので、
         ///       編集中でもインスペクタの変更がそのフレームの画に出る）。値を書いた側がすぐ写すときも呼ぶ。
         void SyncWithManager();
@@ -112,12 +113,17 @@ namespace CoreEngine
         /// @brief エンジンから `LightManager` を引く（一度引いたら覚える）
         LightManager* ResolveManager() const;
 
+        /// @brief 実体を作る
+        /// @return 最大数に達していて作れなければ false
+        bool CreateInstance(LightManager& manager);
+
         Light light_{};
 
         /// オブジェクトの名前（変わったときだけ実体の名前へ写す）
         std::string ownerName_;
 
         LightHandle handle_{};
+        bool isAwake_ = false; ///< Awake を済ませたか
         mutable LightManager* lightManager_ = nullptr;
 
         /// 実体を持っているコンポーネント（Find で引く）

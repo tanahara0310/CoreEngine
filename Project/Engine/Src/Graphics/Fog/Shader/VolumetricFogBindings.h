@@ -37,13 +37,16 @@ namespace CoreEngine::VolumetricFogLightScatteringBind
     /// @brief VolumetricFogLightScattering.CS.hlsl の契約
     enum Slot : size_t {
         gVolumetricFog,
-        gVolumetricFogLocalLights,
+        gLightCounts,
         gVBuffer,
         gSkyIrradianceSH,
         gCloudShadowMap,
         gLightScatteringHistory,
         gSunDepth,
         gEmissive,
+        gLocalLights,
+        gLightGridList,
+        gLightGridCells,
         gLightScattering,
         gFarLight,
         Count
@@ -51,7 +54,8 @@ namespace CoreEngine::VolumetricFogLightScatteringBind
 
     inline constexpr ShaderBindingDecl kDecls[] = {
         { "gVolumetricFog",   ShaderBindingType::CBV, BindingUsage::Required }, // b0
-        { "gVolumetricFogLocalLights", ShaderBindingType::CBV, BindingUsage::Required }, // b1
+        // 点光源・スポット・エリアが無いフレームでは差さない（そのときシェーダーは読まない）
+        { "gLightCounts",     ShaderBindingType::CBV, BindingUsage::Conditional }, // b1
         { "gVBuffer",         ShaderBindingType::SRV, BindingUsage::Required }, // t0
         // 大気が無いシーンでは差さない（そのときシェーダーは読まない）
         { "gSkyIrradianceSH", ShaderBindingType::SRV, BindingUsage::Conditional }, // t1
@@ -61,6 +65,9 @@ namespace CoreEngine::VolumetricFogLightScatteringBind
         // 太陽から見た深さの画像を作らないフレームでは差さない（そのときシェーダーは読まない）
         { "gSunDepth",        ShaderBindingType::SRV, BindingUsage::Conditional }, // t4
         { "gEmissive",        ShaderBindingType::SRV, BindingUsage::Required }, // t5
+        { "gLocalLights",     ShaderBindingType::SRV, BindingUsage::Conditional }, // t6
+        { "gLightGridList",   ShaderBindingType::SRV, BindingUsage::Conditional }, // t7
+        { "gLightGridCells",  ShaderBindingType::SRV, BindingUsage::Conditional }, // t8
         { "gLightScattering", ShaderBindingType::UAV, BindingUsage::Required }, // u0
         { "gFarLight",        ShaderBindingType::UAV, BindingUsage::Required }, // u1
     };

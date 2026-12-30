@@ -210,9 +210,9 @@ namespace CoreEngine
                 binder,
                 bindings_[DeferredLightingBind::gLightCounts],
                 bindings_[DeferredLightingBind::gDirectionalLights],
-                bindings_[DeferredLightingBind::gPointLights],
-                bindings_[DeferredLightingBind::gSpotLights],
-                bindings_[DeferredLightingBind::gAreaLights]
+                bindings_[DeferredLightingBind::gLocalLights],
+                bindings_[DeferredLightingBind::gLightGridList],
+                bindings_[DeferredLightingBind::gLightGridCells]
             );
         }
 

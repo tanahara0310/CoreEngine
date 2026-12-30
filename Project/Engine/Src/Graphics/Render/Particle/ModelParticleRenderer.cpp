@@ -19,7 +19,7 @@ namespace CoreEngine
             return;
         }
 
-        // ポイント／スポット／エリアライトは ModelParticle.PS.hlsl が参照しないので
+        // 点光源・スポット・エリアの表と格子は ModelParticle.PS.hlsl が参照しないので
         // 未解決スロット（＝ShaderBinder 側で no-op）を渡す。
         ShaderBinder binder(cmdList_, ShaderBinder::Pipeline::Graphics);
         lightManager_->SetLightsToCommandList(

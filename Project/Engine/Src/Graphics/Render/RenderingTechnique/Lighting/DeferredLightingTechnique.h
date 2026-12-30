@@ -29,7 +29,7 @@ namespace CoreEngine
         static constexpr uint32_t kNoRTLocalShadowKey = 0xFFFFFFFFu;
 
         /// @brief 局所ライトの影の枠に割り当てたライト（HLSL 側 RTLocalShadowSlots と一致させること）
-        /// @details 値は「ライトの種類 << 16 | 種類ごとのライトの番号」。kNoRTLocalShadowKey の枠は使わない
+        /// @details 値はライトの表の行の番号。kNoRTLocalShadowKey の枠は使わない
         struct RTLocalShadowSlots {
             uint32_t key0 = kNoRTLocalShadowKey;
             uint32_t key1 = kNoRTLocalShadowKey;
@@ -170,7 +170,7 @@ namespace CoreEngine
         /// @brief 局所ライトの影の枠を設定する
         /// @param localIndex 局所ライトの枠（0〜3）
         /// @param handle マスクの SRV（無効時は {}）
-        /// @param key 枠に割り当てたライト（種類 << 16 | 種類ごとのライトの番号。無いときは kNoRTLocalShadowKey）
+        /// @param key 枠に割り当てたライト（ライトの表の行の番号。無いときは kNoRTLocalShadowKey）
         void SetRTLocalShadow(uint32_t localIndex, D3D12_GPU_DESCRIPTOR_HANDLE handle, uint32_t key) {
             if (localIndex >= kMaxRTLocalShadowLights) {
                 return;

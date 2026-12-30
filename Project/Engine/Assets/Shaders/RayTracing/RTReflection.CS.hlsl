@@ -27,18 +27,15 @@ static const uint kNoiseFrameStride = 288u;
 /// @brief 影のレイの乱数と重ならないようにする、列の番号の印
 static const uint kWhiteNoiseSequence = 0x5bd1e995u;
 
-/// @brief この定数のライトの配列
+/// @brief この定数のライトの表と格子
 RTLocalLightTables GetLocalLightTables()
 {
     RTLocalLightTables tables;
-    tables.pointLightsIndex = gPointLightsIndex;
-    tables.spotLightsIndex = gSpotLightsIndex;
-    tables.areaLightsIndex = gAreaLightsIndex;
-    tables.pointLightCount = gPointLightCount;
-    tables.spotLightCount = gSpotLightCount;
-    tables.areaLightCount = gAreaLightCount;
-    tables.pointSpotShadowMask = gPointSpotShadowMask;
-    tables.areaShadowMask = gAreaShadowMask;
+    tables.lightsIndex = gLocalLightsIndex;
+    tables.listIndex = gLightGridListIndex;
+    tables.cellsIndex = gLightGridCellsIndex;
+    tables.lightCount = gLightGridLightCount;
+    tables.gridCenter = gLightGridCenter;
     return tables;
 }
 

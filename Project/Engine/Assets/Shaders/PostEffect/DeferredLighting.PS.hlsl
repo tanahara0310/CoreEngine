@@ -1,6 +1,7 @@
 #include "FullScreen.hlsli"
 #include "../Include/Lighting/LightStructures.hlsli"
 #include "../Include/Lighting/LocalLightSample.hlsli"
+#include "../Include/Lighting/LightGrid.hlsli"
 #include "../Include/PBR/PBR.hlsli"
 #include "../Include/Common/DepthReconstruction.hlsli"
 #include "../Include/Common/ColorSpace.hlsli" // Luminance / ACESFilm
@@ -27,9 +28,9 @@ Texture2D<float> gSceneDepth : register(t3); // WorldPosition ターゲット廃
 // ============================================================
 ConstantBuffer<LightCounts> gLightCounts : register(b1);
 StructuredBuffer<DirectionalLightData> gDirectionalLights : register(t4);
-StructuredBuffer<PointLightData> gPointLights : register(t5);
-StructuredBuffer<SpotLightData> gSpotLights : register(t6);
-StructuredBuffer<AreaLightData> gAreaLights : register(t7);
+StructuredBuffer<LocalLight> gLocalLights : register(t5);  // 点光源・スポット・エリアの表
+StructuredBuffer<uint> gLightGridList : register(t6);      // 画面用の格子に入っているライトの、表の行の番号
+StructuredBuffer<uint> gLightGridCells : register(t7);     // 画面用の格子の升ごとの、届くライトの印
 
 // ============================================================
 // カメラ
@@ -67,7 +68,7 @@ Texture2D<float> gRTLocalShadowMask2 : register(t24);
 Texture2D<float> gRTLocalShadowMask3 : register(t25);
 
 // 局所ライトの影の枠に割り当てたライト（C++ 側 DeferredLightingTechnique::RTLocalShadowSlots と一致させること）
-// 値は「ライトの種類 << 16 | 種類ごとのライトの番号」。0xFFFFFFFF の枠は使わない
+// 値はライトの表の行の番号。0xFFFFFFFF の枠は使わない
 struct RTLocalShadowSlots
 {
     uint key0;
@@ -77,18 +78,14 @@ struct RTLocalShadowSlots
 };
 ConstantBuffer<RTLocalShadowSlots> gRTLocalShadow : register(b10);
 
-static const uint kRTLocalShadowPoint = 1u;
-static const uint kRTLocalShadowSpot = 2u;
-static const uint kRTLocalShadowArea = 3u;
-
 /// @brief 局所ライトの影（影の枠が無いライトは 1 = 影なし）
-float LoadRTLocalShadow(uint lightType, uint lightIndex, int3 loadCoord)
+/// @param lightIndex ライトの表の行の番号
+float LoadRTLocalShadow(uint lightIndex, int3 loadCoord)
 {
-    const uint key = (lightType << 16) | lightIndex;
-    if (gRTLocalShadow.key0 == key) return gRTLocalShadowMask0.Load(loadCoord).r;
-    if (gRTLocalShadow.key1 == key) return gRTLocalShadowMask1.Load(loadCoord).r;
-    if (gRTLocalShadow.key2 == key) return gRTLocalShadowMask2.Load(loadCoord).r;
-    if (gRTLocalShadow.key3 == key) return gRTLocalShadowMask3.Load(loadCoord).r;
+    if (gRTLocalShadow.key0 == lightIndex) return gRTLocalShadowMask0.Load(loadCoord).r;
+    if (gRTLocalShadow.key1 == lightIndex) return gRTLocalShadowMask1.Load(loadCoord).r;
+    if (gRTLocalShadow.key2 == lightIndex) return gRTLocalShadowMask2.Load(loadCoord).r;
+    if (gRTLocalShadow.key3 == lightIndex) return gRTLocalShadowMask3.Load(loadCoord).r;
     return 1.0f;
 }
 
@@ -240,6 +237,21 @@ float4 SampleTraceResolutionImage(Texture2D<float4> image, uint2 pixelCoord, flo
 float4 SampleWaterCaustics(uint2 pixelCoord, float3 worldPos, float3 normal)
 {
     return SampleTraceResolutionImage(gWaterCaustics, pixelCoord, worldPos, normal);
+}
+
+/// @brief 画素の升に入っているライトの数を色で出す（青 1 灯・緑 16 灯・赤 64 灯以上。明るさは元の絵）
+float3 LightGridDebugColor(float3 worldPos, float3 color)
+{
+    const uint count = gLightCounts.gridLightCount != 0
+        ? CountGridLights(gLightGridCells, ScreenLightGridCell(gLightCounts, worldPos)) : 0;
+    const float shade = 0.15f + 0.85f * saturate(Luminance(color) / (1.0f + Luminance(color)) * 1.5f);
+    if (count == 0)
+    {
+        return float3(0.2f, 0.2f, 0.2f) * shade;
+    }
+    const float heat = saturate(log2(float(count)) / 6.0f);
+    const float3 tint = saturate(float3(heat * 3.0f - 1.5f, 1.5f - abs(heat * 3.0f - 1.8f), 1.2f - heat * 3.0f));
+    return tint * shade;
 }
 
 // ============================================================
@@ -461,51 +473,25 @@ PixelShaderOutput main(PixelShaderInput input)
         Lo += dirContribution;
     }
 
-    // ポイントライト（PBR: 逆二乗則 + 距離レンジ減衰）
-    for (uint pi = 0; pi < gLightCounts.pointLightCount; ++pi)
+    // 点光源・スポット・エリア（画面用の格子の升に届くライトだけ）
+    LightGridCursor lightCursor = BeginScreenLightGrid(gLightGridCells, gLightCounts, worldPos);
+    uint lightListIndex;
+    [loop]
+    while (NextGridLight(gLightGridCells, lightCursor, lightListIndex))
     {
-        PointLightData pL = gPointLights[pi];
-        LocalLightSample light;
-        if (!SamplePointLight(pL, worldPos, light))
+        const uint lightIndex = gLightGridList[lightListIndex];
+        const LocalLight light = gLocalLights[lightIndex];
+        LocalLightSample arrived;
+        if (!SampleLocalLight(light, worldPos, kLocalLightMinDistance, arrived))
             continue;
-        float3 L = light.direction;
-        float attenuation = light.attenuation;
-        float3 pointContribution =
-            CalculatePBRLighting(N, V, L, pL.color.rgb, pL.intensity * attenuation, albedo, metallic, roughness, ao);
-        if (translucency > 0.0f)
+        float3 contribution = CalculatePBRLighting(
+            N, V, arrived.direction, light.color, arrived.attenuation, albedo, metallic, roughness, ao);
+        if (translucency > 0.0f && LocalLightType(light) != kLightTypeArea)
         {
-            pointContribution += CalculateThinTranslucency(N, V, L, pL.color.rgb, pL.intensity * attenuation, albedo, translucency);
+            contribution += CalculateThinTranslucency(
+                N, V, arrived.direction, light.color, arrived.attenuation, albedo, translucency);
         }
-        Lo += pointContribution * LoadRTLocalShadow(kRTLocalShadowPoint, pi, loadCoord);
-    }
-
-    // スポットライト（PBR: 逆二乗則 + コーン減衰）
-    for (uint si = 0; si < gLightCounts.spotLightCount; ++si)
-    {
-        SpotLightData sL = gSpotLights[si];
-        LocalLightSample light;
-        if (!SampleSpotLight(sL, worldPos, light))
-            continue;
-        float3 L = light.direction;
-        float attenuation = light.attenuation;
-        float3 spotContribution =
-            CalculatePBRLighting(N, V, L, sL.color.rgb, sL.intensity * attenuation, albedo, metallic, roughness, ao);
-        if (translucency > 0.0f)
-        {
-            spotContribution += CalculateThinTranslucency(N, V, L, sL.color.rgb, sL.intensity * attenuation, albedo, translucency);
-        }
-        Lo += spotContribution * LoadRTLocalShadow(kRTLocalShadowSpot, si, loadCoord);
-    }
-
-    // エリアライト（PBR: 最近接点計算 + PBR ライティング）
-    for (uint ai = 0; ai < gLightCounts.areaLightCount; ++ai)
-    {
-        AreaLightData aL = gAreaLights[ai];
-        LocalLightSample light;
-        if (!SampleAreaLight(aL, worldPos, light))
-            continue;
-        Lo += CalculatePBRLighting(N, V, light.direction, aL.color.rgb, aL.intensity * light.attenuation, albedo, metallic, roughness, ao)
-            * LoadRTLocalShadow(kRTLocalShadowArea, ai, loadCoord);
+        Lo += contribution * LoadRTLocalShadow(lightIndex, loadCoord);
     }
 
     // アンビエント
@@ -657,6 +643,10 @@ PixelShaderOutput main(PixelShaderInput input)
     }
 
     float3 color = Lo + ambient + emissive + waterCaustics;
+    if (gLightCounts.gridDebugView != 0)
+    {
+        color = LightGridDebugColor(worldPos, color);
+    }
     output.color = float4(color, 1.0f);
 
     return output;

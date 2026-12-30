@@ -53,13 +53,13 @@ namespace CoreEngine
             };
             static thread_local std::vector<Candidate> candidates;
             candidates.clear();
-            manager.ForEachLocalLight([&](LightType type, uint32_t, LightHandle, const Light& light) {
+            manager.ForEachLocalLight([&](LightHandle, const Light& light) {
                 const float distance = Length(light.position - probe);
-                if (type == LightType::Area || !light.enabled || light.intensity <= 0.0f
+                if (light.type == LightType::Area || !light.enabled || light.intensity <= 0.0f
                     || distance > light.range + RainGpu::kDropLightReach) {
                     return;
                 }
-                candidates.push_back({ light.intensity / (std::max)(distance * distance, 1.0f), &light, type });
+                candidates.push_back({ light.intensity / (std::max)(distance * distance, 1.0f), &light, light.type });
             });
             const size_t count = (std::min)(candidates.size(), std::size(lights));
             std::ranges::partial_sort(

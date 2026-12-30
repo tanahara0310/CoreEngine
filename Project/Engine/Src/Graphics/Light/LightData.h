@@ -2,6 +2,7 @@
 
 #include "Graphics/Shader/CBufferLayout.h"
 #include "Graphics/Shader/CBufferReflectionCheck.h"
+#include "Light.h"
 #include "Math/MathCore.h"
 #include <cstdint>
 
@@ -31,85 +32,62 @@ namespace CoreEngine
     };
     CB_VERIFY_STRIDE(DirectionalLightData, kDirectionalLightDataFields);
 
-    /// @brief ポイントライトのデータ構造体（StructuredBuffer用）
-    struct PointLightData {
-        Vector4 color;        // 光源の色
-        Vector3 position;     // 光源の位置
-        float intensity;      // 光源の強度（シェーダー単位。cd から変換済み。シェーダーで 1/d² を乗算）
-        float radius;         // ライトの届く最大距離 [m]
-        float decay;          // 旧減衰率。物理逆二乗化に伴い未使用（レイアウト互換のため残置。常に 1）
-        uint32_t enabled;     // 有効フラグ
-        float padding;        // パディング（16バイトアライメント）
-    };
-    static_assert(sizeof(PointLightData) == 48,
-        "PointLightData は HLSL 側 LightStructures.hlsli の 48 バイトストライドと一致させること");
+    /// @brief 点光源・スポット・エリアのライト 1 灯（HLSL 側 LightStructures.hlsli の LocalLight と 1:1）
+    struct LocalLightData {
+        Vector3 position;           ///< 光源の中心 [m]
+        float range;                ///< 届く距離 [m]（0 = 使わない行）
+        Vector3 color;              ///< 色 × 強さ（シェーダー単位。シェーダーで逆二乗を掛けると照度）
+        uint32_t flags;             ///< 下 2 ビット = LightType、ほかは k*Flag の印
+        Vector3 direction;          ///< スポットの向き・エリアの発光面の法線（正規化済み）
+        float cosOuter;             ///< スポットの外角の cos
+        Vector3 right;              ///< エリアの発光面の右の向き（正規化済み）
+        float cosInner;             ///< スポットの内角の cos
+        float halfWidth;            ///< エリアの発光面の幅の半分 [m]
+        float halfHeight;           ///< エリアの発光面の高さの半分 [m]
+        float sourceRadius;         ///< 点光源・スポットの光る球の半径 [m]
+        float volumetricScattering; ///< 霧を照らす強さの倍率
 
-    static constexpr Cb::Field kPointLightDataFields[] = {
-        CB_FIELD(PointLightData, color), CB_FIELD(PointLightData, position), CB_FIELD(PointLightData, intensity),
-        CB_FIELD(PointLightData, radius), CB_FIELD(PointLightData, decay), CB_FIELD(PointLightData, enabled),
-        CB_FIELD(PointLightData, padding),
-    };
-    CB_VERIFY_STRIDE(PointLightData, kPointLightDataFields);
+        static constexpr uint32_t kTypeMask = 3u;         ///< flags のうち LightType が入っている所
+        static constexpr uint32_t kCastsShadowFlag = 4u;  ///< 影を落とす
 
-    /// @brief スポットライトのデータ構造体（StructuredBuffer用）
-    struct SpotLightData {
-        Vector4 color;            // 光源の色
-        Vector3 position;         // 光源の位置
-        float intensity;          // 光源の強度（シェーダー単位。cd から変換済み）
-        Vector3 direction;        // 光源の向き（正規化済み）
-        float distance;           // スポットライトの届く距離 [m]
-        float decay;              // 旧減衰率。物理逆二乗化に伴い未使用（レイアウト互換のため残置。常に 1）
-        float cosAngle;           // 外角の余弦（cos(outerConeAngle)）
-        float cosFalloffStart;    // 減衰開始角の余弦（cos(innerConeAngle)）
-        uint32_t enabled;         // 有効フラグ
+        LightType GetType() const { return static_cast<LightType>(flags & kTypeMask); }
+        /// @brief 光の出どころを囲む球の半径（エリアは発光面の対角の半分、ほかは 0）
+        float GetExtentRadius() const;
+        bool operator==(const LocalLightData& other) const;
     };
-    static_assert(sizeof(SpotLightData) == 64,
-        "SpotLightData は HLSL 側 LightStructures.hlsli の 64 バイトストライドと一致させること");
+    static_assert(sizeof(LocalLightData) == 80,
+        "LocalLightData は HLSL 側 LightStructures.hlsli の 80 バイトストライドと一致させること");
 
-    static constexpr Cb::Field kSpotLightDataFields[] = {
-        CB_FIELD(SpotLightData, color), CB_FIELD(SpotLightData, position), CB_FIELD(SpotLightData, intensity),
-        CB_FIELD(SpotLightData, direction), CB_FIELD(SpotLightData, distance), CB_FIELD(SpotLightData, decay),
-        CB_FIELD(SpotLightData, cosAngle), CB_FIELD(SpotLightData, cosFalloffStart),
-        CB_FIELD(SpotLightData, enabled),
+    static constexpr Cb::Field kLocalLightDataFields[] = {
+        CB_FIELD(LocalLightData, position), CB_FIELD(LocalLightData, range), CB_FIELD(LocalLightData, color),
+        CB_FIELD(LocalLightData, flags), CB_FIELD(LocalLightData, direction), CB_FIELD(LocalLightData, cosOuter),
+        CB_FIELD(LocalLightData, right), CB_FIELD(LocalLightData, cosInner), CB_FIELD(LocalLightData, halfWidth),
+        CB_FIELD(LocalLightData, halfHeight), CB_FIELD(LocalLightData, sourceRadius),
+        CB_FIELD(LocalLightData, volumetricScattering),
     };
-    CB_VERIFY_STRIDE(SpotLightData, kSpotLightDataFields);
+    CB_VERIFY_STRIDE(LocalLightData, kLocalLightDataFields);
 
-    /// @brief エリアライトのデータ構造体（StructuredBuffer用）
-    struct AreaLightData {
-        Vector4 color;        // 光源の色
-        Vector3 position;     // 光源の中心位置
-        float intensity;      // 光源の強度（シェーダー単位。nt × 面積 から変換済み）
-        Vector3 normal;       // 光源の向き（法線。正規化済み）
-        float width;          // 矩形の幅 [m]
-        Vector3 right;        // 矩形の右方向ベクトル（法線から導出した正規直交基底）
-        float height;         // 矩形の高さ [m]
-        Vector3 up;           // 矩形の上方向ベクトル（法線から導出した正規直交基底）
-        float range;          // ライトの届く最大距離 [m]
-        uint32_t enabled;     // 有効フラグ
-        Vector3 padding;      // パディング（16バイトアライメント）
-    };
-    static_assert(sizeof(AreaLightData) == 96,
-        "AreaLightData は HLSL 側 LightStructures.hlsli の 96 バイトストライドと一致させること");
-
-    static constexpr Cb::Field kAreaLightDataFields[] = {
-        CB_FIELD(AreaLightData, color), CB_FIELD(AreaLightData, position), CB_FIELD(AreaLightData, intensity),
-        CB_FIELD(AreaLightData, normal), CB_FIELD(AreaLightData, width), CB_FIELD(AreaLightData, right),
-        CB_FIELD(AreaLightData, height), CB_FIELD(AreaLightData, up), CB_FIELD(AreaLightData, range),
-        CB_FIELD(AreaLightData, enabled), CB_FIELD(AreaLightData, padding),
-    };
-    CB_VERIFY_STRIDE(AreaLightData, kAreaLightDataFields);
-
-    /// @brief ライトカウント用の定数バッファ構造体
+    /// @brief ライトの数と、画面用のライトの格子の引き方（HLSL 側 LightStructures.hlsli の LightCounts と 1:1）
     struct LightCounts {
         uint32_t directionalLightCount;
-        uint32_t pointLightCount;
-        uint32_t spotLightCount;
-        uint32_t areaLightCount;
+        uint32_t gridLightCount; ///< 画面用の格子に入っているライトの数（0 = 格子を読まない）
+        uint32_t gridDebugView;  ///< 1 = 画素の升に入っているライトの数を色で出す
+        uint32_t padding;
+        uint32_t gridSize[3];    ///< 升の数（横・縦・奥行き）
+        float gridSliceScale;    ///< log2(奥行き) に掛けて段の番号にする値
+        Vector2 gridTileScale;   ///< 画面の UV に掛けて升の番号にする値
+        float gridSliceBias;     ///< 段の番号に足す値
+        float padding2;
+        Vector4 gridViewZ;       ///< ワールドの位置からカメラからの奥行きを求める値
+        Matrix4x4 gridViewProj;  ///< 格子を作ったときの View * Projection
     };
 
     static constexpr Cb::Field kLightCountsFields[] = {
-        CB_FIELD(LightCounts, directionalLightCount), CB_FIELD(LightCounts, pointLightCount),
-        CB_FIELD(LightCounts, spotLightCount), CB_FIELD(LightCounts, areaLightCount),
+        CB_FIELD(LightCounts, directionalLightCount), CB_FIELD(LightCounts, gridLightCount),
+        CB_FIELD(LightCounts, gridDebugView), CB_FIELD(LightCounts, padding), CB_FIELD(LightCounts, gridSize),
+        CB_FIELD(LightCounts, gridSliceScale), CB_FIELD(LightCounts, gridTileScale),
+        CB_FIELD(LightCounts, gridSliceBias), CB_FIELD(LightCounts, padding2), CB_FIELD(LightCounts, gridViewZ),
+        CB_FIELD(LightCounts, gridViewProj),
     };
     CB_VERIFY_LAYOUT(LightCounts, kLightCountsFields);
     CB_BIND_HLSL(LightCounts, kLightCountsFields, "gLightCounts");

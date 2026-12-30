@@ -51,10 +51,6 @@ namespace CoreEngine
             return pipeline.ResolveComputeBindings(decls, label, bindings);
         }
 
-        static_assert(VolumetricFog::kMaxLocalLights
-            == LightManager::MAX_POINT_LIGHTS + LightManager::MAX_SPOT_LIGHTS + LightManager::MAX_AREA_LIGHTS,
-            "格子を照らす局所のライトの枠は、点光源・スポット・エリアの最大数の合計と一致させる");
-
         /// @brief カメラが 1 フレームでこれより動いたら前フレームの光を混ぜない [m]
         constexpr float kHistoryResetDistance = 10.0f;
 
@@ -301,65 +297,6 @@ namespace CoreEngine
         }
     }
 
-    bool VolumetricFog::AllocateLocalLights(
-        const LightManager* lightManager, const Vector3& cameraPos, float distance)
-    {
-        LocalLightConstants constants{};
-        if (lightManager && VolumetricFogCVars::LocalLights.Get()) {
-            lightManager->ForEachLocalLight(
-                [&](LightType type, uint32_t, LightHandle, const Light& light) {
-                    if (constants.count >= kMaxLocalLights || !light.enabled || light.intensity <= 0.0f
-                        || light.volumetricScatteringIntensity <= 0.0f || light.range <= 0.0f) {
-                        return;
-                    }
-                    const bool hasDirection = (type == LightType::Spot || type == LightType::Area);
-                    if (hasDirection && LengthSquared(light.direction) < 1.0e-8f) {
-                        return;
-                    }
-
-                    // 届く範囲（エリアは発光面の端から range）がカメラから distance の球にかからなければ飛ばす
-                    float reach = light.range;
-                    if (type == LightType::Area) {
-                        reach += 0.5f * std::sqrt(light.areaWidth * light.areaWidth + light.areaHeight * light.areaHeight);
-                    }
-                    if (Length(light.position - cameraPos) - reach >= distance) {
-                        return;
-                    }
-
-                    LocalLight& out = constants.lights[constants.count++];
-                    out.position = light.position;
-                    out.range = light.range;
-                    switch (type) {
-                    case LightType::Spot:
-                        out.type = kLocalLightSpot;
-                        out.intensity = light.color * LightUnits::CandelaToShader(light.intensity);
-                        out.direction = Normalize(light.direction);
-                        LightManager::ComputeSpotConeCosines(light, out.cosOuter, out.cosInner);
-                        break;
-                    case LightType::Area:
-                        out.type = kLocalLightArea;
-                        out.intensity = light.color
-                            * LightUnits::NitToShader(light.intensity, light.areaWidth * light.areaHeight);
-                        out.direction = Normalize(light.direction);
-                        LightManager::ComputeAreaLightBasis(light.direction, out.right, out.up);
-                        out.halfWidth = 0.5f * light.areaWidth;
-                        out.halfHeight = 0.5f * light.areaHeight;
-                        break;
-                    case LightType::Point:
-                    default:
-                        out.type = kLocalLightPoint;
-                        out.intensity = light.color * LightUnits::CandelaToShader(light.intensity);
-                        break;
-                    }
-                    out.intensity = out.intensity * light.volumetricScatteringIntensity;
-                });
-        }
-
-        localLightCount_ = constants.count;
-        localLightConstants_ = graphicsCore_->GetUploadRing().AllocateConstants(constants);
-        return localLightConstants_ != 0;
-    }
-
     void VolumetricFog::SetVolumes(std::span<const VolumetricFogVolumeDesc> volumes)
     {
         volumes_.assign(volumes.begin(), volumes.end());
@@ -461,7 +398,8 @@ namespace CoreEngine
     {
         integratedThisFrame_ = false;
         frameConstants_ = 0;
-        localLightConstants_ = 0;
+        lightCounts_ = 0;
+        localLightTableSrv_ = {};
         mediaConstants_ = 0;
         farMediaConstants_ = 0;
         if (!pipelineReady_ || !graphicsCore_ || !input.view || !input.view->isValid || !input.fog
@@ -542,8 +480,18 @@ namespace CoreEngine
         }
         prevSunDepthLight_ = sunDepthLight;
 
-        if (!AllocateLocalLights(input.lightManager, view.position, constants.distance)
-            || !AllocateMedia(constants, view.position, input.noiseSrv, heightFogInGrid_)) {
+        // 点光源・スポット・エリアは、画面の合成と同じ表と格子を読む
+        localLights_ = {};
+        if (input.lightManager && VolumetricFogCVars::LocalLights.Get()) {
+            localLights_ = input.lightManager->GetGrid().GetScreen();
+            localLightTableSrv_ = input.lightManager->GetLocalLightsSRVHandle();
+            lightCounts_ = input.lightManager->GetLightCountsGPUAddress();
+        }
+        if (localLightTableSrv_.ptr == 0 || lightCounts_ == 0) {
+            localLights_.lightCount = 0;
+        }
+        constants.localLightsEnabled = localLights_.lightCount > 0 ? 1u : 0u;
+        if (!AllocateMedia(constants, view.position, input.noiseSrv, heightFogInGrid_)) {
             return false;
         }
         frameConstants_ = graphicsCore_->GetUploadRing().AllocateConstants(constants);
@@ -599,7 +547,12 @@ namespace CoreEngine
         {
             ShaderBinder binder(cmdList, ShaderBinder::Pipeline::Compute);
             binder.Set(lightScatteringBindings_[B::gVolumetricFog], frameConstants_);
-            binder.Set(lightScatteringBindings_[B::gVolumetricFogLocalLights], localLightConstants_);
+            if (localLights_.lightCount > 0) {
+                binder.Set(lightScatteringBindings_[B::gLightCounts], lightCounts_);
+                binder.Set(lightScatteringBindings_[B::gLocalLights], localLightTableSrv_);
+                binder.Set(lightScatteringBindings_[B::gLightGridList], localLights_.list);
+                binder.Set(lightScatteringBindings_[B::gLightGridCells], localLights_.cells);
+            }
             binder.Set(lightScatteringBindings_[B::gVBuffer], vBuffer_.srv.gpuHandle);
             binder.Set(lightScatteringBindings_[B::gEmissive], emissive_.srv.gpuHandle);
             if (skyIrradianceSrv_.ptr != 0) {
@@ -659,7 +612,8 @@ namespace CoreEngine
         historyAvailable_ = integratedThisFrame_;
         integratedThisFrame_ = false;
         frameConstants_ = 0;
-        localLightConstants_ = 0;
+        lightCounts_ = 0;
+        localLightTableSrv_ = {};
         mediaConstants_ = 0;
         farMediaConstants_ = 0;
         skyIrradianceSrv_ = {};

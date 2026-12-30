@@ -102,7 +102,7 @@ namespace CoreEngine
             static constexpr const char* kTypeNames[] = { "平行光源", "点光源", "スポット", "エリア" };
             const char* typeName = kTypeNames[static_cast<uint32_t>(local.type) & 3u];
             const Light* light = (query.lights && local.active) ? query.lights->GetLight(local.handle) : nullptr;
-            return light ? std::format("{} {}：{}", typeName, local.gpuIndex, light->name)
+            return light ? std::format("{} {}：{}", typeName, local.handle.index, light->name)
                 : std::format("局所ライトの枠 {}", shadowSlot - RayTracingShadowManager::kLocalSlotBegin);
         }
 #endif
