@@ -73,6 +73,9 @@ namespace CoreEngine
         builder.Read(FrameBlackboard::DDGIScreen, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         // レイで求めた物の映り込み（RTReflectionBlurPass が書く。撃っていないフレームは登録されない）
         builder.Read(FrameBlackboard::RTReflection, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        // 点光源・スポット・エリアの影つきの明るさ（ManyLightsShadePass が書く。照らしていないフレームは登録されない）
+        builder.Read(FrameBlackboard::ManyLightsDiffuse, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        builder.Read(FrameBlackboard::ManyLightsSpecular, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         if (context.viewSettings.enableRTShadow) {
             DeclareRTShadowMasks(builder, context, false);
         }
@@ -223,6 +226,19 @@ namespace CoreEngine
                 reflection = {};
             }
             deferredLighting->SetRTReflectionHandle(reflection);
+        }
+
+        // ===== 大量のライトの照明。2 枚そろったフレームだけ読む =====
+        {
+            D3D12_GPU_DESCRIPTOR_HANDLE diffuse{};
+            D3D12_GPU_DESCRIPTOR_HANDLE specular{};
+            if (!context.frameBlackboard
+                || !context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::ManyLightsDiffuse, diffuse)
+                || !context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::ManyLightsSpecular, specular)) {
+                diffuse = {};
+                specular = {};
+            }
+            deferredLighting->SetManyLightsHandles(diffuse, specular);
         }
 
         // ===== 環境光の遮りの SRV を渡す（RTAO を選んだフレームは RTAO、ほかは SSAOPass の出力） =====

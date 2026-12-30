@@ -26,17 +26,24 @@ static const float kWorldLightGridCellSize = 2.0f;
 /// @brief 升が無いことを表す値
 static const uint kNoLightGridCell = 0xFFFFFFFFu;
 
+/// @brief 画面用の格子で、画面の位置と奥行きから、升の先頭の語の番号を求める（画面の外は端の升を使う）
+/// @param uv 画面の UV
+/// @param viewZ カメラからの奥行き [m]
+uint ScreenLightGridCellAt(LightCounts counts, float2 uv, float viewZ)
+{
+    const int3 cell = int3(int2(floor(clamp(uv, -1.0f, 2.0f) * counts.gridTileScale)),
+        int(floor(log2(max(viewZ, 1.0e-4f)) * counts.gridSliceScale + counts.gridSliceBias)));
+    const uint3 clamped = uint3(clamp(cell, int3(0, 0, 0), int3(counts.gridSize) - 1));
+    return ((clamped.z * counts.gridSize.y + clamped.y) * counts.gridSize.x + clamped.x) * kLightGridCellStride;
+}
+
 /// @brief 画面用の格子で、点が入る升の先頭の語の番号（画面の外の点は端の升を使う）
 uint ScreenLightGridCell(LightCounts counts, float3 position)
 {
     const float4 clip = mul(float4(position, 1.0f), counts.gridViewProj);
     const float2 ndc = clip.xy / max(clip.w, 1.0e-4f);
     const float2 uv = float2(ndc.x * 0.5f + 0.5f, 0.5f - ndc.y * 0.5f);
-    const float viewZ = max(dot(float4(position, 1.0f), counts.gridViewZ), 1.0e-4f);
-    const int3 cell = int3(int2(floor(clamp(uv, -1.0f, 2.0f) * counts.gridTileScale)),
-        int(floor(log2(viewZ) * counts.gridSliceScale + counts.gridSliceBias)));
-    const uint3 clamped = uint3(clamp(cell, int3(0, 0, 0), int3(counts.gridSize) - 1));
-    return ((clamped.z * counts.gridSize.y + clamped.y) * counts.gridSize.x + clamped.x) * kLightGridCellStride;
+    return ScreenLightGridCellAt(counts, uv, dot(float4(position, 1.0f), counts.gridViewZ));
 }
 
 /// @brief まわり用の格子で、点が入る升の先頭の語の番号

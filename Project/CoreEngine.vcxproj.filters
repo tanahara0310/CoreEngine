@@ -565,6 +565,9 @@
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\LightGridPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\ManyLightsPass.cpp">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainMapPass.cpp">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClCompile>
@@ -1158,6 +1161,9 @@
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RayTracing\Reflection\RTReflection.cpp">
       <Filter>Engine\Src\Graphics\RayTracing\Reflection</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\Graphics\RayTracing\ManyLights\ManyLights.cpp">
+      <Filter>Engine\Src\Graphics\RayTracing\ManyLights</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.cpp">
       <Filter>Engine\Src\Graphics\RayTracing\GI</Filter>
@@ -3921,6 +3927,9 @@
     <ClInclude Include="Engine\Src\Graphics\RayTracing\Reflection\RTReflection.h">
       <Filter>Engine\Src\Graphics\RayTracing\Reflection</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\RayTracing\ManyLights\ManyLights.h">
+      <Filter>Engine\Src\Graphics\RayTracing\ManyLights</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\DDGIVolumeGpu.h">
       <Filter>Engine\Src\Graphics\RayTracing\GI</Filter>
     </ClInclude>
@@ -4204,6 +4213,9 @@
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\LightGridPass.h">
+      <Filter>Engine\Src\Graphics\Render\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\ManyLightsPass.h">
       <Filter>Engine\Src\Graphics\Render\Pass</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainMapPass.h">
@@ -6361,6 +6373,9 @@
     </Filter>
     <Filter Include="Engine\Src\Graphics\RayTracing\GI">
       <UniqueIdentifier>{3B15CC70-062F-414A-9E84-38550959DCE8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Src\Graphics\RayTracing\ManyLights">
+      <UniqueIdentifier>{61200613-94A6-44E8-B87E-580B3905C02B}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Src\Graphics\RayTracing\Reflection">
       <UniqueIdentifier>{D255A501-935E-4E2D-8CC0-EFB5FD95581E}</UniqueIdentifier>

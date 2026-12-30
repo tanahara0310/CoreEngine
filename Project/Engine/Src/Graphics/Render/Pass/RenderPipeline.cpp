@@ -7,6 +7,7 @@
 #include "BackBufferPass.h"
 #include "DeferredLightingPass.h"
 #include "GeometryPass.h"
+#include "ManyLightsPass.h"
 #include "PostEffectPass.h"
 #include "Graphics/Render/RenderTarget/SceneColorRead.h"
 #include "Graphics/Render/RenderTarget/SceneDepth.h"
@@ -543,7 +544,9 @@ namespace CoreEngine
         // 影を落とす局所ライトをこのフレームの枠へ割り当ててから、影の枠ごとのマスクを登録する
         if (RayTracingShadowManager* rtShadow = FindRTEffect<RayTracingShadowManager>(context)) {
             if (context.lightManager && context.frameViews) {
-                rtShadow->SelectLocalShadowLights(*context.lightManager, context.frameViews->GameView());
+                // 大量のライトの照明が全部のライトの影を受け持つフレームは、枠を使わない
+                rtShadow->SelectLocalShadowLights(
+                    *context.lightManager, context.frameViews->GameView(), !IsManyLightsActive(context));
             }
             for (uint32_t slot = 0; slot < RayTracingShadowManager::kMaxShadowSlots; ++slot) {
                 context.frameBlackboard->SetResource(

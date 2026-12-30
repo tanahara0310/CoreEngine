@@ -189,7 +189,8 @@ namespace CoreEngine
         /// @brief 影を落とす点光源・スポット・エリアを選び、局所ライトの枠へ割り当てる（フレームの頭で 1 回呼ぶ）
         /// @details 影を落とす設定で、届く範囲が視錐台に入っているライトから、カメラに近い順に
         ///          r.RTShadow.MaxLocalLights 灯まで選ぶ。前のフレームと同じライトは同じ枠に残す。
-        void SelectLocalShadowLights(const LightManager& lights, const ViewInfo& view);
+        /// @param usesSlots false なら枠を全部空ける（局所ライトの影をほかの効果が受け持つフレーム）
+        void SelectLocalShadowLights(const LightManager& lights, const ViewInfo& view, bool usesSlots);
 
         /// @brief 局所ライトの枠（0〜kMaxLocalLights-1）に割り当てたライト
         const LocalShadowSlot& GetLocalShadowSlot(uint32_t localIndex) const;

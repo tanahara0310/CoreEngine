@@ -43,6 +43,8 @@ namespace CoreEngine::DeferredLightingBind
         gDDGILighting,
         gDDGIScreen,
         gRTReflection,
+        gManyLightsDiffuse,
+        gManyLightsSpecular,
         Count
     };
 
@@ -103,6 +105,10 @@ namespace CoreEngine::DeferredLightingBind
 
         // レイで求めた物の映り込み（撃っていないフレームは 1×1 の白を差す。シェーダは寸法で見分ける）
         { "gRTReflection",        ShaderBindingType::SRV, BindingUsage::Required    },
+
+        // 大量のライトの照明の拡散とつや（照らしていないフレームは 1×1 の白を差す。シェーダは寸法で見分ける）
+        { "gManyLightsDiffuse",   ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gManyLightsSpecular",  ShaderBindingType::SRV, BindingUsage::Required    },
     };
 
     static_assert(std::size(kDecls) == Slot::Count,

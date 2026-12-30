@@ -510,7 +510,7 @@ namespace CoreEngine
         }
     }
 
-    void RayTracingShadowManager::SelectLocalShadowLights(const LightManager& lights, const ViewInfo& view)
+    void RayTracingShadowManager::SelectLocalShadowLights(const LightManager& lights, const ViewInfo& view, bool usesSlots)
     {
         struct Candidate {
             LightType type;
@@ -519,7 +519,7 @@ namespace CoreEngine
             float score;
         };
         std::vector<Candidate> candidates;
-        const uint32_t maxLocal = view.isValid
+        const uint32_t maxLocal = view.isValid && usesSlots
             ? static_cast<uint32_t>(std::clamp(cvMaxLocalLights.Get(), 0, static_cast<int>(kMaxLocalLights)))
             : 0u;
         if (maxLocal > 0) {

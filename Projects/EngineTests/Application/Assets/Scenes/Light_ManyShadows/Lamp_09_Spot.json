@@ -1,0 +1,59 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "areaHeight": 2.0,
+                "areaWidth": 2.0,
+                "atmosphereIntensity": 20.0,
+                "castShadows": true,
+                "color": [
+                    0.7,
+                    1.0,
+                    0.7,
+                    1.0
+                ],
+                "direction": [
+                    -0.26,
+                    -0.8944,
+                    -0.3639
+                ],
+                "innerConeAngleDeg": 30.0,
+                "intensity": 3500000.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "outerConeAngleDeg": 45.0,
+                "range": 8.0,
+                "sourceRadius": 0.03,
+                "type": 2
+            },
+            "type": "Light"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -5.244281644641234,
+                    3.0,
+                    5.557775858759237
+                ]
+            },
+            "type": "Transform"
+        }
+    ],
+    "id": "9f7ebb60e32f929b",
+    "name": "Lamp_09_Spot",
+    "order": 42
+}

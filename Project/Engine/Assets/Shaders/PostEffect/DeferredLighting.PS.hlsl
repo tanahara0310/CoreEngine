@@ -9,6 +9,7 @@
 #include "../Include/Lighting/ShadowLightFloor.hlsli"
 #include "../Include/Lighting/UnderwaterLighting.hlsli"
 #include "../Include/Lighting/WetSurface.hlsli"
+#include "../Include/Lighting/ManyLightsTerms.hlsli"
 #include "../Include/Lighting/Translucency.hlsli"
 #include "../Include/Lighting/DDGICommon.hlsli"
 #include "../Cloud/Common/CloudShadowCommon.hlsli"
@@ -153,6 +154,14 @@ ConstantBuffer<DDGILightingParams> gDDGILighting : register(b12);
 // RTReflection.CS.hlsl が画面の解像度で書く（rgb = 面に入ってくる光の明るさ / a = 空の映り込みを置き換える割合）。
 // レイを撃っていないフレームは 1x1 の白なので、寸法で見分ける
 Texture2D<float4> gRTReflection : register(t28);
+
+// ============================================================
+// 大量のライトの照明（ManyLights）
+// 点光源・スポット・エリアが影つきで照らした明るさ。拡散は面の色を、つやは反射の強さを掛ける前。
+// 無いフレームは 1x1 の白が差さるので、寸法で見分けて格子のライトを影なしで照らす
+// ============================================================
+Texture2D<float4> gManyLightsDiffuse : register(t29);
+Texture2D<float4> gManyLightsSpecular : register(t30);
 
 // ============================================================
 // 雲シャドウ（雲が地面へ落とす影）
@@ -473,25 +482,36 @@ PixelShaderOutput main(PixelShaderInput input)
         Lo += dirContribution;
     }
 
-    // 点光源・スポット・エリア（画面用の格子の升に届くライトだけ）
-    LightGridCursor lightCursor = BeginScreenLightGrid(gLightGridCells, gLightCounts, worldPos);
-    uint lightListIndex;
-    [loop]
-    while (NextGridLight(gLightGridCells, lightCursor, lightListIndex))
+    // 点光源・スポット・エリア
+    float manyLightsW, manyLightsH;
+    gManyLightsDiffuse.GetDimensions(manyLightsW, manyLightsH);
+    if (manyLightsW > 1.0f && manyLightsH > 1.0f)
     {
-        const uint lightIndex = gLightGridList[lightListIndex];
-        const LocalLight light = gLocalLights[lightIndex];
-        LocalLightSample arrived;
-        if (!SampleLocalLight(light, worldPos, kLocalLightMinDistance, arrived))
-            continue;
-        float3 contribution = CalculatePBRLighting(
-            N, V, arrived.direction, light.color, arrived.attenuation, albedo, metallic, roughness, ao);
-        if (translucency > 0.0f && LocalLightType(light) != kLightTypeArea)
+        Lo += ComposeManyLights(gManyLightsDiffuse.Load(loadCoord).rgb, gManyLightsSpecular.Load(loadCoord).rgb,
+            albedo, metallic, F0, roughness, saturate(dot(N, V)));
+    }
+    else
+    {
+        // 画面用の格子の升に届くライトを順に足す
+        LightGridCursor lightCursor = BeginScreenLightGrid(gLightGridCells, gLightCounts, worldPos);
+        uint lightListIndex;
+        [loop]
+        while (NextGridLight(gLightGridCells, lightCursor, lightListIndex))
         {
-            contribution += CalculateThinTranslucency(
-                N, V, arrived.direction, light.color, arrived.attenuation, albedo, translucency);
+            const uint lightIndex = gLightGridList[lightListIndex];
+            const LocalLight light = gLocalLights[lightIndex];
+            LocalLightSample arrived;
+            if (!SampleLocalLight(light, worldPos, kLocalLightMinDistance, arrived))
+                continue;
+            float3 contribution = CalculatePBRLighting(
+                N, V, arrived.direction, light.color, arrived.attenuation, albedo, metallic, roughness, ao);
+            if (translucency > 0.0f && LocalLightType(light) != kLightTypeArea)
+            {
+                contribution += CalculateThinTranslucency(
+                    N, V, arrived.direction, light.color, arrived.attenuation, albedo, translucency);
+            }
+            Lo += contribution * LoadRTLocalShadow(lightIndex, loadCoord);
         }
-        Lo += contribution * LoadRTLocalShadow(lightIndex, loadCoord);
     }
 
     // アンビエント
