@@ -92,6 +92,9 @@ namespace CoreEngine::Editor
                 walker.AddFile(file);
             }
             for (const std::filesystem::path& file : AssetReferences::ListFiles(application / "Config")) {
+                if (stop.stop_requested()) {
+                    return std::nullopt;
+                }
                 walker.AddFile(file);
             }
 
@@ -159,7 +162,6 @@ namespace CoreEngine::Editor
         void Run(std::stop_token stop, std::filesystem::file_time_type startedAt)
         {
             ::SetThreadDescription(::GetCurrentThread(), L"CacheCleanup");
-            ::SetThreadPriority(::GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
             Logger& log = Logger::GetInstance();
             const auto begin = std::chrono::steady_clock::now();
 

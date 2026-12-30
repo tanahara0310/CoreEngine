@@ -15,6 +15,8 @@ namespace CoreEngine::Editor
     namespace CacheCleanup
     {
         /// @brief 片付けを裏のスレッドで始める
+        /// @note スレッドの優先度は下げない。下げると、CPU が混んでいる間はファイルを開く呼び出しが
+        ///       返らなくなり、`Stop` がそれを待つ。
         void Start();
 
         /// @brief 片付けを止め、スレッドが終わるまで待つ

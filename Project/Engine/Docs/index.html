@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.163.0">
+<meta name="engine-version" content="0.163.1">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4641,7 +4641,7 @@ a.chip:hover {
   </ul>
 
   <h2 id="export-cache-cleanup">キャッシュの片付け</h2>
-  <p>エディタは起動して窓を出したあと、裏で次のキャッシュを片付けます。編集の操作は待たせません。終わると Console（Resource）に <code>[キャッシュの片付け] 終わりました（… 秒）</code> を出し、その前の行に消した数と大きさを出します。</p>
+  <p>エディタは起動して窓を出したあと、裏で次のキャッシュを片付けます。編集の操作は待たせません。途中でエディタを閉じるとそこで止まり、次に起動したときにまた始めます。終わると Console（Resource）に <code>[キャッシュの片付け] 終わりました（… 秒）</code> を出し、その前の行に消した数と大きさを出します。</p>
   <ul>
     <li><strong>シェーダーのコンパイル結果</strong>（エンジンの <span class="path">Intermediate/ShaderCache</span>）：元のシェーダーか、それが include するファイルの中身が変わって、もう使われない物を消します。</li>
     <li><strong>画像とモデルの変換結果</strong>（プロジェクトの <span class="path">Intermediate/DerivedData</span>）：元のファイルが無くなった物・プロジェクトのどこからも使われない画像とモデルの物・実行時に読まない色空間の版（法線マップの古いリニア版など）を消します。</li>
@@ -14655,7 +14655,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
       <tr><td>フレーム</td><td>メインの窓の Present ごとに 1 フレーム</td></tr>
       <tr><td>CoreEngine Main</td><td><code>BeginFrame</code>・<code>Update</code>（スクリプトとシーンの更新）・<code>PrepareRender</code>・<code>Render</code>・<code>EndFrame</code></td></tr>
       <tr><td>CoreEngine Main の <code>BeginFrame</code>・<code>EndFrame</code>・<code>PrepareRender</code> の中</td><td><code>BeginFrame</code> に <code>Input</code>・<code>Audio</code>・<code>Subsystems BeginFrame</code>、<code>EndFrame</code> に <code>Subsystems EndFrame</code>。<code>Subsystems …</code> の中はサブシステムごとの区間（<code>DebugSubsystem</code>・<code>RayTracingSubsystem</code> など）です。エディタの画面は <code>DebugSubsystem</code> の中の <code>UpdateDebugPanels</code> に、窓ごと（<code>Hierarchy</code>・<code>Inspector</code>・<code>Panels</code> の下に窓の名前など）に出ます。<code>PrepareRender</code> に <code>ResolveUILayout</code>・<code>PlaceOpenDropdownLists</code>・<code>ResolveUIDrawOrder</code>・<code>RegisterAllToRender</code></td></tr>
-      <tr><td>CoreEngine Main の <code>Render</code> の中</td><td>上から順に <code>GraphicsCore::BeginFrame</code>・<code>PopulateRenderContext</code>・<code>PrepareFrameViews</code>・<code>PostEffect PrepareFrame</code>・<code>Subsystems BeginRender</code>・<code>HiZOcclusion BeginFrame</code>・<code>RenderPipeline::PrepareFrame</code>（中に <code>ConfigureForView</code>・<code>BuildRenderGraph</code>・<code>RenderGraph::Compile</code>）・描画のパス（Profiler パネルと同じ名前）・<code>RenderDomain EndFrame</code>・<code>FinalizeRenderFrame</code>・<code>Subsystems EndRender</code>（中に <code>ImGui Draw</code> など）・<code>Render::FinalizeFrame</code>・<code>Submit</code>（命令を GPU へ送る）・<code>Present</code>・<code>Wait For Frame Slot</code>（GPU が前のフレームを終えるのを待つ時間）・<code>MoveRetiredResources</code>・<code>Subsystems AfterPresent</code>。パスの中には、<code>GBuffer</code> の <code>GBuffer Model</code>・<code>GBuffer SkinnedModel</code>・<code>GBuffer Terrain</code>・<code>GBuffer Grass</code>、<code>ASBuild</code> の <code>RTScene Sources</code>・<code>BuildTLAS</code>・<code>BuildDynamicShapes</code> などが出ます</td></tr>
+      <tr><td>CoreEngine Main の <code>Render</code> の中</td><td>上から順に <code>GraphicsCore::BeginFrame</code>・<code>PopulateRenderContext</code>・<code>LightManager::UpdateAll</code>（全部のライトの値を GPU へ送る）・<code>PrepareFrameViews</code>・<code>PostEffect PrepareFrame</code>・<code>Subsystems BeginRender</code>・<code>HiZOcclusion BeginFrame</code>・<code>RenderPipeline::PrepareFrame</code>（中に <code>ConfigureForView</code>・<code>BuildRenderGraph</code>・<code>RenderGraph::Compile</code>）・描画のパス（Profiler パネルと同じ名前）・<code>RenderDomain EndFrame</code>・<code>FinalizeRenderFrame</code>・<code>Subsystems EndRender</code>（中に <code>ImGui Draw</code> など）・<code>Render::FinalizeFrame</code>・<code>Submit</code>（命令を GPU へ送る）・<code>Present</code>・<code>Wait For Frame Slot</code>（GPU が前のフレームを終えるのを待つ時間）・<code>MoveRetiredResources</code>・<code>Subsystems AfterPresent</code>。パスの中には、<code>GBuffer</code> の <code>GBuffer Model</code>・<code>GBuffer SkinnedModel</code>・<code>GBuffer Terrain</code>・<code>GBuffer Grass</code>、<code>ASBuild</code> の <code>RTScene Sources</code>・<code>BuildTLAS</code>・<code>BuildDynamicShapes</code> などが出ます</td></tr>
       <tr><td>資源と PSO</td><td>どのスレッドでも、GPU のバッファと画像を作る所が <code>CreateBuffer</code>・<code>CreateTexture</code>、GPU へ送る中身を写す所が <code>CopyToUpload</code>、GPU から戻った中身を写す所が <code>CopyFromReadback</code>、描き方の設定（パイプライン）を作る所が <code>CreatePSO</code> の区間になります。区間の文に大きさ（バイト）・形・名前が付きます</td></tr>
       <tr><td>CoreEngine Main の <code>Update</code> の中</td><td>シーンの更新の段（<code>FrameStart</code>・<code>PreObjectUpdate</code>・<code>BetweenObjectUpdates</code>・<code>PostObjectUpdate</code>・<code>PostLogic</code>）と、段の中の Feature ごとの区間（<code>CameraFeature</code>・<code>PhysicsFeature</code> など）。<code>PreObjectUpdate</code> の後に <code>GameObject Update</code>（コンポーネントの Start と Update）・<code>BetweenObjectUpdates</code>・<code>SyncTransforms</code>・<code>GameObject LateUpdate</code> が並びます。オブジェクトの区間の中に、スクリプトの関数の呼び出し（<code>Spinner::Update</code> のように「クラス名::関数名」）と <code>AnimatorComponent::Update</code> が出ます</td></tr>
       <tr><td>CoreEngine … Worker N</td><td>スレッドプールの仕事 1 つずつ（読み込み・変換など。名前は仕事を頼んだ所が付けた名前）</td></tr>
@@ -15592,6 +15592,14 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-163-1">v0.163.1 <span class="dim">（2026-12-30）</span></h3>
+  <p>影を落とすライトを消した瞬間に、1 コマだけ影が外れて明るくなっていたのと、PC が混んでいるときにエディタが閉じるまで長く待っていたのを直した Ver です。ほかの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>ライトを消した瞬間</strong>：スクリプトの <code>Update</code> などでライトを消すと、そのコマは「光はまだ点いているのに、影だけ先に無くなる」状態で描いていました。全部のライトの値を描く直前にまとめて GPU へ送るようにし、光と影が同じコマで消えます。太陽・点光源・スポット・面の光のどれも、部品を無効にする・オブジェクトを止める・取り除く、のどの消し方でも同じです。</li>
+    <li><strong>閉じるまでの時間</strong>：エディタは起動の後、裏で<a href="#export-cache-cleanup">キャッシュを片付け</a>ます。この処理の優先度をいちばん低くしていたので、ビルドの途中など CPU が混んでいると、ファイルを 1 つ開くだけで何十秒も返ってこないことがあり、閉じるときもそれを待っていました。優先度を下げるのをやめ、混んでいてもすぐ止まるようにしました（CPU を全部使っている間に閉じて、29.5 秒から 3.2 秒）。片付けの間の編集の滑らかさは変わりません。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に RTShadow_LightSwitch を足しました。</li>
+  </ul>
 
   <h3 id="changelog-v0-163-0">v0.163.0 <span class="dim">（2026-12-30）</span></h3>
   <p>レイトレーシングの影と映り込みのざらつき取りを、DLSS に任せられるようにした Ver です（<a href="#upscaling-rr">影と映り込みも DLSS に任せる</a>）。既定は切です。任せないときも、床に映る細い明かりが前より明るく残ります。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>

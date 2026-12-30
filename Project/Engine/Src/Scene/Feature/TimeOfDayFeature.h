@@ -19,7 +19,7 @@ namespace CoreEngine
     ///          すべて AtmosphereManager（大気散乱の LUT と Transmittance on Light）が
     ///          向きから導くため、この Feature は明るさを人為的に触らない。
     /// @note 追加するだけで成立する（`AddFeature(std::make_unique<TimeOfDayFeature>())`）。
-    ///       ライトの GPU 転送（LightingFeature::UpdateAll）は同じ FrameStart の
+    ///       ライトの値を実体へ写す処理（LightingFeature::Update）は同じ FrameStart の
     ///       先に走るため、平行光の反映は空より 1 フレーム遅れる。サイクル 1 周が
     ///       分単位である限り太陽は 1 フレームで 0.03° も動かず、知覚できない。
     /// @note 夜の暗さは「月光 [lx]・自動露出の上限 EV・空アンビエント」の 3 つで決まる。

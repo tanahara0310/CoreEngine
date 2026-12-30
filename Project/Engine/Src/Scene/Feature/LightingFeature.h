@@ -6,12 +6,12 @@
 namespace CoreEngine
 {
     class GameObject;
-    class LightManager;
 
     /// @brief シーンのライトを束ねる Feature
     /// @details ライト 1 灯は `LightComponent` が持つ。この Feature は
     ///          ①シーンが自前のライトを持たないときのための既定の太陽を 1 灯置き、
-    ///          ②毎フレーム全灯ぶんの値を `LightManager` の実体へ写して GPU へ転送する。
+    ///          ②毎フレーム全灯ぶんの値を `LightManager` の実体へ写す。
+    ///          GPU への転送は、描画の頭で EngineSystem が行う。
     class LightingFeature : public ISceneFeature {
     public:
         /// @brief 既定の太陽のオブジェクト名
@@ -27,7 +27,7 @@ namespace CoreEngine
         /// @brief シーンが自前の平行光源（月を除く）を持っていたら、既定の太陽を引っ込める
         void PostSceneInitialize(SceneContext& ctx) override;
 
-        /// @brief 全ライトの値を実体へ写し、GPU へ転送する（FrameStart）
+        /// @brief 全ライトの値を実体へ写す（FrameStart）
         void Update(SceneContext& ctx, SceneUpdatePhase phase) override;
 
         /// @brief 停止中も回す（止めるとライトのパラメータ編集が画面に出ない）
@@ -36,8 +36,6 @@ namespace CoreEngine
     private:
         /// @brief 既定の太陽のオブジェクトを作る
         void CreateDefaultSun(SceneContext& ctx);
-
-        LightManager* lightManager_ = nullptr;
 
         /// 既定の太陽のオブジェクト（シーンが自前のライトを持っていたら引っ込めて nullptr）
         GameObject* defaultSun_ = nullptr;
