@@ -12,6 +12,7 @@
 
 namespace CoreEngine
 {
+class SplashScreen;
 class StartupSequence;
 
 /// @brief ゲーム側が継承するアプリケーションの骨格（初期化・ゲームループ・終了処理）
@@ -68,7 +69,8 @@ protected:
 private:
     /// @brief ローディング画面を出しながら起動シーケンスを最後まで進める
     /// @param sequence 実行する起動シーケンス
-    void RunStartupSequence(StartupSequence& sequence);
+    /// @param splash   出すローディング画面（ゲーム用の画面は、メインの窓を黒で覆った状態のまま残して戻る）
+    void RunStartupSequence(StartupSequence& sequence, SplashScreen& splash);
 
     // ──────────────────────────────────────────────────────────
     // エンジン層の汎用データ（どのゲームでも使う）

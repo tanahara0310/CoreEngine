@@ -74,19 +74,21 @@ namespace CoreEngine
             }
             return steps;
         }
+
+        // ゲームの絵を何コマ描いてから、覆っている黒を透かし始めるか
+        constexpr int kFramesUnderSplash = 3;
     }
 
-    void Framework::RunStartupSequence(StartupSequence& sequence)
+    void Framework::RunStartupSequence(StartupSequence& sequence, SplashScreen& splash)
     {
         // メインウィンドウはまだ非表示。ローディング画面は別のスレッドが描き続ける
-        // エディタは起動ログ、書き出したゲームはゲームの題名と段階の画面を出す
+        // エディタは起動ログ、書き出したゲームはエンジンのロゴとメーターの画面を出す
 #ifdef CORE_EDITOR
         constexpr SplashScreen::Style kSplashStyle = SplashScreen::Style::Editor;
 #else
         constexpr SplashScreen::Style kSplashStyle = SplashScreen::Style::Game;
 #endif
-        SplashScreen splash;
-        splash.Show(winApp_->GetInstance(), kSplashStyle);
+        splash.Show(winApp_->GetInstance(), kSplashStyle, winApp_->GetHwnd());
 
         // 前回の各ステップの時間で進み具合と残り時間を出す（記録が無ければステップの数で割る）
         const std::filesystem::path timingsPath = ProjectPaths::Intermediate("StartupTimings.txt");
@@ -173,7 +175,16 @@ namespace CoreEngine
         // どこが「重い」でどこが「待ち」かはここで切り分ける
         CpuProfiler::GetInstance().LogReport("起動シーケンス");
 
-        splash.Close();
+        // ロゴのアニメーションの途中なら、終わるまで待つ
+        while (!splash.IsReadyToLeave()) {
+            winApp_->ProcessMessage();
+            ::Sleep(1);
+        }
+        if (splash.HasFailed()) {
+            Logger::GetInstance().Logf(LogLevel::Warn, LogCategory::System,
+                "起動の画面（ロゴとメーター）を描けませんでした。画面を出さずに起動を続けました");
+        }
+        splash.HoldForMainWindow();
     }
 
     void Framework::Run()
@@ -255,7 +266,8 @@ namespace CoreEngine
             }
         });
 
-        RunStartupSequence(sequence);
+        SplashScreen splash;
+        RunStartupSequence(sequence, splash);
 
 #if defined(_DEBUG)
         CORE_PROFILE_APP_INFO(std::format("CoreEngine v{}（Debug 版の記録。数字は Development より大きく出る）", kEngineVersion));
@@ -287,6 +299,7 @@ namespace CoreEngine
         // ゲームループ
         // ──────────────────────────────────────────────────────────
 
+        int framesUntilReveal = splash.IsVisible() ? kFramesUnderSplash : 0;
         while (true) {
             // ウィンドウメッセージ処理
             if (winApp_->ProcessMessage()) {
@@ -324,11 +337,18 @@ namespace CoreEngine
                 CORE_PROFILE_ZONE("EndFrame");
                 engineSystem_->EndFrame();
             }
+
+            if (framesUntilReveal > 0 && --framesUntilReveal == 0) {
+                splash.FadeOut();
+            }
         }
 
         // ──────────────────────────────────────────────────────────
         // 終了フェーズ
         // ──────────────────────────────────────────────────────────
+
+        // 起動の画面が覆っている間に閉じられたら、ここで外す
+        splash.Close();
 
 #ifdef CORE_EDITOR
         Editor::CacheCleanup::Stop();

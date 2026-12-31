@@ -988,6 +988,12 @@
     <ClCompile Include="Engine\Src\EngineSystem\Framework.cpp">
       <Filter>Engine\Src\EngineSystem</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Src\EngineSystem\Startup\CompositionCanvas.cpp">
+      <Filter>Engine\Src\EngineSystem\Startup</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Src\EngineSystem\Startup\EngineLogoScreen.cpp">
+      <Filter>Engine\Src\EngineSystem\Startup</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Src\EngineSystem\Startup\SplashScreen.cpp">
       <Filter>Engine\Src\EngineSystem\Startup</Filter>
     </ClCompile>
@@ -5207,6 +5213,12 @@
     </ClInclude>
     <ClInclude Include="Engine\Src\EngineSystem\EngineSystem.h">
       <Filter>Engine\Src\EngineSystem</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\EngineSystem\Startup\CompositionCanvas.h">
+      <Filter>Engine\Src\EngineSystem\Startup</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Src\EngineSystem\Startup\EngineLogoScreen.h">
+      <Filter>Engine\Src\EngineSystem\Startup</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Src\EngineSystem\Startup\IStartupTask.h">
       <Filter>Engine\Src\EngineSystem\Startup</Filter>

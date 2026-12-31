@@ -280,64 +280,10 @@ namespace CoreEngine
             return ImGui::IsItemDeactivatedAfterEdit();
         }
 
-        /// @brief 書き出したゲームのローディング画面に出す文字（題名・小見出し・ヒント）の欄
-        /// @details ヒントは 1 行に 1 つ書き、起動のたびにその中から 1 つ出る
-        void DrawGameSplashSettings()
-        {
-            static SettingTextField title;
-            static SettingTextField subtitle;
-            static SettingTextField tips;
-
-            ProjectSettings& settings = ProjectSettings::Get();
-            ImGui::SeparatorText("書き出したゲームの画面");
-
-            const std::string projectName = settings.GetProjectName();
-            if (DrawSettingText("題名", projectName.c_str(), settings.GetSplashTitle(), title, false)) {
-                settings.SetSplashTitle(title.buffer);
-            }
-            if (DrawSettingText("小見出し", "（出さない）", settings.GetSplashSubtitle(), subtitle, false)) {
-                settings.SetSplashSubtitle(subtitle.buffer);
-            }
-
-            std::string joined;
-            for (const std::string& tip : settings.GetSplashTips()) {
-                joined += joined.empty() ? tip : "\n" + tip;
-            }
-            if (DrawSettingText("ヒント", "", joined, tips, true)) {
-                std::vector<std::string> lines;
-                size_t begin = 0;
-                while (begin <= tips.buffer.size()) {
-                    const size_t end = (std::min)(tips.buffer.find('\n', begin), tips.buffer.size());
-                    std::string line = tips.buffer.substr(begin, end - begin);
-                    if (!line.empty() && line.back() == '\r') {
-                        line.pop_back();
-                    }
-                    if (!line.empty()) {
-                        lines.push_back(std::move(line));
-                    }
-                    begin = end + 1;
-                }
-                settings.SetSplashTips(std::move(lines));
-            }
-            UI::Hint("題名を空にするとプロジェクト名を出します。ヒントは 1 行に 1 つ書くと、起動のたびにどれか 1 つが出ます。");
-
-            const SplashScreen::Font& currentFont = SplashScreen::ResolveFont();
-            if (ImGui::BeginCombo("字体", currentFont.label)) {
-                for (const SplashScreen::Font& font : SplashScreen::GetFonts()) {
-                    if (ImGui::Selectable(font.label, &font == &currentFont)) {
-                        settings.SetSplashFont(font.id);
-                    }
-                }
-                ImGui::EndCombo();
-            }
-            UI::Hint("題名・小見出し・段階の名前・ヒントの字です。選んだ字体のファイルだけが書き出したゲームに入ります"
-                     "（Zen Kaku Gothic New は約 4.6MB、Noto Sans JP は約 9.6MB、しっぽり明朝 B1 は約 30MB）。"
-                     "Michroma は英字だけの題名と割合に使い、日本語は Zen Kaku Gothic New で描きます。");
-        }
-
         /// @brief ローディング画面を今の設定で数秒だけ出す（見本のステップを順に進める。そのあいだエディタは止まる）
-        /// @param firstRun 初回の起動の表示（警告あり・前回の時間なし）で出すなら true
-        void PreviewSplash(SplashScreen::Style style, bool firstRun)
+        /// @param firstRun   初回の起動の表示（警告あり・前回の時間なし）で出すなら true
+        /// @param mainWindow エディタの窓（ゲームの画面はこの窓を覆って出す）
+        void PreviewSplash(SplashScreen::Style style, bool firstRun, HWND mainWindow)
         {
             /// @brief 見本のステップ（detail が "count" なら本数、"file" なら画像の名前を細目に出す）
             struct PreviewStep {
@@ -374,7 +320,7 @@ namespace CoreEngine
             }
 
             SplashScreen splash;
-            splash.Show(::GetModuleHandleW(nullptr), style);
+            splash.Show(::GetModuleHandleW(nullptr), style, mainWindow);
             splash.SetSteps(std::move(steps), firstRun);
             for (size_t i = 0; i < std::size(kSteps); ++i) {
                 const PreviewStep& step = kSteps[i];
@@ -397,7 +343,15 @@ namespace CoreEngine
                 }
             }
             splash.Finish();
-            ::Sleep(kHoldMs);
+            if (style == SplashScreen::Style::Editor) {
+                ::Sleep(kHoldMs);
+            }
+            while (!splash.IsReadyToLeave()) {
+                ::Sleep(16);
+            }
+            splash.HoldForMainWindow();
+            ::SetForegroundWindow(mainWindow);
+            splash.FadeOut();
             splash.Close();
         }
 
@@ -406,7 +360,7 @@ namespace CoreEngine
         /// @brief 起動時のローディング画面に敷く画像を選ぶ欄
         /// @details 実体は `Application/Config/EngineSettings/Project.json` の `splashImage`。
         ///          候補の一覧は選択肢を開いたときに集め直す。
-        void DrawSplashSettings()
+        void DrawSplashSettings(HWND mainWindow)
         {
             constexpr const char* kDefaultLabel = "エンジンの既定（沖縄ビーチ）";
             static std::vector<std::string> candidates;
@@ -434,7 +388,7 @@ namespace CoreEngine
                 listed = false;
             }
 
-            UI::Hint("起動中に出す画面の背景です。次の起動から使われ、書き出したゲームにも入ります。"
+            UI::Hint("エディタの起動中に出す画面の背景です。次の起動から使われます（書き出したゲームは、エンジンのロゴの画面を出します）。"
                      "16:9 の画像（1920 × 1080 など）がちょうど収まり、ほかの比率は中央を切り抜きます。");
 
             std::error_code ec;
@@ -442,21 +396,20 @@ namespace CoreEngine
                 ImGui::TextColored(Editor::Theme::kError, "この画像が見つかりません。エンジンの既定の画像を使います");
             }
 
-            DrawGameSplashSettings();
-
             static bool previewFirstRun = false;
             ImGui::Spacing();
             if (ImGui::Button("エディタの画面を試す")) {
-                PreviewSplash(SplashScreen::Style::Editor, previewFirstRun);
+                PreviewSplash(SplashScreen::Style::Editor, previewFirstRun, mainWindow);
             }
             ImGui::SameLine();
             if (ImGui::Button("ゲームの画面を試す")) {
-                PreviewSplash(SplashScreen::Style::Game, previewFirstRun);
+                PreviewSplash(SplashScreen::Style::Game, previewFirstRun, mainWindow);
             }
             ImGui::SameLine();
             ImGui::Checkbox("初回の起動として出す", &previewFirstRun);
             UI::Hint("押すと今の設定のローディング画面を見本のステップで数秒出します（そのあいだエディタは止まります）。"
-                     "「初回の起動として出す」に印を付けると、初回の警告が出て残り時間は出ません。");
+                     "ゲームの画面は、エンジンのロゴのアニメーションと読み込みのメーターです。"
+                     "「初回の起動として出す」に印を付けると、読み込みが長くなり、エディタの画面には初回の警告が出ます。");
 
             DrawLoadingScreenSettings();
         }
@@ -719,9 +672,9 @@ namespace CoreEngine
             .id = "Startup",
             .placement = Editor::PanelPlacement::SettingsSection,
             .group = Editor::PanelGroup::General,
-            .draw = [] {
+            .draw = [this] {
                 DrawStartupSettings();
-                DrawSplashSettings();
+                DrawSplashSettings(engine_ && engine_->GetWinApp() ? engine_->GetWinApp()->GetHwnd() : nullptr);
             },
             });
 

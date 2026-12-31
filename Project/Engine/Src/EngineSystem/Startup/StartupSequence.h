@@ -26,15 +26,6 @@ namespace CoreEngine
     /// @brief エディタのローディング画面に出す工程の名前（UTF-8）
     const char* GetStartupPhaseName(StartupPhase phase);
 
-    /// @brief 書き出したゲームのローディング画面で、工程をまとめた段階の数
-    inline constexpr uint32_t kStartupStageCount = 4;
-
-    /// @brief 工程が入る段階（0〜kStartupStageCount-1。工程の順に並ぶ）
-    uint32_t GetStartupStage(StartupPhase phase);
-
-    /// @brief 書き出したゲームのローディング画面に出す段階の名前（UTF-8）
-    const char* GetStartupStageName(uint32_t stage);
-
     /// @brief 起動処理を「1 ステップずつ進められる列」として保持する
     /// @details 呼び出し側が Step() の合間にメッセージポンプとスプラッシュ描画を挟めるようにする。
     ///          各ステップの CPU 時間はログへ残すので、起動時間の回帰を毎起動そのまま追える。

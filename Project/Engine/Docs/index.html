@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.164.0">
+<meta name="engine-version" content="0.165.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3427,7 +3427,7 @@ a.chip:hover {
   <table>
     <thead><tr><th>ファイル</th><th>中身</th><th>編集する場所</th></tr></thead>
     <tbody>
-      <tr><td><span class="path">Project.json</span></td><td>プロジェクト名・起動シーン（<code>initialScene</code>）・ローディング画面（<code>splashImage</code> など）・シーンを切り替えるときのロード画面（<code>loadingScreenShader</code> など）。<strong>このファイルがあるフォルダがプロジェクト</strong></td><td>Project Settings ▸ Startup</td></tr>
+      <tr><td><span class="path">Project.json</span></td><td>プロジェクト名・起動シーン（<code>initialScene</code>）・エディタのローディング画面の写真（<code>splashImage</code>）・シーンを切り替えるときのロード画面（<code>loadingScreenShader</code> など）。<strong>このファイルがあるフォルダがプロジェクト</strong></td><td>Project Settings ▸ Startup</td></tr>
       <tr><td><span class="path">Layers.json</span></td><td>当たり判定のレイヤーの名前</td><td>Project Settings ▸ Collision Layers</td></tr>
       <tr><td><span class="path">Tags.json</span></td><td>オブジェクトに付けるタグの名前（無ければ Untagged・Player の 2 つ）</td><td>Project Settings ▸ Tags</td></tr>
       <tr><td><span class="path">InputActions.json</span></td><td>入力アクションと既定のキー</td><td>テキストエディタ</td></tr>
@@ -4384,7 +4384,7 @@ a.chip:hover {
     <tbody>
       <tr><td><span class="ui">プロジェクト設定</span></td><td>描画（<code>r.</code>）・システム（<code>sys.</code>）の CVar</td><td><span class="path">Config/EngineSettings/CVars.json</span>（チームで共有）</td></tr>
       <tr><td><span class="ui">個人の作業状態</span></td><td>エディタ（<code>d.</code>）の CVar</td><td><span class="path">Saved/EditorSettings/EditorState.json</span>（自分だけ）</td></tr>
-      <tr><td><span class="ui">Startup</span></td><td>ゲームの起動シーン・起動中のローディング画面（写真・題名・ヒント）・シーンを切り替えるときのロード画面（シェーダ・画像）</td><td><span class="path">Project.json</span></td></tr>
+      <tr><td><span class="ui">Startup</span></td><td>ゲームの起動シーン・エディタの起動中のローディング画面の写真・シーンを切り替えるときのロード画面（シェーダ・画像）</td><td><span class="path">Project.json</span></td></tr>
       <tr><td><span class="ui">Collision Layers</span></td><td>当たり判定のレイヤーの名前</td><td><span class="path">Layers.json</span></td></tr>
       <tr><td><span class="ui">Tags</span></td><td>オブジェクトに付けるタグの名前</td><td><span class="path">Tags.json</span></td></tr>
       <tr><td><span class="ui">Scene Settings</span></td><td>このシーンの機能・床・<strong>レイヤーの当たりの組み合わせ</strong></td><td><span class="path">_scene.json</span>（<kbd>Ctrl</kbd>+<kbd>S</kbd> で保存）</td></tr>
@@ -4395,64 +4395,52 @@ a.chip:hover {
   </div>
 
   <h2 id="settings-splash">起動中のローディング画面</h2>
-  <p>起動しているあいだは、写真を敷いたローディング画面が出ます。エディタと書き出したゲームで、出る画面が違います。画面は起動の処理とは別のスレッドが描くので、重いステップ（シェーダーのコンパイルなど）の間も止まりません。</p>
+  <p>起動しているあいだは、ローディング画面が出ます。エディタと書き出したゲームで、出る画面が違います。画面は起動の処理とは別のスレッドが描くので、重いステップ（シェーダーのコンパイルなど）の間も止まりません。</p>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>どこで出るか</th><th>写真の見え方</th><th>出るもの</th></tr></thead>
+    <thead><tr><th>どこで出るか</th><th>窓</th><th>出るもの</th></tr></thead>
     <tbody>
-      <tr><td>エディタ</td><td>左の帯に右寄りを切り出す（上下を暗くする）</td><td>左の帯：プロジェクト名・今の工程（「3 / 7 工程」と工程の名前）・CoreEngine のロゴと Ver。右の起動ログ：工程の一覧・ステップごとの時間・細目（シェーダー名・画像名など）・進み具合の線・％・経過と残りの時間</td></tr>
-      <tr><td>書き出したゲーム</td><td>ぼかして暗く沈める</td><td>ゲームの題名・小見出し・4 つの段階の点と線・ヒント・％。技術的な名前は出さない</td></tr>
+      <tr><td>書き出したゲーム</td><td>ゲームの窓と同じ大きさ</td><td>CoreEngine のロゴのアニメーションと、その下に読み込みのメーターと ％</td></tr>
+      <tr><td>エディタ</td><td>画面の中央の小さな窓</td><td>左の帯：写真・プロジェクト名・今の工程（「3 / 7 工程」と工程の名前）・CoreEngine のロゴと Ver。右の起動ログ：工程の一覧・ステップごとの時間・細目（シェーダー名・画像名など）・進み具合の線・％・経過と残りの時間</td></tr>
     </tbody>
   </table>
   </div>
-  <p>エディタの起動ログは、35 ほどある起動のステップを 7 つの工程にまとめて並べます。済んだ工程は 1 行に畳んでかかった時間を出し、今の工程だけ中のステップを開いて、今のステップ（明るさがゆっくり変わる行）とその細目を出します。1 秒以上かかった工程とステップは、時間を金色で出します。</p>
+
+  <h3 id="settings-splash-game">書き出したゲームの画面</h3>
+  <p>黒い画面に雫が落ち、広がった輪が起き上がってロゴのマークになり、COREENGINE の文字が出ます。ゲームごとの設定はありません。</p>
+  <ul>
+    <li><strong>読み込みが早く済んだとき</strong>：ロゴが組み上がるまで（約 5 秒）見せてから、ゲームへ移ります。</li>
+    <li><strong>読み込みが長いとき</strong>：組み上がったロゴに雫が落ち続け、波紋が広がります。メーターの先の波も揺れ続けます。</li>
+    <li><strong>ゲームへの切り替わり</strong>：メーターが 100% になると画面が暗くなり、黒の中からゲームの最初の絵が現れます。</li>
+    <li><strong>DLSS を入れて書き出したとき</strong>：右下に小さく「NVIDIA DLSS」と出ます（<a href="#upscaling">軽くする（超解像）</a>）。</li>
+  </ul>
+
+  <h3 id="settings-splash-editor">エディタの画面</h3>
+  <p>起動ログは、35 ほどある起動のステップを 7 つの工程にまとめて並べます。済んだ工程は 1 行に畳んでかかった時間を出し、今の工程だけ中のステップを開いて、今のステップ（明るさがゆっくり変わる行）とその細目を出します。1 秒以上かかった工程とステップは、時間を金色で出します。</p>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>工程</th><th>入るステップ</th><th>ゲームの画面の段階</th></tr></thead>
+    <thead><tr><th>工程</th><th>入るステップ</th></tr></thead>
     <tbody>
-      <tr><td>準備</td><td>ログ・アセットデータベース・フレームレート・オーディオ</td><td rowspan="2">起動の準備</td></tr>
+      <tr><td>準備</td><td>ログ・アセットデータベース・フレームレート・オーディオ</td></tr>
       <tr><td>GPU</td><td>DirectX 12 のデバイス・テクスチャとモデルの管理</td></tr>
-      <tr><td>シェーダ</td><td>前回の起動で使ったシェーダーの事前コンパイル（細目に済んだ本数）</td><td rowspan="3">グラフィック</td></tr>
+      <tr><td>シェーダ</td><td>前回の起動で使ったシェーダーの事前コンパイル（細目に済んだ本数）</td></tr>
       <tr><td>アセット</td><td>最初のシーンのモデルの先読みを始める</td></tr>
       <tr><td>描画の準備</td><td>レンダラー・ポストエフェクト・レンダリング技術</td></tr>
-      <tr><td>システム</td><td>入力・ライト・サブシステム・レンダーパイプライン</td><td>データの読み込み</td></tr>
-      <tr><td>シーン</td><td>シーンの管理・最初のシーンの構築（細目に読んでいる画像とモデル）・ゲームの初期化</td><td>ワールドの構築</td></tr>
+      <tr><td>システム</td><td>入力・ライト・サブシステム・レンダーパイプライン</td></tr>
+      <tr><td>シーン</td><td>シーンの管理・最初のシーンの構築（細目に読んでいる画像とモデル）・ゲームの初期化</td></tr>
     </tbody>
   </table>
   </div>
-  <p>この起動でシェーダーのコンパイルや画像・モデルの変換をまとめて行うときは、警告を出します。エディタは「初回の起動　シェーダのコンパイルと画像・モデルの変換で数分かかることがあります」、書き出したゲームは「はじめての起動のため、準備に少し時間がかかります。次回からはすぐに始まります」です。シェーダーのキャッシュ（エンジンの <span class="path">Intermediate/ShaderCache</span>）が空のとき、または変換済みの画像とモデル（プロジェクトの <span class="path">Intermediate/DerivedData</span>）が空で前回の起動の記録も無いときに出ます。画像とシェーダーを書き出しのときに変換しておくゲーム（<a href="#export-cooking">テクスチャの変換</a>）では出ません。</p>
-  <p>どちらも <span class="ui">Startup</span> の欄で変えます。変えた内容は次の起動から使われ、書き出したゲームにも入ります。</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>欄</th><th>中身</th><th>Project.json の項目</th></tr></thead>
-    <tbody>
-      <tr><td><span class="ui">ローディング画面の画像</span></td><td>敷く写真。<span class="path">Application/Assets</span> の下の PNG・JPEG から選ぶ。<span class="ui">エンジンの既定（沖縄ビーチ）</span> で元に戻る</td><td><code>splashImage</code></td></tr>
-      <tr><td><span class="ui">題名</span></td><td>ゲームの画面に大きく出す文字。空ならプロジェクト名</td><td><code>splashTitle</code></td></tr>
-      <tr><td><span class="ui">小見出し</span></td><td>題名の下に小さく出す 1 行。空なら出さない</td><td><code>splashSubtitle</code></td></tr>
-      <tr><td><span class="ui">ヒント</span></td><td>1 行に 1 つ書く。起動のたびにどれか 1 つが左下に出る。空なら出さない</td><td><code>splashTips</code></td></tr>
-      <tr><td><span class="ui">字体</span></td><td>ゲームの画面の文字の字体。Zen Kaku Gothic New（既定）・Noto Sans JP・しっぽり明朝 B1・Michroma ＋ Zen Kaku Gothic New から選ぶ。書き出したゲームには選んだ字体のファイルだけが入る</td><td><code>splashFont</code></td></tr>
-    </tbody>
-  </table>
-  </div>
+  <p>この起動でシェーダーのコンパイルや画像・モデルの変換をまとめて行うときは、「初回の起動　シェーダのコンパイルと画像・モデルの変換で数分かかることがあります」と警告を出します。シェーダーのキャッシュ（エンジンの <span class="path">Intermediate/ShaderCache</span>）が空のとき、または変換済みの画像とモデル（プロジェクトの <span class="path">Intermediate/DerivedData</span>）が空で前回の起動の記録も無いときに出ます。</p>
+  <p>左の帯に敷く写真は、<span class="ui">Startup</span> の欄の <span class="ui">ローディング画面の画像</span>（Project.json の <code>splashImage</code>）で変えます。変えた内容は次の起動から使われます。</p>
   <ol class="steps">
-    <li><strong>写真を置く</strong>プロジェクトの <span class="path">Application/Assets</span> の下に PNG か JPEG を置きます。16:9（1920 × 1080 など）ならそのまま収まり、ほかの比率は中央を切り抜きます。</li>
-    <li><strong>選ぶ・書く</strong><span class="ui">ローディング画面の画像</span> で写真を選び、ゲームの画面に出す題名・小見出し・ヒントを書いて、<span class="ui">字体</span> を選びます。</li>
-    <li><strong>試す</strong><span class="ui">エディタの画面を試す</span>・<span class="ui">ゲームの画面を試す</span> を押すと、今の設定の画面が見本のステップで 4 秒ほど進みます（そのあいだエディタは止まります）。起動し直さずに見た目を確かめられます。隣の <span class="ui">初回の起動として出す</span> に印を付けると、初回の警告が出て残り時間は出ない画面になります。</li>
+    <li><strong>写真を置く</strong>プロジェクトの <span class="path">Application/Assets</span> の下に PNG か JPEG を置きます。帯には、写真の右寄りを切り出して出します。</li>
+    <li><strong>選ぶ</strong><span class="ui">ローディング画面の画像</span> で写真を選びます。<span class="ui">エンジンの既定（沖縄ビーチ）</span> で元に戻ります。</li>
+    <li><strong>試す</strong><span class="ui">エディタの画面を試す</span>・<span class="ui">ゲームの画面を試す</span> を押すと、それぞれの画面が見本のステップで進みます（そのあいだエディタは止まります）。ゲームの画面は、エディタの窓を覆って出ます。隣の <span class="ui">初回の起動として出す</span> に印を付けると、読み込みの長い起動の見え方になり、エディタの画面には初回の警告が出ます。</li>
   </ol>
-  <p>エンジンの既定の写真は <span class="path">Engine/Assets/Textures/Splash/DefaultSplash.jpg</span> です。このファイルを置き換えると、写真を選んでいないすべてのプロジェクトの写真が変わります。指定した写真が見つからないときも既定の写真を使います。エディタの画面のロゴは <span class="path">Engine/Assets/Textures/Logo/CoreEngineLogo.png</span> です（読めないときは CoreEngine の文字を出します）。</p>
-  <p>ゲームの画面の字体は <span class="path">Engine/Assets/Font/Splash</span> の字体のファイル（どれも SIL Open Font License 1.1）を、ローディング画面のあいだだけ読み込んで使います。Windows に字体を入れる必要はありません。Project.json の <code>splashFont</code> には次のどれかを書きます。省いたときと、知らない名前のときは Zen Kaku Gothic New です。</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th><code>splashFont</code></th><th>字体</th><th>書き出したゲームに入る大きさ</th></tr></thead>
-    <tbody>
-      <tr><td><code>ZenKakuGothicNew</code></td><td>Zen Kaku Gothic New（角ゴシック）。既定</td><td>約 4.6MB</td></tr>
-      <tr><td><code>NotoSansJP</code></td><td>Noto Sans JP（ゴシック）</td><td>約 9.6MB</td></tr>
-      <tr><td><code>ShipporiMinchoB1</code></td><td>しっぽり明朝 B1（明朝）</td><td>約 30MB</td></tr>
-      <tr><td><code>Michroma</code></td><td>英字だけの題名と ％ は Michroma（エンジンのロゴの字体）、ほかは Zen Kaku Gothic New</td><td>約 4.7MB</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p>文字の間は字体の詰めの情報を使わず、どの字も同じ幅で並べます。エディタの画面の ％ はいつも Michroma です。字体のファイルを読めないときは、Windows の Yu Gothic UI と Bahnschrift で出します。</p>
+  <p>エンジンの既定の写真は <span class="path">Engine/Assets/Textures/Splash/DefaultSplash.jpg</span> です。このファイルを置き換えると、写真を選んでいないすべてのプロジェクトの写真が変わります。指定した写真が見つからないときも既定の写真を使います。ロゴは <span class="path">Engine/Assets/Textures/Logo/CoreEngineLogo.png</span> です（読めないときは CoreEngine の文字を出します）。</p>
+
+  <h3 id="settings-splash-progress">進み具合の数え方</h3>
   <p>進み具合と残りの時間は、前回の起動で各ステップにかかった時間から出します（記録は <span class="path">Intermediate/StartupTimings.txt</span>）。エディタの起動ログの上には「前回の起動は 5.4 秒。この記録から残り時間を出しています」のように前回の合計が出ます。記録の無い初めての起動と、ステップの数が変わったあとの 1 回は、済んだステップの数で割った進み方になり、残りの時間は出ません。初回の警告を出す起動も、前回の時間があてにならないので残りの時間は出しません。</p>
 
   <h2 id="settings-loading-screen">シーンを切り替えるときのロード画面</h2>
@@ -4612,7 +4600,7 @@ a.chip:hover {
   <div class="callout warn" data-title="スクリプトで開くシーンは外さない"><p>外したシーンを <code>Scene::ChangeScene</code> で開くと、書き出したゲームではシーンが見つかりません。スクリプトに外したシーンの名前の文字列があると、窓に「スクリプトに "…" と書いてあります」と出るので、そのシーンを使うならチェックを付け直してください。</p></div>
 
   <h2 id="export-cooking">テクスチャの変換</h2>
-  <p>画像のテクスチャ（PNG・JPG・JPEG・BMP・TGA）は写さずに、GPU がそのまま読める圧縮形式の DDS（既定は、法線マップが BC5・透明のある画像が BC3・全部不透明な画像が BC1。<a href="#project-texture-color">画像の取り込み設定</a>で BC7・非圧縮なども選べます）へ変換して <span class="path">Cooked/</span> に書きます。遊ぶ人の PC では変換しないので、初めての起動でもテクスチャの変換を待ちません。元の画像は入りませんが、隣の <span class="path">.meta</span> は入るので、スクリプトやシーンからは今までどおり <span class="path">.png</span> などの名前で使えます。ただしローディング画面の写真（<a href="#settings-splash">起動中のローディング画面</a>）だけは、DirectX 12 の準備より前に読むので、元の画像のまま写します。</p>
+  <p>画像のテクスチャ（PNG・JPG・JPEG・BMP・TGA）は写さずに、GPU がそのまま読める圧縮形式の DDS（既定は、法線マップが BC5・透明のある画像が BC3・全部不透明な画像が BC1。<a href="#project-texture-color">画像の取り込み設定</a>で BC7・非圧縮なども選べます）へ変換して <span class="path">Cooked/</span> に書きます。遊ぶ人の PC では変換しないので、初めての起動でもテクスチャの変換を待ちません。元の画像は入りませんが、隣の <span class="path">.meta</span> は入るので、スクリプトやシーンからは今までどおり <span class="path">.png</span> などの名前で使えます。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>元の画像</th><th>変換した DDS</th></tr></thead>
@@ -4705,7 +4693,7 @@ a.chip:hover {
   <p>書き出す先の根に <span class="path">THIRD_PARTY_NOTICES.txt</span> を作ります。ゲームの exe と <span class="path">Binaries/</span> の DLL に入っている外部ライブラリ（assimp・DirectXTex・spdlog・SDL3・DirectX Shader Compiler など）の名前・Ver・取得元と、ライセンスの本文を並べたファイルです。MIT や BSD のライセンスは、ライブラリを組み込んだ物を配るときに、この表記を一緒に付けることを求めています。ゲームを配るときは、このファイルを消さずにフォルダごと渡してください。</p>
   <ul>
     <li>中身は外部ライブラリの一覧 <span class="path">Project/Externals/ThirdParty.json</span> のうち、<code>inGame</code> が <code>true</code> のものから作ります（<a href="#setup-externals">外部ライブラリ</a>）。エディタだけで使うもの（Dear ImGui・imnodes・ImGuizmo・ImPlot・Live++・PIX・Tracy）は入りません。</li>
-    <li>エンジンに入っている字体（Zen Kaku Gothic New・Noto Sans JP・しっぽり明朝 B1・Michroma）は、ローディング画面の字体に選んだものの表記だけが入ります（<a href="#settings-splash">起動中のローディング画面</a>）。字体のファイルも、選んだものだけを書き出します。</li>
+    <li>起動の画面のロゴとメーターに使う字体（Michroma）の表記も入ります（<a href="#settings-splash">起動中のローディング画面</a>）。</li>
     <li>一覧を読めないときや、一覧に書いたライセンスのファイルが無いときは、書き出す先を消す前に書き出しを止め、窓に訳を出します。</li>
     <li>書き出すたびに作り直すので、このファイルに書き足しても次の書き出しで消えます。フォントや画像など素材の作者が表記を求めているときは、ゲームの中のクレジットか別のファイルに書いてください。</li>
   </ul>
@@ -15498,9 +15486,6 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
         "initialScene": "Sokoban",
         "name": "Sokoban",
         "splashImage": "Application/Assets/Textures/Title.png",
-        "splashSubtitle": "A COREENGINE SAMPLE",
-        "splashTips": [ "Z キーで一手戻せます", "R キーでステージを最初からやり直せます" ],
-        "splashTitle": "SOKOBAN",
         "version": "1.0"
     }
   </script>
@@ -15520,7 +15505,7 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <table>
     <thead><tr><th>ファイル</th><th>中身</th></tr></thead>
     <tbody>
-      <tr><td><span class="path">Project.json</span></td><td>プロジェクト名（<code>name</code>）・起動シーン（<code>initialScene</code>）・ローディング画面の写真（<code>splashImage</code>。省くとエンジンの既定）・ゲームの画面の題名（<code>splashTitle</code>。省くとプロジェクト名）・小見出し（<code>splashSubtitle</code>）・ヒント（<code>splashTips</code>）・字体（<code>splashFont</code>。省くと Zen Kaku Gothic New）。<a href="#settings-splash">起動中のローディング画面</a>。シーンを切り替えるときのロード画面のシェーダ（<code>loadingScreenShader</code>。省くとエンジンの既定）と画像（<code>loadingScreenImages</code>）。<a href="#settings-loading-screen">シーンを切り替えるときのロード画面</a>。自分のポストエフェクトの並び（<code>postEffects</code>）。<a href="#pe-project">プロジェクトのポストエフェクト</a>。引数なしの <code>Scene::ChangeScene</code> の遷移（<code>defaultTransition</code>）。<a href="#scenes-transition">遷移を指定する</a>。ゲームの書き出しに入れないシーン（<code>exportExcludedScenes</code>）。<a href="#export-scenes">書き出すシーンを選ぶ</a></td></tr>
+      <tr><td><span class="path">Project.json</span></td><td>プロジェクト名（<code>name</code>）・起動シーン（<code>initialScene</code>）・エディタのローディング画面の写真（<code>splashImage</code>。省くとエンジンの既定）。<a href="#settings-splash">起動中のローディング画面</a>。シーンを切り替えるときのロード画面のシェーダ（<code>loadingScreenShader</code>。省くとエンジンの既定）と画像（<code>loadingScreenImages</code>）。<a href="#settings-loading-screen">シーンを切り替えるときのロード画面</a>。自分のポストエフェクトの並び（<code>postEffects</code>）。<a href="#pe-project">プロジェクトのポストエフェクト</a>。引数なしの <code>Scene::ChangeScene</code> の遷移（<code>defaultTransition</code>）。<a href="#scenes-transition">遷移を指定する</a>。ゲームの書き出しに入れないシーン（<code>exportExcludedScenes</code>）。<a href="#export-scenes">書き出すシーンを選ぶ</a></td></tr>
       <tr><td><span class="path">Layers.json</span></td><td>レイヤーの名前の並び。先頭は必ず <code>Default</code>、最大 32 個。並びの番号がスクリプトの <code>CollisionLayer</code> の値になる</td></tr>
       <tr><td><span class="path">Tags.json</span></td><td>タグの名前の並び。先頭は必ず <code>Untagged</code>。無ければ <code>Untagged</code>・<code>Player</code> の 2 つ。<a href="#script-tags">タグで見分ける</a></td></tr>
       <tr><td><span class="path">InputActions.json</span></td><td>入力アクション（<code>id</code>・<code>display</code>・<code>context</code>・<code>defaults</code>）。<a href="#editor-settings-keyconfig">書き方</a></td></tr>
@@ -15700,6 +15685,17 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-165-0">v0.165.0 <span class="dim">（2027-01-01）</span></h3>
+  <p>書き出したゲームの起動の画面を、CoreEngine のロゴのアニメーションに替えた Ver です（<a href="#settings-splash">起動中のローディング画面</a>）。エディタの起動の画面は前の Ver と同じです。シーンの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>ロゴのアニメーション</strong>：雫が落ちて広がった輪が、起き上がってロゴになります。768×432 の小さな窓をやめ、ゲームの窓と同じ大きさで出します。</li>
+    <li><strong>読み込みのメーター</strong>：ロゴの下に、進み具合の線と ％ が出ます。読み込みが長いときも、ロゴに雫が落ち続けるので画面は止まりません。</li>
+    <li><strong>ゲームへの切り替わり</strong>：読み込みが済むと暗くなり、黒の中からゲームの最初の絵が現れます。読み込みが早く済んでも、ロゴが組み上がるまでの約 5 秒は見せます。起動の処理にかかる時間は変わりません。</li>
+    <li><strong>無くなった設定</strong>：ゲームの題名・小見出し・ヒント・字体の欄（Project.json の <code>splashTitle</code>・<code>splashSubtitle</code>・<code>splashTips</code>・<code>splashFont</code>）をなくしました。前の Project.json に残っていても、読まずにそのまま動きます。</li>
+    <li><strong>写真の設定</strong>：<span class="ui">ローディング画面の画像</span> は、エディタの画面だけに使います。</li>
+    <li><strong>エンジンの字体</strong>：使わなくなった Zen Kaku Gothic New・Noto Sans JP・しっぽり明朝 B1 をエンジンから外しました（約 44MB）。</li>
+  </ul>
 
   <h3 id="changelog-v0-164-0">v0.164.0 <span class="dim">（2026-12-31）</span></h3>
   <p>点光源・スポット・エリアライトを、何百個置いても全部に影が付くようにした Ver です（<a href="#g3d-many-lights">たくさんのライトを置く</a>）。光る看板や蛍光灯の形が、つやのある床にそのまま映ります。いまあるシーンのライトの値と向きは変わりませんが、下の「見た目が変わる所」があります。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
