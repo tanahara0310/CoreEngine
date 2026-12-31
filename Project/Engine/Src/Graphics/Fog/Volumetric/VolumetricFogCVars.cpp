@@ -66,7 +66,7 @@ namespace CoreEngine::VolumetricFogCVars
 
     CVar<bool> LocalLights{
         "r.Fog.Volumetric.LocalLights", true,
-        "点光源・スポット・エリアライトが霧を照らす（霧に影は落とさない）。"
+        "点光源・スポット・エリアライトが霧を照らす。物の影は r.ManyLights.VolumeShadow が付ける。"
         "ライトごとの強さは Light の「霧を照らす強さ」" };
 
     CVar<float> NoiseStrength{

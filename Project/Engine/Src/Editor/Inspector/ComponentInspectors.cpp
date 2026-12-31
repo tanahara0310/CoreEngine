@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Editor/Inspector/ComponentInspectors.h"
+#include "Editor/Inspector/EmissiveLightBuilder.h"
 
 #ifdef CORE_EDITOR
 
@@ -219,6 +220,7 @@ namespace CoreEngine::Editor::ComponentInspectors
                 if (!static_cast<MaterialComponent&>(component).GetMaterial()) {
                     UI::Hint("マテリアル未生成（メッシュの読み込み待ち）。編集した値は生成時に反映される");
                 }
+                EmissiveLightBuilder::DrawSection(static_cast<MaterialComponent&>(component));
             },
             });
 

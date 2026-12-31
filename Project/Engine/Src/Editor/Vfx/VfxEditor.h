@@ -18,6 +18,7 @@ namespace CoreEngine
     class GameObjectManager;
     class IComponent;
     class VisualEffectComponent;
+    struct ParticleDrawSettings;
     struct VisualEffectEmitterDesc;
 }
 
@@ -106,7 +107,9 @@ namespace CoreEngine::Editor
         /// @brief 変えたところがあれば、操作を終えたときに Undo の履歴へ積む
         void CommitIfChanged(VfxEditorDocument& document);
 
-        /// @brief 板ポリの粒の描き方の欄（ビルボード・連番の絵・柔らかさ・並べ替え）
+        /// @brief 板ポリの粒の「光を受ける」の欄
+        void DrawReceiveLightSetting(VfxEditorDocument& document, ParticleDrawSettings& draw);
+        /// @brief 板ポリの粒の描き方の欄（ビルボード・連番の絵・柔らかさ・光を受けるか・並べ替え）
         void DrawBillboardSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc);
         /// @brief 板ポリの粒の材質と、材質が読む 2 つの値
         void DrawMaterialSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc);

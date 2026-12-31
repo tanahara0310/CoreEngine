@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <d3d12.h>
+#include <cmath>
 #include <cstdint>
 
 #include "Math/MathCore.h"
@@ -42,6 +43,17 @@ namespace CoreEngine
         D3D12_GPU_VIRTUAL_ADDRESS cameraCBV = 0;
 
         bool isValid = false;
+
+        /// @brief ジッタを外したプロジェクション行列
+        Matrix4x4 UnjitteredProjection() const
+        {
+            Matrix4x4 result = projection;
+            // 透視投影は奥行きの行、平行投影は平行移動の行に、ジッタが入っている
+            const int row = (std::fabs(projection.m[2][3]) > 0.5f) ? 2 : 3;
+            result.m[row][0] -= jitterNdc.x;
+            result.m[row][1] -= jitterNdc.y;
+            return result;
+        }
     };
 
     /// @brief 1 フレーム分の全ビュー（ビュー種別で引く）

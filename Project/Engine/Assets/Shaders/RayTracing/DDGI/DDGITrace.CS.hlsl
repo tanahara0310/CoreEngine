@@ -2,11 +2,14 @@
 // 動く光の照り返し（DDGI）：点からレイを撃って、当たった面の明るさと距離を書く
 // 1 スレッド = 1 本のレイ（x = レイの番号 / y = このフレームに測る点の何番目か）。
 // 当たった面は DeferredLighting と同じ式で照らし、空の光の拡散の代わりに前のフレームの点の値を使う
-// （これで跳ね返りが 2 回目以降も重なる）。空へ抜けたレイは空の明るさを書く。
+// （これで跳ね返りが 2 回目以降も重なる）。点光源・スポット・エリアは、くじで選んだ 1 灯へ影のレイを撃って照らす。
+// 空へ抜けたレイは空の明るさを書く。
 // 出力 = (明るさ, 距離)。距離が負なら面の裏に当たった（点が物の中に埋まっている手がかり）。
 // 使わない点（DDGIProbeState.CS.hlsl が決める）は撃たない。
 // ============================================================
 
+#include "../../Include/Common/Sampling.hlsli"
+#include "../../Include/RayTracing/RTHitLocalLights.hlsli"
 #include "../../Include/RayTracing/RTHitShading.hlsli"
 #include "../../Include/RayTracing/RTTrace.hlsli"
 #include "../../Include/Lighting/DDGISampling.hlsli"
@@ -21,16 +24,8 @@ Texture2D<float4> gDDGIProbeData : register(t3);
 RWTexture2D<float4> gDDGIRayData : register(u0);
 SamplerState gDDGISampler : register(s0);
 
-/// @brief 空の光の拡散の放射照度 / π（大気が無ければ 0）
-float3 SkyDiffuseIrradiance(float3 normal)
-{
-    if (gSkyAmbientEnabled == 0)
-    {
-        return float3(0.0f, 0.0f, 0.0f);
-    }
-    StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
-    return EvaluateSkyIrradianceSH9(skyIrradianceSH, normal) * gSkyAmbientScale;
-}
+/// @brief 点光源・スポット・エリアのてかりを求める粗さの下限（レイの本数で追えない鋭いてかりを広げる）
+static const float kMinHighlightRoughness = 0.5f;
 
 /// @brief 空へ抜けたレイの明るさ（サーフェス光単位。遅延ライティングの空の光と同じ、雲と太陽の円盤の無い空）
 float3 SkyRadiance(float3 direction)
@@ -107,7 +102,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     else
     {
         const float coneWidth = coneSpread * hit.hitT;
-        const RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
+        RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
         if (!hit.frontFace && !surface.thin)
         {
             // 裏に当たった：明るさは数えず、距離を縮めて負で書く
@@ -115,19 +110,23 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         }
         else
         {
-            RTHitAmbient ambient = SkyRTHitAmbient();
-            ambient.skySpecular = false;
+            surface = WetHitSurface(surface, 0.0f);
             const float4 indirect = DDGISampleIrradiance(
                 gDDGIVolume, gDDGIIrradiance, gDDGIDistance, gDDGIProbeData, gDDGISampler,
                 surface.position, surface.normal, -ray.Direction);
-            if (indirect.a > 0.0f)
-            {
-                ambient.overrideDiffuse = true;
-                ambient.diffuse = DDGIBlendSkyIrradiance(SkyDiffuseIrradiance(surface.normal), indirect, 1.0f);
-            }
+            RTHitAmbient ambient = BlendRTHitAmbient(surface.normal, indirect, 1.0f);
+            ambient.skySpecular = false;
             const float visibility = MainLightVisibility(surface, hit.hitT, coneWidth);
-            const float3 radiance = ShadeHitSurfaceWithAmbient(
+            float3 radiance = ShadeHitSurfaceWithAmbient(
                 surface, -ray.Direction, visibility, AboveWaterLighting(), ambient);
+
+            RTLocalLightRays lightRays;
+            lightRays.brightestFirst = false;
+            lightRays.pickRest = true;
+            lightRays.footprint = 0.75f * coneWidth;
+            lightRays.seed = PcgHash(gRandomSeed ^ PcgHash(slot * kDDGIMaxRaysPerProbe + rayIndex));
+            surface.roughness = max(surface.roughness, kMinHighlightRoughness);
+            radiance += ShadeHitLocalLights(gScene, surface, -ray.Direction, hit.hitT, coneWidth, lightRays);
             result = float4(radiance, hit.hitT);
         }
     }

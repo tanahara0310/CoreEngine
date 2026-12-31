@@ -198,7 +198,6 @@ namespace CoreEngine
             }
         }
         input.hitShading = BuildRTHitShadingInput(context);
-        input.localLights = BuildRTLocalLightInput(context);
         const DeferredLightingTechnique::WetSurfaceBinding wetSurface =
             DeferredLightingTechnique::ResolveWetSurface(context.waterSurfaceState, context.waterShoreMeshDisplacement);
         if (wetSurface.constants.enabled != 0 && guides.motionVectorSRV.ptr != 0) {

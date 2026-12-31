@@ -13,6 +13,8 @@ namespace CoreEngine
     const char* const FrameBlackboard::SSAO = "SSAO";
     const char* const FrameBlackboard::RTAO = "RTAO";
     const char* const FrameBlackboard::DDGIScreen = "DDGIScreen";
+    const char* const FrameBlackboard::ManyLightsDiffuse = "ManyLightsDiffuse";
+    const char* const FrameBlackboard::ManyLightsSpecular = "ManyLightsSpecular";
     const char* const FrameBlackboard::RTReflection = "RTReflection";
     const char* const FrameBlackboard::ShadowMask = "ShadowMask";
     const char* const FrameBlackboard::RTShadowMask = "RTShadowMask";
@@ -47,7 +49,6 @@ namespace CoreEngine
     {
         static const char* const kNames[kRTShadowMaskCount] = {
             RTShadowMask, "RTShadowMask1", "RTShadowMask2", "RTShadowMask3",
-            "RTShadowMaskLocal0", "RTShadowMaskLocal1", "RTShadowMaskLocal2", "RTShadowMaskLocal3",
         };
         return shadowSlot < kRTShadowMaskCount ? kNames[shadowSlot] : nullptr;
     }

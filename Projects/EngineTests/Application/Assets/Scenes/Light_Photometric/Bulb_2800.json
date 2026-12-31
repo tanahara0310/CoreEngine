@@ -1,0 +1,62 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ],
+                "innerConeAngleDeg": 30.0,
+                "outerConeAngleDeg": 45.0,
+                "areaWidth": 1.0,
+                "areaHeight": 1.0,
+                "range": 6.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.03,
+                "type": 1,
+                "intensityUnit": 1,
+                "intensity": 810.0,
+                "useTemperature": true,
+                "temperature": 2800.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    1.7,
+                    1.7,
+                    2.45
+                ]
+            }
+        }
+    ],
+    "name": "Bulb_2800",
+    "order": 13,
+    "id": "1cb13782189aabe8"
+}

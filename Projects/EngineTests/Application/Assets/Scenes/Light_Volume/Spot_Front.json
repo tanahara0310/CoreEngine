@@ -1,0 +1,59 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    0.6,
+                    1.0,
+                    0.65,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -0.05,
+                    1.0
+                ],
+                "innerConeAngleDeg": 20.0,
+                "outerConeAngleDeg": 32.0,
+                "areaWidth": 1.0,
+                "areaHeight": 1.0,
+                "range": 12.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.02,
+                "type": 2,
+                "intensity": 60000.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    4.4,
+                    1.6,
+                    -1.6
+                ]
+            }
+        }
+    ],
+    "name": "Spot_Front",
+    "order": 25,
+    "id": "9b69a9d7eda25fa6"
+}

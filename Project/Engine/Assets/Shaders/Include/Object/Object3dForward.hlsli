@@ -2,6 +2,9 @@
 #include "Object3d.hlsli"
 #include "ObjectMaterial.hlsli"
 #include "../Lighting/LightStructures.hlsli"
+#include "../Lighting/LocalLightSample.hlsli"
+#include "../Lighting/LightGrid.hlsli"
+#include "../Lighting/LightShadowVolume.hlsli"
 #include "../Lighting/ShadowLightFloor.hlsli"
 #include "../PBR/PBR.hlsli"
 #include "FogForward.hlsli"
@@ -25,9 +28,12 @@ ConstantBuffer<FogParameters> gFog : register(b7);
 
 // ===== StructuredBuffer (Lights) =====
 StructuredBuffer<DirectionalLightData> gDirectionalLights : register(t1);
-StructuredBuffer<PointLightData> gPointLights : register(t2);
-StructuredBuffer<SpotLightData> gSpotLights : register(t3);
-StructuredBuffer<AreaLightData> gAreaLights : register(t4);
+StructuredBuffer<LocalLight> gLocalLights : register(t2);  // 点光源・スポット・エリアの表
+StructuredBuffer<uint> gLightGridList : register(t3);      // 画面用の格子に入っているライトの、表の行の番号
+StructuredBuffer<uint> gLightGridCells : register(t4);     // 画面用の格子の升ごとの、届くライトの印
+StructuredBuffer<uint> gLightProfiles : register(t5);      // 配光の表
+Texture3D<float4> gLightShadowVolume : register(t0, space8); // 点光源・スポット・エリアの影の格子
+SamplerState gLightShadowVolumeSampler : register(s0, space8);
 
 // ===== RT Shadow Mask =====
 // DXRレイトレ影のスクリーン空間マスク（メインライト分・GameView解像度）。
@@ -92,101 +98,30 @@ void CalculateDirectionalLights(
     }
 }
 
-/// @brief ポイントライトのライティングを計算
-void CalculatePointLights(
-    VertexShaderOutput input,
-    float3 albedo, float metallic, float roughness, float ao, float3 toEye,
-    inout float3 totalDiffuse, inout float3 totalSpecular)
-{
-    for (uint j = 0; j < gLightCounts.pointLightCount; ++j)
-    {
-        if (gPointLights[j].enabled == 0)
-            continue;
-        LightingResult result = CalculatePointLightPBR(
-            input.normal,
-            gPointLights[j].position, input.worldPosition,
-            gPointLights[j].color.rgb, gPointLights[j].intensity,
-            gPointLights[j].radius, gPointLights[j].decay,
-            toEye, albedo, metallic, roughness, ao);
-        totalDiffuse += result.diffuse;
-        totalSpecular += result.specular;
-    }
-}
-
-/// @brief スポットライトのライティングを計算
-void CalculateSpotLights(
-    VertexShaderOutput input,
-    float3 albedo, float metallic, float roughness, float ao, float3 toEye,
-    inout float3 totalDiffuse, inout float3 totalSpecular)
-{
-    for (uint k = 0; k < gLightCounts.spotLightCount; ++k)
-    {
-        if (gSpotLights[k].enabled == 0)
-            continue;
-        LightingResult result = CalculateSpotLightPBR(
-            input.normal,
-            gSpotLights[k].position, gSpotLights[k].direction, input.worldPosition,
-            gSpotLights[k].color.rgb, gSpotLights[k].intensity,
-            gSpotLights[k].distance, gSpotLights[k].decay,
-            gSpotLights[k].cosAngle, gSpotLights[k].cosFalloffStart,
-            toEye, albedo, metallic, roughness, ao);
-        totalDiffuse += result.diffuse;
-        totalSpecular += result.specular;
-    }
-}
-
-/// @brief エリアライトのライティングを計算（最近接点計算 + PBR BRDF）
-void CalculateAreaLights(
+/// @brief 点光源・スポット・エリアのライティングを計算（画面用の格子の升に届くライトだけ。影は影の格子から読む）
+void CalculateLocalLights(
     VertexShaderOutput input,
     float3 albedo, float metallic, float roughness, float ao, float3 toEye,
     inout float3 totalDiffuse)
 {
-    for (uint l = 0; l < gLightCounts.areaLightCount; ++l)
+    const float3 N = normalize(input.normal);
+    const float3 V = normalize(toEye);
+    float3 lit = float3(0.0f, 0.0f, 0.0f);
+    LightGridCursor cursor = BeginScreenLightGrid(gLightGridCells, gLightCounts, input.worldPosition);
+    uint listIndex;
+    [loop]
+    while (NextGridLight(gLightGridCells, cursor, listIndex))
     {
-        if (gAreaLights[l].enabled == 0)
-            continue;
-        float3 toLight = gAreaLights[l].position - input.worldPosition;
-        float distToPlane = dot(toLight, gAreaLights[l].normal);
-        float3 projPoint = input.worldPosition + gAreaLights[l].normal * distToPlane;
-        float3 offset = projPoint - gAreaLights[l].position;
-        float u = dot(offset, gAreaLights[l].right);
-        float v = dot(offset, gAreaLights[l].up);
-        float halfW = gAreaLights[l].width * 0.5f;
-        float halfH = gAreaLights[l].height * 0.5f;
-
-        float3 closest = gAreaLights[l].position
-                       + gAreaLights[l].right * clamp(u, -halfW, halfW)
-                       + gAreaLights[l].up * clamp(v, -halfH, halfH);
-
-        float3 toClosest = closest - input.worldPosition;
-        float dist = length(toClosest);
-        if (dist >= gAreaLights[l].range)
-            continue;
-        float3 L = toClosest / max(dist, 0.001f);
-
-        // 物理ベース: 純粋な逆二乗則 + 範囲窓関数（Deferred と同一式。intensity は 輝度[nt]×面積 由来）
-        float aDistRatio = dist / gAreaLights[l].range;
-        float aRangeFactor = saturate(1.0f - aDistRatio * aDistRatio * aDistRatio * aDistRatio);
-        float distAtten = aRangeFactor * aRangeFactor / max(dist * dist, 0.01f);
-        float outsideU = max(0.0f, abs(u) - halfW);
-        float outsideV = max(0.0f, abs(v) - halfH);
-        float outsideDist = sqrt(outsideU * outsideU + outsideV * outsideV);
-        float shapeFactor = 1.0f;
-        if (outsideDist > 0.001f)
+        const LocalLight light = gLocalLights[gLightGridList[listIndex]];
+        LocalLightSample arrived;
+        if (SampleLocalLight(light, gLightProfiles, input.worldPosition, kLocalLightMinDistance, arrived))
         {
-            float falloff = max(halfW, halfH);
-            shapeFactor = 1.0f - saturate(outsideDist / falloff);
-            shapeFactor = shapeFactor * shapeFactor * shapeFactor;
+            lit += CalculatePBRLighting(
+                N, V, arrived.direction, light.color, arrived.attenuation, albedo, metallic, roughness, ao);
         }
-        float facingFactor = max(0.0f, dot(gAreaLights[l].normal, -L));
-        float finalAtten = distAtten * shapeFactor * facingFactor;
-
-        float3 contrib = CalculatePBRLighting(
-            normalize(input.normal), normalize(toEye), L,
-            gAreaLights[l].color.rgb, gAreaLights[l].intensity * finalAtten,
-            albedo, metallic, roughness, ao);
-        totalDiffuse += contrib;
     }
+    totalDiffuse += lit * ReadLightShadowRatio(
+        gLightShadowVolume, gLightShadowVolumeSampler, gLightCounts, input.worldPosition, N);
 }
 
 /// @brief 全ライトの PBR ライティングを計算
@@ -203,9 +138,7 @@ float3 CalculateAllLighting(
     float3 totalSpecular = float3(0.0f, 0.0f, 0.0f);
 
     CalculateDirectionalLights(input, albedo, metallic, roughness, ao, toEye, totalDiffuse, totalSpecular);
-    CalculatePointLights(input, albedo, metallic, roughness, ao, toEye, totalDiffuse, totalSpecular);
-    CalculateSpotLights(input, albedo, metallic, roughness, ao, toEye, totalDiffuse, totalSpecular);
-    CalculateAreaLights(input, albedo, metallic, roughness, ao, toEye, totalDiffuse);
+    CalculateLocalLights(input, albedo, metallic, roughness, ao, toEye, totalDiffuse);
 
     return totalDiffuse + totalSpecular;
 }

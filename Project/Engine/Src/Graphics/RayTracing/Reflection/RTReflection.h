@@ -61,7 +61,6 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE swashWetnessSRV{};     ///< 浜を上がった膜の濡れ跡（0 = 読まない）
         D3D12_GPU_DESCRIPTOR_HANDLE motionVectorSRV{};     ///< G バッファの動き（a = 1 は動く物）
         RTHitShadingInput hitShading{};            ///< 当たった面を照らす値
-        RTLocalLightInput localLights{};           ///< 当たった面を照らす点光源・スポット・エリアライト
     };
 
     /// @brief 半透明の物の前方描画が、自分でレイを撃つための定数（撃てないフレームは 0）

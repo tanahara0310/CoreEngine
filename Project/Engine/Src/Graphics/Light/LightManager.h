@@ -1,7 +1,7 @@
 #pragma once
 
+#include <array>
 #include <d3d12.h>
-#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -9,10 +9,17 @@
 #include "Light.h"
 #include "LightData.h"
 #include "LightBufferManager.h"
+#include "LightEmissionLibrary.h"
+#include "LightGrid.h"
+#include "Graphics/RootSignature/RootSlot.h"
 
 namespace CoreEngine
 {
+    class DescriptorAllocator;
     class GraphicsCore;
+    class ShaderBinder;
+    class ShaderProgramCache;
+    struct ViewInfo;
 
     /// @brief ライトマネージャー（ライトの管理と制御を担当）
     /// @details オーサリングは統一 Light 構造体＋世代付き LightHandle で行い、
@@ -22,19 +29,23 @@ namespace CoreEngine
     class LightManager {
     public:
         static constexpr uint32_t MAX_DIRECTIONAL_LIGHTS = 4;
-        static constexpr uint32_t MAX_POINT_LIGHTS = 16;
-        static constexpr uint32_t MAX_SPOT_LIGHTS = 16;
-        static constexpr uint32_t MAX_AREA_LIGHTS = 8;
-        static constexpr uint32_t MAX_TOTAL_LIGHTS =
-            MAX_DIRECTIONAL_LIGHTS + MAX_POINT_LIGHTS + MAX_SPOT_LIGHTS + MAX_AREA_LIGHTS;
+        /// @brief 点光源・スポット・エリアを合わせた最大数
+        static constexpr uint32_t MAX_LOCAL_LIGHTS = 4096;
+        static constexpr uint32_t MAX_TOTAL_LIGHTS = MAX_DIRECTIONAL_LIGHTS + MAX_LOCAL_LIGHTS;
 
     public:
         /// @brief 初期化
         /// @param graphics GPU のバッファと SRV を作る先
-        void Initialize(GraphicsCore& graphics);
+        /// @param shaderPrograms ライトの格子を作る計算シェーダの読み込み元
+        void Initialize(GraphicsCore& graphics, ShaderProgramCache* shaderPrograms);
 
-        /// @brief 全てのライトを更新（オーサリング表現 → GPU バッファへの変換・転送）
+        /// @brief 全てのライトを更新（オーサリング表現 → GPU へ渡す値への変換）
         void UpdateAll();
+
+        /// @brief 値の変わったライトを GPU へ写し、このビューのライトの格子を作る（ライトを読むパスより先に呼ぶ）
+        /// @param width 描画の幅 [画素]
+        /// @param height 描画の高さ [画素]
+        void PrepareView(ID3D12GraphicsCommandList* cmdList, const ViewInfo& view, uint32_t width, uint32_t height);
 
         // ==================== ライトの生成・破棄・参照 ====================
 
@@ -54,7 +65,7 @@ namespace CoreEngine
 
         /// @brief ライトの種類を変える
         /// @return 変えられたら true。無効ハンドルのときと、変える先の種類が最大数に達しているとき
-        ///         （警告を出す）は false で、種類は変わらない
+        ///         （警告を出す）は false で、種類は変わらない。点光源・スポット・エリアの間はいつでも変えられる
         bool ChangeType(LightHandle handle, LightType type);
 
         /// @brief ハンドルからライトを引く（破棄済み・無効ハンドル・世代が古ければ nullptr）
@@ -75,8 +86,11 @@ namespace CoreEngine
         /// @brief 指定種類のライト数を取得する
         uint32_t GetLightCount(LightType type) const;
 
-        /// @brief 指定種類の最大ライト数を取得する
+        /// @brief 指定種類の最大ライト数を取得する（点光源・スポット・エリアは、3 種類を合わせた数）
         static uint32_t GetMaxLightCount(LightType type);
+
+        /// @brief 指定種類のライトをもう 1 灯置けるか
+        bool HasRoomFor(LightType type) const;
 
         // ==================== ディレクショナルライトの正準順アクセス ====================
 
@@ -84,10 +98,18 @@ namespace CoreEngine
         /// @return ライトへのポインタ（範囲外の場合はnullptr）
         const Light* GetDirectionalLight(size_t index) const;
 
-        /// @brief 点光源・スポット・エリアのライトを、種類ごとの GPU の配列の順に列挙する
-        /// @details gpuIndex は種類ごとの番号で、シェーダー側のライトの配列（gPointLights など）の添字と同じ
-        void ForEachLocalLight(
-            const std::function<void(LightType type, uint32_t gpuIndex, LightHandle handle, const Light& light)>& body) const;
+        /// @brief 点光源・スポット・エリアのライトを、GPU の表の行の順に列挙する
+        /// @param body `(LightHandle handle, const Light& light)`。handle.index が、GPU の表（gLocalLights）の行の番号
+        template <class Body>
+        void ForEachLocalLight(Body&& body) const
+        {
+            for (size_t i = 0; i < slots_.size(); ++i) {
+                const Slot& slot = slots_[i];
+                if (slot.alive && slot.light.type != LightType::Directional) {
+                    body(LightHandle{ static_cast<uint16_t>(i), slot.generation }, slot.light);
+                }
+            }
+        }
 
         /// @brief 大気散乱の太陽として使用するディレクショナルライトのハンドル
         /// @return isAtmosphereSun が立っている最初のライト。
@@ -136,9 +158,16 @@ namespace CoreEngine
         /// @brief 全てのライトをクリア（シーン切り替え時に使用）
         void ClearAllLights();
 
-        /// @brief エリアライトの法線から発光面の正規直交基底を導出する
-        /// @details GPU 転送と可視化で同じ基底を使うための共通ヘルパー
-        static void ComputeAreaLightBasis(const Vector3& normal, Vector3& outRight, Vector3& outUp);
+        /// @brief ライトの向きに垂直な 2 本の軸（発光面の右と上）を求める
+        /// @details GPU 転送と可視化で同じ軸を使うための共通ヘルパー。Light::right が 0 なら向きから決める
+        static void ComputeLightBasis(const Light& light, Vector3& outRight, Vector3& outUp);
+
+        /// @brief 種類の標準の単位（平行光源 = lx、点光源とスポット = cd、エリア = nt）で表した強さ
+        float GetStandardIntensity(const Light& light) const;
+
+        /// @brief ライトが使う配光と、発光面に貼る絵
+        LightEmissionLibrary& GetEmissions() { return emissions_; }
+        const LightEmissionLibrary& GetEmissions() const { return emissions_; }
 
         /// @brief スポットの外角と内角の cos を求める（内角が外角より大きい値は外角へ寄せる）
         /// @details GPU 転送とボリュメトリックフォグで同じ角度を使うための共通ヘルパー
@@ -153,9 +182,11 @@ namespace CoreEngine
             ShaderBinder& binder,
             RootSlot lightCounts,
             RootSlot directionalLights,
-            RootSlot pointLights,
-            RootSlot spotLights,
-            RootSlot areaLights
+            RootSlot localLights,
+            RootSlot gridList,
+            RootSlot gridCells,
+            RootSlot lightProfiles,
+            RootSlot shadowVolume
         );
 
         /// @brief ライトカウントバッファのGPU仮想アドレスを取得
@@ -164,14 +195,18 @@ namespace CoreEngine
         /// @brief ディレクショナルライトSRVのGPUハンドルを取得
         D3D12_GPU_DESCRIPTOR_HANDLE GetDirectionalLightsSRVHandle() const;
 
-        /// @brief ポイントライトSRVのGPUハンドルを取得
-        D3D12_GPU_DESCRIPTOR_HANDLE GetPointLightsSRVHandle() const;
+        /// @brief 点光源・スポット・エリアの表の SRV の GPU ハンドルを取得
+        D3D12_GPU_DESCRIPTOR_HANDLE GetLocalLightsSRVHandle() const;
 
-        /// @brief スポットライトSRVのGPUハンドルを取得
-        D3D12_GPU_DESCRIPTOR_HANDLE GetSpotLightsSRVHandle() const;
+        /// @brief 霧・半透明の物・粒が読む影の格子を、この後のパスへ渡す（次の PrepareView で消える）
+        /// @param constants 影の格子の引き方を書き足した、GetGrid().GetScreenConstants() の写し
+        void SetShadowVolume(D3D12_GPU_DESCRIPTOR_HANDLE srv, const LightCounts& constants);
 
-        /// @brief エリアライトSRVのGPUハンドルを取得
-        D3D12_GPU_DESCRIPTOR_HANDLE GetAreaLightsSRVHandle() const;
+        /// @brief 影の格子（渡されていなければ 0。そのときの定数は、影の格子を読まない値になっている）
+        D3D12_GPU_DESCRIPTOR_HANDLE GetShadowVolumeSRVHandle() const { return shadowVolumeSRV_; }
+
+        /// @brief このフレームのライトの格子（PrepareView の後に読む）
+        const LightGrid& GetGrid() const { return grid_; }
 
     private:
         /// @brief ライト1個分のスロット（インデックス安定・世代でダングリング検出）
@@ -180,9 +215,6 @@ namespace CoreEngine
             uint16_t generation = 0;
             bool alive = false;
         };
-
-        /// @brief 指定種類のライトをもう 1 灯置けるか
-        bool HasRoomFor(LightType type) const;
 
         /// @brief ハンドルが生きているスロットを指しているか
         bool IsAlive(LightHandle handle) const;
@@ -195,7 +227,17 @@ namespace CoreEngine
         ///          GPU 転送・GetDirectionalLight・RT シャドウのインデックスがこの順で一致する。
         std::vector<uint16_t> CollectDirectionalSlotsCanonical() const;
 
+        /// @brief 空いている、いちばん番号の小さいスロットを取る（無ければ足す）
+        /// @return 総最大数に達していれば slots_.size() 以上の値
+        size_t AcquireSlot();
+
+        /// @brief スロットのライトを消す
+        void ReleaseSlot(size_t index);
+
         std::vector<Slot> slots_;
+        size_t firstFreeHint_ = 0;                 ///< これより小さい番号のスロットは全部使われている
+        std::array<uint32_t, 4> typeCounts_{};     ///< 種類ごとの、生きているライトの数
+        bool hasWarnedLocalFull_ = false;          ///< 点光源・スポット・エリアが最大数に達した警告を出したか
 
         /// @brief 太陽ライトの GPU 転送色へ乗算する大気透過率（大気非アクティブ時は {1,1,1}）
         Vector3 atmosphereSunTransmittance_ = { 1.0f, 1.0f, 1.0f };
@@ -204,5 +246,9 @@ namespace CoreEngine
         Vector3 atmosphereMoonTransmittance_ = { 1.0f, 1.0f, 1.0f };
 
         LightBufferManager bufferManager_;
+        LightEmissionLibrary emissions_;
+        LightGrid grid_;
+        D3D12_GPU_DESCRIPTOR_HANDLE shadowVolumeSRV_{};
+        const DescriptorAllocator* descriptors_ = nullptr;
     };
 }

@@ -3,71 +3,82 @@
 
 // ============================================================
 // レイの当たった面を、点光源・スポット・エリアライトで照らす
+// ライトの表とまわり用の格子は RTHitShadingConstants から読む。
 // 届く明るさに比例した確率で 1 灯を選び、影のレイを撃つ。
-// 鏡のように、選び方のむらがそのまま見える所では、明るい順に何灯かを必ず照らす。
+// 鏡のように、選び方のむらがそのまま見える所では、明るい順に何灯かへ必ず撃つ。
 // ============================================================
 
 #include "../Common/ColorSpace.hlsli"
 #include "../Common/Sampling.hlsli"
+#include "../Lighting/LightGrid.hlsli"
 #include "../Lighting/LocalLightSample.hlsli"
 #include "../PBR/PBR.hlsli"
 #include "RTHitShading.hlsli"
 #include "RTTrace.hlsli"
 
-/// @brief ライトの配列（番号はヒープ内のインデックス）
-struct RTLocalLightTables
+/// @brief brightestFirst のときに、必ず影のレイを撃つ灯の数
+static const uint kSureLightCount = 3u;
+/// @brief 面をライトから離す距離の、ライトの届く距離に対する割合の上限
+static const float kMaxReceiverPush = 0.25f;
+
+/// @brief どのライトへ影のレイを撃つか
+struct RTLocalLightRays
 {
-    uint pointLightsIndex;
-    uint spotLightsIndex;
-    uint areaLightsIndex;
-    uint pointLightCount;
-    uint spotLightCount;
-    uint areaLightCount;
-    uint pointSpotShadowMask; // 影を落とすライトの印（下 16 ビット = 点光源 / 上 16 ビット = スポット）
-    uint areaShadowMask;      // 影を落とすエリアライトの印
+    bool brightestFirst; // 明るい順に kSureLightCount 灯へ必ず撃つ
+    bool pickRest;       // 残りからくじで 1 灯を選んで撃つ（false なら、残りは必ず撃つ灯の影の割合で照らす）
+    float footprint;     // 当たった面のうち、レイ 1 本が受け持つ範囲の半径 [m]（0 = 点として照らす）
+    uint seed;           // 乱数の種
 };
+
+/// @brief 明るい順の何灯かだけに影のレイを撃つ（ならさない画像で使う）
+RTLocalLightRays BrightestLocalLightRays()
+{
+    RTLocalLightRays rays;
+    rays.brightestFirst = true;
+    rays.pickRest = false;
+    rays.footprint = 0.0f;
+    rays.seed = 0u;
+    return rays;
+}
 
 /// @brief 面に届くライト 1 灯
 struct RTLocalLightCandidate
 {
+    float3 target;     // 影のレイを撃つ先（ライトの上の点）
     float3 direction;  // 面からライトへの向き
-    float distance;    // ライトまでの距離 [m]
-    float3 color;
-    float intensity;   // 弱まり方を掛けた強さ
-    float weight;      // 面に届く明るさ（選ぶ確率の元。0 = 無し）
+    float3 color;      // 色 × 強さ
+    float intensity;   // color に掛ける弱まり方
+    float3 irradiance; // 面に届く明るさ
+    float weight;      // 面に届く明るさの輝度（選ぶ確率の元。0 = 無し）
     bool castsShadow;
+    float shadowStart; // 影のレイを光源の手前で止める距離 [m]
 };
-
-/// @brief keepBrightest のときに、必ず照らす灯の数
-static const uint kSureLightCount = 3u;
 
 /// @brief ライトを 1 灯ずつ見ながら選んだ結果
 struct RTLocalLightPick
 {
-    RTLocalLightCandidate brightest[kSureLightCount]; // 明るい順に並べた灯（keepBrightest のときだけ）
+    RTLocalLightCandidate brightest[kSureLightCount]; // 明るい順に並べた灯（brightestFirst のときだけ）
     RTLocalLightCandidate picked;                     // 残りから選んだ灯
-    float pickedWeightSum;                            // 残りの灯の明るさの合計
-    bool keepBrightest;
+    float3 restIrradiance;                            // 残りの灯が面に届ける明るさの合計
+    float restWeight;                                 // 残りの灯の weight の合計
     uint seed;
 };
 
-/// @brief 選ぶ候補に 1 灯を足す
-void AddLocalLight(
-    inout RTLocalLightPick pick, LocalLightSample light, float3 color, float intensity, bool castsShadow, float3 normal)
+/// @brief ライトの届き方を求める点
+/// @details レイ 1 本が受け持つ範囲より近いライトは、その半径だけ離れた所にあるとみなす。
+///          面が受け取る光の合計を変えずに、狭く明るい所へ当たったレイだけが飛び抜けて明るくなるのを抑える
+float3 LocalLightReceiver(LocalLight light, RTHitSurface surface, float footprint)
 {
-    RTLocalLightCandidate candidate;
-    candidate.direction = light.direction;
-    candidate.distance = light.distance;
-    candidate.color = color;
-    candidate.intensity = intensity * light.attenuation;
-    candidate.weight = Luminance(color) * candidate.intensity * saturate(dot(normal, light.direction));
-    candidate.castsShadow = castsShadow;
-    if (candidate.weight <= 0.0f)
-    {
-        return;
-    }
+    const float height = dot(light.position - surface.position, surface.normal);
+    const float wanted = min(footprint, light.range * kMaxReceiverPush);
+    return surface.position - surface.normal * (height > 0.0f ? max(wanted - height, 0.0f) : 0.0f);
+}
+
+/// @brief 選ぶ候補に 1 灯を足す
+void AddLocalLight(inout RTLocalLightPick pick, RTLocalLightCandidate candidate, bool brightestFirst)
+{
     // 明るい灯は別に取っておき、押し出された方を残りへ回す
-    if (pick.keepBrightest)
+    if (brightestFirst)
     {
         [unroll]
         for (uint i = 0; i < kSureLightCount; ++i)
@@ -84,99 +95,110 @@ void AddLocalLight(
     {
         return;
     }
-    pick.pickedWeightSum += candidate.weight;
+    pick.restIrradiance += candidate.irradiance;
+    pick.restWeight += candidate.weight;
     pick.seed = PcgHash(pick.seed);
-    if (UintToUnitFloat(pick.seed) * pick.pickedWeightSum < candidate.weight)
+    if (UintToUnitFloat(pick.seed) * pick.restWeight < candidate.weight)
     {
         pick.picked = candidate;
     }
 }
 
-/// @brief 選んだ 1 灯で面を照らす（影のレイを 1 本撃つ）
-float3 ShadeWithLocalLight(RaytracingAccelerationStructure scene, RTHitSurface surface, float3 toViewer,
-    RTLocalLightCandidate light, float originBias, float coneWidth)
+/// @brief 面とライトの間に、光をさえぎる物が無いか
+bool IsLocalLightVisible(RaytracingAccelerationStructure scene, RTHitSurface surface, RTLocalLightCandidate light,
+    float originBias, float coneWidth)
 {
-    if (light.weight <= 0.0f)
+    if (!light.castsShadow)
     {
-        return float3(0.0f, 0.0f, 0.0f);
+        return true;
     }
-    if (light.castsShadow)
-    {
-        RayDesc ray;
-        ray.Origin = surface.position + surface.normal * originBias;
-        ray.Direction = light.direction;
-        ray.TMin = 0.001f;
-        ray.TMax = max(light.distance - 0.01f, ray.TMin);
-        if (TraceRTOcclusion(scene, GetHitShadingTables(), ray, kRTInstanceMaskShadowCaster, coneWidth, 0.0f))
-        {
-            return float3(0.0f, 0.0f, 0.0f);
-        }
-    }
-    return CalculatePBRLighting(surface.normal, toViewer, light.direction, light.color, light.intensity,
-        surface.albedo, surface.metallic, surface.roughness, 1.0f);
+    RayDesc ray;
+    ray.Origin = surface.position + surface.normal * originBias;
+    const float3 toTarget = light.target - ray.Origin;
+    const float targetDistance = length(toTarget);
+    ray.Direction = toTarget / max(targetDistance, 1.0e-4f);
+    ray.TMin = 0.001f;
+    ray.TMax = max(targetDistance - light.shadowStart, ray.TMin);
+    return !TraceRTOcclusion(scene, GetHitShadingTables(), ray, kRTInstanceMaskShadowCaster, coneWidth, 0.0f);
 }
 
 /// @brief レイの当たった面が、点光源・スポット・エリアライトから受けて返す光
-/// @param toViewer      面から見る側への向き（レイの向きの逆）
-/// @param hitT          レイの当たった距離 [m]
-/// @param coneWidth     交点でのレイの広がりの幅 [m]
-/// @param keepBrightest true = 明るい順に kSureLightCount 灯を必ず照らし、残りから 1 灯を選ぶ
-/// @param pickRest      false = keepBrightest で必ず照らす灯だけにして、残りから選ばない
-/// @param seed          乱数の種
-float3 ShadeHitLocalLights(RaytracingAccelerationStructure scene, RTLocalLightTables tables, RTHitSurface surface,
-    float3 toViewer, float hitT, float coneWidth, bool keepBrightest, bool pickRest, uint seed)
+/// @param surface   濡れた面の値にした面（WetHitSurface）
+/// @param toViewer  面から見る側への向き（レイの向きの逆）
+/// @param hitT      レイの当たった距離 [m]
+/// @param coneWidth 交点でのレイの広がりの幅 [m]
+float3 ShadeHitLocalLights(RaytracingAccelerationStructure scene, RTHitSurface surface, float3 toViewer,
+    float hitT, float coneWidth, RTLocalLightRays rays)
 {
-    if (!surface.lit)
+    if (!surface.lit || gHitLightGridLightCount == 0u)
     {
         return float3(0.0f, 0.0f, 0.0f);
     }
     RTLocalLightPick pick = (RTLocalLightPick)0;
-    pick.keepBrightest = keepBrightest;
-    pick.seed = seed;
+    pick.seed = rays.seed;
 
-    LocalLightSample light;
-    for (uint p = 0; p < tables.pointLightCount; ++p)
+    StructuredBuffer<LocalLight> lights = ResourceDescriptorHeap[gHitLocalLightsIndex];
+    StructuredBuffer<uint> list = ResourceDescriptorHeap[gHitLightGridListIndex];
+    StructuredBuffer<uint> cells = ResourceDescriptorHeap[gHitLightGridCellsIndex];
+    StructuredBuffer<uint> profiles = ResourceDescriptorHeap[gHitLightProfilesIndex];
+    LightGridCursor cursor = BeginLightGridCell(cells, WorldLightGridCell(gHitLightGridCenter, surface.position));
+    uint listIndex;
+    [loop]
+    while (NextGridLight(cells, cursor, listIndex))
     {
-        StructuredBuffer<PointLightData> pointLights = ResourceDescriptorHeap[tables.pointLightsIndex];
-        const PointLightData data = pointLights[p];
-        if (SamplePointLight(data, surface.position, light))
+        const LocalLight light = lights[list[listIndex]];
+        const float3 receiver = LocalLightReceiver(light, surface, rays.footprint);
+        LocalLightSample arrived;
+        if (!SampleLocalLight(light, profiles, receiver, kLocalLightMinDistance, arrived))
         {
-            AddLocalLight(pick, light, data.color.rgb, data.intensity,
-                (tables.pointSpotShadowMask >> p) & 1u, surface.normal);
+            continue;
         }
-    }
-    for (uint s = 0; s < tables.spotLightCount; ++s)
-    {
-        StructuredBuffer<SpotLightData> spotLights = ResourceDescriptorHeap[tables.spotLightsIndex];
-        const SpotLightData data = spotLights[s];
-        if (SampleSpotLight(data, surface.position, light))
+        RTLocalLightCandidate candidate;
+        candidate.target = receiver + arrived.direction * arrived.distance;
+        candidate.direction = arrived.direction;
+        candidate.color = light.color;
+        candidate.intensity = arrived.attenuation;
+        candidate.irradiance = light.color * (arrived.attenuation * saturate(dot(surface.normal, arrived.direction)));
+        candidate.weight = Luminance(candidate.irradiance);
+        candidate.castsShadow = (light.flags & kLocalLightCastsShadow) != 0u;
+        candidate.shadowStart = LocalLightShadowStart(light);
+        if (candidate.weight > 0.0f)
         {
-            AddLocalLight(pick, light, data.color.rgb, data.intensity,
-                (tables.pointSpotShadowMask >> (16u + s)) & 1u, surface.normal);
-        }
-    }
-    for (uint a = 0; a < tables.areaLightCount; ++a)
-    {
-        StructuredBuffer<AreaLightData> areaLights = ResourceDescriptorHeap[tables.areaLightsIndex];
-        const AreaLightData data = areaLights[a];
-        if (SampleAreaLight(data, surface.position, light))
-        {
-            AddLocalLight(pick, light, data.color.rgb, data.intensity,
-                (tables.areaShadowMask >> a) & 1u, surface.normal);
+            AddLocalLight(pick, candidate, rays.brightestFirst);
         }
     }
 
     const float originBias = max(0.02f, hitT * 1.0e-4f);
     float3 color = float3(0.0f, 0.0f, 0.0f);
+    float sureWeight = 0.0f;
+    float visibleWeight = 0.0f;
     [unroll]
     for (uint i = 0; i < kSureLightCount; ++i)
     {
-        color += ShadeWithLocalLight(scene, surface, toViewer, pick.brightest[i], originBias, coneWidth);
+        const RTLocalLightCandidate light = pick.brightest[i];
+        if (light.weight <= 0.0f)
+        {
+            continue;
+        }
+        sureWeight += light.weight;
+        if (IsLocalLightVisible(scene, surface, light, originBias, coneWidth))
+        {
+            visibleWeight += light.weight;
+            color += CalculatePBRLighting(surface.normal, toViewer, light.direction, light.color, light.intensity,
+                surface.albedo, surface.metallic, surface.roughness, 1.0f);
+        }
     }
-    if (pickRest && pick.picked.weight > 0.0f)
+    if (!rays.pickRest)
     {
-        color += ShadeWithLocalLight(scene, surface, toViewer, pick.picked, originBias, coneWidth)
-            * (pick.pickedWeightSum / pick.picked.weight);
+        // 残りの灯は、必ず撃つ灯のうち届いた光の割合だけ見えているとみなす
+        return color + pick.restIrradiance * surface.albedo * ((1.0f - surface.metallic) * INV_PI
+            * visibleWeight / max(sureWeight, 1.0e-30f));
+    }
+    if (pick.picked.weight > 0.0f && IsLocalLightVisible(scene, surface, pick.picked, originBias, coneWidth))
+    {
+        color += CalculatePBRLighting(surface.normal, toViewer, pick.picked.direction, pick.picked.color,
+            pick.picked.intensity, surface.albedo, surface.metallic, surface.roughness, 1.0f)
+            * (pick.restWeight / pick.picked.weight);
     }
     return color;
 }

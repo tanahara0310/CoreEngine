@@ -13,6 +13,7 @@
 #include "Camera/View/ViewInfo.h"
 #include "Graphics/Texture/TextureManager.h"
 #include "Graphics/Render/Model/BaseModelRenderer.h"
+#include "Graphics/Render/Particle/BaseParticleRenderer.h"
 #include "Graphics/RayTracing/RayTracingShadowManager.h"
 #include "Graphics/RayTracing/Effect/RTEffectSet.h"
 #include "Graphics/RayTracing/GI/RTDynamicDiffuseGI.h"
@@ -73,6 +74,9 @@ namespace CoreEngine
         builder.Read(FrameBlackboard::DDGIScreen, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         // レイで求めた物の映り込み（RTReflectionBlurPass が書く。撃っていないフレームは登録されない）
         builder.Read(FrameBlackboard::RTReflection, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        // 点光源・スポット・エリアの影つきの明るさ（ManyLightsShadePass が書く。照らしていないフレームは登録されない）
+        builder.Read(FrameBlackboard::ManyLightsDiffuse, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        builder.Read(FrameBlackboard::ManyLightsSpecular, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         if (context.viewSettings.enableRTShadow) {
             DeclareRTShadowMasks(builder, context, false);
         }
@@ -134,10 +138,10 @@ namespace CoreEngine
         if (rtShadow && rtShadow->IsInitialized()) {
             constexpr auto viewId = RayTracingShadowManager::ViewID::GameView;
             // 全ライト分のハンドルをリセットしてから有効なものをセット
-            for (uint32_t li = 0; li < RayTracingShadowManager::kMaxDirectionalLights; ++li) {
+            for (uint32_t li = 0; li < RayTracingShadowManager::kMaxShadowSlots; ++li) {
                 deferredLighting->SetRTShadowHandle({}, li);
             }
-            for (uint32_t li = 0; li < RayTracingShadowManager::kMaxDirectionalLights; ++li) {
+            for (uint32_t li = 0; li < RayTracingShadowManager::kMaxShadowSlots; ++li) {
                 if (rtShadow->IsDispatchedThisFrame(viewId, li)) {
                     auto srvHandle = rtShadow->GetShadowSRVHandle(viewId, li);
                     if (srvHandle.ptr != 0) {
@@ -148,22 +152,9 @@ namespace CoreEngine
                     }
                 }
             }
-            // 局所ライトは、今フレームに撃った枠だけマスクとライトの対応を渡す
-            for (uint32_t local = 0; local < RayTracingShadowManager::kMaxLocalLights; ++local) {
-                const uint32_t slot = RayTracingShadowManager::kLocalSlotBegin + local;
-                const RayTracingShadowManager::LocalShadowSlot& localSlot = rtShadow->GetLocalShadowSlot(local);
-                D3D12_GPU_DESCRIPTOR_HANDLE srvHandle{};
-                if (localSlot.active && rtShadow->IsDispatchedThisFrame(viewId, slot)) {
-                    srvHandle = rtShadow->GetShadowSRVHandle(viewId, slot);
-                }
-                deferredLighting->SetRTLocalShadow(local, srvHandle, localSlot.shaderKey);
-            }
         } else {
-            for (uint32_t li = 0; li < RayTracingShadowManager::kMaxDirectionalLights; ++li) {
+            for (uint32_t li = 0; li < RayTracingShadowManager::kMaxShadowSlots; ++li) {
                 deferredLighting->SetRTShadowHandle({}, li);
-            }
-            for (uint32_t local = 0; local < RayTracingShadowManager::kMaxLocalLights; ++local) {
-                deferredLighting->SetRTLocalShadow(local, {}, DeferredLightingTechnique::kNoRTLocalShadowKey);
             }
         }
 
@@ -200,6 +191,11 @@ namespace CoreEngine
                     renderer->SetDDGI(ddgiVolumeCBV, ddgi.irradiance, ddgi.distance, ddgi.probeData);
                 }
             }
+            for (auto passType : { RenderPassType::Particle, RenderPassType::GpuParticle }) {
+                if (auto* renderer = context.renderManager->GetRendererAs<BaseParticleRenderer>(passType)) {
+                    renderer->SetSkyAmbient(skyAmbientCBV, sky.irradianceSH);
+                }
+            }
         }
 
         // ===== 動く光の照り返し（DDGI）。DDGIScreenPass が画面の画像を書いたときだけ読む =====
@@ -223,6 +219,19 @@ namespace CoreEngine
                 reflection = {};
             }
             deferredLighting->SetRTReflectionHandle(reflection);
+        }
+
+        // ===== 大量のライトの照明。2 枚そろったフレームだけ読む =====
+        {
+            D3D12_GPU_DESCRIPTOR_HANDLE diffuse{};
+            D3D12_GPU_DESCRIPTOR_HANDLE specular{};
+            if (!context.frameBlackboard
+                || !context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::ManyLightsDiffuse, diffuse)
+                || !context.frameBlackboard->TryGetSrvHandle(FrameBlackboard::ManyLightsSpecular, specular)) {
+                diffuse = {};
+                specular = {};
+            }
+            deferredLighting->SetManyLightsHandles(diffuse, specular);
         }
 
         // ===== 環境光の遮りの SRV を渡す（RTAO を選んだフレームは RTAO、ほかは SSAOPass の出力） =====

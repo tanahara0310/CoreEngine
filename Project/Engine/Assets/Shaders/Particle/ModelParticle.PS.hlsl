@@ -1,5 +1,7 @@
 #include "Particle.hlsli"
-#include "../Include/Lighting/LightStructures.hlsli"
+#include "../Include/Lighting/LightGrid.hlsli"
+#include "../Include/Lighting/LightShadowVolume.hlsli"
+#include "../Include/Lighting/LocalLightSample.hlsli"
 #include "../Include/PBR/PBR.hlsli"
 #include "FogForward.hlsli"
 
@@ -11,6 +13,12 @@
 Texture2D<float32_t4> gTexture : register(t0);
 StructuredBuffer<DirectionalLightData> gDirectionalLights : register(t1);
 ConstantBuffer<LightCounts> gLightCounts : register(b0);
+StructuredBuffer<LocalLight> gLocalLights : register(t2);  // 点光源・スポット・エリアの表
+StructuredBuffer<uint> gLightGridList : register(t3);      // 画面用の格子に入っているライトの、表の行の番号
+StructuredBuffer<uint> gLightGridCells : register(t4);     // 画面用の格子の升ごとの、届くライトの印
+StructuredBuffer<uint> gLightProfiles : register(t5);      // 配光の表
+Texture3D<float4> gLightShadowVolume : register(t0, space8); // 点光源・スポット・エリアの影の格子
+SamplerState gLightShadowVolumeSampler : register(s0, space8);
 //Samplerのregisterはs0
 SamplerState gSampler : register(s0);
 
@@ -56,6 +64,27 @@ float32_t3 CalculateParticleDiffuse(float32_t3 normal, float32_t3 albedo, out ui
     return diffuse;
 }
 
+/// @brief 点光源・スポット・エリアのハーフランバート拡散を積算する（影は影の格子から読む）
+float32_t3 CalculateLocalLightDiffuse(float32_t3 normal, float32_t3 worldPosition, float32_t3 albedo)
+{
+    float32_t3 diffuse = float32_t3(0.0f, 0.0f, 0.0f);
+    LightGridCursor cursor = BeginScreenLightGrid(gLightGridCells, gLightCounts, worldPosition);
+    uint32_t listIndex;
+    [loop]
+    while (NextGridLight(gLightGridCells, cursor, listIndex))
+    {
+        const LocalLight light = gLocalLights[gLightGridList[listIndex]];
+        LocalLightSample arrived;
+        if (SampleLocalLight(light, gLightProfiles, worldPosition, kLocalLightMinDistance, arrived))
+        {
+            diffuse += CalculateHalfLambertDiffuse(
+                normal, arrived.direction, light.color, arrived.attenuation, albedo, 1.0f) * INV_PI;
+        }
+    }
+    return diffuse * ReadLightShadowRatio(
+        gLightShadowVolume, gLightShadowVolumeSampler, gLightCounts, worldPosition, normal);
+}
+
 PixelShaderOutput main(VertexShaderOutput input)
 {
     PixelShaderOutput output;
@@ -74,10 +103,11 @@ PixelShaderOutput main(VertexShaderOutput input)
     // 有効なディレクショナルライトが 1 つも無いシーンでは従来どおりアンリットで出す。
     // ライトが消えた瞬間にパーティクルが真っ黒になるのを防ぐフォールバック。
     uint32_t litCount = 0;
-    float32_t3 diffuse = CalculateParticleDiffuse(normalize(input.normal), finalColor.rgb, litCount);
+    const float32_t3 normal = normalize(input.normal);
+    float32_t3 diffuse = CalculateParticleDiffuse(normal, finalColor.rgb, litCount);
     if (litCount > 0)
     {
-        finalColor.rgb = diffuse;
+        finalColor.rgb = diffuse + CalculateLocalLightDiffuse(normal, input.worldPosition, finalColor.rgb);
     }
 
     // アルファは通常の透明度としてそのまま出す。半透明（kBlendModeNormal）の

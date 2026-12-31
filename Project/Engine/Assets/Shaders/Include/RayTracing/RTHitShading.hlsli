@@ -62,6 +62,13 @@ cbuffer RTHitShadingConstants : register(b2, RT_HIT_REGISTER_SPACE)
     float gHitRainWetness;            // 濡れ具合
     float gHitRainWetRoughness;       // 濡れきった面の粗さの上限
     float gHitRainWetAlbedoScale;     // いちばんしみ込む面が濡れきったときの色の倍率
+    // 点光源・スポット・エリアの表と、まわり用のライトの格子。gHitLightGridLightCount が 0 なら照らさない
+    uint gHitLocalLightsIndex;        // ライトの表
+    uint gHitLightGridListIndex;      // 格子に入っているライトの、表の行の番号
+    uint gHitLightGridCellsIndex;     // 格子の升ごとの、届くライトの印
+    uint gHitLightGridLightCount;     // 格子に入っているライトの数
+    float3 gHitLightGridCenter;       // 格子の中心
+    uint gHitLightProfilesIndex;      // 配光の表
     DDGIVolume gHitDDGIVolume;        // 点の入れ物
 };
 
@@ -256,11 +263,37 @@ float SampleHitRainWetness(RTHitSurface surface)
     return wetness * saturate(2.0f - (rainMap.Load(int3(texel, 0)) - position.y) / RainHeightBias(normal));
 }
 
+/// @brief 当たった面の色と粗さを、濡れた面の値にする（照らす前に 1 回掛ける）
+/// @param underwaterFactor 水中の割合（0 = 水上 / 1 = 水中。水中の面の粗さは変えない）
+RTHitSurface WetHitSurface(RTHitSurface surface, float underwaterFactor)
+{
+    if (!surface.lit)
+    {
+        return surface;
+    }
+    // 濡れ跡（水が引いたあとの濡れた面）。動く物には付けない
+    float wetness = 0.0f;
+    if (gWetSurfaceEnabled != 0 && !surface.moving)
+    {
+        wetness = SampleWetSurface(
+            surface.position, gWetSurfaceBottomHeight, gWetSurfaceSamplesPerMeter,
+            gWetSurfaceRegion.xy, gWetSurfaceRegion.zw);
+    }
+    const float rainWetness = SampleHitRainWetness(surface) * (1.0f - underwaterFactor);
+    // 水辺の濡れ跡と雨の濡れは、濃い方だけを使う。金属の色は反射の色なので変えない
+    const float3 albedo = min(ApplyWetDarkening(surface.albedo, max(underwaterFactor, wetness)),
+        surface.albedo * WetAlbedoFactor(surface.roughness, surface.metallic, rainWetness, gHitRainWetAlbedoScale));
+    surface.albedo = lerp(albedo, surface.albedo, surface.metallic);
+    surface.roughness = min(ApplyWetRoughness(surface.roughness, wetness * (1.0f - underwaterFactor)),
+        WetRoughness(surface.roughness, rainWetness, gHitRainWetRoughness));
+    return surface;
+}
+
 /// @brief 当たった面の環境光の選び方
 struct RTHitAmbient
 {
-    bool overrideDiffuse;   // true = 空の光の拡散の代わりに diffuse を使う
     float3 diffuse;         // 面に届く拡散の環境光（放射照度 / π・サーフェス光単位）
+    float diffuseShare;     // 空の光（空が無ければ半球ランバート）を diffuse に置き換える割合
     bool skySpecular;       // 空の映り込みを足す
     float skySpecularScale; // 空の映り込みに掛ける割合
 };
@@ -269,10 +302,34 @@ struct RTHitAmbient
 RTHitAmbient SkyRTHitAmbient()
 {
     RTHitAmbient ambient;
-    ambient.overrideDiffuse = false;
     ambient.diffuse = float3(0.0f, 0.0f, 0.0f);
+    ambient.diffuseShare = 0.0f;
     ambient.skySpecular = true;
     ambient.skySpecularScale = 1.0f;
+    return ambient;
+}
+
+/// @brief DDGI の点から読んだ値を、空の光と混ぜた環境光
+/// @param ddgi      DDGISampleIrradiance の値
+/// @param intensity 照り返しの強さ
+RTHitAmbient BlendRTHitAmbient(float3 normal, float4 ddgi, float intensity)
+{
+    RTHitAmbient ambient = SkyRTHitAmbient();
+    if (ddgi.a <= 0.0f)
+    {
+        return ambient;
+    }
+    if (gSkyAmbientEnabled == 0)
+    {
+        ambient.diffuse = ddgi.rgb * intensity;
+        ambient.diffuseShare = ddgi.a;
+        return ambient;
+    }
+    StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
+    const float3 skyIrradiance = EvaluateSkyIrradianceSH9(skyIrradianceSH, normal) * gSkyAmbientScale;
+    ambient.diffuse = DDGIBlendSkyIrradiance(skyIrradiance, ddgi, intensity);
+    ambient.diffuseShare = 1.0f;
+    ambient.skySpecularScale = DDGISkySpecularOcclusion(ambient.diffuse, skyIrradiance);
     return ambient;
 }
 
@@ -281,29 +338,21 @@ RTHitAmbient SkyRTHitAmbient()
 /// @param toViewer 面から見る側への向き
 RTHitAmbient SceneRTHitAmbient(RTHitSurface surface, float3 toViewer)
 {
-    RTHitAmbient ambient = SkyRTHitAmbient();
-    if (gHitDDGIVolume.cascadeCount == 0 || gSkyAmbientEnabled == 0 || !surface.lit)
+    if (gHitDDGIVolume.cascadeCount == 0 || !surface.lit)
     {
-        return ambient;
+        return SkyRTHitAmbient();
     }
     Texture2D<float4> irradiance = ResourceDescriptorHeap[gHitDDGIIrradianceIndex];
     Texture2D<float2> distance = ResourceDescriptorHeap[gHitDDGIDistanceIndex];
     Texture2D<float4> probeData = ResourceDescriptorHeap[gHitDDGIProbeDataIndex];
     const float4 ddgi = DDGISampleIrradiance(gHitDDGIVolume, irradiance, distance, probeData, gLinearWrap,
         surface.position, surface.normal, toViewer);
-    if (ddgi.a <= 0.0f)
-    {
-        return ambient;
-    }
-    StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
-    const float3 skyIrradiance = EvaluateSkyIrradianceSH9(skyIrradianceSH, surface.normal) * gSkyAmbientScale;
-    ambient.overrideDiffuse = true;
-    ambient.diffuse = DDGIBlendSkyIrradiance(skyIrradiance, ddgi, gHitDDGIVolume.intensity);
-    ambient.skySpecularScale = DDGISkySpecularOcclusion(ambient.diffuse, skyIrradiance);
-    return ambient;
+    return BlendRTHitAmbient(surface.normal, ddgi, gHitDDGIVolume.intensity);
 }
 
-/// @brief 当たった面の放射輝度を、環境光を選んで返す（DeferredLighting と同じ式。影はメインライトだけ）
+/// @brief 当たった面の放射輝度を、環境光を選んで返す（DeferredLighting と同じ式。影はメインライトだけ。
+///        点光源・スポット・エリアの光は RTHitLocalLights.hlsli が足す）
+/// @param surface             濡れた面の値にした面（WetHitSurface）
 /// @param toViewer            面から見る側への向き（レイの向きの逆）
 /// @param mainLightVisibility メインライトの日向率（1 = 日向 / 0 = 影）
 /// @param underwater          水中の点を照らす値（水上の点は AboveWaterLighting()）
@@ -317,22 +366,9 @@ float3 ShadeHitSurfaceWithAmbient(
         return surface.albedo;
     }
 
-    // 濡れ跡（水が引いたあとの濡れた面）。動く物には付けず、水中の面の粗さは変えない
-    float wetness = 0.0f;
-    if (gWetSurfaceEnabled != 0 && !surface.moving)
-    {
-        wetness = SampleWetSurface(
-            surface.position, gWetSurfaceBottomHeight, gWetSurfaceSamplesPerMeter,
-            gWetSurfaceRegion.xy, gWetSurfaceRegion.zw);
-    }
-    const float rainWetness = SampleHitRainWetness(surface) * (1.0f - underwater.factor);
-    const float roughness = min(ApplyWetRoughness(surface.roughness, wetness * (1.0f - underwater.factor)),
-        WetRoughness(surface.roughness, rainWetness, gHitRainWetRoughness));
-
-    const float3 F0 = lerp(float3(DIELECTRIC_F0, DIELECTRIC_F0, DIELECTRIC_F0), surface.albedo, surface.metallic);
-    // 水辺の濡れ跡と雨の濡れは、濃い方だけを使う
-    const float3 albedo = min(ApplyWetDarkening(surface.albedo, max(underwater.factor, wetness)),
-        surface.albedo * WetAlbedoFactor(surface.roughness, surface.metallic, rainWetness, gHitRainWetAlbedoScale));
+    const float roughness = surface.roughness;
+    const float3 albedo = surface.albedo;
+    const float3 F0 = lerp(float3(DIELECTRIC_F0, DIELECTRIC_F0, DIELECTRIC_F0), albedo, surface.metallic);
     float3 color = surface.emissive;
     float mainLightCloudShadow = 1.0f;
     if (gDirectionalLightCount > 0)
@@ -355,11 +391,11 @@ float3 ShadeHitSurfaceWithAmbient(
             color += CalculatePBRLighting(
                 surface.normal, toViewer, L, light.color.rgb, light.intensity,
                 albedo, surface.metallic, roughness, 1.0f) * shadow * cloudShadow * lightScale;
-            if (gSkyAmbientEnabled == 0 && !ambient.overrideDiffuse)
+            if (gSkyAmbientEnabled == 0)
             {
                 color += CalculateHalfLambertAmbient(
                     surface.normal, L, light.color.rgb, light.intensity, albedo, surface.metallic, surface.ao)
-                    * ApplyShadowLightFloor(shadow) * underwater.ambientTransmittance;
+                    * ApplyShadowLightFloor(shadow) * underwater.ambientTransmittance * (1.0f - ambient.diffuseShare);
             }
             if (i == 0)
             {
@@ -376,18 +412,15 @@ float3 ShadeHitSurfaceWithAmbient(
             * mainLightCloudShadow;
     }
 
-    // 環境光の拡散（渡された値か、太陽の影を掛けない空の光。さえぎりは AO が受け持つ）
-    if (ambient.overrideDiffuse)
-    {
-        color += albedo * (1.0f - surface.metallic) * ambient.diffuse * surface.ao * underwater.ambientTransmittance;
-    }
-    else if (gSkyAmbientEnabled != 0)
+    // 環境光の拡散（渡された値と、太陽の影を掛けない空の光。さえぎりは AO が受け持つ）
+    float3 ambientDiffuse = ambient.diffuse * ambient.diffuseShare;
+    if (gSkyAmbientEnabled != 0 && ambient.diffuseShare < 1.0f)
     {
         StructuredBuffer<float4> skyIrradianceSH = ResourceDescriptorHeap[gSkyIrradianceSHIndex];
-        color += albedo * (1.0f - surface.metallic)
-            * EvaluateSkyIrradianceSH9(skyIrradianceSH, surface.normal) * gSkyAmbientScale * surface.ao
-            * underwater.ambientTransmittance;
+        ambientDiffuse += EvaluateSkyIrradianceSH9(skyIrradianceSH, surface.normal) * gSkyAmbientScale
+            * (1.0f - ambient.diffuseShare);
     }
+    color += albedo * (1.0f - surface.metallic) * ambientDiffuse * surface.ao * underwater.ambientTransmittance;
 
     if (gSkyAmbientEnabled != 0)
     {
@@ -407,7 +440,8 @@ float3 ShadeHitSurfaceWithAmbient(
 }
 
 /// @brief 当たった面の放射輝度を返す（DeferredLighting と同じ式。影はメインライトだけ。
-///        環境光は空の光と DDGI の点の値）
+///        環境光は空の光と DDGI の点の値。点光源・スポット・エリアの光は RTHitLocalLights.hlsli が足す）
+/// @param surface             濡れた面の値にした面（WetHitSurface）
 /// @param toViewer            面から見る側への向き（レイの向きの逆）
 /// @param mainLightVisibility メインライトの日向率（1 = 日向 / 0 = 影）
 /// @param underwater          水中の点を照らす値（水上の点は AboveWaterLighting()）

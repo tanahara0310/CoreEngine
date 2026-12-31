@@ -14,6 +14,7 @@ namespace CoreEngine
 {
     class GameObject;
     class GameObjectManager;
+    class LightComponent;
 
     namespace Reflection
     {
@@ -110,6 +111,14 @@ namespace CoreEngine
         /// @param groundPosition 布の下の辺の真ん中を置く所
         /// @return 作ったオブジェクト（作れなければ nullptr）
         GameObject* CreateCloth(const Context& context, const Vector3& groundPosition);
+
+        /// @brief Transform とライト（Light）を持つオブジェクトを、parent の子に作る
+        /// @param baseName 名前（同じ名前があれば番号を足す）
+        /// @param world 置く場所と向き（+Z = 光の向き）
+        /// @param setup ライトの値を入れる処理
+        /// @return 作ったオブジェクト（作れなければ nullptr）
+        GameObject* CreateLight(const Context& context, GameObject& parent, const std::string& baseName,
+                                const Matrix4x4& world, const std::function<void(LightComponent&)>& setup);
 
         /// @brief Transform とデカール（Decal）を持つオブジェクトを、「デカール」という親の下に作る（親が無ければ一緒に作る）
         /// @param baseName 名前（同じ名前があれば番号を足す）

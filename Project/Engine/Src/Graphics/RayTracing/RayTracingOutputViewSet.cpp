@@ -25,7 +25,8 @@ namespace CoreEngine
         assert(slotIndex < kMaxSlotCount && "RayTracingOutputViewSet: slot index out of range");
 
         Slot& slot = slots_[slotIndex];
-        if (slot.texture && slot.width == width && slot.height == height && slot.format == options.format) {
+        if (slot.texture && slot.width == width && slot.height == height && slot.depth == options.depth
+            && slot.format == options.format) {
             return true;
         }
 
@@ -33,12 +34,13 @@ namespace CoreEngine
         RetireSlot(dxCommon, descriptorAllocator, slot);
         slot.width = width;
         slot.height = height;
+        slot.depth = options.depth;
         slot.format = options.format;
 
         D3D12_HEAP_PROPERTIES heapProps{};
         heapProps.Type = D3D12_HEAP_TYPE_DEFAULT;
 
-        D3D12_RESOURCE_DESC texDesc = UavTexture::MakeDesc(width, height, 1, options.format);
+        D3D12_RESOURCE_DESC texDesc = UavTexture::MakeDesc(width, height, options.depth, options.format);
         if (!options.allowUAV) {
             texDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
         }

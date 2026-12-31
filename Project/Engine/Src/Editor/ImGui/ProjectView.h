@@ -70,6 +70,7 @@ namespace CoreEngine
             Animator,
             VisualEffect,
             Decal,
+            LightProfile,
             Data,
             Other,
         };

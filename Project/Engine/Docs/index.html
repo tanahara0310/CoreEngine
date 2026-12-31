@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.163.1">
+<meta name="engine-version" content="0.164.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9696,6 +9696,7 @@ a.chip:hover {
       <tr><td>連番の絵（列・行）</td><td>1 枚に並べたコマを順に見せます（火の玉・煙）。コマの進め方は <span class="ui">寿命に合わせる</span>・<span class="ui">1 秒のコマ数</span>・<span class="ui">始めに乱数で 1 コマ</span>。<span class="ui">次のコマと混ぜる</span> で切り替わりをなめらかにします</td></tr>
       <tr><td>柔らかさ</td><td>後ろの物との距離がこの長さより近い所を薄くします。煙が床や壁と交わる所の線が消えます</td></tr>
       <tr><td>遠い順に描く</td><td>アルファの粒をカメラから遠い順に描きます。手前の煙が奥の煙に隠れなくなります</td></tr>
+      <tr><td>光を受ける</td><td>煙や砂ぼこりの粒を、まわりのライトの色と明るさで照らします（材質がグラフでない、アルファと加算の粒）。点光源・スポット・エリアは影も付き、太陽の影は付きません。切ると、粒は自分の色のまま光って見えます</td></tr>
       <tr><td>伸ばす長さ</td><td>ビルボードが <span class="ui">速さの向き</span> のとき、速さ（m/秒）にこの秒数を掛けた長さだけ縦に伸ばします</td></tr>
       <tr><td>材質・材質の値 1・2</td><td>シェーダーグラフで作った粒の材質（<a href="#sg-particle">粒の材質を作る</a>）。値 1・2 は材質の Particle Custom ノードが読む値で、曲線にすると寿命で変わります（ディゾルブの進み具合など）</td></tr>
     </tbody>
@@ -9742,7 +9743,7 @@ a.chip:hover {
     <tbody>
       <tr><td>音</td><td>エフェクトの位置で 1 回鳴らします。聞き手（カメラの <a href="#api-AudioListener">AudioListener</a>）から遠いほど小さく、左右にも振ります。聞き手がいなければ、そのまま鳴らします</td><td>音・音量・高さ・弱め始める距離・聞こえる限界</td></tr>
       <tr><td>カメラの揺れ</td><td>エフェクトの位置から揺らします。カメラが遠いほど弱く、届く距離の外では揺れません。揺れるのは再生中のゲームのカメラだけです（<a href="#api-CameraShake">CameraShake</a> の爆発の揺れが強さ 1）</td><td>強さ・長さ・届く距離</td></tr>
-      <tr><td>光</td><td>持ち主の無い点光源を一時的に灯します。強さに強さの曲線（横は長さの割合 0〜1）を掛け、長さが過ぎると消します。点光源がすでに 16 個あるときは灯しません。影は落としません</td><td>色・強さ（cd。点光源の既定は 100000）・届く距離・長さ・位置・強さの曲線</td></tr>
+      <tr><td>光</td><td>持ち主の無い点光源を一時的に灯します。強さに強さの曲線（横は長さの割合 0〜1）を掛け、長さが過ぎると消します。影は落としません</td><td>色・強さ（cd。点光源の既定は 100000）・届く距離・長さ・位置・強さの曲線</td></tr>
     </tbody>
   </table>
   </div>
@@ -12559,7 +12560,7 @@ a.chip:hover {
     <thead><tr><th>ライトの種類</th><th>使い道</th><th>強さの単位</th></tr></thead>
     <tbody>
       <tr><td>平行光源</td><td>太陽・月。どこでも同じ向きから照らす</td><td>照度 lx（快晴の太陽 ≒ 100000）</td></tr>
-      <tr><td>点光源</td><td>電球・たいまつ</td><td>光度 cd</td></tr>
+      <tr><td>点光源</td><td>電球・たいまつ・蛍光灯（光る管）</td><td>光度 cd</td></tr>
       <tr><td>スポットライト</td><td>懐中電灯・舞台の照明</td><td>光度 cd</td></tr>
       <tr><td>エリアライト</td><td>窓・看板の面の光</td><td>輝度 nit</td></tr>
     </tbody>
@@ -12596,9 +12597,114 @@ a.chip:hover {
         }
     }
   </script>
-  <p>置けるライトの数には上限があります（平行光源 4・点光源 16・スポット 16・エリア 8）。点光源・スポット・エリアの影は 4 灯までです（<a href="#g3d-shadow">影と映り込み</a>）。空・雲・霧の設定は <a href="#api-SkyBox">空と大気散乱</a> にあります。</p>
+  <p>空・雲・霧の設定は <a href="#api-SkyBox">空と大気散乱</a> にあります。</p>
+
+  <h3 id="g3d-light-real">本物の灯りに近づける</h3>
+  <p>点光源・スポット・エリアライトは、形と明るさを本物の灯りに合わせられます。看板や蛍光灯の形が、つやのある床にそのまま映ります。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>項目</th><th>使い道</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">色温度を使う</span>・<span class="ui">色温度</span></td><td>灯りの色を温度（K）で決めます。ろうそく 1900・電球 2800・蛍光灯の白 4200・昼の光 6500・日陰 8000</td></tr>
+      <tr><td><span class="ui">強さの単位</span></td><td>電球の箱に書いてある <strong>ルーメン</strong>、光の集まり具合の <strong>カンデラ</strong>、面の明るさの <strong>ニト</strong> から選びます。単位を変えても、画面の明るさが同じになるように値が直ります。60 W の電球が 810 lm ほどです</td></tr>
+      <tr><td><span class="ui">光源の大きさ</span>・<span class="ui">光る管の長さ</span></td><td>電球の半径と、蛍光灯の長さ（m）。大きいほど影の縁がぼけ、つやのある面に映る光も大きくなります</td></tr>
+      <tr><td><span class="ui">貼る絵</span></td><td>エリアライトの面に貼る絵。看板や画面の色が、床や壁に映ります</td></tr>
+      <tr><td><span class="ui">配光</span></td><td>灯具が向きごとにどれだけ強く光るかのデータ（<span class="path">.ies</span>）。照明の会社が、製品ごとに配っています。<span class="path">Assets</span> に置いて選ぶと、壁に当たる光の輪が本物の灯具と同じ形になります</td></tr>
+      <tr><td><span class="ui">回転に合わせる</span></td><td>光の向きを、オブジェクトの前（+Z）に合わせます。懐中電灯や車のライトのように、手や車体と一緒に向きが変わる灯りに使います。切っていると、向きは <span class="ui">向き</span> の値で決まります</td></tr>
+      <tr><td><span class="ui">影を始める距離</span></td><td>光源からこれより近い物は、影を落としません（m）。電球のカバーや街灯の灯具の中に置いたライトが、そのカバーに隠れて外へ届かないときに、カバーの大きさより少し大きい値にします</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>次は、切れかけの蛍光灯のように灯りをちらつかせるスクリプトです。</p>
+  <script type="text/x-code" data-lang="as" data-file="FlickeringLight.as">
+    using namespace CoreEngine;
+
+    // ライトを付けたオブジェクトに付ける。ときどき短く消える灯り
+    class FlickeringLight : ScriptComponent
+    {
+        [Range(0.1f, 20.0f)] [Tooltip("消えるまでの長さの平均（秒）")]
+        float interval = 3.0f;
+
+        [Range(0.0f, 1.0f)] [Tooltip("消えている間の明るさの割合")]
+        float dimmed = 0.1f;
+
+        private float intensity_ = 0.0f;
+        private float wait_ = 0.0f;
+        private bool dark_ = false;
+
+        void Start()
+        {
+            intensity_ = owner.light.intensity;
+            wait_ = Random::Range(0.2f, 2.0f) * interval;
+        }
+
+        void Update()
+        {
+            wait_ -= Time::DeltaTime();
+            if (wait_ > 0.0f) {
+                return;
+            }
+            dark_ = !dark_;
+            owner.light.intensity = dark_ ? intensity_ * dimmed : intensity_;
+            wait_ = dark_ ? Random::Range(0.03f, 0.15f) : Random::Range(0.2f, 2.0f) * interval;
+        }
+    }
+  </script>
+
+  <h3 id="g3d-light-emissive">光る看板や蛍光灯から、ライトを作る</h3>
+  <p>マテリアルの <span class="ui">エミッシブ</span> を上げた物は、自分が光って見えるだけで、まわりを影つきで照らしません（<a href="#g3d-gi">照り返し</a> を入れると、ぼんやりとだけ照らします）。床に看板の色を落としたいときは、同じ形のライトを重ねます。</p>
+  <ol class="steps">
+    <li><strong>選ぶ</strong>光る材質の物を選びます。</li>
+    <li><strong>作る</strong>インスペクタの <span class="ui">マテリアル</span> の下にある <span class="ui">この形のライトを作る</span> を押します。光っている面と同じ形・色・明るさのライトが、その物の子にできます。薄い板ならエリアライト、細長ければ光る管、ほかは光る球です。発光の絵があれば、その絵も貼ります。</li>
+    <li><strong>合わせる</strong>できたライトが選ばれるので、強さや届く距離を好みに直します。看板を動かすと、ライトも一緒に動きます。</li>
+  </ol>
+  <p>同じ光を二重に数えないように、元の物の <span class="ui">反射・屈折に映る</span> は <span class="ui">映らない</span> に変わります。床や壁のつやには、代わりにライトの形が映ります。水面やガラスにも看板を映したいときは <span class="ui">映る</span> へ戻してください。</p>
+
+  <h3 id="g3d-many-lights">たくさんのライトを置く</h3>
+  <p>点光源・スポット・エリアライトは、合わせて 4096 個まで置けます。画面に一度に届くのは 1024 個までで、超えたときは遠くの小さい物から消えます。平行光源は 4 個までです。どのライトにも影が付き、数が 40 倍になっても、重さは 3〜4 倍で済みます（下の表）。</p>
+  <p>全部のライトを画素ごとに計算する代わりに、画素ごとに「ここに効いていそうなライト」を明るさに応じたくじで少しだけ選び、選んだ分だけ影を調べます。くじなのでそのままではざらつきますが、まわりの画素と前のフレームの分を混ぜてなめらかにします。DXR 1.1 に対応した GPU だけの動きで、対応していない GPU では影の無いまま照らします。</p>
+  <p>影は、不透明な物のほか、<a href="#api-HeightFog">ボリュメトリックフォグ</a>・半透明の物・水面・<a href="#vfx">エフェクト</a>の粒（<span class="ui">光を受ける</span> を入れた物）にも付きます。<a href="#g3d-gi">照り返し</a> と <a href="#g3d-reflection">映り込み</a> にも、ランプの光が影つきで入ります。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>CVar</th><th>既定</th><th>はたらき</th></tr></thead>
+    <tbody>
+      <tr><td><code>r.ManyLights.Enabled</code></td><td>オン</td><td>切ると、点光源・スポット・エリアライトは影なしで照らします</td></tr>
+      <tr><td><code>r.ManyLights.HalfResolution</code></td><td>オン</td><td>縦横半分の画素でくじを引きます。切ると細い影がくっきりし、重くなります</td></tr>
+      <tr><td><code>r.ManyLights.RaysPerPixel</code></td><td>1</td><td>1〜2。1 画素あたりの影のレイの本数。2 にするとざらつきが減り、重くなります</td></tr>
+      <tr><td><code>r.ManyLights.MaxHistoryFrames</code></td><td>12</td><td>1〜64。前のフレームと重ねる数。大きいほどなめらかになり、動く影が遅れます</td></tr>
+      <tr><td><code>r.ManyLights.SpatialRadius</code></td><td>8</td><td>0〜24。まわりの画素と混ぜる半径。小さいほど影がくっきりし、ざらつきます</td></tr>
+      <tr><td><code>r.ManyLights.MaxDistance</code></td><td>500 m</td><td>影を調べる長さの上限</td></tr>
+      <tr><td><code>r.ManyLights.VolumeShadow</code></td><td>オン</td><td>霧・半透明・水面・粒にもランプの影を付けます</td></tr>
+      <tr><td><code>r.ManyLights.VolumeDistance</code></td><td>100 m</td><td>霧・半透明・粒の影が届く奥行き</td></tr>
+      <tr><td><code>r.ManyLights.Reference</code></td><td>0</td><td>確かめ用。1 にすると、止まった画面で全部のライトの影を何百回も重ねた「お手本」の絵になります</td></tr>
+      <tr><td><code>r.Light.DebugGrid</code></td><td>オフ</td><td>画素ごとに、届きうるライトの数を色で出します（青 1・緑 16・赤 64 以上）。赤い所が広いときは、ライトの <span class="ui">届く距離</span> を縮めると軽くなります</td></tr>
+    </tbody>
+  </table>
+  </div>
+<p>重さの目安です（1920×1080・垂直同期なし・RTX 4060 Laptop）。「ライトの照明」は、くじ・影のレイ・照らす・なめらかにする処理の合計です。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>シーン</th><th>ライトの照明</th><th>フレーム全体</th></tr></thead>
+    <tbody>
+      <tr><td>床に 24 個</td><td>1.0 ms</td><td>3.2 ms</td></tr>
+      <tr><td>床に 300 個</td><td>2.1 ms</td><td>4.4 ms</td></tr>
+      <tr><td>床に 1000 個</td><td>3.6 ms</td><td>5.8 ms</td></tr>
+      <tr><td>床に 4000 個（画面に届くのは 1024 個）</td><td>4.0 ms</td><td>6.2 ms</td></tr>
+      <tr><td>夜の街（街灯 808 個・照り返しと映り込みもオン）</td><td>3.9〜4.2 ms</td><td>15.3〜15.8 ms</td></tr>
+      <tr><td>同じ夜の街で、<a href="#upscaling">超解像</a>を「高画質」にする</td><td>2.0 ms</td><td>11.8 ms</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>ボリュメトリックフォグを使うシーンでは、霧の影の分が 0.2 ms ほど増えます。ライトが数個だけのシーンでも、0.9〜2.4 ms はかかります。ライトをたくさん置いて重いときは、まず超解像を使うのがいちばん効きます。</p>
+  <div class="callout warn" data-title="苦手なこと"><ul>
+    <li><strong>動く影の遅れ</strong>：前のフレームと混ぜるので、速く動く物の影は少し遅れて薄れます。ライトが動いた所は、自動で混ぜる数を減らします。</li>
+    <li><strong>とても細い影</strong>：くじの画素より細い影は、ぼけるか欠けます。気になるときは <code>r.ManyLights.HalfResolution</code> を切ります。</li>
+    <li><strong>霧と粒の影の縁</strong>：霧・半透明・粒の影は粗い升で持つので、縁がぼけます。</li>
+    <li><strong>水面と雲</strong>：雲はランプの影を受けません。水面が受けるのは、霧と同じ升の影です。</li>
+    <li><strong>草</strong>：地形に生やした草は、ランプの影を落としません（受けはします）。</li>
+  </ul></div>
   <h3 id="g3d-shadow">影と映り込み</h3>
-  <p>影は、ライトからレイトレーシングで落とします（DXR 1.1 に対応した GPU だけ）。平行光源は 4 灯とも影を落とします。点光源・スポット・エリアライトは、画面に光が届くライトのうち、カメラに近い 4 灯までが影を落とします（数は <code>r.RTShadow.MaxLocalLights</code> で 0〜4）。影を落とさせたくないライトは、<a href="#api-Light">ライト</a> の <span class="ui">影を落とす</span> を外します。点光源とスポットは <span class="ui">光源の大きさ</span> が大きいほど、エリアライトは発光面が大きいほど、影の縁がぼけます。影を落とすライトが 1 灯増えるごとに、影のレイ・履歴との混ぜ合わせ・ノイズ取りが 1 回ずつ増えます。</p>
+  <p>影は、ライトからレイトレーシングで落とします（DXR 1.1 に対応した GPU だけ）。平行光源は 4 灯とも影を落とします。点光源・スポット・エリアライトは、何個置いても全部が影を落とします（<a href="#g3d-many-lights">たくさんのライトを置く</a>）。影を落とさせたくないライトは、<a href="#api-Light">ライト</a> の <span class="ui">影を落とす</span> を外します。点光源とスポットは <span class="ui">光源の大きさ</span> が大きいほど、エリアライトは発光面が大きいほど、影の縁がぼけます。重さは、平行光源だけが 1 灯ごとに増えます。</p>
   <p>水面の反射と屈折も、レイトレーシングで映る物を調べます。どの物が影を落とし、水面に映るかは、<a href="#api-MeshRenderer">メッシュ描画</a> と <a href="#api-ParticleSystem">パーティクル</a>（モデルの粒）の 3 つの項目で物ごとに決めます。</p>
   <div class="table-wrap">
   <table>
@@ -12651,6 +12757,7 @@ a.chip:hover {
       <tr><td><span class="ui">近い段の点の間隔</span></td><td><code>r.DDGI.Volume.Spacing</code></td><td>1.5 m</td><td>0.25〜16 m。狭いほど細かい照り返しになり、覆う広さは狭くなります</td></tr>
       <tr><td><span class="ui">段の数</span></td><td><code>r.DDGI.Volume.Cascades</code></td><td>3</td><td>1〜3</td></tr>
       <tr><td><span class="ui">外の段の間隔の倍率</span></td><td><code>r.DDGI.Volume.CascadeRatio</code></td><td>3</td><td>1.5〜4。1 つ外の段の点の間隔</td></tr>
+      <tr><td><span class="ui">照り返しにランプを入れる</span></td><td><code>r.DDGI.LocalLights</code></td><td>オン</td><td>点光源・スポット・エリアライトの光も、影つきで照り返します。切ると、照り返しは太陽・空・光る物だけになります</td></tr>
       <tr><td><span class="ui">1 点のレイの本数</span></td><td><code>r.DDGI.RaysPerProbe</code></td><td>128</td><td>32〜256。多いほどむらが減り、重くなります</td></tr>
       <tr><td><span class="ui">半分の解像度で読む</span></td><td><code>r.DDGI.HalfResolution</code></td><td>オン</td><td>画素ごとに読む照り返しを縦横半分の解像度で読み、画素に写っている面と同じ面の値だけを混ぜて広げます</td></tr>
       <tr><td><span class="ui">光が変わったら追いつくフレーム</span></td><td><code>r.DDGI.CatchUp.Frames</code></td><td>180</td><td>0〜600。ライトの向き・位置・色×強さか、光る物（材質の光る色が 0 でない物）の位置・大きさ・光る色が変わったら、このフレームの間だけ点を多く測り、照り返しを早く追いつかせます。変わり続ける間は延び続けます。0 で追いつきません</td></tr>
@@ -12798,9 +12905,9 @@ a.chip:hover {
     <thead><tr><th>タブ</th><th>見られるもの</th></tr></thead>
     <tbody>
       <tr><td><span class="ui">概要</span></td><td>効果（影・環境光の遮り（RTAO）・動く光の照り返し（DDGI）・物の映り込み・水のコースティクス・屈折・反射・海底の高さ・海の範囲・霧の物の影）ごとの状態・解像度・レイの数・GPU 時間。行を開くと、段ごとの時間と、その効果の設定（CVar）が出ます。<span class="ui">ON</span> を外すと、その効果だけ撃ちません</td></tr>
-      <tr><td><span class="ui">中間結果</span></td><td>効果の途中の画像（影の生の値・履歴・マスク、RTAO の生の値・履歴・AO、DDGI の点の照り返し・点から見た距離・点の状態・画面の照り返し、物の映り込みの撃ったまま・借りて混ぜた後・重ねた結果、水面の映り込みの色など）。色の付け方・成分・範囲を選び、この窓・ゲーム画面いっぱい・ゲーム画面の左半分のどこに出すかを選べます。画像の上にマウスを置くと、その画素の生の値が出ます。NaN は紫、+Inf は白、−Inf は水色で出ます</td></tr>
+      <tr><td><span class="ui">中間結果</span></td><td>効果の途中の画像（影の生の値・履歴・マスク、大量のライトの届いた割合・拡散・つや、RTAO の生の値・履歴・AO、DDGI の点の照り返し・点から見た距離・点の状態・画面の照り返し、物の映り込みの撃ったまま・借りて混ぜた後・重ねた結果、水面の映り込みの色など）。色の付け方・成分・範囲を選び、この窓・ゲーム画面いっぱい・ゲーム画面の左半分のどこに出すかを選べます。画像の上にマウスを置くと、その画素の生の値が出ます。NaN は紫、+Inf は白、−Inf は水色で出ます</td></tr>
       <tr><td><span class="ui">見え方</span></td><td>カメラから撃ったレイが何に当たったか（物・サブメッシュ・三角形・距離・法線・ベースカラー・印・表か裏か・動くか・ラスタの深度との差・調べた三角形の候補の数・アルファを調べた数）。当てる印と、アルファで抜ける所を通すかを選べます。マウスの下の画素で当たった物の名前とモデルが出ます</td></tr>
-      <tr><td><span class="ui">レイの追跡</span></td><td>選んだ 1 画素で、各効果（影・RTAO・物の映り込み・水のコースティクス・屈折・反射）が実際に撃ったレイと、この窓が撃つカメラのレイの表。効果・撃ち方（いちばん近い所を探すか、遮られるかだけを見るか）・当たったか・距離・物・サブメッシュ・三角形・表か裏か・印・アルファを調べた数が出ます。<span class="ui">効果</span> で 1 つの効果に絞れます。<span class="ui">ゲーム画面で選ぶ</span> を押してゲーム画面をクリックするか、<span class="ui">マウスの下を追う</span> を入れて画素を決めます。レイはゲーム画面に線で描きます（白 = カメラ、ほかは表の左の印と同じ効果ごとの色。当たったレイは当たった所で止まり、十字が付きます）。効果のシェーダに書いた <code>RT_DEBUG_PRINT</code> の値もここに出ます</td></tr>
+      <tr><td><span class="ui">レイの追跡</span></td><td>選んだ 1 画素で、各効果（影・大量のライトの影・RTAO・物の映り込み・水のコースティクス・屈折・反射）が実際に撃ったレイと、この窓が撃つカメラのレイの表。効果・撃ち方（いちばん近い所を探すか、遮られるかだけを見るか）・当たったか・距離・物・サブメッシュ・三角形・表か裏か・印・アルファを調べた数が出ます。<span class="ui">効果</span> で 1 つの効果に絞れます。<span class="ui">ゲーム画面で選ぶ</span> を押してゲーム画面をクリックするか、<span class="ui">マウスの下を追う</span> を入れて画素を決めます。レイはゲーム画面に線で描きます（白 = カメラ、ほかは表の左の印と同じ効果ごとの色。当たったレイは当たった所で止まり、十字が付きます）。効果のシェーダに書いた <code>RT_DEBUG_PRINT</code> の値もここに出ます</td></tr>
       <tr><td><span class="ui">加速構造</span></td><td>BLAS と TLAS の数と大きさ、TLAS の行の一覧（物・モデル・出どころ・印・形・三角形の数・BLAS の大きさ）。名前・出どころ・形・印で絞り込めます。選んだ行の物の箱をゲーム画面に描きます</td></tr>
       <tr><td><span class="ui">チェック</span></td><td>TLAS ができているか・材質の表の番号がヒープの中か・物の行列に NaN や拡大率 0 が無いか・加速構造のメモリ・中間結果の NaN と Inf（<span class="ui">中間結果を見回る</span> を入れている間だけ数えます）。<span class="ui">今の結果を記録</span> を押しておくと、後で増えた結果に「新」が付きます</td></tr>
     </tbody>
@@ -13412,6 +13519,7 @@ a.chip:hover {
     <tbody>
       <tr><td>カメラを動かしても元に戻る</td><td><code>Scene::GetGameCamera()</code> ではなく、カメラのオブジェクトの <code>transform</code> を書き換えているか</td></tr>
       <tr><td>モデルが裏返って見える・穴があく</td><td>モデルの面の向き（書き出すときの設定）。.obj は面の巻き順が逆のことがあります</td></tr>
+      <tr><td>電球のカバーや灯具の中のライトが、外を照らさない</td><td>カバーが影を落としています。ライトの <span class="ui">影を始める距離</span> を、カバーの大きさより少し大きくします</td></tr>
       <tr><td>暗い・明るすぎる</td><td>ライトの <span class="ui">強さ</span> の単位（平行光源は lx、点光源は cd）。種類を変えると強さは前の値のまま</td></tr>
       <tr><td>物の影が出ない・水面に映らない</td><td>メッシュ描画の <span class="ui">影を落とす</span>・<span class="ui">反射・屈折に映る</span>。<span class="ui">ブレンド</span> が <span class="ui">なし</span> 以外の物は、<span class="ui">自動</span> のままだと影を落とさず映りません（<a href="#g3d-shadow">影と映り込み</a>）</td></tr>
       <tr><td>キャラクターが落ちない・動かない</td><td>スクリプトから毎フレーム <code>SimpleMove</code> を呼んでいるか</td></tr>
@@ -15592,6 +15700,23 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-164-0">v0.164.0 <span class="dim">（2026-12-31）</span></h3>
+  <p>点光源・スポット・エリアライトを、何百個置いても全部に影が付くようにした Ver です（<a href="#g3d-many-lights">たくさんのライトを置く</a>）。光る看板や蛍光灯の形が、つやのある床にそのまま映ります。いまあるシーンのライトの値と向きは変わりませんが、下の「見た目が変わる所」があります。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>数の上限</strong>：点光源 16・スポット 16・エリア 8 の上限を、合わせて 4096 個に増やしました。画面に一度に届くのは 1024 個までです。</li>
+    <li><strong>全部に影</strong>：影は「カメラに近い 4 灯まで」でした。画素ごとに、効いていそうなライトをくじで選んで影を調べる作りに変え、置いた数だけ影が付きます。</li>
+    <li><strong>重さ</strong>：床に 1000 個で 3.6 ms、街灯 808 個の夜の街で 3.9〜4.2 ms です（ライトの照明の合計・1920×1080・RTX 4060 Laptop）。<a href="#upscaling">超解像</a>の「高画質」と組み合わせると 2.0 ms になります。ライトが数個のシーンでも、0.9〜2.4 ms かかります。</li>
+    <li><strong>影と光の届く先</strong>：ボリュメトリックフォグ・半透明の物・水面・エフェクトの粒にも、ランプの影が付きます。<a href="#g3d-gi">照り返し</a>にも、ランプの光が影つきで入ります（<code>r.DDGI.LocalLights</code>）。</li>
+    <li><strong>本物の灯りに近づける項目</strong>：色温度・明るさの単位（ルーメンなど）・灯具の配光（.ies）・光る管の長さ・エリアライトに貼る絵・回転に合わせる・影を始める距離を足しました（<a href="#g3d-light-real">本物の灯りに近づける</a>）。スクリプトからも変えられます。</li>
+    <li><strong>この形のライトを作る</strong>：光る材質の物から、同じ形・色・明るさのライトを作るボタンを足しました（<a href="#g3d-light-emissive">光る看板や蛍光灯から、ライトを作る</a>）。</li>
+    <li><strong>エフェクトの粒</strong>：<a href="#vfx">エフェクト</a>の放出元に <span class="ui">光を受ける</span> を足しました。煙や砂ぼこりが、まわりのライトで照らされます。</li>
+    <li><strong>確かめの表示</strong>：画素に届くライトの数（<code>r.Light.DebugGrid</code>）、全部の影を重ねたお手本の絵（<code>r.ManyLights.Reference</code>）、レイトレーシングのデバッグ窓の「大量のライト」を足しました。</li>
+    <li><strong>見た目が変わる所</strong>：エリアライトは、前にある物を全部照らすようになり、明るい範囲が広がります。今まで影の無かった 5 個目からのライトに、影が付きます。</li>
+    <li><strong>無くなった CVar</strong>：<code>r.RTShadow.MaxLocalLights</code>（影を落とすライトの数）は、上限が無くなったので消しました。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に GILamp・Light_AreaShading・Light_FromEmissive・Light_InsideFixture・Light_Many・Light_ManyShadows・Light_Photometric・Light_Volume・Vfx_ReceiveLight を足しました。</li>
+  </ul>
+  <div class="callout warn" data-title="電球のカバーや灯具の中に置いたライトが暗いときには"><p>カバーや灯具の形に光が隠されています。ライトの <span class="ui">影を始める距離</span> に、カバーの外までの長さ（電球なら 0.1〜0.3 m ほど）を入れると、外まで届きます。影が要らないライトは <span class="ui">影を落とす</span> を切ります。スクリプトや設定で <code>r.RTShadow.MaxLocalLights</code> を書いている所は、その行を消してください。</p></div>
 
   <h3 id="changelog-v0-163-1">v0.163.1 <span class="dim">（2026-12-30）</span></h3>
   <p>影を落とすライトを消した瞬間に、1 コマだけ影が外れて明るくなっていたのと、PC が混んでいるときにエディタが閉じるまで長く待っていたのを直した Ver です。ほかの見た目と重さは変わりません。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
@@ -22922,21 +23047,28 @@ void LateUpdate()   // 追いかける相手が動いた後に動かす
     props: [
       ["種類", "type", "int", "1", "0 = 平行光源、1 = 点光源、2 = スポットライト、3 = エリアライト"],
       ["色", "color", "Vector4（色）", "白", "光の色。"],
-      ["強さ", "intensity", "float", "100000", "平行光源は照度 [lx]（快晴の太陽 ≒ 100000）、点光源とスポットは光度 [cd]、エリアは輝度 [nit]。"],
-      ["向き", "direction", "Vector3", "(0, -1, 0)", "光の進む向き（平行光源・スポット）。<strong>オブジェクトの回転ではなく、この値で決まります。</strong>"],
-      ["届く距離", "range", "float", "10", "0〜1000 m（点光源・スポット）。"],
+      ["色温度を使う ／ 色温度", "useTemperature ／ temperature", "bool ／ float", "オフ ／ 6500", "色に、色温度（K）の光の色を掛ける。1700〜20000。"],
+      ["強さの単位", "intensityUnit", "int", "0", "0 = 標準（点光源とスポットは cd、エリアは nit）、1 = ルーメン、2 = カンデラ、3 = ニト、4 = 配光のデータの倍率。平行光源はいつも lx。"],
+      ["強さ", "intensity", "float", "100000", "平行光源は照度 [lx]（快晴の太陽 ≒ 100000）。ほかは「強さの単位」で選んだ単位。"],
+      ["配光", "profile", "string（.ies のパス）", "なし", "灯具が向きごとにどれだけ強く光るかのデータ（点光源・スポット）。"],
+      ["回転に合わせる", "alignToRotation", "bool", "オフ", "光の向きをオブジェクトの前（+Z）に、発光面の幅と光る管を右（+X）に合わせる。"],
+      ["向き", "direction", "Vector3", "(0, -1, 0)", "光の進む向き（平行光源・スポット・エリア）。<strong>「回転に合わせる」を入れていなければ、オブジェクトの回転ではなくこの値で決まります。</strong>"],
+      ["届く距離", "range", "float", "10", "0〜1000 m（点光源・スポット・エリア）。"],
       ["内側の角度 ／ 外側の角度", "innerConeAngleDeg ／ outerConeAngleDeg", "float", "30 ／ 45", "スポットの広がり（度）。"],
       ["発光面の幅 ／ 高さ", "areaWidth ／ areaHeight", "float", "2 ／ 2", "エリアライトの大きさ（m）。"],
-      ["影を落とす", "castShadows", "bool", "オン", "レイトレーシングの影を落とす（DXR 1.1 に対応した GPU だけ）。点光源・スポット・エリアは、画面に光が届くライトのうちカメラに近い 4 灯まで。"],
-      ["光源の大きさ", "sourceRadius", "float", "0.05", "点光源・スポットの光る球の半径（m）。大きいほど影の縁がぼける。0 でくっきり。"],
-      ["霧を照らす強さ", "volumetricScatteringIntensity", "float", "1", "0〜10。<a href=\"#api-HeightFog\">ボリュメトリックフォグ</a>を照らす明るさに掛ける倍率（どの種類のライトにも効く）。0 でこのライトは霧を照らさない。点光源・スポット・エリアは霧に影を落とさない。"],
-      ["霧に影を落とす", "castVolumetricShadow", "bool", "オン", "ボリュメトリックフォグに物の影を落とす（平行光源・DXR 1.1 に対応した GPU だけ）。<code>castShadows</code> もオンのライトのうち、霧を照らす明るさがいちばん強い 1 灯が落とす。"],
+      ["貼る絵", "picture", "string（画像のパス）", "なし", "エリアライトの面に貼る絵。"],
+      ["影を落とす", "castShadows", "bool", "オン", "レイトレーシングの影を落とす（DXR 1.1 に対応した GPU だけ）。どの種類も、置いた数だけ落とす。"],
+      ["影を始める距離", "shadowStart", "float", "0", "0〜10 m（点光源・スポット・エリア）。光源からこれより近い物は影を落とさない。灯具の中に置いたライトに使う。"],
+      ["光源の大きさ", "sourceRadius", "float", "0.05", "点光源・スポットの光る球・管の半径（m）。大きいほど影の縁とつやがぼける。0 でくっきり。"],
+      ["光る管の長さ", "sourceLength", "float", "0", "点光源・スポットの、蛍光灯のようなまっすぐな光る管の長さ（m）。0 で球。"],
+      ["霧を照らす強さ", "volumetricScatteringIntensity", "float", "1", "0〜10。<a href=\"#api-HeightFog\">ボリュメトリックフォグ</a>を照らす明るさに掛ける倍率（どの種類のライトにも効く）。0 でこのライトは霧を照らさない。"],
+      ["霧に影を落とす", "castVolumetricShadow", "bool", "オン", "ボリュメトリックフォグに物の影を落とす（平行光源・DXR 1.1 に対応した GPU だけ）。<code>castShadows</code> もオンのライトのうち、霧を照らす明るさがいちばん強い 1 灯が落とす。点光源・スポット・エリアは、「影を落とす」だけで霧にも影が付く。"],
       ["大気の太陽 ／ 大気の月", "isAtmosphereSun ／ isAtmosphereMoon", "bool", "オフ", "空の太陽・月と連動させる（平行光源）。"],
       ["空の明るさ", "skyScale", "float", "1", "0〜4。大気の太陽・月が空と雲を照らす強さに掛ける倍率。1 で、強さ（照度）が面を照らすのと同じ明るさで空と雲を照らす。"]
     ],
     notes: "<ul>" +
       "<li>光の位置はオブジェクトのワールドの位置です。</li>" +
-      "<li>置ける数には上限があります：平行光源 4・点光源 16・スポット 16・エリア 8。超えた分は光りません。</li>" +
+      "<li>置ける数には上限があります：平行光源 4・ほかの種類は合わせて 4096（<a href=\"#g3d-many-lights\">たくさんのライトを置く</a>）。超えた分は光りません。</li>" +
       "<li>インスペクタで種類を変えても、強さは前の値のままです（点光源から平行光源にしたら強さを見直します）。</li>" +
       "<li>シーンに平行光源が無いと、エンジンが既定の太陽（Sun）を置きます。Sun を保存したシーンでは、ほかの平行光源を足しても Sun は残ります。</li>" +
       "</ul>",
@@ -22963,7 +23095,7 @@ void LateUpdate()   // 追いかける相手が動いた後に動かす
     keywords: "フォグ 霧 もや 遠景 ボリュメトリックフォグ volumetric fog 散乱 フロクセル 雲の影 cloud shadow 物の影 光の筋 光芒 太陽から見た深さ 点光源 スポットライト エリアライト 街灯 光の円錐 半透明 水面 パーティクル 局所の霧 FogVolume ノイズ むら 風",
     summary: "低い所ほど濃くなる霧をかけます。インスペクタの <span class=\"ui\">フォグを有効にする</span>・<span class=\"ui\">ボリュメトリックフォグ</span>・<span class=\"ui\">プリセット</span>・<span class=\"ui\">詳細設定</span> で調整します。",
     intro: "<p>値はシーンの見た目の設定（CVar <code>r.Fog.*</code>）として <span class=\"path\">_environment.json</span> に保存されます（<kbd>Ctrl</kbd>+<kbd>S</kbd>）。スクリプトからは <code>CVar::SetBool(\"r.Fog.Enabled\", true)</code> のように CVar で変えます。</p>",
-    notes: "<ul><li><strong>ボリュメトリックフォグ</strong>：インスペクタの <span class=\"ui\">ボリュメトリックフォグ</span>（CVar <code>r.Fog.Volumetric.Enabled</code>・既定はオフ）を入れると、カメラから <code>r.Fog.Volumetric.Distance</code>（既定 150m）までの霧を、画面に合わせた 3D の格子（1920×1080 の画面で 160×90×64）で計算します。霧は平行光源（4 灯まで）と空の光で照らされ、光源の方を向くほど明るく光ります。平行光源の強さは物の面を照らすときと同じ値なので、太陽を強くすると霧も同じだけ明るくなります。空の光は画面に描く空と同じ明るさで当たるので、遠くの霧は地平線で空になじみます（面の環境光に掛ける <code>r.Atmosphere.SkyAmbientScale</code> は霧には掛けません）。</li><li>霧の濃さと高さは、高さフォグの <code>r.Fog.Density</code>・<code>r.Fog.HeightFalloff</code>・<code>r.Fog.HeightRef</code>・<code>r.Fog.StartDistance</code>・<code>r.Fog.MaxOpacity</code> をそのまま使います。格子より奥も同じ濃さの式と同じ光の式で計算を続けるので、格子の端に段は出ません。</li><li>ボリュメトリックフォグを入れている間は、高さフォグの色の設定（<code>r.Fog.Color</code>・空の色へ寄せる量・太陽の方向の色味）は使わず、霧の色は光源と空の光から決まります。大気が無いシーンや空の環境光を切ったシーンでは、空の光の代わりに <code>r.Fog.Color</code> × <code>r.Fog.ColorIntensity</code> で照らします。</li><li>主な CVar：<code>r.Fog.Volumetric.Anisotropy</code>（既定 0.6。光の進む向きへ散る強さ。0 でどの向きへも同じ）、<code>r.Fog.Volumetric.Albedo</code>（光を散らす割合。色を付けると霧に色が付く）、<code>r.Fog.Volumetric.AmbientScale</code>（空の光の強さ。既定 1）、<code>r.Fog.Volumetric.GridPixelSize</code>（格子 1 マスの画素数。既定 12）、<code>r.Fog.Volumetric.GridSizeZ</code>（奥行きの区切りの数。既定 64）、<code>r.Fog.Volumetric.DepthDistribution</code>（区切りを手前に寄せる強さ。既定 32）、<code>r.Fog.Volumetric.DebugView</code>（1 格子の透過率・2 格子が足す光・3 奥行きの区切り・4 格子の奥の端での影（雲の影 × 物の影。白が日なた・黒が影）・5 太陽から見た深さの画像（画面の中央の正方形。霧の範囲の光源側の端が黒・反対側の端と何にも当たらない所が白。物と床の差は小さいので、細かく見るときはレイトレーシングの窓の <span class=\"ui\">中間結果</span> で範囲を狭める）。保存されない）。</li><li><strong>雲の影</strong>：雲を使うシーンでは、雲の影の中の霧が地面と同じだけ暗くなります（地面の雲の影と同じマップと強さ <code>r.Cloud.SceneShadowStrength</code>）。雲の影は km 単位でなめらかなので、手前の霧に細い筋はほとんど出ません。</li><li><strong>前のフレームと混ぜる</strong>：光を求める点を毎フレーム格子の中でずらし、前のフレームの光と <code>r.Fog.Volumetric.HistoryWeight</code>（既定 0.9）の割合で混ぜて、縞とざらつきを消します。大きくするほどなめらかになり、動く影への追従は遅れます。0 で混ぜません。</li><li><strong>物の影</strong>：DXR 1.1 に対応した GPU では、霧を照らすいちばん明るい平行光源（<code>castShadows</code> と <a href=\"#api-Light\">ライト</a> の <code>castVolumetricShadow</code> がオンのもの）から見た深さの画像を作り、物の陰の霧を暗くします。画像は <code>r.Fog.Volumetric.ShadowUpdateInterval</code>（既定 2）フレームに 1 回撮り直し、間のフレームは前の画像を使います（光の向きが変わったときと、霧の範囲が大きく動いたときはすぐ撮り直します。1 にすると毎フレーム撮り直します）。柱の間・柵・葉の抜けた所から光の筋が差します。画像は霧の範囲を覆う正方形で、一辺の画素数は <code>r.Fog.Volumetric.ShadowResolution</code>（既定 1024）です。細い物の影が出ないときは上げます。範囲の外の高い物の影は、<code>r.Fog.Volumetric.ShadowCasterHeight</code>（既定 200m）だけ光源の側まで拾います。格子より奥の霧には物の影を掛けません。DXR に対応していない GPU では、雲の影だけが霧に落ちます。</li><li>ライトごとに、<code>volumetricScatteringIntensity</code>（霧を照らす強さ）で霧の明るさを、<code>castVolumetricShadow</code> で物の影を落とすかを変えられます。</li><li><strong>点光源・スポット・エリアライト</strong>：届く範囲が格子にかかるライトが霧を照らします（<code>r.Fog.Volumetric.LocalLights</code>・既定はオン）。明るさ・届く距離・スポットの角度・エリアの発光面の形は物の面と同じ式なので、街灯の下には床の光の輪と同じ太さの光の円錐が出ます。霧に影は落とさないので、壁の向こうの霧も照らします。格子より奥の霧は照らしません。インスペクタの格子の数の横に、霧を照らしているライトの数が出ます。</li><li><strong>半透明・水面・パーティクル</strong>：アルファで透ける物と水面は、自分の面の位置で格子を引くので、不透明の物と同じ霧が掛かります。合成が「加算」「スクリーン」の物とパーティクルは、霧で薄れるだけです（霧の光は足しません）。エディタのシーンビューでは、これらは高さフォグの式で描きます。</li><li><strong>局所の霧とノイズ</strong>：<a href=\"#api-FogVolume\">局所の霧（FogVolume）</a>を置くと、箱や球の中だけに霧を足せます。局所の霧はボリュメトリックフォグや高さフォグを切っていても描かれ、格子より奥の部分も描かれます。<code>r.Fog.Volumetric.NoiseStrength</code>（既定 0）で高さフォグの濃さにむらを付け、<code>r.Fog.Volumetric.NoiseScale</code>（既定 40m）で模様の大きさを、<code>r.Fog.Volumetric.NoiseWindScale</code>（既定 1）で風（<code>r.Wind.*</code>）に流す速さを決めます。むらは格子の中だけで、格子より奥の霧は一様です。インスペクタの格子の数の下に、局所の霧の数（格子より奥まで届く数も）とノイズを使っているかが出ます。</li><li><strong>見本</strong>：<span class=\"path\">Projects/FogShowcase</span> の <code>ForestRuins</code> で、木の影の光の筋・局所の霧・灯籠とスポットライトに照らされる霧・光る霧・格子より奥の霧・風で流れるむらをまとめて見られます。<code>Graveyard</code> では、夜の月が枯れ木越しに落とす光の筋と、地を這う霧を見られます（<a href=\"#intro-samples\">付属のサンプル</a>）。</li></ul>",
+    notes: "<ul><li><strong>ボリュメトリックフォグ</strong>：インスペクタの <span class=\"ui\">ボリュメトリックフォグ</span>（CVar <code>r.Fog.Volumetric.Enabled</code>・既定はオフ）を入れると、カメラから <code>r.Fog.Volumetric.Distance</code>（既定 150m）までの霧を、画面に合わせた 3D の格子（1920×1080 の画面で 160×90×64）で計算します。霧は平行光源（4 灯まで）と空の光で照らされ、光源の方を向くほど明るく光ります。平行光源の強さは物の面を照らすときと同じ値なので、太陽を強くすると霧も同じだけ明るくなります。空の光は画面に描く空と同じ明るさで当たるので、遠くの霧は地平線で空になじみます（面の環境光に掛ける <code>r.Atmosphere.SkyAmbientScale</code> は霧には掛けません）。</li><li>霧の濃さと高さは、高さフォグの <code>r.Fog.Density</code>・<code>r.Fog.HeightFalloff</code>・<code>r.Fog.HeightRef</code>・<code>r.Fog.StartDistance</code>・<code>r.Fog.MaxOpacity</code> をそのまま使います。格子より奥も同じ濃さの式と同じ光の式で計算を続けるので、格子の端に段は出ません。</li><li>ボリュメトリックフォグを入れている間は、高さフォグの色の設定（<code>r.Fog.Color</code>・空の色へ寄せる量・太陽の方向の色味）は使わず、霧の色は光源と空の光から決まります。大気が無いシーンや空の環境光を切ったシーンでは、空の光の代わりに <code>r.Fog.Color</code> × <code>r.Fog.ColorIntensity</code> で照らします。</li><li>主な CVar：<code>r.Fog.Volumetric.Anisotropy</code>（既定 0.6。光の進む向きへ散る強さ。0 でどの向きへも同じ）、<code>r.Fog.Volumetric.Albedo</code>（光を散らす割合。色を付けると霧に色が付く）、<code>r.Fog.Volumetric.AmbientScale</code>（空の光の強さ。既定 1）、<code>r.Fog.Volumetric.GridPixelSize</code>（格子 1 マスの画素数。既定 12）、<code>r.Fog.Volumetric.GridSizeZ</code>（奥行きの区切りの数。既定 64）、<code>r.Fog.Volumetric.DepthDistribution</code>（区切りを手前に寄せる強さ。既定 32）、<code>r.Fog.Volumetric.DebugView</code>（1 格子の透過率・2 格子が足す光・3 奥行きの区切り・4 格子の奥の端での影（雲の影 × 物の影。白が日なた・黒が影）・5 太陽から見た深さの画像（画面の中央の正方形。霧の範囲の光源側の端が黒・反対側の端と何にも当たらない所が白。物と床の差は小さいので、細かく見るときはレイトレーシングの窓の <span class=\"ui\">中間結果</span> で範囲を狭める）。保存されない）。</li><li><strong>雲の影</strong>：雲を使うシーンでは、雲の影の中の霧が地面と同じだけ暗くなります（地面の雲の影と同じマップと強さ <code>r.Cloud.SceneShadowStrength</code>）。雲の影は km 単位でなめらかなので、手前の霧に細い筋はほとんど出ません。</li><li><strong>前のフレームと混ぜる</strong>：光を求める点を毎フレーム格子の中でずらし、前のフレームの光と <code>r.Fog.Volumetric.HistoryWeight</code>（既定 0.9）の割合で混ぜて、縞とざらつきを消します。大きくするほどなめらかになり、動く影への追従は遅れます。0 で混ぜません。</li><li><strong>物の影</strong>：DXR 1.1 に対応した GPU では、霧を照らすいちばん明るい平行光源（<code>castShadows</code> と <a href=\"#api-Light\">ライト</a> の <code>castVolumetricShadow</code> がオンのもの）から見た深さの画像を作り、物の陰の霧を暗くします。画像は <code>r.Fog.Volumetric.ShadowUpdateInterval</code>（既定 2）フレームに 1 回撮り直し、間のフレームは前の画像を使います（光の向きが変わったときと、霧の範囲が大きく動いたときはすぐ撮り直します。1 にすると毎フレーム撮り直します）。柱の間・柵・葉の抜けた所から光の筋が差します。画像は霧の範囲を覆う正方形で、一辺の画素数は <code>r.Fog.Volumetric.ShadowResolution</code>（既定 1024）です。細い物の影が出ないときは上げます。範囲の外の高い物の影は、<code>r.Fog.Volumetric.ShadowCasterHeight</code>（既定 200m）だけ光源の側まで拾います。格子より奥の霧には物の影を掛けません。DXR に対応していない GPU では、雲の影だけが霧に落ちます。</li><li>ライトごとに、<code>volumetricScatteringIntensity</code>（霧を照らす強さ）で霧の明るさを、<code>castVolumetricShadow</code> で物の影を落とすかを変えられます。</li><li><strong>点光源・スポット・エリアライト</strong>：届く範囲が格子にかかるライトが霧を照らします（<code>r.Fog.Volumetric.LocalLights</code>・既定はオン）。明るさ・届く距離・スポットの角度・エリアの発光面の形は物の面と同じ式なので、街灯の下には床の光の輪と同じ太さの光の円錐が出ます。DXR 1.1 に対応した GPU では影も付くので、柱の後ろの霧は暗くなり、柱の間から光の筋が出ます（<code>r.ManyLights.VolumeShadow</code>）。格子より奥の霧は照らしません。インスペクタの格子の数の横に、霧を照らしているライトの数が出ます。</li><li><strong>半透明・水面・パーティクル</strong>：アルファで透ける物と水面は、自分の面の位置で格子を引くので、不透明の物と同じ霧が掛かります。合成が「加算」「スクリーン」の物とパーティクルは、霧で薄れるだけです（霧の光は足しません）。エディタのシーンビューでは、これらは高さフォグの式で描きます。</li><li><strong>局所の霧とノイズ</strong>：<a href=\"#api-FogVolume\">局所の霧（FogVolume）</a>を置くと、箱や球の中だけに霧を足せます。局所の霧はボリュメトリックフォグや高さフォグを切っていても描かれ、格子より奥の部分も描かれます。<code>r.Fog.Volumetric.NoiseStrength</code>（既定 0）で高さフォグの濃さにむらを付け、<code>r.Fog.Volumetric.NoiseScale</code>（既定 40m）で模様の大きさを、<code>r.Fog.Volumetric.NoiseWindScale</code>（既定 1）で風（<code>r.Wind.*</code>）に流す速さを決めます。むらは格子の中だけで、格子より奥の霧は一様です。インスペクタの格子の数の下に、局所の霧の数（格子より奥まで届く数も）とノイズを使っているかが出ます。</li><li><strong>見本</strong>：<span class=\"path\">Projects/FogShowcase</span> の <code>ForestRuins</code> で、木の影の光の筋・局所の霧・灯籠とスポットライトに照らされる霧・光る霧・格子より奥の霧・風で流れるむらをまとめて見られます。<code>Graveyard</code> では、夜の月が枯れ木越しに落とす光の筋と、地を這う霧を見られます（<a href=\"#intro-samples\">付属のサンプル</a>）。</li></ul>",
     see: [["api-FogVolume", "局所の霧"], ["api-VolumetricCloud", "ボリュメトリック雲"], ["api-CVar", "CVar"]]
   },
 

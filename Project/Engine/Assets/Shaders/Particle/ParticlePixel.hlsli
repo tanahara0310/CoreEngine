@@ -70,7 +70,7 @@ float32_t4 FinishParticleColor(VertexShaderOutput input, float32_t4 color)
 PixelShaderOutput ParticleOutputPremultiplied(VertexShaderOutput input, float32_t4 color)
 {
     PixelShaderOutput output;
-    output.color.rgb = ApplyForwardFog(gFog, input.worldPosition, color.rgb * color.a);
+    output.color.rgb = ApplyForwardFog(gFog, input.worldPosition, color.rgb * input.light * color.a);
     output.color.a = 1.0f;
     return output;
 }
@@ -79,7 +79,7 @@ PixelShaderOutput ParticleOutputPremultiplied(VertexShaderOutput input, float32_
 PixelShaderOutput ParticleOutputAlpha(VertexShaderOutput input, float32_t4 color)
 {
     PixelShaderOutput output;
-    output.color.rgb = ApplyForwardFog(gFog, input.worldPosition, color.rgb);
+    output.color.rgb = ApplyForwardFog(gFog, input.worldPosition, color.rgb * input.light);
     output.color.a = color.a;
     return output;
 }

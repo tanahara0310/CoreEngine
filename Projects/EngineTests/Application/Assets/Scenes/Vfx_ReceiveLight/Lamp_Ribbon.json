@@ -1,0 +1,59 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    0.6,
+                    1.0,
+                    0.6,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ],
+                "innerConeAngleDeg": 30.0,
+                "outerConeAngleDeg": 45.0,
+                "areaWidth": 1.0,
+                "areaHeight": 1.0,
+                "range": 3.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.03,
+                "type": 1,
+                "intensity": 12000.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    3.5999999999999983,
+                    0.7,
+                    2.4
+                ]
+            }
+        }
+    ],
+    "name": "Lamp_Ribbon",
+    "order": 19,
+    "id": "9fdd3e9c248f7bd8"
+}

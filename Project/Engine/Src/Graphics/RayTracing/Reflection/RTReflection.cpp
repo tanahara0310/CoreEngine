@@ -116,16 +116,8 @@ namespace CoreEngine
             float pad5;              // offset 332
             Vector3 prevRayStepY;    // offset 336
             float pad6;              // offset 348
-            uint32_t pointLightsIndex; // offset 352
-            uint32_t spotLightsIndex;  // offset 356
-            uint32_t areaLightsIndex;  // offset 360
-            uint32_t pointLightCount;  // offset 364
-            uint32_t spotLightCount;   // offset 368
-            uint32_t areaLightCount;   // offset 372
-            uint32_t pointSpotShadowMask; // offset 376
-            uint32_t areaShadowMask;   // offset 380
         };
-        static_assert(sizeof(RTReflectionConstants) == 384, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
+        static_assert(sizeof(RTReflectionConstants) == 352, "RTReflectionConstants と HLSL の cbuffer の大きさが違う");
 
         constexpr Cb::Field kRTReflectionConstantsFields[] = {
             CB_FIELD(RTReflectionConstants, invViewProj), CB_FIELD(RTReflectionConstants, viewPosition),
@@ -145,10 +137,6 @@ namespace CoreEngine
             CB_FIELD(RTReflectionConstants, prevRayOrigin), CB_FIELD(RTReflectionConstants, thinKeepRate),
             CB_FIELD(RTReflectionConstants, prevRayStepX), CB_FIELD(RTReflectionConstants, pad5),
             CB_FIELD(RTReflectionConstants, prevRayStepY), CB_FIELD(RTReflectionConstants, pad6),
-            CB_FIELD(RTReflectionConstants, pointLightsIndex), CB_FIELD(RTReflectionConstants, spotLightsIndex),
-            CB_FIELD(RTReflectionConstants, areaLightsIndex), CB_FIELD(RTReflectionConstants, pointLightCount),
-            CB_FIELD(RTReflectionConstants, spotLightCount), CB_FIELD(RTReflectionConstants, areaLightCount),
-            CB_FIELD(RTReflectionConstants, pointSpotShadowMask), CB_FIELD(RTReflectionConstants, areaShadowMask),
         };
         CB_VERIFY_LAYOUT(RTReflectionConstants, kRTReflectionConstantsFields);
         CB_BIND_HLSL(RTReflectionConstants, kRTReflectionConstantsFields, "RTReflectionConstants");
@@ -160,24 +148,12 @@ namespace CoreEngine
             float maxRayDistance;
             float pixelAngle;
             uint32_t sceneIndex;
-            uint32_t pointLightsIndex;
-            uint32_t spotLightsIndex;
-            uint32_t areaLightsIndex;
-            uint32_t pointLightCount;
-            uint32_t spotLightCount;
-            uint32_t areaLightCount;
-            uint32_t pointSpotShadowMask;
-            uint32_t areaShadowMask;
             uint32_t pad;
         };
         constexpr Cb::Field kRTForwardReflectionConstantsFields[] = {
             CB_FIELD(RTForwardReflectionConstants, backgroundColor), CB_FIELD(RTForwardReflectionConstants, intensity),
             CB_FIELD(RTForwardReflectionConstants, maxRayDistance), CB_FIELD(RTForwardReflectionConstants, pixelAngle),
-            CB_FIELD(RTForwardReflectionConstants, sceneIndex), CB_FIELD(RTForwardReflectionConstants, pointLightsIndex),
-            CB_FIELD(RTForwardReflectionConstants, spotLightsIndex), CB_FIELD(RTForwardReflectionConstants, areaLightsIndex),
-            CB_FIELD(RTForwardReflectionConstants, pointLightCount), CB_FIELD(RTForwardReflectionConstants, spotLightCount),
-            CB_FIELD(RTForwardReflectionConstants, areaLightCount), CB_FIELD(RTForwardReflectionConstants, pointSpotShadowMask),
-            CB_FIELD(RTForwardReflectionConstants, areaShadowMask), CB_FIELD(RTForwardReflectionConstants, pad),
+            CB_FIELD(RTForwardReflectionConstants, sceneIndex), CB_FIELD(RTForwardReflectionConstants, pad),
         };
         CB_VERIFY_LAYOUT(RTForwardReflectionConstants, kRTForwardReflectionConstantsFields);
         CB_BIND_HLSL(RTForwardReflectionConstants, kRTForwardReflectionConstantsFields, "gForwardReflection");
@@ -552,17 +528,6 @@ namespace CoreEngine
         constants.thinKeepRate = kThinKeepRate;
         constants.tileCountX = DivRoundUp(input.width, kTileSize);
 
-        if (settings_.localLights) {
-            constants.pointLightsIndex = input.localLights.pointLightsIndex;
-            constants.spotLightsIndex = input.localLights.spotLightsIndex;
-            constants.areaLightsIndex = input.localLights.areaLightsIndex;
-            constants.pointLightCount = input.localLights.pointLightCount;
-            constants.spotLightCount = input.localLights.spotLightCount;
-            constants.areaLightCount = input.localLights.areaLightCount;
-            constants.pointSpotShadowMask = input.localLights.pointSpotShadowMask;
-            constants.areaShadowMask = input.localLights.areaShadowMask;
-        }
-
         // 前のフレームで重ねていなければ、前の結果は使わない
         const bool historyValid = hasHistory_ && lastHistoryFrame_ + 1 == dxCommon_->Frame().FrameNumber();
         const ViewRays rays =
@@ -647,18 +612,12 @@ namespace CoreEngine
         constants.maxRayDistance = settings_.maxDistance;
         constants.pixelAngle = 1.0f / (std::max)(pixelsPerTangent, 1.0f);
         constants.sceneIndex = descriptorAllocator_->GetSRVHeapIndex(asMgr_->GetTLASSRVHandle());
-        if (settings_.localLights) {
-            constants.pointLightsIndex = input.localLights.pointLightsIndex;
-            constants.spotLightsIndex = input.localLights.spotLightsIndex;
-            constants.areaLightsIndex = input.localLights.areaLightsIndex;
-            constants.pointLightCount = input.localLights.pointLightCount;
-            constants.spotLightCount = input.localLights.spotLightCount;
-            constants.areaLightCount = input.localLights.areaLightCount;
-            constants.pointSpotShadowMask = input.localLights.pointSpotShadowMask;
-            constants.areaShadowMask = input.localLights.areaShadowMask;
-        }
         forwardBinding_.constants = dxCommon_->GetUploadRing().AllocateConstants(constants);
-        forwardBinding_.hitShading = UploadRTHitShadingConstants(*dxCommon_, input.hitShading);
+        RTHitShadingInput hitShading = input.hitShading;
+        if (!settings_.localLights) {
+            hitShading.localLights.gridLightCount = 0;
+        }
+        forwardBinding_.hitShading = UploadRTHitShadingConstants(*dxCommon_, hitShading);
     }
 
     void RTReflection::ApplyWetness(ID3D12GraphicsCommandList* cmdList, const RTReflectionInput& input)

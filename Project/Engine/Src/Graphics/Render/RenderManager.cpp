@@ -312,6 +312,15 @@ namespace CoreEngine
         }
     }
 
+    bool RenderManager::HasLitForwardItems() const {
+        const auto isLit = [](const RenderItem& item) {
+            return item.passType == RenderPassType::Model || item.passType == RenderPassType::SkinnedModel
+                || item.passType == RenderPassType::ModelParticle || item.receivesLight;
+        };
+        return !waterDrawQueue_.empty() || std::any_of(drawQueue_.begin(), drawQueue_.end(), isLit)
+            || std::any_of(transparentDrawQueue_.begin(), transparentDrawQueue_.end(), isLit);
+    }
+
     void RenderManager::ClearQueue() {
         drawQueue_.clear();
         opaqueDrawQueue_.clear();

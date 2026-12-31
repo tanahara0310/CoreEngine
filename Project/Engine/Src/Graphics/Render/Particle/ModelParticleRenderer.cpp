@@ -5,7 +5,6 @@
 #include "Graphics/Model/ModelResource.h"
 #include "Camera/Camera.h"
 #include "Graphics/Texture/TextureManager.h"
-#include "Graphics/Light/LightManager.h"
 #include "Graphics/RootSignature/ShaderBinder.h"
 #include "Graphics/Render/Particle/ParticleBindings.h"
 #include "Graphics/Shader/ShaderReflectionData.h"
@@ -15,16 +14,8 @@
 namespace CoreEngine
 {
     void ModelParticleRenderer::OnBeginPass() {
-        if (!lightManager_) {
-            return;
-        }
-
-        // ポイント／スポット／エリアライトは ModelParticle.PS.hlsl が参照しないので
-        // 未解決スロット（＝ShaderBinder 側で no-op）を渡す。
         ShaderBinder binder(cmdList_, ShaderBinder::Pipeline::Graphics);
-        lightManager_->SetLightsToCommandList(
-            binder, bindings_[ParticleBind::gLightCounts], bindings_[ParticleBind::gDirectionalLights],
-            RootSlot{}, RootSlot{}, RootSlot{});
+        BindLights(binder, bindings_);
     }
 
     void ModelParticleRenderer::Draw(CpuEmitter* particle) {

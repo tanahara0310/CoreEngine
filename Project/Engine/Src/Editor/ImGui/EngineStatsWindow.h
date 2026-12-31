@@ -84,6 +84,5 @@ namespace CoreEngine
         // 自動キャプチャ（1 起動につき 1 回だけ走る）
         float autoCaptureElapsedSec_ = 0.0f;
         bool autoCaptureStarted_ = false;
-        bool autoCaptureDone_ = false;
     };
 }

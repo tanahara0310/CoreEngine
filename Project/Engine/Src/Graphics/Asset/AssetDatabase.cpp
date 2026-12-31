@@ -746,6 +746,12 @@ namespace CoreEngine
             return AssetType::Decal;
         }
 
+        // 灯具の配光
+        if (ext == ".ies")
+        {
+            return AssetType::LightProfile;
+        }
+
         // シェーダーグラフとサブグラフ
         if (ext == ".shadergraph" || ext == ".shadersubgraph")
         {

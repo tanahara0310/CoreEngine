@@ -1,0 +1,75 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.27,
+                    0.06,
+                    2.4
+                ],
+                "translate": [
+                    1.25,
+                    3.4,
+                    2.4
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "blendMode": 0,
+                "model": {
+                    "guid": "e8a79191-50ea-0673-1816-c257f280ba64",
+                    "path": "Engine/Assets/Models/Primitives/Box/cube.obj"
+                },
+                "texture": null
+            },
+            "type": "MeshRenderer"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "alphaCutoff": 0.5,
+                "color": [
+                    0.55,
+                    0.55,
+                    0.55,
+                    1.0
+                ],
+                "dithering": true,
+                "ditheringScale": 1.0,
+                "emissive": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "lighting": true,
+                "metallic": 0.0,
+                "normalMap": false,
+                "occlusionStrength": 1.0,
+                "rayReflection": false,
+                "receivesDecals": true,
+                "roughness": 0.7,
+                "translucency": 0.0,
+                "twoSided": false,
+                "vertexAnimSpeed": 1.0,
+                "vertexAnimStrength": 1.0,
+                "vertexAnimation": 0
+            },
+            "type": "Material"
+        }
+    ],
+    "id": "5433d596c4093940",
+    "name": "Slat_6",
+    "order": 17
+}

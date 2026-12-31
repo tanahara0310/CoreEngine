@@ -393,6 +393,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\ClothPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\DecalPass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\LightGridPass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\ManyLightsPass.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Render\Pass\ManyLightsVolumePass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainMapPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainDropPass.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Render\Pass\RainSurfacePass.cpp" />
@@ -483,6 +486,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Collision\BroadPhase\UniformGridBroadPhase.cpp" />
     <ClCompile Include="Engine\Src\Collision\Debug\ColliderDebugRenderer.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ColliderInspector.cpp" />
+    <ClCompile Include="Engine\Src\Editor\Inspector\EmissiveLightBuilder.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ClothBodyInspector.cpp" />
     <ClCompile Include="Engine\Src\Editor\Inspector\ClothInspector.cpp" />
@@ -599,6 +603,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\RayTracing\RayTracingDispatchInfo.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\Reflection\RTReflection.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\RayTracing\ManyLights\ManyLights.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\RayTracing\ManyLights\ManyLightsVolume.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\VolumetricShadow\RTVolumetricShadow.cpp" />
     <ClCompile Include="Engine\Src\Graphics\RayTracing\Denoise\RTDenoiser.cpp" />
@@ -617,6 +623,11 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\Graphics\Render\Line\GridRenderer.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Light\LightBufferManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Light\LightChangeTracker.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Light\LightData.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Light\LightGrid.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Light\LightEmissionLibrary.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Light\LightProfile.cpp" />
+    <ClCompile Include="Engine\Src\Graphics\Light\LightPhotometry.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Light\LightManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Line\LineManager.cpp" />
     <ClCompile Include="Engine\Src\Graphics\Model\Animation\AnimationLoader.cpp" />
@@ -1927,6 +1938,7 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Collision\BroadPhase\UniformGridBroadPhase.h" />
     <ClInclude Include="Engine\Src\Collision\Debug\ColliderDebugRenderer.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ColliderInspector.h" />
+    <ClInclude Include="Engine\Src\Editor\Inspector\EmissiveLightBuilder.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\SpriteAnimatorInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ClothBodyInspector.h" />
     <ClInclude Include="Engine\Src\Editor\Inspector\ClothInspector.h" />
@@ -2062,6 +2074,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\RayTracing\Denoise\RTDenoiseBindings.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\AO\RTAmbientOcclusion.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\Reflection\RTReflection.h" />
+    <ClInclude Include="Engine\Src\Graphics\RayTracing\ManyLights\ManyLights.h" />
+    <ClInclude Include="Engine\Src\Graphics\RayTracing\ManyLights\ManyLightsVolume.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\DDGIVolumeGpu.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\GI\RTDynamicDiffuseGI.h" />
     <ClInclude Include="Engine\Src\Graphics\RayTracing\VolumetricShadow\RTVolumetricShadow.h" />
@@ -2096,6 +2110,10 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Light\Light.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightBufferManager.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightChangeTracker.h" />
+    <ClInclude Include="Engine\Src\Graphics\Light\LightGrid.h" />
+    <ClInclude Include="Engine\Src\Graphics\Light\LightEmissionLibrary.h" />
+    <ClInclude Include="Engine\Src\Graphics\Light\LightProfile.h" />
+    <ClInclude Include="Engine\Src\Graphics\Light\LightPhotometry.h" />
     <ClInclude Include="Engine\Src\Graphics\Light\LightData.h" />
     <ClInclude Include="Engine\Src\Graphics\Line\Line.h" />
     <ClInclude Include="Engine\Src\Graphics\Line\LineManager.h" />
@@ -2155,6 +2173,9 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\WaterRipplePass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\ClothPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\DecalPass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\LightGridPass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\ManyLightsPass.h" />
+    <ClInclude Include="Engine\Src\Graphics\Render\Pass\ManyLightsVolumePass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainMapPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainDropPass.h" />
     <ClInclude Include="Engine\Src\Graphics\Render\Pass\RainSurfacePass.h" />

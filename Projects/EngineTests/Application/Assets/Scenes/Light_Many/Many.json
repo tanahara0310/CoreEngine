@@ -1,0 +1,40 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "count": 1000,
+                "seed": 1,
+                "kinds": 0,
+                "move": false
+            },
+            "type": "LightMany"
+        }
+    ],
+    "id": "0bffd2ff7927792b",
+    "name": "Many",
+    "order": 32
+}

@@ -1,0 +1,63 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    0.0,
+                    -1.0
+                ],
+                "innerConeAngleDeg": 30.0,
+                "outerConeAngleDeg": 45.0,
+                "areaWidth": 2.4,
+                "areaHeight": 1.2,
+                "range": 12.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.0,
+                "type": 3,
+                "intensity": 225000.0,
+                "picture": {
+                    "guid": "ebb74aa2-714e-5cad-87d8-46954f07c050",
+                    "path": "Application/Assets/Textures/Light_Sign.png"
+                }
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    -3.2,
+                    0.95,
+                    2.96
+                ]
+            }
+        }
+    ],
+    "name": "Sign_Light",
+    "order": 14,
+    "id": "da5e785ad831fd02"
+}

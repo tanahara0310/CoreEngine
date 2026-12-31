@@ -1145,7 +1145,7 @@ namespace CoreEngine::Editor
                     document.MarkChanged("光の強さの曲線を変える");
                 }
             }
-            UI::Hint("長さの間だけ点光源を灯す（影は落とさない）。点光源が 16 個あるときは灯さない。");
+            UI::Hint("長さの間だけ点光源を灯す（影は落とさない）");
             break;
         }
 
@@ -1262,6 +1262,15 @@ namespace CoreEngine::Editor
         }
     }
 
+    void VfxEditor::DrawReceiveLightSetting(VfxEditorDocument& document, ParticleDrawSettings& draw)
+    {
+        if (UI::Widgets::ToggleSwitch("光を受ける", &draw.receiveLight)) {
+            document.MarkChanged("光を受けるを変える");
+        }
+        UI::Tooltip("シーンのライトと空の光で照らす。煙・ほこり・湯気に向く。切ると、粒の色のまま光って見える（火・火花・魔法）。"
+            "点光源・スポット・エリアは影も付く。太陽の影は付かない。ブレンドが乗算の粒には効かない");
+    }
+
     void VfxEditor::DrawBillboardSettings(VfxEditorDocument& document, VisualEffectEmitterDesc& desc)
     {
         ParticleDrawSettings& draw = desc.draw;
@@ -1305,6 +1314,7 @@ namespace CoreEngine::Editor
                 document.MarkChanged("柔らかさを変える");
             }
             UI::Tooltip("後ろの物との距離がこの長さより近い所を薄くする");
+            DrawReceiveLightSetting(document, draw);
             return;
         }
 
@@ -1364,6 +1374,7 @@ namespace CoreEngine::Editor
             document.MarkChanged("柔らかさを変える");
         }
         UI::Tooltip("後ろの物との距離がこの長さより近い所を薄くする。地面や壁に刺さった板の直線の切れ目が消える");
+        DrawReceiveLightSetting(document, draw);
 
         if (desc.backend == ParticleBackend::CPU) {
             if (UI::Widgets::ToggleSwitch("遠い順に描く", &draw.sortByDistance)) {

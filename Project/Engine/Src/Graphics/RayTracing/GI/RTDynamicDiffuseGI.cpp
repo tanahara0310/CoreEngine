@@ -147,6 +147,11 @@ namespace CoreEngine
             "照り返しの強さ",
             CVarRange{ 0.0f, 4.0f } };
 
+        CVar<bool> cvLocalLights{
+            "r.DDGI.LocalLights", true,
+            "点光源・スポット・エリアの光も照り返しに入れる。レイの当たった面ごとに、くじで選んだ 1 個のライトへ影のレイを撃つ。"
+            "切ると、太陽と月・空の光・光る物だけが照り返す" };
+
         CVar<bool> cvVisibilityRays{
             "r.DDGI.VisibilityRays", true,
             "読む位置から見て壁の向こうか言い切れない点だけ、点へレイを撃って見えるかを決める。"
@@ -645,6 +650,7 @@ namespace CoreEngine
         settings_.normalBias = cvNormalBias.Get();
         settings_.viewBias = cvViewBias.Get();
         settings_.intensity = cvIntensity.Get();
+        settings_.localLights = cvLocalLights.Get();
         settings_.visibilityRays = cvVisibilityRays.Get();
         settings_.halfResolution = cvHalfResolution.Get();
         settings_.backfaceRatio = cvBackfaceRatio.Get();
@@ -960,7 +966,11 @@ namespace CoreEngine
 
         UploadRing& ring = dxCommon_->GetUploadRing();
         const D3D12_GPU_VIRTUAL_ADDRESS volumeAddress = ring.AllocateConstants(volume_);
-        const D3D12_GPU_VIRTUAL_ADDRESS hitShadingAddress = UploadRTHitShadingConstants(*dxCommon_, hitShading);
+        RTHitShadingInput traceShading = hitShading;
+        if (!settings_.localLights) {
+            traceShading.localLights.gridLightCount = 0;
+        }
+        const D3D12_GPU_VIRTUAL_ADDRESS hitShadingAddress = UploadRTHitShadingConstants(*dxCommon_, traceShading);
 
         // 全部の点を戻したフレームは、全部の点を決まった回数だけ測り、毎回の値で置き換える
         // （2 回目からは前の回の点の値で跳ね返りを重ねる）

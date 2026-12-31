@@ -35,6 +35,8 @@ namespace CoreEngine
         static const char* const SSAO;
         static const char* const RTAO; ///< レイトレーシングの環境光の遮り（RTAO を選んだフレームだけ）
         static const char* const DDGIScreen; ///< 画素ごとの動く光の照り返し（DDGI の点を測ったフレームだけ）
+        static const char* const ManyLightsDiffuse;  ///< 点光源・スポット・エリアの拡散（面の色を掛ける前。大量のライトの照明で照らしたフレームだけ）
+        static const char* const ManyLightsSpecular; ///< 点光源・スポット・エリアのつや（反射の強さを掛ける前。大量のライトの照明で照らしたフレームだけ）
         static const char* const RTReflection; ///< 物の映り込み（rgb = 面に入ってくる光 / a = 空の映り込みを置き換える割合。撃ったフレームだけ）
         static const char* const ShadowMask;
         static const char* const RTShadowMask; ///< メインライト（0 番）の RT 影のマスク。ほかのライトは RTShadowMaskOf
@@ -65,8 +67,8 @@ namespace CoreEngine
         static const char* const VolumetricFog;        ///< ボリュメトリックフォグの積み上げた格子（使うフレームだけ）
         static const char* const VolumetricSunDepth;   ///< ボリュメトリックフォグの物の影に使う太陽から見た深さの画像（作ったフレームだけ）
 
-        /// @brief RT 影のマスクの数（影の枠の数。0〜3 は平行光源、4〜7 は局所ライト）
-        static constexpr uint32_t kRTShadowMaskCount = 8;
+        /// @brief RT 影のマスクの数（影の枠の数。平行光源の正準順）
+        static constexpr uint32_t kRTShadowMaskCount = 4;
 
         /// @brief 影の枠の RT 影のマスクの論理名（0 番は RTShadowMask。範囲外は nullptr）
         static const char* RTShadowMaskOf(uint32_t shadowSlot);

@@ -3,6 +3,7 @@
 
 #include "Camera/View/ViewInfo.h"
 #include "Graphics/Light/LightManager.h"
+#include "Graphics/Light/LightPhotometry.h"
 #include "Graphics/RHI/GraphicsCore.h"
 #include "Graphics/RHI/Resource/UploadRing.h"
 #include "Graphics/Rain/RainCVars.h"
@@ -31,12 +32,17 @@ namespace CoreEngine
         constexpr float kScatteredSunRatio = 0.2f;
 
         namespace DropBind {
-            enum Slot : size_t { RainDropConstants, gRainMapView, gRainMap, gSkyIrradianceSH, Count };
+            enum Slot : size_t {
+                RainDropConstants, gRainMapView, gLightCounts, gRainMap, gSkyIrradianceSH, gLightShadowVolume, Count
+            };
             inline constexpr ShaderBindingDecl kDecls[] = {
                 { "RainDropConstants", ShaderBindingType::CBV, BindingUsage::Required },
                 { "gRainMapView",      ShaderBindingType::CBV, BindingUsage::Required },
+                { "gLightCounts",      ShaderBindingType::CBV, BindingUsage::Required },
                 { "gRainMap",          ShaderBindingType::SRV, BindingUsage::Required },
                 { "gSkyIrradianceSH",  ShaderBindingType::SRV, BindingUsage::Required },
+                // 影の格子を作らないフレームでは差さない（そのときシェーダーは読まない）
+                { "gLightShadowVolume", ShaderBindingType::SRV, BindingUsage::Conditional },
             };
             static_assert(std::size(kDecls) == Slot::Count, "kDecls と Slot の並びがずれている");
         }
@@ -53,13 +59,13 @@ namespace CoreEngine
             };
             static thread_local std::vector<Candidate> candidates;
             candidates.clear();
-            manager.ForEachLocalLight([&](LightType type, uint32_t, LightHandle, const Light& light) {
+            manager.ForEachLocalLight([&](LightHandle, const Light& light) {
                 const float distance = Length(light.position - probe);
-                if (type == LightType::Area || !light.enabled || light.intensity <= 0.0f
+                if (light.type == LightType::Area || !light.enabled || light.intensity <= 0.0f
                     || distance > light.range + RainGpu::kDropLightReach) {
                     return;
                 }
-                candidates.push_back({ light.intensity / (std::max)(distance * distance, 1.0f), &light, type });
+                candidates.push_back({ manager.GetStandardIntensity(light) / (std::max)(distance * distance, 1.0f), &light, light.type });
             });
             const size_t count = (std::min)(candidates.size(), std::size(lights));
             std::ranges::partial_sort(
@@ -69,7 +75,7 @@ namespace CoreEngine
                 RainGpu::DropLight& gpu = lights[i];
                 gpu.position = light.position;
                 gpu.range = light.range;
-                gpu.color = light.color * LightUnits::CandelaToShader(light.intensity);
+                gpu.color = LightPhotometry::TintedColor(light) * LightUnits::CandelaToShader(manager.GetStandardIntensity(light));
                 if (candidates[i].type == LightType::Spot) {
                     gpu.direction = Normalize(light.direction);
                     LightManager::ComputeSpotConeCosines(light, gpu.cosOuter, gpu.cosInner);
@@ -171,6 +177,10 @@ namespace CoreEngine
         UploadRing& ring = graphics_->GetUploadRing();
         const D3D12_GPU_VIRTUAL_ADDRESS constantsAddress = ring.AllocateConstants(constants);
         const D3D12_GPU_VIRTUAL_ADDRESS mapAddress = ring.AllocateConstants(input.map->GetView());
+        const D3D12_GPU_VIRTUAL_ADDRESS lightCountsAddress =
+            input.lights ? input.lights->GetLightCountsGPUAddress() : ring.AllocateConstants(LightCounts{});
+        const D3D12_GPU_DESCRIPTOR_HANDLE lightShadowVolume =
+            input.lights ? input.lights->GetShadowVolumeSRVHandle() : D3D12_GPU_DESCRIPTOR_HANDLE{};
 
         cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         const auto draw = [&](Pipeline& pipeline, int maxCount) {
@@ -184,6 +194,10 @@ namespace CoreEngine
             const BindingTable& table = pipeline.bindings;
             binder.Set(table[DropBind::RainDropConstants], constantsAddress);
             binder.Set(table[DropBind::gRainMapView], mapAddress);
+            binder.Set(table[DropBind::gLightCounts], lightCountsAddress);
+            if (lightShadowVolume.ptr != 0) {
+                binder.Set(table[DropBind::gLightShadowVolume], lightShadowVolume);
+            }
             binder.Set(table[DropBind::gRainMap], input.map->GetHeights());
             binder.Set(table[DropBind::gSkyIrradianceSH], input.skyIrradianceSH);
             binder.ValidateBeforeDraw(table);

@@ -31,7 +31,7 @@ namespace CoreEngine
         // ImGui のボタンを押さずに同じ条件で取り直せるようにするためのもの。
         CVar<float> cvAutoCaptureStartSec{
             "sys.TimingCapture.AutoStartSec", 0.0f,
-            "起動から指定秒後に計測キャプチャを自動開始する（0 で無効。実行すると 0 へ戻る）",
+            "値を入れてから（起動時に入っていれば起動から）指定秒後に計測キャプチャを自動開始する（0 で無効。実行すると 0 へ戻る）",
             CVarRange{ 0.0f, 600.0f }, CVarFlags::NoUI };
 
         CVar<int> cvAutoCaptureWarmupFrames{
@@ -182,7 +182,7 @@ namespace CoreEngine
     void EngineStatsWindow::TickAutoCapture()
     {
         const float startSec = cvAutoCaptureStartSec.Get();
-        if (startSec <= 0.0f || autoCaptureDone_) {
+        if (startSec <= 0.0f) {
             return;
         }
 
@@ -207,11 +207,11 @@ namespace CoreEngine
             return;
         }
 
-        autoCaptureDone_ = true;
-
         // 引き金を戻して JSON からも消す。armed のまま残ると以降の起動が
-        // 毎回キャプチャして CSV を吐き続ける
+        // 毎回キャプチャして CSV を吐き続ける。もう一度 0 より大きい値を入れると、次の計測を始める
         cvAutoCaptureStartSec.Set(0.0f);
+        autoCaptureStarted_ = false;
+        autoCaptureElapsedSec_ = 0.0f;
 
         std::string exported;
         if (ExportTimingCsv("AutoCapture", exported))

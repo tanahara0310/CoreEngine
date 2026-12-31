@@ -210,9 +210,11 @@ namespace CoreEngine
                 binder,
                 bindings_[DeferredLightingBind::gLightCounts],
                 bindings_[DeferredLightingBind::gDirectionalLights],
-                bindings_[DeferredLightingBind::gPointLights],
-                bindings_[DeferredLightingBind::gSpotLights],
-                bindings_[DeferredLightingBind::gAreaLights]
+                bindings_[DeferredLightingBind::gLocalLights],
+                bindings_[DeferredLightingBind::gLightGridList],
+                bindings_[DeferredLightingBind::gLightGridCells],
+                bindings_[DeferredLightingBind::gLightProfiles],
+                RootSlot{} // 影の格子は、不透明な面では読まない
             );
         }
 
@@ -233,13 +235,6 @@ namespace CoreEngine
         for (uint32_t li = 0; li < kMaxRTShadowLights; ++li) {
             binder.Set(bindings_[DeferredLightingBind::gRTShadowMask0 + li], orFallback(rtShadowHandles_[li]));
         }
-
-        // ===== 局所ライトの RT シャドウマスク SRV と、どの枠がどのライトか =====
-        for (uint32_t local = 0; local < kMaxRTLocalShadowLights; ++local) {
-            binder.Set(bindings_[DeferredLightingBind::gRTLocalShadowMask0 + local], orFallback(localShadowHandles_[local]));
-        }
-        binder.Set(bindings_[DeferredLightingBind::gRTLocalShadow],
-            context.dxCommon->GetUploadRing().AllocateConstants(localShadowSlots_));
 
         // ===== SSAO・水中コースティクス SRV =====
         binder.Set(bindings_[DeferredLightingBind::gSSAO], orFallback(ssaoHandle_));
@@ -298,6 +293,10 @@ namespace CoreEngine
 
         // ===== 物の映り込み（レイトレーシング反射） =====
         binder.Set(bindings_[DeferredLightingBind::gRTReflection], orFallback(rtReflectionHandle_));
+
+        // ===== 大量のライトの照明 =====
+        binder.Set(bindings_[DeferredLightingBind::gManyLightsDiffuse], orFallback(manyLightsDiffuseHandle_));
+        binder.Set(bindings_[DeferredLightingBind::gManyLightsSpecular], orFallback(manyLightsSpecularHandle_));
 
         // 必須リソースの差し忘れをここで捕まえる（Dev のみ）。
         // 通り抜けると GPU が前フレームの descriptor を読んだ絵が出る。

@@ -37,6 +37,7 @@
 #include "Graphics/Render/Pass/SceneColorCopyPass.h"
 #include "Graphics/Render/Pass/SceneDepthCopyPass.h"
 #include "Graphics/Render/Pass/WaterSurfacePass.h"
+#include "Graphics/Render/Pass/LightGridPass.h"
 #include "Graphics/Render/Pass/UpscaleMotionPass.h"
 #include "Graphics/Render/Pass/UpscalePass.h"
 #include "Graphics/Render/Pass/PostEffectPass.h"
@@ -100,6 +101,9 @@ namespace CoreEngine
         pipeline.AddPass(
             std::make_unique<WaterHeightQueryPass>(), RenderPassPhase::FrameSetup, 45,
             GpuTimingCategory::Water);
+
+        // フレーム前処理: ライトの表と、升ごとに届くライトの格子。反射・ライティング・霧・半透明が読む
+        pipeline.AddPass(std::make_unique<LightGridPass>(), RenderPassPhase::FrameSetup, 50);
 
         // G-Buffer 蓄積（不透明 Model / SkinnedModel の描画）
         pipeline.AddPass(std::make_unique<GBufferPass>(), RenderPassPhase::GBuffer);

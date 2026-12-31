@@ -1,0 +1,68 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Light",
+            "version": 2,
+            "parameters": {
+                "castShadows": true,
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "direction": [
+                    0.0,
+                    -1.0,
+                    0.0
+                ],
+                "innerConeAngleDeg": 30.0,
+                "outerConeAngleDeg": 45.0,
+                "areaWidth": 1.0,
+                "areaHeight": 1.0,
+                "range": 25.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "sourceRadius": 0.02,
+                "type": 1,
+                "alignToRotation": true,
+                "profile": {
+                    "guid": "9cfbd303-6e29-5b58-bec0-38f455c8cf0d",
+                    "path": "Application/Assets/LightProfiles/Light_Flashlight.ies"
+                },
+                "intensityUnit": 4,
+                "intensity": 1.0
+            }
+        },
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": {
+                    "comp": "Transform",
+                    "ref": "65ff1958e36fbee7"
+                },
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.0,
+                    0.2
+                ]
+            }
+        }
+    ],
+    "name": "Flashlight_Light",
+    "order": 32,
+    "id": "cd405c011c9b3393"
+}

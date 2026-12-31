@@ -17,12 +17,12 @@ REFLECT_DEFINE_BEGIN(CoreEngine::ParticleSystemComponent, "パーティクル")
     REFLECT_ENUM_ACCESSOR("billboard", "ビルボード", GetBillboardType, SetBillboardType, ::CoreEngine::kParticleBillboardNames,
         p.tooltip = "板ポリの向き。草や炎の柱のように立てたいものは「Y 軸だけ回す」。モデルの粒では使わない")
     REFLECT_ACCESSOR("rayTracing", "レイトレーシング", IsRayTracingEnabled, SetRayTracingEnabled,
-        p.tooltip = "モデルの粒だけ。オフにすると、影にも水面の反射と屈折にも出ない")
+        p.tooltip = "モデルの粒だけ。オフにすると、影・映り込み・水面の反射と屈折・照り返しのどれにも出ない")
     REFLECT_ENUM_ACCESSOR("castShadows", "影を落とす", GetCastShadows, SetCastShadows, ::CoreEngine::kRTCastShadowNames,
         p.tooltip = "モデルの粒だけ。自動は、ブレンドがなしなら落とし、それ以外なら落とさない")
     REFLECT_ENUM_ACCESSOR("visibleInReflections", "反射・屈折に映る", GetVisibleInReflections, SetVisibleInReflections,
         ::CoreEngine::kRTReflectedNames,
-        p.tooltip = "モデルの粒だけ。水面の反射と屈折に映るか。自動は、ブレンドがなしなら映り、それ以外なら映らない")
+        p.tooltip = "モデルの粒だけ。映り込み・水面の反射と屈折・照り返しに出るか。自動は、ブレンドがなしなら出て、それ以外なら出ない")
     REFLECT_METHOD("Play", "再生", Play)
     REFLECT_METHOD("Stop", "停止", Stop)
     REFLECT_METHOD("IsPlaying", "再生中か", IsPlaying)

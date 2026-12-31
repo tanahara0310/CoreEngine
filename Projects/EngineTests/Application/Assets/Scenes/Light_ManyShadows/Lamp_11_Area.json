@@ -1,0 +1,67 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "parameters": {
+                "areaHeight": 0.4,
+                "areaWidth": 0.8,
+                "atmosphereIntensity": 20.0,
+                "castShadows": true,
+                "color": [
+                    1.0,
+                    1.0,
+                    0.7,
+                    1.0
+                ],
+                "direction": [
+                    -0.25,
+                    -0.95,
+                    0.17
+                ],
+                "innerConeAngleDeg": 30.0,
+                "intensity": 1500000.0,
+                "isAtmosphereMoon": false,
+                "isAtmosphereSun": false,
+                "outerConeAngleDeg": 45.0,
+                "range": 7.0,
+                "sourceRadius": 0.0,
+                "type": 3
+            },
+            "type": "Light"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    2.9,
+                    3.0,
+                    3.9
+                ]
+            },
+            "type": "Transform"
+        },
+        {
+            "enabled": true,
+            "parameters": {
+                "slideRange": 0.8,
+                "slideSpeed": 0.0
+            },
+            "type": "SlideCameraProbe"
+        }
+    ],
+    "id": "abab23a178e75d1c",
+    "name": "Lamp_11_Area",
+    "order": 44
+}

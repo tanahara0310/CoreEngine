@@ -135,6 +135,7 @@ namespace CoreEngine::Editor::ScriptBinding
             case AssetType::AnimatorController: return "ANIMATOR_FILE";
             case AssetType::VisualEffect: return "VFX_FILE";
             case AssetType::Decal:   return "DECAL_FILE";
+            case AssetType::LightProfile: return "LIGHT_PROFILE_FILE";
             default:                 return nullptr;
             }
         }

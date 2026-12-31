@@ -168,6 +168,7 @@ namespace CoreEngine
         const EmitterBase& emitter = *slots_[index].emitter;
         item.passType = emitter.GetRenderPassType();
         item.blendMode = emitter.GetBlendMode();
+        item.receivesLight = emitter.GetDrawSettings().receiveLight;
         item.sortPosition = emitter.GetEmitterPosition();
         // 板ポリの粒は CPU と GPU を同じ優先度にして、エフェクトの中でも奥行きで並べる
         if (item.passType == RenderPassType::Particle || item.passType == RenderPassType::GpuParticle) {
@@ -514,8 +515,8 @@ namespace CoreEngine
             if (!lightManager_) {
                 lightManager_ = FindService<LightManager>(*this);
             }
-            // 点光源の数が上限なら灯さない
-            if (!lightManager_ || lightManager_->GetLightCount(LightType::Point) >= LightManager::MAX_POINT_LIGHTS) {
+            // ライトの数が上限なら灯さない
+            if (!lightManager_ || !lightManager_->HasRoomFor(LightType::Point)) {
                 break;
             }
             const LightHandle handle = lightManager_->CreateLight(LightType::Point, "エフェクトの光");

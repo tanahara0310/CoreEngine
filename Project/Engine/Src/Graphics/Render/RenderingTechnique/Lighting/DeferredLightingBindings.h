@@ -17,18 +17,14 @@ namespace CoreEngine::DeferredLightingBind
         gDeferredView,
         gLightCounts,
         gDirectionalLights,
-        gPointLights,
-        gSpotLights,
-        gAreaLights,
+        gLocalLights,
+        gLightGridList,
+        gLightGridCells,
+        gLightProfiles,
         gRTShadowMask0,
         gRTShadowMask1,
         gRTShadowMask2,
         gRTShadowMask3,
-        gRTLocalShadowMask0,
-        gRTLocalShadowMask1,
-        gRTLocalShadowMask2,
-        gRTLocalShadowMask3,
-        gRTLocalShadow,
         gSSAO,
         gWaterCaustics,
         gWaterCausticsDebug,
@@ -43,6 +39,8 @@ namespace CoreEngine::DeferredLightingBind
         gDDGILighting,
         gDDGIScreen,
         gRTReflection,
+        gManyLightsDiffuse,
+        gManyLightsSpecular,
         Count
     };
 
@@ -60,22 +58,16 @@ namespace CoreEngine::DeferredLightingBind
         // ライト（LightManager が差す。ビュー種別に関わらず毎フレーム）
         { "gLightCounts",         ShaderBindingType::CBV, BindingUsage::Required    },
         { "gDirectionalLights",   ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gPointLights",         ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gSpotLights",          ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gAreaLights",          ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gLocalLights",         ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gLightGridList",       ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gLightGridCells",      ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gLightProfiles",       ShaderBindingType::SRV, BindingUsage::Required    },
 
         // RT シャドウマスク（無いフレームは 1×1 の白を差す）
         { "gRTShadowMask0",       ShaderBindingType::SRV, BindingUsage::Required    },
         { "gRTShadowMask1",       ShaderBindingType::SRV, BindingUsage::Required    },
         { "gRTShadowMask2",       ShaderBindingType::SRV, BindingUsage::Required    },
         { "gRTShadowMask3",       ShaderBindingType::SRV, BindingUsage::Required    },
-
-        // 局所ライトの RT シャドウマスク（無いフレームは 1×1 の白を差す）と、どの枠がどのライトか
-        { "gRTLocalShadowMask0",  ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gRTLocalShadowMask1",  ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gRTLocalShadowMask2",  ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gRTLocalShadowMask3",  ShaderBindingType::SRV, BindingUsage::Required    },
-        { "gRTLocalShadow",       ShaderBindingType::CBV, BindingUsage::Required    },
 
         // SSAO・水中コースティクス（無いフレームは 1×1 の白を差す）
         { "gSSAO",                ShaderBindingType::SRV, BindingUsage::Required    },
@@ -103,6 +95,10 @@ namespace CoreEngine::DeferredLightingBind
 
         // レイで求めた物の映り込み（撃っていないフレームは 1×1 の白を差す。シェーダは寸法で見分ける）
         { "gRTReflection",        ShaderBindingType::SRV, BindingUsage::Required    },
+
+        // 大量のライトの照明の拡散とつや（照らしていないフレームは 1×1 の白を差す。シェーダは寸法で見分ける）
+        { "gManyLightsDiffuse",   ShaderBindingType::SRV, BindingUsage::Required    },
+        { "gManyLightsSpecular",  ShaderBindingType::SRV, BindingUsage::Required    },
     };
 
     static_assert(std::size(kDecls) == Slot::Count,

@@ -3,6 +3,7 @@
 // ============================================================
 
 #include "RTWaterTrace.hlsli"
+#include "../../Include/RayTracing/RTHitLocalLights.hlsli"
 #include "../Common/WaterVisibleSlope.hlsli"
 #include "../Common/WaterAppearanceConstants.hlsli"
 #include "../../Include/Common/DepthReconstruction.hlsli"
@@ -229,10 +230,11 @@ float TraceSunVisibility(float3 position, float3 normal, float bias, float coneW
 float3 ShadeReflectionHit(RayDesc ray, RTTraceHit hit, float coneWidthAtOrigin, float coneSpread)
 {
     const float coneWidth = coneWidthAtOrigin + coneSpread * hit.hitT;
-    const RTHitSurface surface = FetchHitSurface(hit.primitive, ray.Direction, coneWidth);
+    const RTHitSurface surface = WetHitSurface(FetchHitSurface(hit.primitive, ray.Direction, coneWidth), 0.0f);
     const float bias = max(0.02f, hit.hitT * 1.0e-4f);
     const float visibility = TraceSunVisibility(surface.position, surface.normal, bias, coneWidth);
-    return ShadeHitSurface(surface, -ray.Direction, visibility, AboveWaterLighting());
+    return ShadeHitSurface(surface, -ray.Direction, visibility, AboveWaterLighting())
+        + ShadeHitLocalLights(gScene, surface, -ray.Direction, hit.hitT, coneWidth, BrightestLocalLightRays());
 }
 
 [shader("raygeneration")]

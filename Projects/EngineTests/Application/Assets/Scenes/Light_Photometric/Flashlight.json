@@ -1,0 +1,38 @@
+{
+    "active": true,
+    "components": [
+        {
+            "enabled": true,
+            "type": "Transform",
+            "parameters": {
+                "parent": null,
+                "rotate": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translate": [
+                    0.0,
+                    0.9,
+                    -4.0
+                ]
+            }
+        },
+        {
+            "enabled": true,
+            "type": "SwingProbe",
+            "parameters": {
+                "range": 0.6,
+                "speed": 0.8
+            }
+        }
+    ],
+    "name": "Flashlight",
+    "order": 30,
+    "id": "65ff1958e36fbee7"
+}

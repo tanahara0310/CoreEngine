@@ -71,39 +71,19 @@ namespace CoreEngine
             const RenderContext& context,
             const std::function<void(uint32_t lightIndex, const Light& light)>& body)
         {
-            const uint32_t maxLights = RayTracingShadowManager::kMaxDirectionalLights;
-            for (uint32_t li = 0; li < LightManager::MAX_DIRECTIONAL_LIGHTS && li < maxLights; ++li) {
+            for (uint32_t li = 0; li < RayTracingShadowManager::kMaxShadowSlots; ++li) {
                 const Light* dirLight = context.lightManager->GetDirectionalLight(li);
                 if (!dirLight || !dirLight->enabled || !dirLight->castShadows) continue;
                 body(li, *dirLight);
             }
         }
 
-        /// @brief 平行光源の影の形（履歴はライトの実体のアドレスで見分ける）
-        RTShadowLightShape MakeDirectionalShadowShape(const Light& light)
-        {
-            RTShadowLightShape shape{};
-            shape.type = LightType::Directional;
-            shape.direction = light.direction;
-            shape.key = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&light));
-            return shape;
-        }
-
 #ifdef CORE_EDITOR
-        /// @brief 影の枠の表示名（平行光源は正準順の番号、局所ライトは種類と GPU の配列の番号）
-        std::string ShadowSlotLabel(const RTDebugQuery& query, const RayTracingShadowManager& shadow, uint32_t shadowSlot)
+        /// @brief 影の枠の表示名（平行光源の正準順の番号と名前）
+        std::string ShadowSlotLabel(const RTDebugQuery& query, uint32_t shadowSlot)
         {
-            if (shadowSlot < RayTracingShadowManager::kLocalSlotBegin) {
-                const Light* light = query.lights ? query.lights->GetDirectionalLight(shadowSlot) : nullptr;
-                return light ? std::format("ライト {}：{}", shadowSlot, light->name) : std::format("ライト {}", shadowSlot);
-            }
-            const RayTracingShadowManager::LocalShadowSlot& local =
-                shadow.GetLocalShadowSlot(shadowSlot - RayTracingShadowManager::kLocalSlotBegin);
-            static constexpr const char* kTypeNames[] = { "平行光源", "点光源", "スポット", "エリア" };
-            const char* typeName = kTypeNames[static_cast<uint32_t>(local.type) & 3u];
-            const Light* light = (query.lights && local.active) ? query.lights->GetLight(local.handle) : nullptr;
-            return light ? std::format("{} {}：{}", typeName, local.gpuIndex, light->name)
-                : std::format("局所ライトの枠 {}", shadowSlot - RayTracingShadowManager::kLocalSlotBegin);
+            const Light* light = query.lights ? query.lights->GetDirectionalLight(shadowSlot) : nullptr;
+            return light ? std::format("ライト {}：{}", shadowSlot, light->name) : std::format("ライト {}", shadowSlot);
         }
 #endif
 
@@ -147,7 +127,7 @@ namespace CoreEngine
                 if (info.status == RayTracingDispatchStatus::None) {
                     continue;
                 }
-                rows.push_back({ ShadowSlotLabel(query, *shadow, slot), info });
+                rows.push_back({ ShadowSlotLabel(query, slot), info });
             }
         });
 
@@ -248,24 +228,14 @@ namespace CoreEngine
         };
 
         // メインライトのマスクはいつも宣言し、補助ライトのマスクは影を落とす点いているライトの分だけ宣言する
-        for (uint32_t li = 0; li < RayTracingShadowManager::kMaxDirectionalLights; ++li) {
+        for (uint32_t li = 0; li < RayTracingShadowManager::kMaxShadowSlots; ++li) {
             if (li != 0) {
-                const Light* light = (context.lightManager && li < LightManager::MAX_DIRECTIONAL_LIGHTS)
-                    ? context.lightManager->GetDirectionalLight(li) : nullptr;
+                const Light* light = context.lightManager ? context.lightManager->GetDirectionalLight(li) : nullptr;
                 if (!light || !light->enabled || !light->castShadows) {
                     continue;
                 }
             }
             declare(li);
-        }
-
-        // 局所ライトのマスクは、このフレームに枠へ割り当てたライトの分だけ宣言する
-        if (const RayTracingShadowManager* rtShadow = FindRTEffect<RayTracingShadowManager>(context)) {
-            for (uint32_t local = 0; local < RayTracingShadowManager::kMaxLocalLights; ++local) {
-                if (rtShadow->GetLocalShadowSlot(local).active) {
-                    declare(RayTracingShadowManager::kLocalSlotBegin + local);
-                }
-            }
         }
     }
 
@@ -304,7 +274,7 @@ namespace CoreEngine
                 stage.cmdList,
                 stage.guides.sceneDepthSRV,
                 stage.guides.normalRoughnessSRV,
-                MakeDirectionalShadowShape(light),
+                light,
                 stage.invViewProj,
                 stage.width,
                 stage.height,
@@ -313,28 +283,6 @@ namespace CoreEngine
                 (li == 0) ? waterSurface : RayTracingShadowWaterSurface{},
                 hitTables);
             });
-
-        // 局所ライトは、SelectLocalShadowLights が枠へ割り当てたライトだけ撃つ
-        for (uint32_t local = 0; local < RayTracingShadowManager::kMaxLocalLights; ++local) {
-            const RayTracingShadowManager::LocalShadowSlot& localSlot = stage.rtShadow->GetLocalShadowSlot(local);
-            if (!localSlot.active) {
-                continue;
-            }
-            const std::string stageName = std::format("RTShadow Local {}", local);
-            GpuStageScope localStage(stage.cmdList, nullptr, stageName.c_str(), GpuTimingCategory::PreLighting);
-            stage.rtShadow->Dispatch(
-                stage.cmdList,
-                stage.guides.sceneDepthSRV,
-                stage.guides.normalRoughnessSRV,
-                localSlot.shape,
-                stage.invViewProj,
-                stage.width,
-                stage.height,
-                kShadowView,
-                RayTracingShadowManager::kLocalSlotBegin + local,
-                RayTracingShadowWaterSurface{},
-                hitTables);
-        }
     }
 
     void RTShadowTemporalPass::DeclareResources(RenderGraphBuilder& builder, const RenderContext& context)
