@@ -538,6 +538,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClCompile Include="Engine\Src\EngineSystem\Subsystem\RayTracingSubsystem.cpp" />
     <ClCompile Include="Engine\Src\EngineSystem\Subsystem\RTSceneSources.cpp" />
     <ClCompile Include="Engine\Src\EngineSystem\Framework.cpp" />
+    <ClCompile Include="Engine\Src\EngineSystem\Startup\CompositionCanvas.cpp" />
+    <ClCompile Include="Engine\Src\EngineSystem\Startup\EngineLogoScreen.cpp" />
     <ClCompile Include="Engine\Src\EngineSystem\Startup\SplashScreen.cpp" />
     <ClCompile Include="Engine\Src\Utility\Profiler\CpuProfiler.cpp" />
     <ClCompile Include="Engine\Src\Utility\Profiler\ProfileEvents.cpp" />
@@ -2494,6 +2496,8 @@ if exist "$(TargetDir)SDL3.dll" del "$(TargetDir)SDL3.dll"</Command>
     <ClInclude Include="Engine\Src\Utility\Random\RandomGenerator.h" />
     <ClInclude Include="Engine\Src\Utility\Session\SessionValues.h" />
     <ClInclude Include="Engine\Src\EngineSystem\EngineSystem.h" />
+    <ClInclude Include="Engine\Src\EngineSystem\Startup\CompositionCanvas.h" />
+    <ClInclude Include="Engine\Src\EngineSystem\Startup\EngineLogoScreen.h" />
     <ClInclude Include="Engine\Src\EngineSystem\Startup\IStartupTask.h" />
     <ClInclude Include="Engine\Src\Utility\Profiler\CpuProfiler.h" />
     <ClInclude Include="Engine\Src\Utility\Profiler\ProfileEvents.h" />

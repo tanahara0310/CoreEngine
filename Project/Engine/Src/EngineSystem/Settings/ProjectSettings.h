@@ -47,36 +47,12 @@ namespace CoreEngine
         /// @return 保存できたら true
         bool SetInitialSceneName(std::string sceneName);
 
-        /// @brief 起動時のローディング画面に敷く画像（`Application/…` か `Engine/…` の綴り。空ならエンジンの既定）
+        /// @brief エディタの起動時のローディング画面に敷く画像（`Application/…` か `Engine/…` の綴り。空ならエンジンの既定）
         const std::string& GetSplashImage() const { return splashImage_; }
 
         /// @brief ローディング画面の画像を決めて保存する（空でエンジンの既定へ戻す）
         /// @return 保存できたら true
         bool SetSplashImage(std::string path);
-
-        /// @brief ゲーム用のローディング画面に大きく出す題名（空ならプロジェクト名を出す）
-        const std::string& GetSplashTitle() const { return splashTitle_; }
-
-        /// @brief ゲーム用のローディング画面の題名を決めて保存する
-        bool SetSplashTitle(std::string title);
-
-        /// @brief ゲーム用のローディング画面で題名の下に小さく出す 1 行（空なら出さない）
-        const std::string& GetSplashSubtitle() const { return splashSubtitle_; }
-
-        /// @brief ゲーム用のローディング画面の小見出しを決めて保存する
-        bool SetSplashSubtitle(std::string subtitle);
-
-        /// @brief ゲーム用のローディング画面に出すヒント（起動のたびに 1 つ選ぶ。空なら出さない）
-        const std::vector<std::string>& GetSplashTips() const { return splashTips_; }
-
-        /// @brief ゲーム用のローディング画面のヒントを決めて保存する
-        bool SetSplashTips(std::vector<std::string> tips);
-
-        /// @brief ゲーム用のローディング画面の字体の名前（SplashScreen::Font::id。空ならエンジンの既定）
-        const std::string& GetSplashFont() const { return splashFont_; }
-
-        /// @brief ゲーム用のローディング画面の字体を決めて保存する
-        bool SetSplashFont(std::string font);
 
         /// @brief シーンを切り替えるときのロード画面を描くコンピュートシェーダ（`Application/…` の綴り。空ならエンジンの既定）
         const std::string& GetLoadingScreenShader() const { return loadingScreenShader_; }
@@ -134,10 +110,6 @@ namespace CoreEngine
         std::string name_;
         std::string initialSceneName_;
         std::string splashImage_;
-        std::string splashTitle_;
-        std::string splashSubtitle_;
-        std::vector<std::string> splashTips_;
-        std::string splashFont_;
         std::string loadingScreenShader_;
         std::vector<std::string> loadingScreenImages_;
         std::vector<ProjectPostEffectSettings> postEffects_;

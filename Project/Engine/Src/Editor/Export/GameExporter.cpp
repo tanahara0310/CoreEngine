@@ -13,7 +13,6 @@
 #include "Editor/ShaderGraph/ShaderGraphAsset.h"
 #include "EngineSystem/EngineVersion.h"
 #include "EngineSystem/Settings/ProjectSettings.h"
-#include "EngineSystem/Startup/SplashScreen.h"
 #include "Graphics/Texture/Cook/CookedTexture.h"
 #include "Graphics/Model/Import/MeshImporter.h"
 #include "Graphics/Texture/Import/TextureImporter.h"
@@ -199,7 +198,7 @@ namespace CoreEngine::Editor
         /// @param keptImage 元のまま写す画像（ローディング画面の画像。無ければ空）
         /// @return 見つかったこと（無ければ空）
         std::vector<std::string> VerifyExport(const std::filesystem::path& destination,
-            const std::vector<CookRecord>& records, const std::filesystem::path& keptImage)
+            const std::vector<CookRecord>& records)
         {
             Logger& log = Logger::GetInstance();
             std::vector<std::string> warnings;
@@ -209,7 +208,6 @@ namespace CoreEngine::Editor
                     warnings.push_back(record.derived + " がありません");
                 }
             }
-            const std::wstring keptKey = keptImage.empty() ? std::wstring() : MakeFileKey(keptImage);
             std::string bytes;
             for (const char* folder : { "Engine/Assets", "Application/Assets", "Application/Config" }) {
                 std::filesystem::recursive_directory_iterator it(destination / folder, ec);
@@ -218,7 +216,7 @@ namespace CoreEngine::Editor
                     if (!it->is_regular_file(ec)) {
                         continue;
                     }
-                    if ((CookedTexture::IsCookable(file) && MakeFileKey(file) != keptKey) || IsModelFile(file)) {
+                    if (CookedTexture::IsCookable(file) || IsModelFile(file)) {
                         warnings.push_back("元のファイルが残っています: " + ToUtf8(file.lexically_relative(destination)));
                     } else if (ShaderGraph::IsGraphFile(file)) {
                         warnings.push_back("シェーダーグラフが残っています: " + ToUtf8(file.lexically_relative(destination)));
@@ -451,12 +449,10 @@ namespace CoreEngine::Editor
         }
         // エディタだけで読むスクリプトのフォルダ
         const std::filesystem::path editorScripts = ProjectPaths::ProjectRoot() / "Application" / "Assets" / "Scripts" / "Editor";
-        // ローディング画面の字体のフォルダ（選んだ字体だけを後で写す）
-        const std::wstring splashFontFolder = MakeFileKey(ProjectPaths::Resolve(SplashScreen::kFontFolder));
         for (const FolderItem& folder : folders) {
             std::filesystem::recursive_directory_iterator it(folder.from, ec);
             for (; !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
-                if (it->is_directory(ec) && (it->path() == editorScripts || MakeFileKey(it->path()) == splashFontFolder)) {
+                if (it->is_directory(ec) && it->path() == editorScripts) {
                     it.disable_recursion_pending();
                     continue;
                 }
@@ -476,21 +472,6 @@ namespace CoreEngine::Editor
             if (ec) {
                 result.error = ToUtf8(folder.from) + " を読めませんでした";
                 return result;
-            }
-        }
-        // ローディング画面の画像は D3D12 より前に WIC で読むので、DDS にした物とは別に元のまま写す
-        std::filesystem::path splashCopy;
-        if (const std::filesystem::path splashImage = SplashScreen::ResolveImagePath(); !splashImage.empty()) {
-            if (const std::filesystem::path relative = ProjectPaths::MakeRelative(splashImage); !relative.empty()) {
-                splashCopy = destination / relative;
-                items.push_back({ splashImage, splashCopy });
-            }
-        }
-        for (const std::filesystem::path& font : SplashScreen::ResolveFontFiles(SplashScreen::ResolveFont())) {
-            std::error_code fontError;
-            if (const std::filesystem::path relative = ProjectPaths::MakeRelative(font);
-                !relative.empty() && std::filesystem::is_regular_file(font, fontError)) {
-                items.push_back({ font, destination / relative });
             }
         }
         std::vector<std::filesystem::path> meshes = MeshCooker::PlanTargets();
@@ -715,7 +696,7 @@ namespace CoreEngine::Editor
 
         std::vector<CookRecord> records = std::move(cookRecords);
         records.insert(records.end(), meshRecords.begin(), meshRecords.end());
-        result.warnings = VerifyExport(destination, records, splashCopy);
+        result.warnings = VerifyExport(destination, records);
         for (const std::string& warning : result.warnings) {
             Logger::GetInstance().Logf(LogLevel::WARNING, LogCategory::System, "書き出しの確認: {}", warning);
         }

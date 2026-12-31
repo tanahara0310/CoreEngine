@@ -18,10 +18,6 @@ namespace CoreEngine
         constexpr const char* kNameKey = "name";
         constexpr const char* kInitialSceneKey = "initialScene";
         constexpr const char* kSplashImageKey = "splashImage";
-        constexpr const char* kSplashTitleKey = "splashTitle";
-        constexpr const char* kSplashSubtitleKey = "splashSubtitle";
-        constexpr const char* kSplashTipsKey = "splashTips";
-        constexpr const char* kSplashFontKey = "splashFont";
         constexpr const char* kLoadingScreenShaderKey = "loadingScreenShader";
         constexpr const char* kLoadingScreenImagesKey = "loadingScreenImages";
         constexpr const char* kPostEffectsKey = "postEffects";
@@ -166,10 +162,6 @@ namespace CoreEngine
     void ProjectSettings::VisitOptionalFields(Self& self, Visitor&& visit)
     {
         visit(kSplashImageKey, self.splashImage_);
-        visit(kSplashTitleKey, self.splashTitle_);
-        visit(kSplashSubtitleKey, self.splashSubtitle_);
-        visit(kSplashTipsKey, self.splashTips_);
-        visit(kSplashFontKey, self.splashFont_);
         visit(kLoadingScreenShaderKey, self.loadingScreenShader_);
         visit(kLoadingScreenImagesKey, self.loadingScreenImages_);
     }
@@ -220,38 +212,6 @@ namespace CoreEngine
     bool ProjectSettings::SetSplashImage(std::string path)
     {
         if (!AssignIfChanged(splashImage_, std::move(path))) {
-            return true;
-        }
-        return Save();
-    }
-
-    bool ProjectSettings::SetSplashTitle(std::string title)
-    {
-        if (!AssignIfChanged(splashTitle_, std::move(title))) {
-            return true;
-        }
-        return Save();
-    }
-
-    bool ProjectSettings::SetSplashSubtitle(std::string subtitle)
-    {
-        if (!AssignIfChanged(splashSubtitle_, std::move(subtitle))) {
-            return true;
-        }
-        return Save();
-    }
-
-    bool ProjectSettings::SetSplashTips(std::vector<std::string> tips)
-    {
-        if (!AssignIfChanged(splashTips_, std::move(tips))) {
-            return true;
-        }
-        return Save();
-    }
-
-    bool ProjectSettings::SetSplashFont(std::string font)
-    {
-        if (!AssignIfChanged(splashFont_, std::move(font))) {
             return true;
         }
         return Save();

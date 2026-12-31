@@ -27,29 +27,6 @@ namespace CoreEngine
         }
     }
 
-    uint32_t GetStartupStage(StartupPhase phase)
-    {
-        switch (phase) {
-        case StartupPhase::Prepare:
-        case StartupPhase::Device:
-            return 0;
-        case StartupPhase::Shader:
-        case StartupPhase::Asset:
-        case StartupPhase::Renderer:
-            return 1;
-        case StartupPhase::System:
-            return 2;
-        default:
-            return 3;
-        }
-    }
-
-    const char* GetStartupStageName(uint32_t stage)
-    {
-        constexpr const char* kNames[kStartupStageCount] = { "起動の準備", "グラフィック", "データの読み込み", "ワールドの構築" };
-        return stage < kStartupStageCount ? kNames[stage] : "";
-    }
-
     void StartupSequence::Add(std::string label, std::function<void()> action)
     {
         Add(std::make_unique<FunctionStartupTask>(std::move(label), std::move(action)));

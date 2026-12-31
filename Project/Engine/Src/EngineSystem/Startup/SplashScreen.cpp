@@ -1,9 +1,11 @@
 #include "pch.h"
 #include "SplashScreen.h"
+#include "EngineLogoScreen.h"
 
 #include "EngineSystem/EngineVersion.h"
 #include "EngineSystem/Settings/ProjectSettings.h"
 #include "Graphics/Upscaling/Dlss/DlssUpscaler.h"
+#include "Launch/AppResource.h"
 #include "Utility/Path/ProjectPaths.h"
 #include "Utility/String/Utf8.h"
 #include "WinApp/WinApp.h"
@@ -49,25 +51,6 @@ namespace CoreEngine
         constexpr const wchar_t* kNumberFace = L"Bahnschrift";
         constexpr const wchar_t* kLogoFace = L"Michroma";
 
-        /// @brief 書き出したゲームの画面で選べる字体（先頭が既定）
-        constexpr SplashScreen::Font kGameFonts[] = {
-            { "ZenKakuGothicNew", "Zen Kaku Gothic New（既定）",
-              { "ZenKakuGothicNew-Medium.ttf", "ZenKakuGothicNew-Bold.ttf", nullptr },
-              L"Zen Kaku Gothic New Medium", FW_MEDIUM, L"Zen Kaku Gothic New", FW_BOLD, nullptr, 400, 0, 1 },
-            { "NotoSansJP", "Noto Sans JP",
-              { "NotoSansJP-VF.ttf", nullptr, nullptr },
-              L"Noto Sans JP", FW_NORMAL, L"Noto Sans JP", FW_BOLD, nullptr, 380, 0, 2 },
-            { "ShipporiMinchoB1", "しっぽり明朝 B1",
-              { "ShipporiMinchoB1-Medium.ttf", "ShipporiMinchoB1-Bold.ttf", nullptr },
-              L"Shippori Mincho B1 Medium", FW_MEDIUM, L"Shippori Mincho B1", FW_BOLD, nullptr, 400, 0, 3 },
-            { "Michroma", "Michroma ＋ Zen Kaku Gothic New",
-              { "ZenKakuGothicNew-Medium.ttf", "ZenKakuGothicNew-Bold.ttf", "Michroma-Regular.ttf" },
-              L"Zen Kaku Gothic New Medium", FW_MEDIUM, L"Zen Kaku Gothic New", FW_BOLD, kLogoFace, 400, 300, 2 },
-        };
-
-        // 字体のファイルを読めなかったときの題名の字の間（96 DPI 基準）
-        constexpr int32_t kFallbackTitleSpacing = 6;
-
         /// @brief フォントの番号（fonts_ の並び）
         enum FontId : size_t {
             kFontStripTitle,
@@ -88,14 +71,6 @@ namespace CoreEngine
             kFontDetail,
             kFontPercent,
             kFontFooter,
-            kFontGameTitle,
-            kFontGameSubtitle,
-            kFontGameStage,
-            kFontGameStageBold,
-            kFontGamePercent,
-            kFontGameNote,
-            kFontGameTipLabel,
-            kFontGameTip,
             kFontCount,
         };
 
@@ -147,36 +122,17 @@ namespace CoreEngine
         constexpr COLORREF kWarnTextColor = RGB(243, 231, 204);
         constexpr COLORREF kNoteEdgeColor = RGB(22, 32, 42);
 
-        // ── ゲーム（96 DPI 基準） ──
-        constexpr int32_t kGameLeft = 48;
-        constexpr int32_t kGameRight = 720;
-        constexpr int32_t kGameCreditTop = 28;
-        constexpr int32_t kGameTitleTop = 88;
-        constexpr int32_t kGameSubtitleTop = 150;
-        constexpr int32_t kGameNoteTop = 194;
-        constexpr int32_t kGameLineLeft = 52;
-        constexpr int32_t kGameLineRight = 716;
-        constexpr int32_t kGameLineTop = 357;
-        constexpr int32_t kGameStageWidth = 168;
-        constexpr int32_t kGameStageLabelTop = 372;
-        constexpr int32_t kGameFooterTop = 398;
-        constexpr int32_t kGameFooterBottom = 414;
-
-        constexpr COLORREF kGameTitleColor = RGB(243, 241, 234);
-        constexpr COLORREF kGameSubtitleColor = RGB(169, 167, 161);
-        constexpr COLORREF kGameNoteColor = RGB(243, 235, 216);
-        constexpr COLORREF kGameAccentColor = RGB(240, 198, 110);
-        constexpr COLORREF kGameDotFillColor = RGB(11, 13, 16);
-        constexpr COLORREF kGameTodoRingColor = RGB(72, 74, 77);
-        constexpr COLORREF kGameStageTodoColor = RGB(133, 130, 123);
-        constexpr COLORREF kGameStageNowColor = RGB(247, 227, 180);
-        constexpr COLORREF kGameStageDoneColor = RGB(225, 221, 212);
-        constexpr COLORREF kGameTipColor = RGB(185, 182, 175);
-        constexpr COLORREF kGameShadeColor = RGB(5, 7, 9);
-
-        // 画像を暗くする割合・色を抜く割合
-        constexpr float kGameBrightness = 0.42f;
-        constexpr float kGameDesaturate = 0.25f;
+        // ── ゲーム：ロゴの画面の時間（秒） ──
+        constexpr double kMaxFrameSeconds = 0.05;   // 1 コマで進める時間の上限
+        constexpr double kMinFrameSeconds = 0.003;  // これより早く描き終わったコマは少し待つ
+        constexpr DWORD kShortFrameWaitMs = 4;
+        constexpr double kMeterFollowSeconds = 0.22; // メーターが実際の進み具合に追いつく速さ
+        constexpr double kMeterFinishSeconds = 0.09; // 読み込みが済んだ後に追いつく速さ
+        constexpr float kMeterFullThreshold = 0.996f;
+        constexpr double kFullHoldSeconds = 0.25;   // メーターが満ちてから暗くし始めるまで
+        constexpr double kDarkenSeconds = 0.6;
+        constexpr double kRevealSeconds = 0.45;     // 黒が透けて下の窓が見えるまで
+        constexpr const wchar_t* kDlssCredit = L"NVIDIA DLSS";
 
         // 画像が無いときの背景（上から下への縦のグラデーション）
         constexpr COLORREF kFallbackTopColor = RGB(27, 39, 56);
@@ -184,7 +140,6 @@ namespace CoreEngine
 
         constexpr const wchar_t* kFirstRunTitle = L"初回の起動";
         constexpr const wchar_t* kFirstRunText = L"　シェーダのコンパイルと画像・モデルの変換で数分かかることがあります";
-        constexpr const wchar_t* kGameFirstRunText = L"はじめての起動のため、準備に少し時間がかかります。次回からはすぐに始まります";
 
         /// @brief 2 色を t（0〜1）で混ぜる
         COLORREF LerpColor(COLORREF a, COLORREF b, float t)
@@ -257,62 +212,6 @@ namespace CoreEngine
                 previous = &point;
             }
             return previous ? previous->second : 0.0f;
-        }
-
-        /// @brief BGRX の画像を半径 radius の箱で横・縦に 1 回ずつぼかす
-        void BoxBlur(std::vector<uint32_t>& pixels, int32_t width, int32_t height, int32_t radius)
-        {
-            if (radius <= 0 || width <= 0 || height <= 0) {
-                return;
-            }
-            std::vector<uint32_t> temp(pixels.size());
-            const auto blurLine = [radius](const uint32_t* source, uint32_t* destination, int32_t count, size_t stride) {
-                const auto at = [&](int32_t i) { return source[static_cast<size_t>(std::clamp(i, 0, count - 1)) * stride]; };
-                const uint32_t window = static_cast<uint32_t>(radius * 2 + 1);
-                uint32_t sum[3] = {};
-                const auto add = [&sum](uint32_t pixel, bool remove) {
-                    for (int c = 0; c < 3; ++c) {
-                        const uint32_t value = (pixel >> (c * 8)) & 0xFFu;
-                        sum[c] = remove ? sum[c] - value : sum[c] + value;
-                    }
-                };
-                for (int32_t i = -radius; i <= radius; ++i) {
-                    add(at(i), false);
-                }
-                for (int32_t i = 0; i < count; ++i) {
-                    destination[static_cast<size_t>(i) * stride] =
-                        (sum[0] / window) | ((sum[1] / window) << 8) | ((sum[2] / window) << 16);
-                    add(at(i - radius), true);
-                    add(at(i + radius + 1), false);
-                }
-            };
-            for (int32_t y = 0; y < height; ++y) {
-                const size_t row = static_cast<size_t>(y) * width;
-                blurLine(pixels.data() + row, temp.data() + row, width, 1);
-            }
-            for (int32_t x = 0; x < width; ++x) {
-                blurLine(temp.data() + x, pixels.data() + x, height, static_cast<size_t>(width));
-            }
-        }
-
-        /// @brief ゲーム用に画像を沈める（色を少し抜いて暗くし、上下を暗い色へ寄せる）
-        void ShadeForGame(std::vector<uint32_t>& pixels, int32_t width, int32_t height)
-        {
-            for (int32_t y = 0; y < height; ++y) {
-                const float t = static_cast<float>(y) / (std::max)(1, height - 1);
-                const float shade = Piecewise(t, { { 0.0f, 0.55f }, { 0.45f, 0.20f }, { 1.0f, 0.80f } });
-                for (int32_t x = 0; x < width; ++x) {
-                    uint32_t& pixel = pixels[static_cast<size_t>(y) * width + x];
-                    const float b = static_cast<float>(pixel & 0xFFu);
-                    const float g = static_cast<float>((pixel >> 8) & 0xFFu);
-                    const float r = static_cast<float>((pixel >> 16) & 0xFFu);
-                    const float luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-                    const auto channel = [&](float c) {
-                        return static_cast<uint32_t>(std::clamp(std::lround((c + (luma - c) * kGameDesaturate) * kGameBrightness), 0L, 255L));
-                    };
-                    pixel = BlendPixel(channel(b) | (channel(g) << 8) | (channel(r) << 16), kGameShadeColor, shade);
-                }
-            }
         }
 
         /// @brief 縦のグラデーションで画像の代わりを作る
@@ -474,54 +373,6 @@ namespace CoreEngine
             return measured.right - measured.left;
         }
 
-        /// @brief 字体の字詰めの情報を当てずに 1 行の文字を描く（どの字も字体の送り幅と字間で並べる）
-        /// @param format DT_LEFT・DT_CENTER・DT_RIGHT と DT_TOP・DT_VCENTER・DT_BOTTOM、DT_END_ELLIPSIS を見る
-        void DrawPlainLine(HDC dc, const std::wstring& text, RECT rect, HFONT font, COLORREF color, UINT format)
-        {
-            SelectObject(dc, font);
-            SetTextColor(dc, color);
-            const int32_t width = rect.right - rect.left;
-            std::wstring shown = text;
-            SIZE size{};
-            GetTextExtentPoint32W(dc, shown.c_str(), static_cast<int>(shown.size()), &size);
-            if (size.cx > width && (format & DT_END_ELLIPSIS)) {
-                constexpr wchar_t kEllipsis = L'…';
-                SIZE ellipsis{};
-                GetTextExtentPoint32W(dc, &kEllipsis, 1, &ellipsis);
-                int fit = 0;
-                GetTextExtentExPointW(dc, text.c_str(), static_cast<int>(text.size()), (std::max)(0, width - static_cast<int32_t>(ellipsis.cx)),
-                    &fit, nullptr, &size);
-                if (fit > 0 && IS_HIGH_SURROGATE(text[static_cast<size_t>(fit) - 1])) {
-                    --fit;
-                }
-                shown = text.substr(0, static_cast<size_t>(fit)) + kEllipsis;
-                GetTextExtentPoint32W(dc, shown.c_str(), static_cast<int>(shown.size()), &size);
-            }
-
-            int32_t x = rect.left;
-            if (format & DT_RIGHT) {
-                x = rect.right - size.cx;
-            } else if (format & DT_CENTER) {
-                x = rect.left + (width - size.cx) / 2;
-            }
-            int32_t y = rect.top;
-            if (format & DT_VCENTER) {
-                y = rect.top + ((rect.bottom - rect.top) - size.cy) / 2;
-            } else if (format & DT_BOTTOM) {
-                y = rect.bottom - size.cy;
-            }
-            ExtTextOutW(dc, x, y, ETO_IGNORELANGUAGE | ETO_CLIPPED, &rect, shown.c_str(), static_cast<UINT>(shown.size()), nullptr);
-        }
-
-        /// @brief DrawPlainLine で描く 1 行の文字の幅（今選んでいる字間で）
-        int32_t MeasurePlainLine(HDC dc, const std::wstring& text, HFONT font)
-        {
-            SelectObject(dc, font);
-            SIZE size{};
-            GetTextExtentPoint32W(dc, text.c_str(), static_cast<int>(text.size()), &size);
-            return size.cx;
-        }
-
         /// @brief ステップと工程の時間（10 秒未満は小数 3 桁）
         std::wstring FormatSeconds(double seconds)
         {
@@ -567,33 +418,6 @@ namespace CoreEngine
         return std::filesystem::is_regular_file(fallback, ec) ? fallback : std::filesystem::path{};
     }
 
-    std::span<const SplashScreen::Font> SplashScreen::GetFonts()
-    {
-        return kGameFonts;
-    }
-
-    const SplashScreen::Font& SplashScreen::ResolveFont()
-    {
-        const std::string& configured = ProjectSettings::Get().GetSplashFont();
-        for (const Font& font : kGameFonts) {
-            if (configured == font.id) {
-                return font;
-            }
-        }
-        return kGameFonts[0];
-    }
-
-    std::vector<std::filesystem::path> SplashScreen::ResolveFontFiles(const Font& font)
-    {
-        std::vector<std::filesystem::path> paths;
-        for (const char* file : font.files) {
-            if (file) {
-                paths.push_back(ProjectPaths::Resolve(std::string(kFontFolder) + "/" + file));
-            }
-        }
-        return paths;
-    }
-
     SplashScreen::~SplashScreen()
     {
         Close();
@@ -609,7 +433,7 @@ namespace CoreEngine
         return MulDiv(tenths, static_cast<int32_t>(dpi_), 960);
     }
 
-    void SplashScreen::Show(HINSTANCE hInstance, Style style)
+    void SplashScreen::Show(HINSTANCE hInstance, Style style, HWND gameWindow)
     {
         if (thread_.joinable()) {
             return;
@@ -619,23 +443,17 @@ namespace CoreEngine
         style_ = style;
 
         // プロジェクト設定とパスは呼んだスレッドで読み、描画のスレッドには値だけを渡す
-        const ProjectSettings& settings = ProjectSettings::Get();
-        projectName_ = Utf8ToWide(settings.GetProjectName());
-        versionText_ = L"Version " + Utf8ToWide(kEngineVersion) + L" ・ Editor";
-        titleText_ = settings.GetSplashTitle().empty() ? projectName_ : Utf8ToWide(settings.GetSplashTitle());
-        subtitleText_ = Utf8ToWide(settings.GetSplashSubtitle());
-        // ヒントは起動のたびに 1 つ選ぶ
-        const auto& tips = settings.GetSplashTips();
-        tipText_ = tips.empty() ? std::wstring{} : Utf8ToWide(tips[static_cast<size_t>(GetTickCount64() % tips.size())]);
-        imagePath_ = ResolveImagePath();
-        logoPath_ = ProjectPaths::Resolve(kLogoImage);
+        projectName_ = Utf8ToWide(ProjectSettings::Get().GetProjectName());
+        fontFile_ = ProjectPaths::Resolve(kFontFile);
         if (style == Style::Game) {
-            creditText_ = DlssUpscaler::FindDll().empty() ? std::wstring{} : L"NVIDIA DLSS";
-            gameFont_ = &ResolveFont();
-            fontFiles_ = ResolveFontFiles(*gameFont_);
+            creditText_ = DlssUpscaler::FindDll().empty() ? L"" : kDlssCredit;
+            // ゲームの窓の中身と同じ範囲に出す
+            GetClientRect(gameWindow, &gameArea_);
+            MapWindowPoints(gameWindow, nullptr, reinterpret_cast<POINT*>(&gameArea_), 2);
         } else {
-            gameFont_ = nullptr;
-            fontFiles_ = { ProjectPaths::Resolve(std::string(kFontFolder) + "/" + kNumberFontFile) };
+            versionText_ = L"Version " + Utf8ToWide(kEngineVersion) + L" ・ Editor";
+            imagePath_ = ResolveImagePath();
+            logoPath_ = ProjectPaths::Resolve(kLogoImage);
         }
 
         const auto now = std::chrono::steady_clock::now();
@@ -647,6 +465,9 @@ namespace CoreEngine
         }
 
         closing_.store(false, std::memory_order_relaxed);
+        fadingOut_.store(false, std::memory_order_relaxed);
+        hasFailed_.store(false, std::memory_order_relaxed);
+        readyToLeave_.store(style != Style::Game, std::memory_order_relaxed);
         std::promise<void> ready;
         std::future<void> shown = ready.get_future();
         thread_ = std::thread(&SplashScreen::ThreadMain, this, std::move(ready));
@@ -742,15 +563,35 @@ namespace CoreEngine
         detail_.clear();
     }
 
+    void SplashScreen::HoldForMainWindow()
+    {
+        if (style_ == Style::Editor) {
+            Close();
+            return;
+        }
+        // ほかのアプリを使っている間は、その前へ出ない
+        if (hwnd_ && GetForegroundWindow() == hwnd_) {
+            SetWindowPos(hwnd_, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
+
+    void SplashScreen::FadeOut()
+    {
+        fadingOut_.store(true, std::memory_order_release);
+    }
+
     void SplashScreen::Close()
     {
         if (!thread_.joinable()) {
             return;
         }
-        closing_.store(true, std::memory_order_release);
-        if (threadId_ != 0) {
-            // 描画のスレッドの待ちを起こす
-            PostThreadMessageW(threadId_, WM_NULL, 0, 0);
+        // 透けている途中なら、窓が消えるまで待つ
+        if (!fadingOut_.load(std::memory_order_acquire)) {
+            closing_.store(true, std::memory_order_release);
+            if (threadId_ != 0) {
+                // 描画のスレッドの待ちを起こす
+                PostThreadMessageW(threadId_, WM_NULL, 0, 0);
+            }
         }
         thread_.join();
         hwnd_ = nullptr;
@@ -763,28 +604,105 @@ namespace CoreEngine
         ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
         threadId_ = ::GetCurrentThreadId();
 
-        CreateSplashWindow();
-        ready.set_value();
-        if (!hwnd_) {
-            DestroyResources();
-            return;
+        RegisterWindowClass();
+        if (style_ == Style::Game) {
+            CreateGameWindow();
+        } else {
+            CreateEditorWindow();
         }
-
-        while (!closing_.load(std::memory_order_acquire)) {
-            MSG msg{};
-            while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-                TranslateMessage(&msg);
-                DispatchMessageW(&msg);
+        ready.set_value();
+        if (hwnd_) {
+            if (style_ == Style::Game) {
+                hasFailed_.store(!RunGameScreen(), std::memory_order_release);
+            } else {
+                RunEditorScreen();
             }
+            DestroyWindow(hwnd_);
+        }
+        DestroyResources();
+        readyToLeave_.store(true, std::memory_order_release);
+    }
+
+    void SplashScreen::PumpMessages()
+    {
+        MSG msg{};
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+
+    void SplashScreen::RunEditorScreen()
+    {
+        while (!closing_.load(std::memory_order_acquire)) {
+            PumpMessages();
             Repaint();
             MsgWaitForMultipleObjects(0, nullptr, FALSE, kFrameIntervalMs, QS_ALLINPUT);
         }
-
-        DestroyWindow(hwnd_);
-        DestroyResources();
     }
 
-    void SplashScreen::CreateSplashWindow()
+    bool SplashScreen::RunGameScreen()
+    {
+        EngineLogoScreen screen;
+        if (!screen.Initialize(hwnd_, static_cast<uint32_t>(width_), static_cast<uint32_t>(height_), fontFile_, creditText_)) {
+            return false;
+        }
+
+        EngineLogoScreen::Frame frame;
+        double fullSeconds = 0.0;
+        double darkenSeconds = 0.0;
+        double revealSeconds = 0.0;
+        auto previous = std::chrono::steady_clock::now();
+        while (!closing_.load(std::memory_order_acquire) && revealSeconds < kRevealSeconds) {
+            PumpMessages();
+            if (!screen.Render(frame)) {
+                return false;
+            }
+
+            // 描くのが遅れたときも、動きは飛ばさずに続きから見せる
+            const auto now = std::chrono::steady_clock::now();
+            const double elapsed = std::chrono::duration<double>(now - previous).count();
+            const double delta = (std::min)(elapsed, kMaxFrameSeconds);
+            previous = now;
+            if (elapsed < kMinFrameSeconds) {
+                ::Sleep(kShortFrameWaitMs);
+            }
+            frame.time += delta;
+
+            const Snapshot snapshot = TakeSnapshot();
+            if (!snapshot.finished) {
+                frame.loadingTime = frame.time;
+            }
+            float progress = 0.0f;
+            double remain = -1.0;
+            Estimate(snapshot, progress, remain);
+            const float follow = 1.0f - static_cast<float>(std::exp(-delta / (snapshot.finished ? kMeterFinishSeconds : kMeterFollowSeconds)));
+            frame.progress += (std::max)(0.0f, progress - frame.progress) * follow;
+            if (snapshot.finished && frame.progress > kMeterFullThreshold) {
+                frame.progress = 1.0f;
+                fullSeconds += delta;
+            }
+
+            // 読み込みが済み、ロゴも組み上がったら暗くする
+            if (fullSeconds >= kFullHoldSeconds && frame.time >= EngineLogoScreen::kAssembledSeconds) {
+                darkenSeconds += delta;
+                const double t = (std::min)(1.0, darkenSeconds / kDarkenSeconds);
+                frame.brightness = static_cast<float>(1.0 - t * t * (3.0 - 2.0 * t));
+                if (t >= 1.0) {
+                    readyToLeave_.store(true, std::memory_order_release);
+                }
+            }
+            if (fadingOut_.load(std::memory_order_acquire)) {
+                revealSeconds += delta;
+                const double t = (std::min)(1.0, revealSeconds / kRevealSeconds);
+                frame.brightness = 0.0f;
+                frame.coverage = static_cast<float>(1.0 - t * t * (3.0 - 2.0 * t));
+            }
+        }
+        return true;
+    }
+
+    void SplashScreen::RegisterWindowClass()
     {
         static bool isClassRegistered = false;
         if (!isClassRegistered) {
@@ -794,12 +712,34 @@ namespace CoreEngine
             wc.hInstance = hInstance_;
             wc.lpszClassName = kSplashClassName;
             wc.hCursor = LoadCursor(nullptr, IDC_WAIT);
+            wc.hIcon = LoadAppIcon(false);
+            wc.hIconSm = LoadAppIcon(true);
             // 背景は自前で塗る（WM_ERASEBKGND を潰してちらつきを消す）
             wc.hbrBackground = nullptr;
             RegisterClassExW(&wc);
             isClassRegistered = true;
         }
+    }
 
+    void SplashScreen::CreateGameWindow()
+    {
+        width_ = gameArea_.right - gameArea_.left;
+        height_ = gameArea_.bottom - gameArea_.top;
+        hwnd_ = CreateWindowExW(
+            WS_EX_APPWINDOW | WS_EX_NOREDIRECTIONBITMAP,
+            kSplashClassName,
+            projectName_.c_str(),
+            WS_POPUP,
+            gameArea_.left, gameArea_.top, width_, height_,
+            nullptr, nullptr, hInstance_, this);
+        if (hwnd_) {
+            ShowWindow(hwnd_, SW_SHOW);
+            SetForegroundWindow(hwnd_);
+        }
+    }
+
+    void SplashScreen::CreateEditorWindow()
+    {
         // メインのモニター（メインウィンドウを出すモニター）の中央に出す（作業領域基準）
         MONITORINFO monitorInfo{};
         monitorInfo.cbSize = sizeof(MONITORINFO);
@@ -843,7 +783,7 @@ namespace CoreEngine
                 CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, face);
         };
         // 同梱の字体を読めなければ Windows の字体で描く
-        const bool fontsLoaded = LoadFontFiles();
+        isFontLoaded_ = AddFontResourceExW(fontFile_.c_str(), FR_PRIVATE, nullptr) > 0;
         fonts_.assign(kFontCount, nullptr);
         fonts_[kFontStripTitle] = font(130, FW_BOLD, kUiFace);
         fonts_[kFontStripSmall] = font(115, FW_NORMAL, kUiFace);
@@ -861,39 +801,12 @@ namespace CoreEngine
         fonts_[kFontMeta] = font(105, FW_NORMAL, kUiFace);
         fonts_[kFontTime] = font(110, FW_NORMAL, kMonoFace);
         fonts_[kFontDetail] = font(105, FW_NORMAL, kUiFace);
-        fonts_[kFontPercent] = fontsLoaded ? font(150, FW_NORMAL, kLogoFace) : font(170, FW_NORMAL, kNumberFace);
+        fonts_[kFontPercent] = isFontLoaded_ ? font(150, FW_NORMAL, kLogoFace) : font(170, FW_NORMAL, kNumberFace);
         fonts_[kFontFooter] = font(115, FW_NORMAL, kUiFace);
-        if (gameFont_ && fontsLoaded) {
-            const Font& game = *gameFont_;
-            // 英字だけの題名は英字用の字体で描く（日本語の字を持たない字体があるため）
-            const bool latinTitle = game.latinFace && std::all_of(titleText_.begin(), titleText_.end(),
-                [](wchar_t c) { return c < 0x80; });
-            fonts_[kFontGameTitle] = latinTitle ? font(game.latinTitleSize, FW_NORMAL, game.latinFace)
-                                                : font(game.titleSize, game.boldWeight, game.boldFace);
-            fonts_[kFontGameSubtitle] = font(130, game.regularWeight, game.regularFace);
-            fonts_[kFontGameStage] = font(125, game.regularWeight, game.regularFace);
-            fonts_[kFontGameStageBold] = font(125, game.boldWeight, game.boldFace);
-            fonts_[kFontGamePercent] = game.latinFace ? font(130, FW_NORMAL, game.latinFace)
-                                                      : font(130, game.regularWeight, game.regularFace);
-            fonts_[kFontGameNote] = font(120, game.regularWeight, game.regularFace);
-            fonts_[kFontGameTipLabel] = font(115, game.boldWeight, game.boldFace);
-            fonts_[kFontGameTip] = font(115, game.regularWeight, game.regularFace);
-            titleSpacing_ = game.titleSpacing;
-        } else {
-            fonts_[kFontGameTitle] = font(400, FW_BOLD, kUiFace);
-            fonts_[kFontGameSubtitle] = font(130, FW_NORMAL, kUiFace);
-            fonts_[kFontGameStage] = font(125, FW_NORMAL, kUiFace);
-            fonts_[kFontGameStageBold] = font(125, FW_BOLD, kUiFace);
-            fonts_[kFontGamePercent] = font(130, FW_NORMAL, kNumberFace);
-            fonts_[kFontGameNote] = font(115, FW_NORMAL, kUiFace);
-            fonts_[kFontGameTipLabel] = font(115, FW_BOLD, kUiFace);
-            fonts_[kFontGameTip] = font(115, FW_NORMAL, kUiFace);
-            titleSpacing_ = kFallbackTitleSpacing;
-        }
 
         BuildBackdrop();
 
-        // 裏の画面は画素を直接触れる DIB にする（丸と半透明の帯を描くため）
+        // 裏の画面は画素を直接触れる DIB にする
         BITMAPINFO info{};
         info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
         info.bmiHeader.biWidth = width_;
@@ -920,16 +833,6 @@ namespace CoreEngine
         std::vector<uint32_t> image;
         if (imagePath_.empty() || !LoadCoverPixels(imagePath_, width, height, image)) {
             FillFallback(image, width_, height_);
-        }
-
-        if (style_ == Style::Game) {
-            // 題名と文字が主役になるよう、画像はぼかして暗く沈める
-            const int32_t radius = (std::max)(1, S(2));
-            BoxBlur(image, width_, height_, radius);
-            BoxBlur(image, width_, height_, radius);
-            ShadeForGame(image, width_, height_);
-            backdropPixels_ = std::move(image);
-            return;
         }
 
         // 左の帯は画像の右寄りを切り出し、上下を暗くする。右は起動ログの地
@@ -1051,51 +954,10 @@ namespace CoreEngine
         const double time = std::chrono::duration<double>(std::chrono::steady_clock::now() - shownAt_).count();
 
         SetBkMode(backDC_, TRANSPARENT);
-        if (style_ == Style::Game) {
-            DrawGame(backDC_, snapshot, shownProgress_, time);
-        } else {
-            DrawEditor(backDC_, snapshot, shownProgress_, remain, time);
-        }
+        DrawEditor(backDC_, snapshot, shownProgress_, remain, time);
 
         GdiFlush();
         BitBlt(targetDC, 0, 0, width_, height_, backDC_, 0, 0, SRCCOPY);
-    }
-
-    void SplashScreen::BlendRect(RECT rect, COLORREF color, float alpha)
-    {
-        GdiFlush();
-        rect.left = std::clamp<LONG>(rect.left, 0, width_);
-        rect.right = std::clamp<LONG>(rect.right, 0, width_);
-        rect.top = std::clamp<LONG>(rect.top, 0, height_);
-        rect.bottom = std::clamp<LONG>(rect.bottom, 0, height_);
-        for (LONG y = rect.top; y < rect.bottom; ++y) {
-            uint32_t* row = backBits_ + static_cast<size_t>(y) * width_;
-            for (LONG x = rect.left; x < rect.right; ++x) {
-                row[x] = BlendPixel(row[x], color, alpha);
-            }
-        }
-    }
-
-    void SplashScreen::DrawDot(float centerX, float centerY, float radius, float ring, COLORREF ringColor, COLORREF fillColor, float alpha)
-    {
-        GdiFlush();
-        const int32_t left = (std::max)(0, static_cast<int32_t>(std::floor(centerX - radius - 1.0f)));
-        const int32_t right = (std::min)(width_, static_cast<int32_t>(std::ceil(centerX + radius + 1.0f)));
-        const int32_t top = (std::max)(0, static_cast<int32_t>(std::floor(centerY - radius - 1.0f)));
-        const int32_t bottom = (std::min)(height_, static_cast<int32_t>(std::ceil(centerY + radius + 1.0f)));
-        for (int32_t y = top; y < bottom; ++y) {
-            uint32_t* row = backBits_ + static_cast<size_t>(y) * width_;
-            for (int32_t x = left; x < right; ++x) {
-                const float distance = std::hypot(static_cast<float>(x) + 0.5f - centerX, static_cast<float>(y) + 0.5f - centerY);
-                const float outer = std::clamp(radius - distance + 0.5f, 0.0f, 1.0f);
-                if (outer <= 0.0f) {
-                    continue;
-                }
-                const float inner = std::clamp(radius - ring - distance + 0.5f, 0.0f, 1.0f);
-                uint32_t pixel = BlendPixel(row[x], ringColor, (outer - inner) * alpha);
-                row[x] = BlendPixel(pixel, fillColor, inner * alpha);
-            }
-        }
     }
 
     void SplashScreen::DrawEditor(HDC dc, const Snapshot& snapshot, float progress, double remain, double time)
@@ -1350,106 +1212,6 @@ namespace CoreEngine
         DrawLine(dc, times, RECT{ left, footer.top, right, footer.bottom - S(2) }, fonts_[kFontFooter], kFooterColor, DT_RIGHT | DT_BOTTOM);
     }
 
-    void SplashScreen::DrawGame(HDC dc, const Snapshot& snapshot, float progress, double time)
-    {
-        const int32_t left = S(kGameLeft);
-        const int32_t right = S(kGameRight);
-
-        // 題名と小見出し（字間を広げる）
-        SetTextCharacterExtra(dc, S(titleSpacing_));
-        DrawPlainLine(dc, titleText_, RECT{ left, S(kGameTitleTop), right, S(kGameSubtitleTop) }, fonts_[kFontGameTitle], kGameTitleColor,
-            DT_LEFT | DT_TOP | DT_END_ELLIPSIS);
-        if (!subtitleText_.empty()) {
-            SetTextCharacterExtra(dc, S(3));
-            DrawPlainLine(dc, subtitleText_, RECT{ left + S(2), S(kGameSubtitleTop), right, S(kGameSubtitleTop + 20) }, fonts_[kFontGameSubtitle],
-                kGameSubtitleColor, DT_LEFT | DT_TOP | DT_END_ELLIPSIS);
-        }
-        SetTextCharacterExtra(dc, 0);
-        if (!creditText_.empty()) {
-            DrawPlainLine(dc, creditText_, RECT{ left, S(kGameCreditTop), right, S(kGameCreditTop + 20) }, fonts_[kFontGameNote],
-                kGameNoteColor, DT_RIGHT | DT_TOP);
-        }
-
-        // 初回の知らせ
-        if (snapshot.firstRun) {
-            const RECT line{ left, S(kGameNoteTop), right, S(kGameNoteTop + 20) };
-            DrawLine(dc, L"\U0001F552", RECT{ left, line.top, left + S(20), line.bottom }, fonts_[kFontIcon], kGameAccentColor,
-                DT_LEFT | DT_VCENTER);
-            DrawPlainLine(dc, kGameFirstRunText, RECT{ left + S(22), line.top, right, line.bottom }, fonts_[kFontGameNote], kGameNoteColor,
-                DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS);
-        }
-
-        // 4 つの段階：今どこまで来たか
-        const size_t stepCount = snapshot.steps.size();
-        uint32_t currentStage = kStartupStageCount;
-        if (!snapshot.finished && snapshot.current < stepCount) {
-            currentStage = GetStartupStage(snapshot.steps[snapshot.current].phase);
-        }
-
-        const int32_t lineLeft = S(kGameLineLeft);
-        const int32_t lineRight = S(kGameLineRight);
-        const int32_t lineTop = S(kGameLineTop);
-        const int32_t lineBottom = lineTop + (std::max)(1, S(2));
-        BlendRect(RECT{ lineLeft, lineTop, lineRight, lineBottom }, kWhiteColor, 0.14f);
-        const int32_t fillRight = lineLeft + static_cast<int32_t>(std::lround((lineRight - lineLeft) * progress));
-        if (fillRight > lineLeft) {
-            FillColor(dc, RECT{ lineLeft, lineTop, fillRight, lineBottom }, kGameAccentColor);
-        }
-
-        const float pulse = Pulse(time, 1.0);
-        const float dotRadius = static_cast<float>(S(10)) * 0.5f;
-        const float dotRing = static_cast<float>((std::max)(1, S(2)));
-        const float dotCenterY = static_cast<float>(lineTop) + static_cast<float>(lineBottom - lineTop) * 0.5f;
-        for (uint32_t stage = 0; stage < kStartupStageCount; ++stage) {
-            const int32_t stageLeft = left + S(kGameStageWidth) * static_cast<int32_t>(stage);
-            const float centerX = static_cast<float>(stageLeft) + dotRadius;
-            const bool done = stage < currentStage;
-            const bool now = stage == currentStage;
-            if (done) {
-                DrawDot(centerX, dotCenterY, dotRadius, dotRing, kGameAccentColor, kGameAccentColor, 1.0f);
-            } else if (now) {
-                DrawDot(centerX, dotCenterY, dotRadius, dotRing, kGameAccentColor, kGameDotFillColor, pulse);
-            } else {
-                DrawDot(centerX, dotCenterY, dotRadius, dotRing, kGameTodoRingColor, kGameDotFillColor, 1.0f);
-            }
-
-            std::wstring name = Utf8ToWide(GetStartupStageName(stage));
-            if (now && snapshot.firstRun && stage == 1) {
-                name = L"グラフィックを最適化中";
-            }
-            SetTextCharacterExtra(dc, S(1));
-            DrawPlainLine(dc, name, RECT{ stageLeft, S(kGameStageLabelTop), stageLeft + S(kGameStageWidth), S(kGameStageLabelTop + 20) },
-                fonts_[now ? kFontGameStageBold : kFontGameStage],
-                done ? kGameStageDoneColor : (now ? kGameStageNowColor : kGameStageTodoColor), DT_LEFT | DT_TOP | DT_END_ELLIPSIS);
-            SetTextCharacterExtra(dc, 0);
-        }
-
-        // 下：ヒントと割合
-        const RECT footer{ left, S(kGameFooterTop), right, S(kGameFooterBottom) };
-        if (!tipText_.empty()) {
-            const std::wstring tipLabel = L"ヒント";
-            DrawPlainLine(dc, tipLabel, footer, fonts_[kFontGameTipLabel], kGameAccentColor, DT_LEFT | DT_VCENTER);
-            const int32_t tipLeft = left + MeasurePlainLine(dc, tipLabel, fonts_[kFontGameTipLabel]) + S(10);
-            DrawPlainLine(dc, tipText_, RECT{ tipLeft, footer.top, right - S(80), footer.bottom }, fonts_[kFontGameTip], kGameTipColor,
-                DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS);
-        }
-        DrawPlainLine(dc, std::format(L"{}%", static_cast<int32_t>(progress * 100.0f + 0.5f)), footer, fonts_[kFontGamePercent], kGameTitleColor,
-            DT_RIGHT | DT_VCENTER);
-    }
-
-    bool SplashScreen::LoadFontFiles()
-    {
-        bool loadedAll = !fontFiles_.empty();
-        for (const std::filesystem::path& file : fontFiles_) {
-            if (AddFontResourceExW(file.c_str(), FR_PRIVATE, nullptr) > 0) {
-                loadedFontFiles_.push_back(file);
-            } else {
-                loadedAll = false;
-            }
-        }
-        return loadedAll;
-    }
-
     void SplashScreen::DestroyResources()
     {
         for (HFONT& font : fonts_) {
@@ -1459,10 +1221,10 @@ namespace CoreEngine
             }
         }
         fonts_.clear();
-        for (const std::filesystem::path& file : loadedFontFiles_) {
-            RemoveFontResourceExW(file.c_str(), FR_PRIVATE, nullptr);
+        if (isFontLoaded_) {
+            RemoveFontResourceExW(fontFile_.c_str(), FR_PRIVATE, nullptr);
+            isFontLoaded_ = false;
         }
-        loadedFontFiles_.clear();
         if (backDC_) {
             if (backOld_) {
                 SelectObject(backDC_, backOld_);
@@ -1490,6 +1252,14 @@ namespace CoreEngine
         auto* self = reinterpret_cast<SplashScreen*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
 
         switch (msg) {
+        case WM_SETCURSOR:
+            // ロゴの上にはマウスの矢印を出さない
+            if (self && self->style_ == Style::Game) {
+                SetCursor(nullptr);
+                return TRUE;
+            }
+            break;
+
         case WM_ERASEBKGND:
             // 背景は Render が全面塗るので、ここで塗ると二度手間＝ちらつきになる
             return 1;

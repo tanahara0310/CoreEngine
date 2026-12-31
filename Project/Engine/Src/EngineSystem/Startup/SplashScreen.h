@@ -1,13 +1,11 @@
 #pragma once
 #include <Windows.h>
-#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <future>
 #include <mutex>
-#include <span>
 #include <string>
 #include <thread>
 #include <vector>
@@ -16,15 +14,16 @@
 
 namespace CoreEngine
 {
-    /// @brief 起動中に出すローディング画面（GDI 描画）
+    /// @brief 起動中に出すローディング画面
     /// @details 窓は専用のスレッドが作って描き続けるので、起動のステップが重い間も止まらない。
-    ///          エディタは工程ごとに畳んだ起動ログ、書き出したゲームは題名と 4 つの段階を出す。
+    ///          エディタは小さな窓に工程ごとに畳んだ起動ログを、書き出したゲームはゲームの窓と同じ大きさで
+    ///          エンジンのロゴのアニメーションと読み込みのメーターを出す。
     class SplashScreen {
     public:
         /// @brief 画面の作り
         enum class Style {
             Editor, ///< 左に画像とロゴ、右に工程で畳んだ起動ログ（エディタ用）
-            Game,   ///< 暗くした画像の上に題名と 4 つの段階の点（書き出したゲーム用）
+            Game,   ///< エンジンのロゴのアニメーションと、下に読み込みのメーター（書き出したゲーム用）
         };
 
         /// @brief 画面に並べるステップ 1 つ分
@@ -34,45 +33,18 @@ namespace CoreEngine
             double estimateSeconds = 0.0;                ///< 前回の時間（記録が無ければ 0）
         };
 
-        /// @brief 書き出したゲームの画面に使う字体の組（字体のファイルはエンジンに同梱する）
-        struct Font {
-            const char* id;                    ///< Project.json の splashFont に書く名前
-            const char* label;                 ///< 設定の欄に出す名前（UTF-8）
-            std::array<const char*, 3> files;  ///< kFontFolder に置いたファイル（使わない枠は nullptr）
-            const wchar_t* regularFace;        ///< 本文の字体の名前
-            int32_t regularWeight;
-            const wchar_t* boldFace;           ///< 題名と太字の字体の名前
-            int32_t boldWeight;
-            const wchar_t* latinFace;          ///< 英字だけの題名と割合に使う字体（nullptr なら本文と同じ字体）
-            int32_t titleSize;                 ///< 題名の字の大きさ（96 DPI のときの 0.1px 単位）
-            int32_t latinTitleSize;            ///< latinFace で描く題名の字の大きさ
-            int32_t titleSpacing;              ///< 題名の字の間（96 DPI のときの px）
-        };
-
-        /// @brief エンジンの既定の画像
+        /// @brief エディタ用の画面に敷く、エンジンの既定の画像
         static constexpr const char* kDefaultImage = "Engine/Assets/Textures/Splash/DefaultSplash.jpg";
 
-        /// @brief ローディング画面の字体のファイルを置くフォルダ
-        static constexpr const char* kFontFolder = "Engine/Assets/Font/Splash";
-
-        /// @brief エディタ用の画面の割合に使う字体のファイル（エンジンのロゴと同じ字体）
-        static constexpr const char* kNumberFontFile = "Michroma-Regular.ttf";
+        /// @brief ロゴとメーターの字体のファイル（エディタ用の画面では割合に使う）
+        static constexpr const char* kFontFile = "Engine/Assets/Font/Splash/Michroma-Regular.ttf";
 
         /// @brief エディタ用の画面に出すエンジンのロゴ（透過 PNG）
         static constexpr const char* kLogoImage = "Engine/Assets/Textures/Logo/CoreEngineLogo.png";
 
-        /// @brief 背景に敷く画像のパス
+        /// @brief エディタ用の画面に敷く画像のパス
         /// @return プロジェクトの指定 → エンジンの既定の順で、ファイルがある方。どちらも無ければ空
         static std::filesystem::path ResolveImagePath();
-
-        /// @brief 書き出したゲームの画面で選べる字体（先頭が既定）
-        static std::span<const Font> GetFonts();
-
-        /// @brief プロジェクト設定で選んだ字体（空や知らない名前なら既定）
-        static const Font& ResolveFont();
-
-        /// @brief 字体が使うファイルのパス
-        static std::vector<std::filesystem::path> ResolveFontFiles(const Font& font);
 
         SplashScreen() = default;
         ~SplashScreen();
@@ -83,8 +55,8 @@ namespace CoreEngine
         /// @brief 描画のスレッドを立てて窓を出す（窓が出るまで戻らない）
         /// @param hInstance インスタンスハンドル
         /// @param style     画面の作り
-        /// @note プロジェクト名・題名・ヒントはプロジェクト設定から読む
-        void Show(HINSTANCE hInstance, Style style);
+        /// @param gameWindow ゲーム用の画面で覆う窓（この窓の中身と同じ範囲に出す。エディタ用では使わない）
+        void Show(HINSTANCE hInstance, Style style, HWND gameWindow);
 
         /// @brief 並べるステップを決める（経過時間はここから数える）
         /// @param firstRun シェーダのコンパイルや画像の変換で長くなる起動なら true（警告を出す）
@@ -109,10 +81,23 @@ namespace CoreEngine
         /// @brief 全部のステップが済んだ
         void Finish();
 
+        /// @brief メインの窓を出してよいか
+        /// @details ゲーム用の画面は、読み込みが済んでもロゴが組み上がって暗くなり終わるまで false を返す
+        bool IsReadyToLeave() const { return readyToLeave_.load(std::memory_order_acquire); }
+
+        /// @brief メインの窓を出す直前に呼ぶ（エディタ用は閉じ、ゲーム用はメインの窓を黒で覆っておく）
+        void HoldForMainWindow();
+
+        /// @brief 覆っている黒を透かしてメインの窓を見せ、透けきったら窓を閉じる（終わるのを待たない）
+        void FadeOut();
+
         /// @brief 窓を閉じて描画のスレッドを終える
         void Close();
 
         bool IsVisible() const { return thread_.joinable(); }
+
+        /// @brief ゲーム用の画面を描けずに途中で閉じたか
+        bool HasFailed() const { return hasFailed_.load(std::memory_order_acquire); }
 
     private:
         /// @brief 描画のスレッドが持つステップの状態
@@ -141,10 +126,25 @@ namespace CoreEngine
         /// @brief 描画のスレッドの本体（窓を作り、閉じるまで描き続ける）
         void ThreadMain(std::promise<void> ready);
 
-        /// @brief 窓・フォント・背景を作って窓を出す（描画のスレッドで呼ぶ）
-        void CreateSplashWindow();
+        /// @brief この窓に溜まったメッセージを処理する
+        static void PumpMessages();
 
-        /// @brief 背景（画像・暗くする処理・ロゴ・パネルの地）を窓の大きさで 1 枚に組み立てる
+        void RegisterWindowClass();
+
+        /// @brief エディタ用の窓・フォント・背景を作って窓を出す
+        void CreateEditorWindow();
+
+        /// @brief 閉じるまで、エディタ用の画面を描き続ける
+        void RunEditorScreen();
+
+        /// @brief ゲーム用の窓を、ゲームの窓の中身と同じ範囲に出す
+        void CreateGameWindow();
+
+        /// @brief 閉じるか透けきるまで、ロゴのアニメーションとメーターを描き続ける
+        /// @return 描けなくなって途中でやめたら false
+        bool RunGameScreen();
+
+        /// @brief エディタ用の背景（画像・暗くする処理・ロゴ・パネルの地）を窓の大きさで 1 枚に組み立てる
         void BuildBackdrop();
 
         /// @brief 今の状態を写し取る
@@ -159,19 +159,6 @@ namespace CoreEngine
         /// @brief エディタ用の画面（左の画像の上の文字と、右の起動ログ）を描く
         void DrawEditor(HDC dc, const Snapshot& snapshot, float progress, double remain, double time);
 
-        /// @brief ゲーム用の画面（題名・初回の知らせ・4 つの段階・ヒント）を描く
-        void DrawGame(HDC dc, const Snapshot& snapshot, float progress, double time);
-
-        /// @brief 裏の画面の矩形に色を重ねる
-        void BlendRect(RECT rect, COLORREF color, float alpha);
-
-        /// @brief 裏の画面に縁取りつきの丸を描く（縁はなめらかにする）
-        void DrawDot(float centerX, float centerY, float radius, float ring, COLORREF ringColor, COLORREF fillColor, float alpha);
-
-        /// @brief fontFiles_ をこのプロセスだけで使える字体として読み込む
-        /// @return 全部読めたら true
-        bool LoadFontFiles();
-
         void Repaint();
         void DestroyResources();
 
@@ -181,6 +168,9 @@ namespace CoreEngine
         std::thread thread_;
         DWORD threadId_ = 0;
         std::atomic<bool> closing_{ false };
+        std::atomic<bool> fadingOut_{ false };
+        std::atomic<bool> readyToLeave_{ true };
+        std::atomic<bool> hasFailed_{ false };
         HWND hwnd_ = nullptr;
         HINSTANCE hInstance_ = nullptr;
         Style style_ = Style::Editor;
@@ -193,8 +183,7 @@ namespace CoreEngine
         HGDIOBJ backOld_ = nullptr;
         bool hasLogo_ = false;
         std::vector<HFONT> fonts_;
-        std::vector<std::filesystem::path> loadedFontFiles_;
-        int32_t titleSpacing_ = 0;
+        bool isFontLoaded_ = false;
         float shownProgress_ = 0.0f;
         int32_t width_ = 0;
         int32_t height_ = 0;
@@ -203,14 +192,11 @@ namespace CoreEngine
         // Show で決めて以降は読むだけ
         std::wstring projectName_;
         std::wstring versionText_;
-        std::wstring titleText_;
-        std::wstring subtitleText_;
-        std::wstring tipText_;
-        std::wstring creditText_; ///< ゲームの右上に出す、表示の要る技術の名前（無ければ空）
+        std::wstring creditText_; ///< ゲーム用の画面の右下に出す、表示の要る技術の名前（無ければ空）
         std::filesystem::path imagePath_;
         std::filesystem::path logoPath_;
-        std::vector<std::filesystem::path> fontFiles_;
-        const Font* gameFont_ = nullptr;
+        std::filesystem::path fontFile_;
+        RECT gameArea_{};         ///< ゲーム用の画面を出す範囲（画面全体の座標）
         std::chrono::steady_clock::time_point shownAt_{};
 
         // 起動の手順のスレッドが書き、描画のスレッドが読む
