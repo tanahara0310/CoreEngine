@@ -15,7 +15,10 @@ namespace CoreEngine
     public:
         /// @brief カスケードの数（各カスケードはパッチ長の違う独立した FFT）
         /// @details パッチ長・格子の回転・帯域の境界は FFTOceanCascadeValues.hlsli が持つ
-        static constexpr uint32_t kCascadeCount = 3;
+        static constexpr uint32_t kCascadeCount = 4;
+
+        /// @brief 水面の形（変位）と泡の判定に使うカスケードの数（先頭から。残りは法線にだけ使う細かいさざ波）
+        static constexpr uint32_t kShapeCascadeCount = 3;
 
         /// @brief スペクトルの成分の数の上限
         static constexpr uint32_t kMaxComponents = 64;
@@ -55,7 +58,7 @@ namespace CoreEngine
             float windSeaHeight = 0.0f;     ///< 風波の有義波高 Hs [m]
             float swellWavelength = 0.0f;   ///< うねりのピーク波長 [m]（うねりが無ければ 0）
             float swellHeight = 0.0f;       ///< うねりの有義波高 Hs [m]（うねりが無ければ 0）
-            std::array<float, kCascadeCount> cascadeHeight{}; ///< カスケードごとの有義波高 [m]（二乗和の平方根が風波とうねりを合わせた有義波高）
+            std::array<float, kShapeCascadeCount> cascadeHeight{}; ///< 水面の形に使うカスケードごとの有義波高 [m]
         };
 
         /// @brief 既定の設定を有効範囲へ整えて持つ
@@ -80,7 +83,7 @@ namespace CoreEngine
         /// @param timeSeconds FFT のシミュレーション時刻 [s]
         std::array<float, 3> ComputeWaveGroupPhase(float timeSeconds) const;
 
-        /// @brief 描画される面のカスケードごとの平均二乗傾斜（x・z の傾きの二乗和の平均。振幅倍率を含む）
+        /// @brief 法線の画像に出るカスケードごとの平均二乗傾斜（x・z の傾きの二乗和の平均。振幅倍率を含む）
         float GetCascadeMeanSquareSlope(uint32_t cascadeIndex) const;
 
         /// @brief カスケードより細かい波（さざ波）の平均二乗傾斜

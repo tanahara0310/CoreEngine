@@ -21,7 +21,7 @@ float3 SampleFFTVertexDisplacement(
 {
     float3 sum = float3(0.0f, 0.0f, 0.0f);
     [unroll]
-    for (int ci = 0; ci < kFFTCascadeCount; ++ci)
+    for (int ci = 0; ci < kFFTShapeCascadeCount; ++ci)
     {
         const float weight = ComputeFFTGeometryCascadeWeight(ci, vertexSpacing) * cascadeScale[ci];
         if (weight <= 0.0f)
@@ -51,7 +51,7 @@ float SampleFFTVertexElevation(
 {
     float height = 0.0f;
     [unroll]
-    for (int ci = 0; ci < kFFTCascadeCount; ++ci)
+    for (int ci = 0; ci < kFFTShapeCascadeCount; ++ci)
     {
         const float weight = ComputeFFTGeometryCascadeWeight(ci, vertexSpacing);
         if (weight <= 0.0f)

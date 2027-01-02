@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="engine-version" content="0.165.0">
+<meta name="engine-version" content="0.166.0">
 <title>CoreEngine ドキュメント</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%230B1118'/><g transform='translate(60 60) scale(0.8) translate(-60 -60)'><defs><clipPath id='u'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' transform='translate(-2 3.5)'/></clipPath></defs><g transform='translate(5 0)'><path d='M93.71 31.72 A44 44 0 0 0 16 60 L32 60 A28 28 0 0 1 81.45 42 Z' fill='%23F2F5F7' transform='translate(-5 -3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%235B7CFF' transform='translate(-2 3.5)'/><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%236FD3E0' transform='translate(9 3.5)'/><g clip-path='url(%23u)'><path d='M16 60 A44 44 0 0 0 93.71 88.28 L81.45 78 A28 28 0 0 1 32 60 Z' fill='%23A2E8FF' transform='translate(9 3.5)'/></g></g></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15685,6 +15685,17 @@ CoreEngineProfiler.exe --compare 前.tracy 後.tracy [--out 比較.md]</code></p
   <p class="lead">CoreEngine の Ver ごとの変更点と、バージョン番号の付け方です。このドキュメントは、画面の上に出ている Ver のエンジンについて書いています。</p>
 
   <h2 id="changelog-history">更新履歴</h2>
+
+  <h3 id="changelog-v0-166-0">v0.166.0 <span class="dim">（2027-01-02）</span></h3>
+  <p>海を近くから見たときに、波が実際より大きく見えていたのを直した Ver です（<a href="#api-WaterSurface">水面</a>）。いまある海のシーンの見た目が変わりますが、波全体の高さはほぼ同じです（アラハビーチで 1% 下がります）。シーンとプロジェクトの保存の形は前の Ver と同じです。</p>
+  <ul>
+    <li><strong>細かいさざ波</strong>：FFT の海は、24cm より短い波を水面の模様に出していませんでした。7m 四方の細かい波を 1 枚足し、約 5cm までのさざ波が見えるようにしました。足したさざ波は水面の陰影・映り込み・屈折に使い、水面の形・泡・浮力には入れません。底に映る光の網目（コースティクス）には、網目がつぶれて粒にならないよう、前の Ver と同じ 24cm までの波だけを使います。遠くでは、画面の 1 画素より細かくなった分だけなだらかに消えます。</li>
+    <li><strong>映り込みと屈折</strong>：水面に映る物と水の中の物は、1m ほどにならした大きな波だけで曲げていました。見えている水面と同じ波で曲げるようにし、映った物がさざ波に沿って細かく割れて揺れます。</li>
+    <li><strong>短い波の高さ</strong>：波長が数 m より短い風波は、実際の海の 1.2〜1.6 倍の高さでした（風速 13m/s）。短い波の高さを、実測にもとづく Elfouhaily（1997 年）の式に合わせます。長い波とうねりの高さは変わりません。</li>
+    <li><strong>重さ</strong>：GPU が合わせて 0.3～0.5ms 増えます（アラハビーチ・1862×973・RTX 4060 Laptop）。内訳は FFT の計算が約 0.2ms、コースティクスが最大 0.2ms、屈折が約 0.1ms です。CPU は変わりません。</li>
+    <li><strong>試験のシーン</strong>：EngineTests に Water_NearRipples を足しました。</li>
+  </ul>
+  <div class="callout note" data-title="前の Ver の波に近づけたいときには"><p>短い波が低くなった分は、<a href="#api-WaterSurface">水面</a>の「高さの倍率」では戻りません（長い波も一緒に高くなります）。さざ波をもっと立てたいときは、風速（<code>r.Wind.Speed</code>）を上げます。</p></div>
 
   <h3 id="changelog-v0-165-0">v0.165.0 <span class="dim">（2027-01-01）</span></h3>
   <p>書き出したゲームの起動の画面を、CoreEngine のロゴのアニメーションに替えた Ver です（<a href="#settings-splash">起動中のローディング画面</a>）。エディタの起動の画面は前の Ver と同じです。シーンの保存の形は前の Ver と同じです。</p>

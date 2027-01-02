@@ -14,6 +14,7 @@
 #include "FFTOceanCascadeValues.hlsli"
 
 static const int kFFTCascadeCount = FFT_OCEAN_CASCADE_COUNT;
+static const int kFFTShapeCascadeCount = FFT_OCEAN_SHAPE_CASCADE_COUNT;
 static const float kFFTCascadePatch[FFT_OCEAN_CASCADE_COUNT] = FFT_OCEAN_CASCADE_PATCH_LENGTHS;
 static const float kFFTCascadeRotC[FFT_OCEAN_CASCADE_COUNT] = FFT_OCEAN_CASCADE_ROT_COS;
 static const float kFFTCascadeRotS[FFT_OCEAN_CASCADE_COUNT] = FFT_OCEAN_CASCADE_ROT_SIN;
@@ -92,7 +93,7 @@ float AddSlopeVarianceToRoughness(float perceptualRoughness, float meanSquareSlo
     return sqrt(sqrt(alpha * alpha + max(meanSquareSlope, 0.0f)));
 }
 
-/// @brief 全カスケードのヤコビアン勾配をワールド系で合成し、変位後サーフェスの detJ を返す
+/// @brief 水面の形に使うカスケードのヤコビアン勾配をワールド系で合成し、変位後サーフェスの detJ を返す
 /// @param worldXZ        評価点のワールド XZ
 /// @param jacobianTex    FFTOceanFinalize.CS 出力。各スライス = (Jxx, Jzz, Jxy, detJ_cascade)
 /// @param samp           WRAP サンプラ（カスケードのワールドタイリング用。gSampler と同等のもの）
@@ -117,7 +118,7 @@ float ComputeFFTCombinedDetJ(
     float jzz = 0.0f;
     float jxy = 0.0f;
     [unroll]
-    for (int ci = 0; ci < kFFTCascadeCount; ++ci)
+    for (int ci = 0; ci < kFFTShapeCascadeCount; ++ci)
     {
         const float2 cuv = ComputeFFTCascadeUV(worldXZ, ci);
         const float w = cascadeWeights[ci];

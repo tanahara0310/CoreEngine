@@ -34,9 +34,6 @@ cbuffer WaterSurfaceData : register(b1)
     // 以前は RTWaterCaustics.hlsl に 256 がハードコードされていた）
     float gSurfaceMeshSubdivisions;
     uint gSurfaceRegionValid;              // 0 = 水面メッシュの範囲が分からない
-    // FFT カスケードごとの平均二乗傾斜（x・z の傾きの二乗和の平均）
-    float3 gSurfaceCascadeMeanSquareSlope;
-    float gSurfaceFineWaveMeanSquareSlope; // カスケードより細かい波の平均二乗傾斜
     float2 gSurfaceRegionCenterXZ;         // 水面メッシュのワールド XZ 範囲
     float2 gSurfaceRegionHalfExtentXZ;
     float3 gSurfaceWaveGroupPhase;         // 波群エンベロープの位相のずれ [rad]
@@ -55,7 +52,7 @@ cbuffer WaterSurfaceData : register(b1)
     uint gSurfaceSeaMapSrvIndex;           // 地図の SRV のヒープの中の番号
     uint2 gSurfaceSeaMapResolution;        // 地図の X・Z のテクセル数（0 なら地図なし）
     float gSurfaceSeaMapDepthOffset;       // 今の水面の高さ − 測ったときの水面の高さ [m]
-    float gSurfaceSeaMapPad;
+    float gSurfaceFineWaveMeanSquareSlope; // カスケードより細かい波の平均二乗傾斜
     // 水の波紋の格子（WaterRippleGrid.hlsli。面はシェーダー可視ヒープから番号で引く）
     float4 gSurfaceRippleOriginsXZ01;      // 段 0・段 1 の XZ の最小の角 [m]（xy = 段 0・zw = 段 1）
     float2 gSurfaceRippleOrigin2XZ;        // 段 2 の XZ の最小の角 [m]
@@ -194,8 +191,10 @@ uint WrapFFTOceanCoord(int coord, int resolution)
 // 各スライスをサンプルして合算する。定数と写像は Common/FFTOceanCascade.hlsli が唯一の情報源。
 // ============================================================
 
-/// @brief 配列テクスチャの1スライスをワールドXZ/パッチ長でバイリニアサンプルする
-float4 SampleFFTOceanArraySlice(Texture2DArray<float4> textureData, float2 worldXZ, float patchLength, uint slice, uint resolution)
+/// @brief 配列テクスチャの 1 スライスの 1 つのミップを、ワールドXZ/パッチ長でバイリニアサンプルする
+/// @param resolution 読むミップの一辺のテクセル数
+float4 SampleFFTOceanArraySliceMip(
+    Texture2DArray<float4> textureData, float2 worldXZ, float patchLength, uint slice, uint resolution, uint mip)
 {
     const float2 uv = frac(worldXZ / patchLength);
     const float resolutionF = (float)resolution;
@@ -209,23 +208,29 @@ float4 SampleFFTOceanArraySlice(Texture2DArray<float4> textureData, float2 world
     const uint2 p01 = uint2(WrapFFTOceanCoord(baseCoord.x, wrapResolution), WrapFFTOceanCoord(baseCoord.y + 1, wrapResolution));
     const uint2 p11 = uint2(WrapFFTOceanCoord(baseCoord.x + 1, wrapResolution), WrapFFTOceanCoord(baseCoord.y + 1, wrapResolution));
 
-    const float4 c00 = textureData.Load(int4(p00, slice, 0));
-    const float4 c10 = textureData.Load(int4(p10, slice, 0));
-    const float4 c01 = textureData.Load(int4(p01, slice, 0));
-    const float4 c11 = textureData.Load(int4(p11, slice, 0));
+    const float4 c00 = textureData.Load(int4(p00, slice, mip));
+    const float4 c10 = textureData.Load(int4(p10, slice, mip));
+    const float4 c01 = textureData.Load(int4(p01, slice, mip));
+    const float4 c11 = textureData.Load(int4(p11, slice, mip));
 
     const float4 cx0 = lerp(c00, c10, fracCoord.x);
     const float4 cx1 = lerp(c01, c11, fracCoord.x);
     return lerp(cx0, cx1, fracCoord.y);
 }
 
-/// @brief 全カスケードの変位を合算する
+/// @brief 配列テクスチャの1スライスをワールドXZ/パッチ長でバイリニアサンプルする
+float4 SampleFFTOceanArraySlice(Texture2DArray<float4> textureData, float2 worldXZ, float patchLength, uint slice, uint resolution)
+{
+    return SampleFFTOceanArraySliceMip(textureData, worldXZ, patchLength, slice, resolution, 0u);
+}
+
+/// @brief 水面の形に使うカスケードの変位を合算する
 float3 SampleFFTOceanCascadeDisplacement(Texture2DArray<float4> textureData, float2 worldXZ, uint resolution)
 {
     const float3 cascadeScale = EvaluateSurfaceSeaMapWaveScale(worldXZ, false);
     float3 displacement = float3(0.0f, 0.0f, 0.0f);
     [unroll]
-    for (int c = 0; c < kFFTCascadeCount; ++c)
+    for (int c = 0; c < kFFTShapeCascadeCount; ++c)
     {
         const float2 gridXZ = RotateToFFTCascadeGrid(worldXZ, c);
         const float3 d = SampleFFTOceanArraySlice(textureData, gridXZ, kFFTCascadePatch[c], (uint)c, resolution).xyz;
@@ -243,9 +248,34 @@ float ComputeFFTCascadeFootprintFade(int cascade, uint resolution, float footpri
     return 1.0f - smoothstep(1.0f, 4.0f, footprintMeters / texelMeters);
 }
 
-/// @brief 全カスケードの法線（傾き）を合算したワールド法線を返す
+/// @brief 法線の画像の 1 スライスを、足元の幅に合うミップの間を補間して読む（xyz = 符号化した法線・w = ならして消えた傾きの分散）
 /// @param footprintMeters このレイが水面上で覆う幅 [m]
-/// @details フットプリントがテクセル幅を超えるカスケードは傾きへの寄与をフェードする。
+float4 SampleFFTOceanNormalFiltered(
+    Texture2DArray<float4> normalTex, float2 gridXZ, int cascade, uint resolution, float footprintMeters)
+{
+    const float patchLength = kFFTCascadePatch[cascade];
+    const float texelMeters = patchLength / (float)resolution;
+    const float mip = min(log2(max(footprintMeters / texelMeters, 1.0f)), (float)firstbithigh(resolution));
+    const uint fineMip = (uint)mip;
+    const float coarseWeight = mip - (float)fineMip;
+
+    float4 value = SampleFFTOceanArraySliceMip(
+        normalTex, gridXZ, patchLength, (uint)cascade, resolution >> fineMip, fineMip);
+    [branch]
+    if (coarseWeight > 0.0f)
+    {
+        const float4 coarse = SampleFFTOceanArraySliceMip(
+            normalTex, gridXZ, patchLength, (uint)cascade, resolution >> (fineMip + 1u), fineMip + 1u);
+        value = lerp(value, coarse, coarseWeight);
+    }
+    return value;
+}
+
+/// @brief 光を集める波の法線（傾き）を合算したワールド法線を返す
+/// @param footprintMeters このレイが水面上で覆う幅 [m]
+/// @details 水面の形に使うカスケードに、細かいさざ波を、形のいちばん細かいカスケードの 1 テクセルの幅にならして足す。
+///          それより短い波は光を点に散らして網目にならないので入れない。
+///          フットプリントがテクセル幅を超えるカスケードは傾きへの寄与をフェードする。
 ///          ラスタ描画（WaterNormals.hlsli）が ddx/ddy で行う縮小フィルタと同じ形なので、
 ///          解像できない波長は隣接レイ間で法線が食い違わなくなる。
 float3 SampleFFTOceanCascadeNormal(
@@ -253,7 +283,7 @@ float3 SampleFFTOceanCascadeNormal(
 {
     float2 slope = float2(0.0f, 0.0f);
     [unroll]
-    for (int c = 0; c < kFFTCascadeCount; ++c)
+    for (int c = 0; c < kFFTShapeCascadeCount; ++c)
     {
         const float fade = ComputeFFTCascadeFootprintFade(c, resolution, footprintMeters);
         const float2 gridXZ = RotateToFFTCascadeGrid(worldXZ, c);
@@ -262,10 +292,51 @@ float3 SampleFFTOceanCascadeNormal(
         // 回転格子系の傾きをワールドへ逆回転してから合算する
         slope += RotateFromFFTCascadeGrid(nLocal.xz / max(nLocal.y, 1.0e-3f), c) * fade;
     }
+
+    const int finestShape = kFFTShapeCascadeCount - 1;
+    const int fine = kFFTShapeCascadeCount;
+    const float fineFade = ComputeFFTCascadeFootprintFade(fine, resolution, footprintMeters);
+    [branch]
+    if (fineFade > 0.0f)
+    {
+        // 形のいちばん細かいカスケードと 1 テクセルの幅がいちばん近いミップ
+        const uint mip = (uint)round(log2(kFFTCascadePatch[finestShape] / kFFTCascadePatch[fine]));
+        const float3 enc = SampleFFTOceanArraySliceMip(
+            textureData, RotateToFFTCascadeGrid(worldXZ, fine), kFFTCascadePatch[fine],
+            (uint)fine, resolution >> mip, mip).xyz;
+        const float3 nLocal = normalize(enc * 2.0f - 1.0f);
+        slope += RotateFromFFTCascadeGrid(nLocal.xz / max(nLocal.y, 1.0e-3f), fine) * fineFade;
+    }
+
     // 波群エンベロープ: 変位と同じ変調を傾きへ掛けて波面の幾何と一致させる
     slope *= ComputeFFTWaveGroupEnvelope(worldXZ, gSurfaceWaveGroupPhase);
     float3 n = normalize(float3(slope.x, 1.0f, slope.y));
     return n.y < 0.0f ? -n : n;
+}
+
+/// @brief 全カスケード（細かいさざ波を含む）の法線を、足元の幅でならして合算したワールド法線を返す
+/// @param baseXZ 変位前の格子上の位置
+/// @param unresolvedMeanSquareSlope ならして法線から消えた傾きの分散
+/// @details 描いた水面の法線（WaterNormals.hlsli の ResolveSurfaceNormal）と同じ波・同じミップを読む
+float3 SampleFFTOceanFilteredNormal(
+    Texture2DArray<float4> normalTex, float2 baseXZ, uint resolution, float footprintMeters,
+    out float unresolvedMeanSquareSlope)
+{
+    float2 slope = float2(0.0f, 0.0f);
+    unresolvedMeanSquareSlope = 0.0f;
+    [unroll]
+    for (int c = 0; c < kFFTCascadeCount; ++c)
+    {
+        const float4 texel = SampleFFTOceanNormalFiltered(
+            normalTex, RotateToFFTCascadeGrid(baseXZ, c), c, resolution, footprintMeters);
+        const float3 nLocal = normalize(texel.xyz * 2.0f - 1.0f);
+        slope += RotateFromFFTCascadeGrid(nLocal.xz / max(nLocal.y, 1.0e-3f), c);
+        unresolvedMeanSquareSlope += max(texel.w, 0.0f);
+    }
+    const float envelope = ComputeFFTWaveGroupEnvelope(baseXZ, gSurfaceWaveGroupPhase);
+    slope *= envelope;
+    unresolvedMeanSquareSlope *= envelope * envelope;
+    return normalize(float3(slope.x, 1.0f, slope.y));
 }
 
 // ============================================================
@@ -296,7 +367,7 @@ float3 SampleMeshVertexFFTDisplacement(
     const float3 cascadeScale = EvaluateSurfaceSeaMapWaveScale(baseXZ, conservative);
     float3 disp = 0.0f.xxx;
     [unroll]
-    for (int c = 0; c < kFFTCascadeCount; ++c)
+    for (int c = 0; c < kFFTShapeCascadeCount; ++c)
     {
         const float weight = ComputeFFTGeometryCascadeWeight(c, vertexSpacing, geometryVerticesPerWave) * cascadeScale[c];
         if (weight <= 0.0f)
@@ -821,8 +892,11 @@ float3 InterpolateShoreMeshDisplacement(Texture2D<float4> shoreDisplacement, flo
 /// @details 水面メッシュの頂点（WaterSurfaceMeshGenerator の格子）でだけ変位を評価し、
 ///          ラスタライザと同じ三角形で補間する。岸の格子の範囲の中は岸の格子、その外は輪、さらに外は粗い格子の三角形。
 ///          Gerstner は波と波紋の高さをその点で評価する。x = 高さ・y = 物が起こした波紋の高さ
-float2 EvaluateDrawnSurfaceHeightAndObjectRipple(Texture2DArray<float4> displacementTex, float2 worldXZ)
+/// @param baseXZ その点に描かれる水面の、変位前の格子上の位置（格子が分からないときと Gerstner は worldXZ）
+float2 EvaluateDrawnSurfaceHeightAndObjectRipple(
+    Texture2DArray<float4> displacementTex, float2 worldXZ, out float2 baseXZ)
 {
+    baseXZ = worldXZ;
     const float coarseSpacing = GetCoarseMeshVertexSpacing();
     if (!UseFFTOceanSurface())
     {
@@ -836,7 +910,7 @@ float2 EvaluateDrawnSurfaceHeightAndObjectRipple(Texture2DArray<float4> displace
     }
 
     // 粗い格子の FFT の波の水平変位を 1 回だけ逆にたどって、変位前の格子上の位置を求める（沖から寄せる波の前へのずれはたどらない）
-    float2 baseXZ = worldXZ - SampleMeshVertexFFTDisplacement(displacementTex, worldXZ, coarseSpacing).xz;
+    baseXZ = worldXZ - SampleMeshVertexFFTDisplacement(displacementTex, worldXZ, coarseSpacing).xz;
 
     const uint level = FindDrawnMeshLevel(baseXZ);
     if (level == 0u)
@@ -862,6 +936,13 @@ float2 EvaluateDrawnSurfaceHeightAndObjectRipple(Texture2DArray<float4> displace
         return InterpolateRingMeshVertex(ringDisplacement, level, baseXZ).yw;
     }
     return SampleCoarseMeshTriangle(displacementTex, baseXZ).yw;
+}
+
+/// @brief EvaluateDrawnSurfaceHeightAndObjectRipple（変位前の位置は返さない）
+float2 EvaluateDrawnSurfaceHeightAndObjectRipple(Texture2DArray<float4> displacementTex, float2 worldXZ)
+{
+    float2 unusedBaseXZ;
+    return EvaluateDrawnSurfaceHeightAndObjectRipple(displacementTex, worldXZ, unusedBaseXZ);
 }
 
 /// @brief ラスタライザが実際に描く水面の高さ（基準面からのオフセット）を返す（EvaluateDrawnSurfaceHeightAndObjectRipple の x）
@@ -901,26 +982,28 @@ float3 EvaluateWaterNormal(Texture2DArray<float4> normalTex, float2 worldXZ, flo
     return AddRippleSlopeToNormal(waveNormal, rippleSlope);
 }
 
-/// @brief EvaluateWaterNormal がフットプリントで法線から外した分の平均二乗傾斜を返す
-/// @details Gerstner の波面は波紋の分だけ
-float EvaluateExcludedMeanSquareSlope(float2 worldXZ, float footprintMeters)
+/// @brief 描いた水面と同じ波のワールド法線を、足元の幅でならして評価する（細かいさざ波を含む。波紋は描かれた水面の XZ で足す）
+/// @param baseXZ  変位前の格子上の位置（波の画像を引く。Gerstner は使わない）
+/// @param worldXZ 描かれた水面の XZ
+/// @param footprintMeters このレイが水面上で覆う幅 [m]
+/// @param unresolvedMeanSquareSlope ならして法線から消えた平均二乗傾斜（EvaluateFineWaveMeanSquareSlope は含まない）
+float3 EvaluateFilteredWaterNormal(
+    Texture2DArray<float4> normalTex, float2 baseXZ, float2 worldXZ, float footprintMeters,
+    out float unresolvedMeanSquareSlope)
 {
+    unresolvedMeanSquareSlope = 0.0f;
+    const float3 waveNormal = UseFFTOceanSurface()
+        ? SampleFFTOceanFilteredNormal(
+            normalTex, baseXZ, gSurfaceFFTOceanResolution, footprintMeters, unresolvedMeanSquareSlope)
+        : EvaluateWaterNormalGerstner(worldXZ);
+    if (gSurfaceRippleEnabled == 0)
+    {
+        return waveNormal;
+    }
     float rippleUnresolved;
-    EvaluateSurfaceRippleSlope(worldXZ, footprintMeters, rippleUnresolved);
-    if (!UseFFTOceanSurface())
-    {
-        return rippleUnresolved;
-    }
-    float excluded = 0.0f;
-    [unroll]
-    for (int c = 0; c < kFFTCascadeCount; ++c)
-    {
-        const float fade = ComputeFFTCascadeFootprintFade(c, gSurfaceFFTOceanResolution, footprintMeters);
-        // 傾きを fade 倍に弱めた分の分散（全体の分散 = 残した分 fade² ＋ 外した分）
-        excluded += (1.0f - fade * fade) * gSurfaceCascadeMeanSquareSlope[c];
-    }
-    const float envelope = ComputeFFTWaveGroupEnvelope(worldXZ, gSurfaceWaveGroupPhase);
-    return excluded * envelope * envelope + rippleUnresolved;
+    const float2 rippleSlope = EvaluateSurfaceRippleSlope(worldXZ, footprintMeters, rippleUnresolved);
+    unresolvedMeanSquareSlope += rippleUnresolved;
+    return AddRippleSlopeToNormal(waveNormal, rippleSlope);
 }
 
 /// @brief カスケードより細かい波（さざ波）の平均二乗傾斜を返す
@@ -981,15 +1064,18 @@ bool IsViewSegmentAboveDrawnSurface(float3 cameraPosition, float3 primaryDir, fl
 
 /// @brief フラット水面平面での交点をシードに、固定点反復（3回）で
 ///        ラスタライザが描く水面（EvaluateDrawnSurfaceHeight）との交点を求める（屈折・反射で完全同一のロジック）
+/// @param waterBaseXZ 交点に描かれる水面の、変位前の格子上の位置
 /// @return シードが有限値なら true。waterPos に精密化後の交点が入る
 bool RefineWaterSurfaceIntersection(
     Texture2DArray<float4> displacementTex,
     float3 cameraPosition,
     float3 primaryDir,
     float sceneDistance,
-    out float3 waterPos)
+    out float3 waterPos,
+    out float2 waterBaseXZ)
 {
     waterPos = 0.0f.xxx;
+    waterBaseXZ = 0.0f.xx;
 
     // 呼び出し側で |primaryDir.y| > 1e-5 は保証済み
     const float denom = primaryDir.y;
@@ -1014,9 +1100,12 @@ bool RefineWaterSurfaceIntersection(
     [unroll]
     for (int iteration = 0; iteration < 3; ++iteration)
     {
-        const float surfaceY = gSurfaceWaterHeight + EvaluateDrawnSurfaceHeight(displacementTex, waterPos.xz);
+        const float surfaceY = gSurfaceWaterHeight
+            + EvaluateDrawnSurfaceHeightAndObjectRipple(displacementTex, waterPos.xz, waterBaseXZ).x;
         const float deltaY = waterPos.y - surfaceY;
-        waterPos -= primaryDir * (deltaY / safeDenom);
+        const float3 correction = primaryDir * (deltaY / safeDenom);
+        waterPos -= correction;
+        waterBaseXZ -= correction.xz;
     }
     return true;
 }

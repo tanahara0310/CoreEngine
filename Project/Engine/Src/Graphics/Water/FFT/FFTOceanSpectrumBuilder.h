@@ -39,12 +39,13 @@ namespace CoreEngine
             float targetRmsHeight = 0.0f;
 
             // ---- 帯域制限（カスケードごとの担当波数帯）----
-            // 境界は全カスケード共通の 2 値で、cascadeIndex に応じて相補的な窓
+            // 境界は全カスケード共通の 3 値で、cascadeIndex に応じて相補的な窓
             // （パワーの分割・和は厳密に 1）を作る。数値の情報源は
             // Shaders/Water/Common/FFTOceanCascadeValues.hlsli。
             // bandBoundaryLowK <= 0 のときは帯域制限なし（従来動作）。
             float bandBoundaryLowK = 0.0f;   ///< カスケード 0|1 の境界 k1 [rad/m]
             float bandBoundaryHighK = 0.0f;  ///< カスケード 1|2 の境界 k2 [rad/m]
+            float bandBoundaryFineK = 0.0f;  ///< カスケード 2|3 の境界 k3 [rad/m]
             float bandLogHalfWidth = 0.35f;  ///< 境界のクロスフェード半値幅（ln k 上）
             uint32_t cascadeIndex = 0;       ///< このカスケードの番号（0 が最大パッチ）
 
@@ -65,6 +66,10 @@ namespace CoreEngine
             // 重みを決めて本生成する 3 パス方式で使う。
             float windSeaVarianceWeight = 1.0f;
             float swellVarianceWeight = 0.0f;
+
+            /// @brief 風波のピークより短い波の大きさを、観測に合わせた式の値へ移す
+            /// @details windSeaVarianceWeight で実際の波高に較正した密度にだけ使う
+            bool observedShortWaves = false;
         };
 
         /// @brief 波数 1 本分のスペクトル（複素振幅 h0 / h0Minus と波数ベクトル・角周波数）
@@ -90,7 +95,7 @@ namespace CoreEngine
             float measuredRmsHeight = 0.0f;
             float appliedHeightScale = 1.0f;
 
-            // 描画される面の平均二乗傾斜（x・z の傾きの二乗和の平均）。
+            // 法線の画像（FFTOceanFinalize.CS が隣のテクセルとの差で作る）に出る平均二乗傾斜（x・z の傾きの二乗和の平均）。
             // GPU の時間発展（FFTOceanTimeEvolution.CS）と同じ成分数の打ち切りを含む。
             // 振幅倍率（amplitudeScale）は含まない（使う側で 2 乗を掛ける）。
             float meanSquareSlope = 0.0f;
