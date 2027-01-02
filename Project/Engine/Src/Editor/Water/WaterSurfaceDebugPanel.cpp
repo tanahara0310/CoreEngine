@@ -184,7 +184,8 @@ void WaterSurfaceDebugPanel::DrawStatusRows(WaterSystem& runtimeController, Wate
 			? std::format("準備できた（{0}×{0}）", manager->GetSettings().resolution)
 			: std::string("準備中"));
 		constexpr float kPatchLengths[] = FFT_OCEAN_CASCADE_PATCH_LENGTHS;
-		InfoRow("パッチの大きさ", std::format("{:.0f} / {:.0f} / {:.0f} m", kPatchLengths[0], kPatchLengths[1], kPatchLengths[2]));
+		InfoRow("パッチの大きさ", std::format("{:.0f} / {:.0f} / {:.0f} / {:.0f} m",
+			kPatchLengths[0], kPatchLengths[1], kPatchLengths[2], kPatchLengths[3]));
 	}
 	InfoRow("水面の高さ", std::format("{:.2f} m（潮位 {:+.2f} m）", waterPlane->GetWaterLevel(), waterPlane->GetTideHeight()));
 	InfoRow("反射", waterPlane->GetFrameConstants().reflectionEnabled != 0 ? "使う" : "使わない");

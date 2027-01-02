@@ -16,6 +16,8 @@ namespace CoreEngine
     {
         static_assert(FFTOceanSpectrum::kCascadeCount == FFT_OCEAN_CASCADE_COUNT,
             "FFTOceanSpectrum::kCascadeCount must match FFT_OCEAN_CASCADE_COUNT in FFTOceanCascadeValues.hlsli");
+        static_assert(FFTOceanSpectrum::kShapeCascadeCount == FFT_OCEAN_SHAPE_CASCADE_COUNT,
+            "FFTOceanSpectrum::kShapeCascadeCount must match FFT_OCEAN_SHAPE_CASCADE_COUNT in FFTOceanCascadeValues.hlsli");
 
         // ワールドパッチ長（m）。すべて素数にして互いに素とし、合成波形の繰り返し周期を引き延ばす
         constexpr float kCascadePatchLength[FFTOceanSpectrum::kCascadeCount] = FFT_OCEAN_CASCADE_PATCH_LENGTHS;
@@ -31,12 +33,13 @@ namespace CoreEngine
 
         // カスケードごとの乱数シード（カスケードごとに位相の並びを変える）
         constexpr uint32_t kCascadeRandomSeed[FFTOceanSpectrum::kCascadeCount] = {
-            20260626u, 20260626u + 7919u, 20260626u + 2u * 7919u };
+            20260626u, 20260626u + 7919u, 20260626u + 2u * 7919u, 20260626u + 3u * 7919u };
 
         // 帯域境界（波長 m → 波数 rad/m）
         constexpr float kTwoPiValue = 6.28318530718f;
         constexpr float kBandBoundaryLowK = kTwoPiValue / FFT_OCEAN_BAND_LAMBDA_01;
         constexpr float kBandBoundaryHighK = kTwoPiValue / FFT_OCEAN_BAND_LAMBDA_12;
+        constexpr float kBandBoundaryFineK = kTwoPiValue / FFT_OCEAN_BAND_LAMBDA_23;
         constexpr float kBandLogHalfWidth = FFT_OCEAN_BAND_LOG_HALFWIDTH;
 
         // 波高の計算に使う実効風速の範囲 [m/s]（上限で有義波高が飽和する）
@@ -153,7 +156,7 @@ namespace CoreEngine
 
         // カスケード c 用のビルダー設定を組む（成分重みだけを差し替えて 3 回使う）
         const auto makeBuilderSettings =
-            [&](uint32_t c, float windWeight, float swellWeight) {
+            [&](uint32_t c, float windWeight, float swellWeight, bool observedShortWaves) {
                 FFTOceanSpectrumBuilder::Settings s{};
                 s.resolution = settings_.resolution;
                 s.patchLength = kCascadePatchLength[c];
@@ -178,12 +181,14 @@ namespace CoreEngine
                 s.cascadeIndex = c;
                 s.bandBoundaryLowK = kBandBoundaryLowK;
                 s.bandBoundaryHighK = kBandBoundaryHighK;
+                s.bandBoundaryFineK = kBandBoundaryFineK;
                 s.bandLogHalfWidth = kBandLogHalfWidth;
                 s.swellPeakAngularFrequency = swellPeakAngularFrequency;
                 s.swellRelativeWidth = settings_.swellRelativeWidth;
                 s.swellSpreadExponent = settings_.swellSpreadExponent;
                 s.windSeaVarianceWeight = windWeight;
                 s.swellVarianceWeight = swellWeight;
+                s.observedShortWaves = observedShortWaves;
                 // 較正はここで行うのでビルダー内の正規化は使わない
                 s.targetRmsHeight = 0.0f;
                 return s;
@@ -193,8 +198,8 @@ namespace CoreEngine
         // カスケードは互いに素な波数帯 × 独立位相なので分散が加算される。
         // outGroupVelocity には、全カスケードのエネルギーで重み付けした群速度（ワールド XZ）を書く。
         const auto buildAndMeasure =
-            [&](float windWeight, float swellWeight, float* outPerCascadeRms, float* outPerCascadeMss,
-                float* outGroupVelocity) {
+            [&](float windWeight, float swellWeight, bool observedShortWaves,
+                float* outPerCascadeRms, float* outPerCascadeMss, float* outGroupVelocity) {
                 // カスケードは書き込み先が別なので、別のスレッドで並べて作る
                 std::array<std::future<FFTOceanSpectrumBuilder::BuildStats>, kCascadeCount> builds;
                 for (uint32_t c = 0; c < kCascadeCount; ++c) {
@@ -202,7 +207,7 @@ namespace CoreEngine
                         continue;
                     }
                     builds[c] = std::async(std::launch::async,
-                        [s = makeBuilderSettings(c, windWeight, swellWeight),
+                        [s = makeBuilderSettings(c, windWeight, swellWeight, observedShortWaves),
                          cascadeSamples = samples[c], sampleCount]() {
                             return FFTOceanSpectrumBuilder::BuildSpectrum(s, cascadeSamples, sampleCount);
                         });
@@ -240,21 +245,21 @@ namespace CoreEngine
             };
 
         // ---- パス1: 風波のみの生RMS ----
-        const float rawWindSeaRms = buildAndMeasure(1.0f, 0.0f, nullptr, nullptr, nullptr);
+        const float rawWindSeaRms = buildAndMeasure(1.0f, 0.0f, false, nullptr, nullptr, nullptr);
         // ---- パス2: うねりのみの生RMS ----
-        const float rawSwellRms = swellActive ? buildAndMeasure(0.0f, 1.0f, nullptr, nullptr, nullptr) : 0.0f;
+        const float rawSwellRms = swellActive ? buildAndMeasure(0.0f, 1.0f, false, nullptr, nullptr, nullptr) : 0.0f;
 
         // 成分ごとの分散重み。密度に掛かるので (目標RMS / 生RMS)² になる。
-        // これで合成後の総RMSが sqrt(windTarget² + swellTarget²) に一致する。
+        // 形の式だけで作れば、合成後の総RMSが sqrt(windTarget² + swellTarget²) に一致する。
         const float windSeaWeight = (rawWindSeaRms > 1.0e-9f)
             ? (windSeaTargetRms / rawWindSeaRms) * (windSeaTargetRms / rawWindSeaRms) : 0.0f;
         const float swellWeight = (rawSwellRms > 1.0e-9f)
             ? (swellTargetRms / rawSwellRms) * (swellTargetRms / rawSwellRms) : 0.0f;
 
-        // ---- パス3: 較正済みの重みで本生成 ----
+        // ---- パス3: 較正済みの重みで本生成（短い波の大きさは観測の式に合わせる）----
         float finalRmsHeight[kCascadeCount] = {};
         const float finalTotalRms = buildAndMeasure(
-            windSeaWeight, swellWeight, finalRmsHeight, cascadeMeanSquareSlope_.data(), waveGroupVelocity_.data());
+            windSeaWeight, swellWeight, true, finalRmsHeight, cascadeMeanSquareSlope_.data(), waveGroupVelocity_.data());
 
         // ピーク波長 λp = 2πg/ωp²。ビルダーと同じ式でピーク角周波数を求める
         const float peakAngularFrequency = (std::max)(
@@ -265,10 +270,11 @@ namespace CoreEngine
             kTwoPiValue * gravityValue / (peakAngularFrequency * peakAngularFrequency);
 
         waveSummary_.windSeaWavelength = peakWaveLength;
-        waveSummary_.windSeaHeight = significantWaveHeight;
+        waveSummary_.windSeaHeight =
+            4.0f * std::sqrt((std::max)(finalTotalRms * finalTotalRms - swellTargetRms * swellTargetRms, 0.0f));
         waveSummary_.swellWavelength = swellWaveLength;
         waveSummary_.swellHeight = swellActive ? settings_.swellHeightMeters : 0.0f;
-        for (uint32_t c = 0; c < kCascadeCount; ++c) {
+        for (uint32_t c = 0; c < kShapeCascadeCount; ++c) {
             waveSummary_.cascadeHeight[c] = 4.0f * finalRmsHeight[c];
         }
 
@@ -277,8 +283,8 @@ namespace CoreEngine
             LogSubCategory::Pipeline,
             "FFTOceanSpectrum: spectrum calibrated. windSpeed={:.2f} fetch={:.0f}km windSeaLambda={:.1f}m windSeaHs={:.2f} | "
             "swell={} swellHs={:.2f} swellPeriod={:.1f}s swellLambda={:.1f}m | totalRms={:.3f} (target {:.3f}) "
-            "cascadeRms=[{:.3f}, {:.3f}, {:.3f}] share=[{:.1f}%, {:.1f}%, {:.1f}%] "
-            "meanSquareSlope=[{:.5f}, {:.5f}, {:.5f}] groupVelocity=({:.2f}, {:.2f})m/s",
+            "cascadeRms=[{:.3f}, {:.3f}, {:.3f}, {:.3f}] "
+            "meanSquareSlope=[{:.5f}, {:.5f}, {:.5f}, {:.5f}] fine={:.5f} groupVelocity=({:.2f}, {:.2f})m/s",
             heightWindSpeed,
             settings_.fetchMeters / 1000.0f,
             peakWaveLength,
@@ -292,12 +298,12 @@ namespace CoreEngine
             finalRmsHeight[0],
             finalRmsHeight[1],
             finalRmsHeight[2],
-            100.0f * finalRmsHeight[0] / (std::max)(finalTotalRms, 1.0e-6f),
-            100.0f * finalRmsHeight[1] / (std::max)(finalTotalRms, 1.0e-6f),
-            100.0f * finalRmsHeight[2] / (std::max)(finalTotalRms, 1.0e-6f),
+            finalRmsHeight[3],
             GetCascadeMeanSquareSlope(0),
             GetCascadeMeanSquareSlope(1),
             GetCascadeMeanSquareSlope(2),
+            GetCascadeMeanSquareSlope(3),
+            GetFineWaveMeanSquareSlope(),
             waveGroupVelocity_[0],
             waveGroupVelocity_[1]);
     }

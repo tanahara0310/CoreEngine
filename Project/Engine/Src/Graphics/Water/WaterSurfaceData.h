@@ -55,8 +55,6 @@ namespace CoreEngine
         D3D12_GPU_DESCRIPTOR_HANDLE normalSRV{};
         uint32_t resolution = 0;
         uint32_t enabled = 0;
-        /// @brief カスケードごとの平均二乗傾斜（x・z の傾きの二乗和の平均）
-        float cascadeMeanSquareSlope[3] = { 0.0f, 0.0f, 0.0f };
         /// @brief カスケードより細かい波の平均二乗傾斜（FFTOceanSpectrum::GetFineWaveMeanSquareSlope）
         float fineWaveMeanSquareSlope = 0.0f;
         /// @brief 波群エンベロープの位相のずれ [rad]（FFTOceanSpectrum::ComputeWaveGroupPhase）

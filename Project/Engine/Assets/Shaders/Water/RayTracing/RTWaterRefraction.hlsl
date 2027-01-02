@@ -273,8 +273,9 @@ void RTWaterRefractionRayGen()
     // シード段階の 0 < t < sceneDistance 判定は行わず、精密化後に判定し直す
     // （「カメラを近づけるとカメラ下側の屈折が消える」既知バグの恒久対策）。
     float3 waterPos;
+    float2 waterBaseXZ;
     if (!RefineWaterSurfaceIntersection(
-            gFFTOceanDisplacement, gCameraPosition, primaryDir, sceneDistance, waterPos))
+            gFFTOceanDisplacement, gCameraPosition, primaryDir, sceneDistance, waterPos, waterBaseXZ))
     {
         gRefractionOutput[traceCoord] = MakeFallbackOutput(fallbackSample.rgb, kRTReasonInvalidPlaneIntersection);
         return;
@@ -300,7 +301,7 @@ void RTWaterRefractionRayGen()
     }
 
     // 結果の 1 画素が水面交点で覆う幅。垂直断面幅を水面までの距離へ比例縮小し、
-    // 平坦水面（+Y）へ投影する。波法線のカスケード縮小フィルタに渡す。
+    // 平坦水面（+Y）へ投影する。波の法線をならす幅に使う。
     const float pixelPerpendicularWidth = ComputePixelPerpendicularWidth(
         screenUV, ndcDepth, float2(gScreenWidth, gScreenHeight), gInvViewProjection) * float(traceScale);
     const float surfaceFootprintMeters = ProjectFootprintOntoSurface(
@@ -308,14 +309,14 @@ void RTWaterRefractionRayGen()
         primaryDir,
         float3(0.0f, 1.0f, 0.0f));
 
-    // 屈折レイの向きは中間スケール以上の波だけで決める。
-    // 最細カスケードの傾きは隣接ピクセル間で再投影先の色を飛ばし、
-    // 高コントラストな海底の上でピクセル単位の色ノイズになる。
-    // 0.5m で最細カスケードが消え、中間カスケードはそのまま通る。
-    const float kRefractionDirectionMinFootprint = 0.5f;
-    const float directionFootprint = max(surfaceFootprintMeters, kRefractionDirectionMinFootprint);
-
-    float3 waterNormal = EvaluateWaterNormal(gFFTOceanNormal, waterPos.xz, directionFootprint);
+    // 屈折レイの向きは、描いた水面と同じ波をならした法線で決める。
+    // 水底では傾きのわずかな差が離れた点になるので、結果の 1 画素より広い幅でならし、
+    // 隣り合う画素が別の光の筋を拾って粒になるのを抑える
+    const float kRefractionDirectionFootprintScale = 4.0f;
+    float unusedMeanSquareSlope;
+    float3 waterNormal = EvaluateFilteredWaterNormal(
+        gFFTOceanNormal, waterBaseXZ, waterPos.xz,
+        kRefractionDirectionFootprintScale * surfaceFootprintMeters, unusedMeanSquareSlope);
     float3 refractedDir = refract(primaryDir, waterNormal, gRefractionEta);
     if (dot(refractedDir, refractedDir) <= 1.0e-6f)
     {

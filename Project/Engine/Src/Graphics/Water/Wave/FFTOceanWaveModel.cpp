@@ -145,10 +145,6 @@ namespace CoreEngine
         input.resolution = fftOcean->GetSettings().resolution;
         input.enabled = 1;
         const FFTOceanSpectrum& spectrum = fftOcean->GetSpectrum();
-        static_assert(FFTOceanSpectrum::kCascadeCount == 3, "cascadeMeanSquareSlope のカスケード数と一致させる");
-        for (uint32_t c = 0; c < FFTOceanSpectrum::kCascadeCount; ++c) {
-            input.cascadeMeanSquareSlope[c] = spectrum.GetCascadeMeanSquareSlope(c);
-        }
         input.fineWaveMeanSquareSlope = spectrum.GetFineWaveMeanSquareSlope();
         const std::array<float, 3> waveGroupPhase = spectrum.ComputeWaveGroupPhase(time_);
         for (size_t i = 0; i < waveGroupPhase.size(); ++i) {

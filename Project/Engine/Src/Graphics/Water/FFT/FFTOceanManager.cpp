@@ -28,13 +28,13 @@ namespace CoreEngine
         // （同一スロットへ Begin/End を複数回積むと、最後の 1 回だけが残り
         //   他カスケード分の時間が計測から消えるため）。
         constexpr const char* kEvolutionStageNames[FFTOceanManager::kCascadeCount] = {
-            "FFT C0 Evolution", "FFT C1 Evolution", "FFT C2 Evolution",
+            "FFT C0 Evolution", "FFT C1 Evolution", "FFT C2 Evolution", "FFT C3 Evolution",
         };
         constexpr const char* kIFFTStageNames[FFTOceanManager::kCascadeCount] = {
-            "FFT C0 IFFT", "FFT C1 IFFT", "FFT C2 IFFT",
+            "FFT C0 IFFT", "FFT C1 IFFT", "FFT C2 IFFT", "FFT C3 IFFT",
         };
         constexpr const char* kFinalizeStageNames[FFTOceanManager::kCascadeCount] = {
-            "FFT C0 Finalize", "FFT C1 Finalize", "FFT C2 Finalize",
+            "FFT C0 Finalize", "FFT C1 Finalize", "FFT C2 Finalize", "FFT C3 Finalize",
         };
         constexpr const char* kNormalMipStageName = "FFT Normal Mips";
         // Readback は 1 フレームに 3 箇所ある。同一スロットへまとめると
@@ -43,8 +43,8 @@ namespace CoreEngine
         constexpr const char* kIFFTReadbackStageName = "FFT Debug Readback (IFFT)";
         constexpr const char* kSurfaceReadbackStageName = "FFT Debug Readback (Surface)";
 
-        static_assert(FFTOceanManager::kCascadeCount == 3,
-            "計測スロット名テーブルはカスケード 3 本前提。カスケード数を変えたら名前も追加すること");
+        static_assert(FFTOceanManager::kCascadeCount == 4,
+            "計測スロット名テーブルはカスケード 4 本前提。カスケード数を変えたら名前も追加すること");
     }
 
     bool FFTOceanManager::Initialize(GraphicsCore* dxCommon, DescriptorAllocator* descriptorAllocator)

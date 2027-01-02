@@ -288,8 +288,9 @@ void RTWaterReflectionRayGen()
     // フラット平面シード→波反映の固定点反復（RTWaterRefraction と共通の
     // RefineWaterSurfaceIntersection。詳細コメントは RTWaterSurfaceCommon.hlsli）。
     float3 waterPos;
+    float2 waterBaseXZ;
     if (!RefineWaterSurfaceIntersection(
-            gFFTOceanDisplacement, gCameraPosition, primaryDir, sceneDistance, waterPos))
+            gFFTOceanDisplacement, gCameraPosition, primaryDir, sceneDistance, waterPos, waterBaseXZ))
     {
         gReflectionOutput[traceCoord] = MakeFallbackOutput(kRTReasonInvalidPlaneIntersection);
         return;
@@ -313,29 +314,27 @@ void RTWaterReflectionRayGen()
     const float traceAngle = pixelAngle * float(traceScale);
 
     // 結果の 1 画素が水面交点で覆う幅。垂直断面幅を水面までの距離へ比例縮小し、
-    // 平坦水面（+Y）へ投影する。波法線のカスケード縮小フィルタに渡す
+    // 平坦水面（+Y）へ投影する。波の法線をならす幅に使う
     const float surfaceFootprintMeters = ProjectFootprintOntoSurface(
         traceAngle * tRefined,
         primaryDir,
         float3(0.0f, 1.0f, 0.0f));
 
-    // 反射レイの向きは「うねりスケールの法線」だけで決める。
-    // 反射は再投影のてこ（レイ長）が長く、フットプリント内で解像できている
-    // 細かなさざ波の傾きでも、隣接ピクセル間で再投影先が別の物体へ飛ぶ。
-    // 画素単位のばらつきは Water.PS の SampleGlossyReflectionRGBA がならす。
-    // 1.0m で最細カスケードが消え、中間カスケードは減衰して通る。
-    const float kReflectionDirectionMinFootprint = 1.0f;
-    const float directionFootprint = max(surfaceFootprintMeters, kReflectionDirectionMinFootprint);
+    // 反射レイの向きは、描いた水面と同じ波をならした法線で決める。
+    // 反射の向きは傾きの 2 倍ぶれるので、結果の 1 画素の 2 倍の幅でならし、
+    // 隣り合う画素が離れた物を拾って粒になるのを抑える
+    const float kReflectionDirectionFootprintScale = 2.0f;
+    float unresolvedMeanSquareSlope;
+    float3 waterNormal = EvaluateFilteredWaterNormal(
+        gFFTOceanNormal, waterBaseXZ, waterPos.xz,
+        kReflectionDirectionFootprintScale * surfaceFootprintMeters, unresolvedMeanSquareSlope);
+    unresolvedMeanSquareSlope += EvaluateFineWaveMeanSquareSlope();
 
-    float3 waterNormal = EvaluateWaterNormal(gFFTOceanNormal, waterPos.xz, directionFootprint);
-
-    // 反射の向きの法線から外した波とカスケードより細かい波の傾きを、反射のぼけとして戻す。
+    // ならして消えた波とカスケードより細かい波の傾きを、反射のぼけとして戻す。
     // 空はそのラフネスに合ったミップで、物は反射の向きのばらつき（1σ・rad）の幅でぼかして引く。
     // 軸ごとの傾きの分散は平均二乗傾斜の半分。見えている面はカメラの方を向いた面に偏るので、
     // 縦の面の傾きは見えている面の分布で平均とばらつきを求める。
     // 縦の面では反射の向きが傾きの 2 倍ぶれ、横へは視線と水面のなす角 γ の sin 倍に縮む
-    const float unresolvedMeanSquareSlope = EvaluateExcludedMeanSquareSlope(waterPos.xz, directionFootprint)
-        + EvaluateFineWaveMeanSquareSlope();
     const float slopeVariance = 0.5f * unresolvedMeanSquareSlope;
     const float skyRoughness = AddSlopeVarianceToRoughness(kWaterReflectionMicroRoughness, unresolvedMeanSquareSlope);
     const VisibleSlopeMoments visibleSlope =

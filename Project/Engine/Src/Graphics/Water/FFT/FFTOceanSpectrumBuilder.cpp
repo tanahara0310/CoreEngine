@@ -31,30 +31,32 @@ namespace CoreEngine
         }
 
         /// @brief このカスケードが担当するパワー比 [0,1]
-        /// @details 3 カスケードぶんを計算して和で割るため、分割は厳密に 1 になる
+        /// @details 全カスケードぶんを計算して和で割るため、分割は厳密に 1 になる
         ///          （境界の遷移域が重なっても取りこぼし・二重計上が出ない）。
         ///          振幅へ掛けるときは sqrt を取ること（分散が分割対象なので）。
         float ComputeBandPowerWeight(
             float waveNumber, uint32_t cascadeIndex,
-            float boundaryLowK, float boundaryHighK, float logHalfWidth)
+            float boundaryLowK, float boundaryHighK, float boundaryFineK, float logHalfWidth)
         {
-            if (boundaryLowK <= 0.0f || boundaryHighK <= 0.0f) {
+            if (boundaryLowK <= 0.0f || boundaryHighK <= 0.0f || boundaryFineK <= 0.0f) {
                 return 1.0f; // 帯域制限なし（従来動作）
             }
 
             const float sLow = LogSmoothStep(waveNumber, boundaryLowK, logHalfWidth);
             const float sHigh = LogSmoothStep(waveNumber, boundaryHighK, logHalfWidth);
+            const float sFine = LogSmoothStep(waveNumber, boundaryFineK, logHalfWidth);
 
-            const float weights[3] = {
-                1.0f - sLow,            // 長波側（境界1より下）
-                sLow * (1.0f - sHigh),  // 中間帯
-                sHigh,                  // 短波側（境界2より上）
+            const float weights[4] = {
+                1.0f - sLow,             // 長波側（境界1より下）
+                sLow * (1.0f - sHigh),   // 中間帯
+                sHigh * (1.0f - sFine),  // 短波側（境界2より上）
+                sFine,                   // 細かいさざ波（境界3より上）
             };
-            const float sum = weights[0] + weights[1] + weights[2];
+            const float sum = weights[0] + weights[1] + weights[2] + weights[3];
             if (sum <= 1.0e-6f) {
                 return 0.0f;
             }
-            const uint32_t index = (std::min)(cascadeIndex, static_cast<uint32_t>(2));
+            const uint32_t index = (std::min)(cascadeIndex, static_cast<uint32_t>(3));
             return weights[index] / sum;
         }
 
@@ -110,6 +112,41 @@ namespace CoreEngine
                 std::exp(-(delta * delta) / (std::max)(denominator, 1.0e-8f));
 
             return shape * std::pow(gamma, peakEnhancementExponent);
+        }
+
+        /// @brief 風波の大きさを観測の式へ移し始める・移し終える角周波数とピークの角周波数の比
+        constexpr float kObservedShortWaveStartPeakRatio = 1.5f;
+        constexpr float kObservedShortWaveEndPeakRatio = 3.0f;
+
+        /// @brief 短い波の全方位の波数スペクトル S(k) [m³]（Elfouhaily ほか 1997 の式からピークの増幅を除いたもの）
+        /// @param inverseWaveAge 風速 ÷ ピークの位相速度
+        /// @details S(k) = (Bl + Bh) / k³。Bl は重力波、Bh は表面張力が効く波の曲率スペクトル
+        float ComputeObservedShortWaveSpectrum(
+            float waveNumber, float windSpeed, float inverseWaveAge, float gravity)
+        {
+            constexpr float kCapillaryPeakWaveNumber = 370.0f;   // 表面張力の波のピークの波数 [rad/m]
+            constexpr float kMinimumPhaseSpeed = 0.23f;          // 水面の波の位相速度の最小値 [m/s]
+
+            const float inverseAge = (std::clamp)(inverseWaveAge, 0.84f, 5.0f);
+            const float peakWaveNumber = gravity * inverseAge * inverseAge / (windSpeed * windSpeed);
+            const float peakPhaseSpeed = windSpeed / inverseAge;
+            const float capillaryRatio = waveNumber / kCapillaryPeakWaveNumber;
+            const float phaseSpeed = std::sqrt(gravity / waveNumber * (1.0f + capillaryRatio * capillaryRatio));
+            const float peakRatio = peakWaveNumber / waveNumber;
+            const float longWaveCutoff = std::exp(-1.25f * peakRatio * peakRatio);
+
+            const float gravityCurvature = 0.003f * std::sqrt(inverseAge) * peakPhaseSpeed / phaseSpeed
+                * longWaveCutoff * std::exp(-0.31622777f * inverseAge * (std::sqrt(waveNumber / peakWaveNumber) - 1.0f));
+
+            // 摩擦速度 u* = √(抗力係数)·U
+            const float frictionVelocity = std::sqrt((0.8f + 0.065f * windSpeed) * 1.0e-3f) * windSpeed;
+            const float logFriction = std::log(frictionVelocity / kMinimumPhaseSpeed);
+            const float capillaryLevel =
+                0.01f * (std::max)(1.0f + (logFriction > 0.0f ? 3.0f : 1.0f) * logFriction, 0.0f);
+            const float capillaryCurvature = 0.5f * capillaryLevel * kMinimumPhaseSpeed / phaseSpeed
+                * longWaveCutoff * std::exp(-0.25f * (capillaryRatio - 1.0f) * (capillaryRatio - 1.0f));
+
+            return (gravityCurvature + capillaryCurvature) / (waveNumber * waveNumber * waveNumber);
         }
 
         /// @brief 指向拡がりの鋭さ s（Mitsuyasu / Hasselmann）
@@ -233,6 +270,12 @@ namespace CoreEngine
         const float deltaWaveNumber = kTwoPi / patchLength;
         const float cellArea = deltaWaveNumber * deltaWaveNumber;
 
+        // 実際の分散 [m²] をサンプルの密度へ直す倍率（measuredRmsHeight の式 RMS² = 4Σsa²/N²、sa² = 密度 / 2）
+        const float varianceToSampleDensity = 0.5f * static_cast<float>(resolution) * static_cast<float>(resolution);
+
+        // 法線の画像は隣のテクセルとの差で傾きを作るので、傾きに効く波数は sin(k·d)/d になる
+        const float texelLength = patchLength / static_cast<float>(resolution);
+
         struct TempSpectrumSample {
             float real = 0.0f;
             float imag = 0.0f;
@@ -281,8 +324,19 @@ namespace CoreEngine
                 // 周波数スペクトル S(ω) を、ヤコビアン dω/dk で
                 // 波数空間へ移す（ω=√(gk) → dω/dk = ½√(g/k)）。
                 const float omegaOverK = 0.5f * std::sqrt(gravity / waveNumber);
-                const float omniDirectionalSpectrum =
-                    ComputeWindSeaShape(angularFrequency, peakAngularFrequency, inverseWaveAge) * omegaOverK;
+                float omniDirectionalSpectrum = settings.windSeaVarianceWeight
+                    * ComputeWindSeaShape(angularFrequency, peakAngularFrequency, inverseWaveAge) * omegaOverK;
+                if (settings.observedShortWaves) {
+                    // ピークから離れた短い波を、対数の周波数でなめらかに観測の式の大きさへ移す
+                    const float blend = MathCore::SmoothStep(
+                        std::log(angularFrequency / (kObservedShortWaveStartPeakRatio * peakAngularFrequency))
+                        / std::log(kObservedShortWaveEndPeakRatio / kObservedShortWaveStartPeakRatio));
+                    if (blend > 0.0f) {
+                        const float observed = varianceToSampleDensity
+                            * ComputeObservedShortWaveSpectrum(waveNumber, windSpeed, inverseWaveAge, gravity);
+                        omniDirectionalSpectrum = std::lerp(omniDirectionalSpectrum, observed, blend);
+                    }
+                }
 
                 // ---- 指向分布 D(θ)（周波数依存の拡がり）----
                 const float waveAlignment =
@@ -295,9 +349,7 @@ namespace CoreEngine
 
                 // ---- 2D スペクトル密度 Ψ(k,θ) = S(k)·D(θ)/k ----
                 // （極座標の面積要素 k·dk·dθ で積分すると分散になるよう 1/k を掛ける）
-                float spectralDensity =
-                    settings.windSeaVarianceWeight
-                    * omniDirectionalSpectrum * directionalSpread / waveNumber;
+                float spectralDensity = omniDirectionalSpectrum * directionalSpread / waveNumber;
 
                 // ---- うねり成分を重ね合わせる ----
                 // 風波とは別の向き・別の周期を持つ独立な確率場として密度を加算する
@@ -327,6 +379,7 @@ namespace CoreEngine
                     settings.cascadeIndex,
                     settings.bandBoundaryLowK,
                     settings.bandBoundaryHighK,
+                    settings.bandBoundaryFineK,
                     settings.bandLogHalfWidth);
                 spectralDensity *= bandPowerWeight;
 
@@ -343,10 +396,14 @@ namespace CoreEngine
                     ++stats.activeSpectrumSampleCount;
                     accumulatedSpectralAmplitude += spectralAmplitude;
                     accumulatedAmplitudeSquared += static_cast<double>(spectralAmplitude) * spectralAmplitude;
-                    // 傾きの分散は高さの分散の k² 倍
+                    // 傾きの分散は、高さの分散に傾きに効く波数の二乗を掛けたもの
+                    const float slopeWaveNumberX = std::sin(waveVectorX * texelLength) / texelLength;
+                    const float slopeWaveNumberY = std::sin(waveVectorY * texelLength) / texelLength;
+                    const float slopeWaveNumberSquared =
+                        slopeWaveNumberX * slopeWaveNumberX + slopeWaveNumberY * slopeWaveNumberY;
                     const float bandFade = (std::clamp)(
                         (bandLimit - sample.normalizedBand) * 16.0f + 1.0f, 0.0f, 1.0f);
-                    accumulatedSlopeSquared += static_cast<double>(waveNumberSquared)
+                    accumulatedSlopeSquared += static_cast<double>(slopeWaveNumberSquared)
                         * spectralAmplitude * spectralAmplitude * bandFade * bandFade;
                     // この成分の振幅のエネルギーで、+k̂ の向きの群速度を重み付けする
                     const double energy = (static_cast<double>(sample.real) * sample.real
@@ -367,7 +424,7 @@ namespace CoreEngine
         // targetRmsHeight が指定されたら全モードを一様スケールして目標 RMS へ合わせる。
         stats.measuredRmsHeight = static_cast<float>(
             2.0 * std::sqrt(accumulatedAmplitudeSquared) / static_cast<double>(resolution));
-        // 波高 RMS と同じ正規化で平均二乗傾斜を求める（RMS² = 4Σsa²/N² に対し 4Σk²sa²/N²）
+        // 波高 RMS と同じ正規化で平均二乗傾斜を求める（RMS² = 4Σsa²/N² に対し 4Σ(傾きに効く波数)²sa²/N²）
         stats.meanSquareSlope = static_cast<float>(
             4.0 * accumulatedSlopeSquared / (static_cast<double>(resolution) * resolution));
         if (settings.targetRmsHeight > 0.0f && stats.measuredRmsHeight > 1.0e-6f) {

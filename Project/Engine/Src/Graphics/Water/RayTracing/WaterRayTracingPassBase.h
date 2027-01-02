@@ -64,9 +64,6 @@ namespace CoreEngine
             // シーン側の変更で静かに壊れる構造だった）
             float meshSubdivisions = 256.0f;
             uint32_t regionValid = 0;                     ///< 0 = 水面メッシュの範囲が分からない
-            // FFT カスケードごとの平均二乗傾斜（x・z の傾きの二乗和の平均）
-            float cascadeMeanSquareSlope[3] = { 0.0f, 0.0f, 0.0f };
-            float fineWaveMeanSquareSlope = 0.0f;         ///< カスケードより細かい波の平均二乗傾斜
             float regionCenterXZ[2] = { 0.0f, 0.0f };     ///< 水面メッシュのワールド XZ 範囲の中心
             float regionHalfExtentXZ[2] = { 0.0f, 0.0f }; ///< 水面メッシュのワールド XZ 範囲の半分の大きさ
             float waveGroupPhase[3] = { 0.0f, 0.0f, 0.0f };   ///< 波群エンベロープの位相のずれ [rad]
@@ -85,7 +82,7 @@ namespace CoreEngine
             uint32_t seaMapSrvIndex = 0;
             uint32_t seaMapResolution[2] = { 0, 0 };
             float seaMapDepthOffset = 0.0f;
-            float seaMapPad = 0.0f;
+            float fineWaveMeanSquareSlope = 0.0f;         ///< カスケードより細かい波の平均二乗傾斜
             // ---- 水の波紋の格子（WaterRippleBinding の同名の値）----
             float rippleOriginsXZ01[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
             float rippleOrigin2XZ[2] = { 0.0f, 0.0f };
@@ -106,7 +103,7 @@ namespace CoreEngine
             float seaMapCascadeWaveHeights[3] = { 0.0f, 0.0f, 0.0f };
         };
 
-        static_assert(sizeof(WaterSurfaceConstants) == 16 + 32 * kMaxWaterSurfaceWaveCount + 240,
+        static_assert(sizeof(WaterSurfaceConstants) == 16 + 32 * kMaxWaterSurfaceWaveCount + 224,
             "WaterSurfaceConstants layout mismatch with RTWaterSurfaceCommon.hlsli cbuffer");
 
         static constexpr Cb::Field kWaterSurfaceConstantsFields[] = {
@@ -114,8 +111,7 @@ namespace CoreEngine
             CB_FIELD(WaterSurfaceConstants, time), CB_FIELD(WaterSurfaceConstants, simulationType),
             CB_FIELD(WaterSurfaceConstants, waves), CB_FIELD(WaterSurfaceConstants, fftOceanEnabled),
             CB_FIELD(WaterSurfaceConstants, fftOceanResolution), CB_FIELD(WaterSurfaceConstants, meshSubdivisions),
-            CB_FIELD(WaterSurfaceConstants, regionValid), CB_FIELD(WaterSurfaceConstants, cascadeMeanSquareSlope),
-            CB_FIELD(WaterSurfaceConstants, fineWaveMeanSquareSlope), CB_FIELD(WaterSurfaceConstants, regionCenterXZ),
+            CB_FIELD(WaterSurfaceConstants, regionValid), CB_FIELD(WaterSurfaceConstants, regionCenterXZ),
             CB_FIELD(WaterSurfaceConstants, regionHalfExtentXZ), CB_FIELD(WaterSurfaceConstants, waveGroupPhase),
             CB_FIELD(WaterSurfaceConstants, maxCrestHeight), CB_FIELD(WaterSurfaceConstants, shoreMeshEnabled),
             CB_FIELD(WaterSurfaceConstants, shoreMeshSize), CB_FIELD(WaterSurfaceConstants, shoreMeshOriginXZ),
@@ -124,7 +120,7 @@ namespace CoreEngine
             CB_FIELD(WaterSurfaceConstants, seaMapOriginXZ),
             CB_FIELD(WaterSurfaceConstants, seaMapTexelsPerMeter), CB_FIELD(WaterSurfaceConstants, seaMapSrvIndex),
             CB_FIELD(WaterSurfaceConstants, seaMapResolution), CB_FIELD(WaterSurfaceConstants, seaMapDepthOffset),
-            CB_FIELD(WaterSurfaceConstants, seaMapPad),
+            CB_FIELD(WaterSurfaceConstants, fineWaveMeanSquareSlope),
             CB_FIELD(WaterSurfaceConstants, rippleOriginsXZ01), CB_FIELD(WaterSurfaceConstants, rippleOrigin2XZ),
             CB_FIELD(WaterSurfaceConstants, rippleStrength), CB_FIELD(WaterSurfaceConstants, rippleSrvIndex),
             CB_FIELD(WaterSurfaceConstants, rippleInvSizes), CB_FIELD(WaterSurfaceConstants, rippleEnabled),

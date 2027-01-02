@@ -17,20 +17,23 @@
 #define FFT_OCEAN_CASCADE_VALUES_INCLUDED
 
 // カスケード数。異なるパッチ長の独立 FFT を合算し、単一タイルの「格子状の繰り返し」を打ち消す。
-#define FFT_OCEAN_CASCADE_COUNT 3
+#define FFT_OCEAN_CASCADE_COUNT 4
+
+// 水面の形（変位）と泡の判定に使うカスケードの数（先頭から）。残りの最後の 1 枚は細かいさざ波で、法線にだけ使う。
+#define FFT_OCEAN_SHAPE_CASCADE_COUNT 3
 
 // 各カスケードのワールドパッチ長（m）。すべて素数にして互いに素とし、
-// 合成波形の繰り返し周期を LCM = 521×127×31 ≈ 205万m まで引き延ばす。
+// 水面の形の繰り返し周期を LCM = 521×127×31 ≈ 205万m まで引き延ばす。
 #define FFT_OCEAN_CASCADE0_PATCH_LENGTH 521.0f
-#define FFT_OCEAN_CASCADE_PATCH_LENGTHS { FFT_OCEAN_CASCADE0_PATCH_LENGTH, 127.0f, 31.0f }
+#define FFT_OCEAN_CASCADE_PATCH_LENGTHS { FFT_OCEAN_CASCADE0_PATCH_LENGTH, 127.0f, 31.0f, 7.0f }
 
-// カスケードごとのサンプリング格子回転（cos/sin）。0° / +26° / -49°。
+// カスケードごとのサンプリング格子回転（cos/sin）。0° / +26° / -49° / +65°。
 // 全カスケードの格子軸が揃っていると、各カスケード固有のタイル周期が同じ向き・
 // 同じ位置で強め合い「格子状の同じパターン」として知覚される。格子を互いに
 // 回転させると残存周期が空間的に整列しなくなり視認できなくなる。
 // スペクトルの風向は逆回転で補正するため、波の進行方向はワールドで全カスケード共通のまま。
-#define FFT_OCEAN_CASCADE_ROT_COS { 1.0f, 0.89879405f, 0.65605903f }
-#define FFT_OCEAN_CASCADE_ROT_SIN { 0.0f, 0.43837115f, -0.75471006f }
+#define FFT_OCEAN_CASCADE_ROT_COS { 1.0f, 0.89879405f, 0.65605903f, 0.42261826f }
+#define FFT_OCEAN_CASCADE_ROT_SIN { 0.0f, 0.43837115f, -0.75471006f, 0.90630779f }
 
 // ============================================================
 // カスケードの担当波数帯（帯域制限）
@@ -48,17 +51,18 @@
 // 相補的な窓（パワーの分割）で滑らかに受け渡すため、和は常に 1 になる。
 #define FFT_OCEAN_BAND_LAMBDA_01 60.0f   // カスケード0 と 1 の境界
 #define FFT_OCEAN_BAND_LAMBDA_12 12.0f   // カスケード1 と 2 の境界
+#define FFT_OCEAN_BAND_LAMBDA_23 0.6f    // カスケード2 と 3（細かいさざ波）の境界
 // 境界のクロスフェード幅（ln k 上の半値幅）。2×これが境界間の ln 比
 // （ln(60/12)=1.61）より小さいこと＝遷移が重ならないこと。
 #define FFT_OCEAN_BAND_LOG_HALFWIDTH 0.35f
 
 // 各カスケードの帯でいちばん長い波長 [m]。カスケード0 はパッチ長、ほかは 1 つ長い側の帯の境界。
-#define FFT_OCEAN_CASCADE_LONGEST_WAVELENGTHS { FFT_OCEAN_CASCADE0_PATCH_LENGTH, FFT_OCEAN_BAND_LAMBDA_01, FFT_OCEAN_BAND_LAMBDA_12 }
+#define FFT_OCEAN_CASCADE_LONGEST_WAVELENGTHS { FFT_OCEAN_CASCADE0_PATCH_LENGTH, FFT_OCEAN_BAND_LAMBDA_01, FFT_OCEAN_BAND_LAMBDA_12, FFT_OCEAN_BAND_LAMBDA_23 }
 
 // 頂点変位（ジオメトリ）にカスケードを入れる重み。
 // 格子の頂点の間隔で、カスケードの帯でいちばん長い波長を 1 波長あたり何頂点で表せるかで決め、
 // MIN 頂点で 0、FULL 頂点で 1 へなめらかに上げる（ComputeFFTGeometryCascadeWeight）。
-// 粗い格子（15.6m 間隔）はカスケード0 だけ、岸の細かい格子（0.5m 間隔）は全カスケードになる。
+// 粗い格子（15.6m 間隔）はカスケード0 だけ、岸の細かい格子（0.5m 間隔）は形に使うカスケードすべてになる。
 #define FFT_OCEAN_GEOMETRY_MIN_VERTICES_PER_WAVE 4.0f
 #define FFT_OCEAN_GEOMETRY_FULL_VERTICES_PER_WAVE 8.0f
 
